@@ -54,8 +54,9 @@ final class AppsSettings {
     }
 
     String sortAbout() {
-        return "The order of the Apps tab. Manual is your own order, shared with the Home row (hold"
-                + " OK on a tile to move it). The others sort the Apps tab only.";
+        return "The order of all apps (the Apps tab, or the panel below Home). Manual is your own"
+                + " order, shared with the Home row (hold OK on a tile to move it). The others"
+                + " sort the list of all apps only.";
     }
 
     void sortMenu(int row) {
@@ -77,8 +78,8 @@ final class AppsSettings {
     }
 
     String hiddenAbout() {
-        return "Apps you hid from Home stay in the Apps tab. Choose one here to show it on Home"
-                + " again.";
+        return "Apps you hid from Home stay in the list of all apps. Choose one here to show it on"
+                + " Home again.";
     }
 
     /** Lists them; choosing one shows it on Home again and returns to Settings row {@code row}. */

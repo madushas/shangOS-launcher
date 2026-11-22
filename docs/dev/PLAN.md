@@ -82,6 +82,13 @@ Still to do:
 - Rename an app. Hero button launches the resumable programme through its deep link.
 - Replace the hardcoded pinned-app list with a rule based on recents.
 
+## 0.7.0 (done): couch-first Home and Apps
+- Names on tiles (On focus or Always), a Home layout of one row with widgets or two rows without, the bottom 5% kept clear, Page Up and Down and
+  faster holding in Apps and type to jump (`GridJump`), and the Menu key opening an app's menu. Working notes: `PLAN-0.7.0.md` in the repository root.
+- All apps below Home (the default; the Apps tab is an option): see `AllApps`, `IconStack`. Glass capsule handle, "Favourites" shelf title, dark-wallpaper floor.
+- Still open from it: grabbing a tile rebuilds every tile on each move (measure on a TV first); a hint on Home that Apps has the rest; A to Z jump and search in Apps;
+  lazy tiles in Apps for very long lists. The widgets pack below is unchanged and still to do.
+
 ## 0.6.9 (done): one look, readable on any screen
 - Text never drops below 14 px and grows up to 15% when the TV's Display size asks for bigger things; a tile's name follows the tile width; a
   type scale (`Metrics.DISPLAY` to `MICRO`) for new text. Glass strength (Soft, Medium, Deep). One focus motion for rows and the wallpaper picker.

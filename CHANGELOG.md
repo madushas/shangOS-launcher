@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.7.0: Couch-first Home and Apps
+- **All apps below Home, now the default** (Settings, Appearance, All apps: *Below Home* or *Apps tab*; an existing choice is kept). Home is two panels
+  on one stage and the Apps tab is gone. Down on Home's last row slides the stage up (320 ms, Home fades out) to the grid of every app, in the column you
+  were in. Up on the grid's first row, or Back (which scrolls the grid to its top first), slides it down. Everything from the Apps tab works in the grid: sort,
+  grab to move, Menu key, page keys, type to jump. While one panel is up the other cannot take focus (`AllApps`). The grid has no greeting: use Names on tiles: Always.
+  Changing the setting restarts the launcher to rebuild the tab bar. Home layout (two rows) is hidden in this mode, which keeps one row and the widgets.
+- **Look of Home (tvOS and macOS cues).** A glass capsule sits at the bottom edge of Home as the handle to the panel below: four overlapping round icons from the grid
+  (`IconStack`, the first on top), "All apps · 142" and a chevron that bobs (turns up on the grid). It uses the same glass as the bars. On a dark wallpaper a soft
+  floor under it keeps it readable. A small "Favourites" title heads Home's row, the way a tvOS shelf is titled (not shown on Cozy, where there is no room), and one
+  side margin (`Metrics.INSET`) is shared by the rows and the title. The Cozy layout's names end 9 units below the capsule's top edge, so check it there.
+- **The grid below Home is a window.** Its rows end cleanly at the top (under the capsule) and bottom edges instead of drawing over them, every name is shown (there is no
+  greeting to say which app is focused), and the first two rows rise into place as the panel arrives (skipped when motion is off).
+- **Buttery motion.** The slide between Home and all apps has depth: the grid's panel travels the whole way (460 ms, a long soft landing: `Motion.SHEET`), Home drifts a
+  third of that while it fades, and the grid trails its panel and settles after it. Fades of whole panels, the first appearance of Home, menus and the Settings page are drawn
+  from one cached layer for the length of the animation (`withLayer`), not re-composited every frame. Scrolling between rows chases the focused row (`Glide`): a held key bends the
+  course instead of restarting a fixed move (the old stutter), and Back to the top uses it too. The All apps capsule settles in after Home, brightens and grows 5% while focus is
+  on Home's row, and dims when it leaves. Only transforms and opacity move; all of it is skipped when motion is off (the Light level).
+- **Names on tiles** (Settings, Appearance): *On focus* (as before, the default) or *Always*. Always shows every app's name under its tile, softly
+  (72% opacity), and the focused one in full, so apps whose icon does not say the name can be read from the couch (`Metrics.nameAlpha`).
+- **Home layout** (Settings, Appearance): *Widgets and one row* (the usual Home, the default) or *Two rows of apps*. Two rows have no room for the
+  widget board, so they show the greeting and ten apps (twelve on Compact, eight on Cozy), placed as low as the safe margin allows (`Metrics.homeTilesY`). The widgets are
+  kept and come back when you choose the first option; the Apps tab has every app either way.
+- **Nothing important sits in the bottom 5% of the screen.** On Home the first row gets 12 units above it instead of 16 (Comfortable), so a tile's name
+  ends at 513 of 540 instead of 517; Cozy's taller tiles take 4 (the name ended at 537), and Compact is unchanged. The Apps tab's scrolling area ends at
+  513 instead of 530, so focus scrolls clear of the margin (`Metrics.SAFE`, `homeRowPad`, `appsViewportH`). Cozy's name still ends 12 units inside the margin because the
+  tile is taller; the widget board above is fixed.
+- **Getting around the Apps tab.** Page Up and Page Down (and Channel Up and Down on remotes that have them) move a screenful of rows. Holding Up or Down
+  now moves two rows per step after about 8 repeats and three after about 20 (`GridJump`, pure and unit tested), instead of one row at a speed that made 150 apps
+  a long hold. Holding Up on the top row stays in the grid; one press still leaves it for the widgets or the tab bar.
+- **Type to jump.** On a keyboard (or a remote with one), pressing a letter or digit moves to the next app whose name starts with it, wrapping around;
+  press it again for the next one (`GridJump.nextWithInitial`). Home and End go to the first and last app. Remote buttons are not affected.
+- **The Menu key opens the focused app's menu** (open, first position, hide, App info, Uninstall), the same one that Hold OK opens after a tile is put down
+  unmoved. The Android TV convention, and the guide's old promise.
+- Tests: 122 (fourteen new: `GridJumpTest` 6, `MetricsTest` 4, `PrefsTest` 1, `GlideTest` 3). Two small classes left `AppPages` to keep it under 700 lines: `AppSkeleton` (the shimmering placeholder row) and `Rise`. VERSION 0.7.0 (versionCode 24).
+- **Not done, on purpose:** grabbing a tile still rebuilds the tiles on each move (changing it blind could break the one gesture that works; it needs an on-TV
+  measurement first), and the widget captions keep their sizes. See `PLAN-0.7.0.md`.
+
 ## 0.6.9: One look, readable on any screen
 - **Text follows the screen.** Every size is still a share of the screen's width, but two things were missing. Text now never drops below
   14 px (`Metrics.MIN_TEXT_PX`; at 720p the smallest label is exactly 14, so a TV like the onn stick changes nothing, while a smaller picture, such as

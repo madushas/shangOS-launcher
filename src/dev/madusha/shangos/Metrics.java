@@ -83,6 +83,63 @@ final class Metrics {
         return Math.max(11.5f, Math.min(15f, Math.round(tileW * 0.097f * 2) / 2f));
     }
 
+    /** The design height of the screen, and the title-safe margin (5%) kept clear at the bottom. */
+    static final float SCREEN_H = 540, SAFE = 27;
+
+    /** Side margin of every shelf and row, and the height of the All apps header. */
+    static final float INSET = 50, PEEK_H = 22;
+
+    /** Where the scrolling tile area starts on Home, and on the Apps tab. */
+    static final float HOME_TILES_Y = 388, APPS_TILES_Y = 200;
+
+    /**
+     * Space above Home's first row of tiles: 16 where there is room, less where the name under a
+     * taller tile (Cozy) would reach into the bottom safe margin. Never below 4.
+     */
+    static float homeRowPad() {
+        float room = SCREEN_H - SAFE - HOME_TILES_Y - (tileH + 34);
+        return Math.max(4, Math.min(16, room));
+    }
+
+    /** Rows of tiles Home may show: one, with the widgets above, or two, without them. */
+    static int homeRows(int saved) {
+        return Math.max(1, Math.min(2, saved));
+    }
+
+    /** Space above Home's first row: as {@link #homeRowPad()} for one row, 10 for two. */
+    static float homeRowPad(int rows) {
+        return rows == 1 ? homeRowPad() : 10;
+    }
+
+    /** Where Home's tile area starts: fixed for one row, as low as the safe margin allows. */
+    static float homeTilesY(int rows) {
+        if (rows == 1) return HOME_TILES_Y;
+        return Math.round(SCREEN_H - SAFE - homeRowPad(2) - rowH() - (tileH + 34));
+    }
+
+    /** Height of Home's scrolling tile area (150 for one row, as it always was). */
+    static float homeViewportH(int rows) {
+        return rows == 1 ? 150 : SCREEN_H - homeTilesY(rows);
+    }
+
+    /** Where the greeting sits: at the top with widgets, else just above the tiles. */
+    static float homeHeroY(int rows, boolean widgets) {
+        return widgets ? 96 : homeTilesY(rows) - 116;
+    }
+
+    /** The Apps tab's scrolling area ends at the safe margin, so focus scrolls clear of it. */
+    static float appsViewportH() {
+        return SCREEN_H - SAFE - APPS_TILES_Y;
+    }
+
+    /** How visible an app's name is under its tile: full on focus, dimmed or hidden otherwise. */
+    static float nameAlpha(boolean always, boolean focused) {
+        return focused ? 1f : always ? NAME_REST : 0f;
+    }
+
+    /** The resting opacity of a tile's name when names are always shown. */
+    static final float NAME_REST = .72f;
+
     /** Wi-Fi strength (dBm) as 1 to 4 bars: the status icon's rule, here so it is unit tested. */
     static int bars(int rssi) {
         return rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -78 ? 2 : 1;

@@ -205,6 +205,33 @@ final class Prefs {
         sp.edit().putInt("preview_width", width).apply();
     }
 
+    /** All apps below Home on one page (the default), not on an Apps tab (see AllApps). */
+    boolean appsBelow() {
+        return sp.getBoolean("apps_below", true);
+    }
+
+    void setAppsBelow(boolean below) {
+        sp.edit().putBoolean("apps_below", below).apply();
+    }
+
+    /** Rows of apps on Home: 1 (with the widgets above) or 2 (without them). */
+    int homeRows() {
+        return Math.max(1, Math.min(2, sp.getInt("home_rows", 1)));
+    }
+
+    void setHomeRows(int rows) {
+        sp.edit().putInt("home_rows", rows).apply();
+    }
+
+    /** Names under the tiles: "focus" (focused tile only) or "always" (dimmed when unfocused). */
+    String namesMode() {
+        return sp.getString("names_mode", "focus");
+    }
+
+    void setNamesMode(String mode) {
+        sp.edit().putString("names_mode", mode).apply();
+    }
+
     /** Status icons beside the clock: "all" (network, VPN, muted) or "alerts" (only a problem). */
     String statusMode() {
         return sp.getString("status_mode", "all");

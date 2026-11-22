@@ -143,4 +143,13 @@ public class PrefsTest {
         f.data.put("setup_step", -4);
         assertEquals(0, new Prefs(f).setupStep());
     }
+
+    @Test
+    public void allAppsAreBelowHomeUntilTheUserWantsAnAppsTab() {
+        Prefs prefs = new Prefs(new FakePrefs());
+        assertEquals(true, prefs.appsBelow());
+        prefs.setAppsBelow(false);
+        assertEquals(false, prefs.appsBelow());
+        assertEquals(1, prefs.homeRows());
+    }
 }

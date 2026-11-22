@@ -2,7 +2,6 @@ package dev.madusha.shangos;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -33,6 +32,15 @@ final class AppTile extends FrameLayout {
         /** How many tiles this page has. */
         int count();
 
+        /** Down on the last row: true if something below Home takes the focus (see AllApps). */
+        boolean below(int column);
+
+        /** The tile after {@code from} whose app name starts with {@code initial}, or -1. */
+        int find(char initial, int from);
+
+        /** How many rows of tiles are on screen at once: Page Up and Page Down move this many. */
+        int pageRows();
+
         /** Focus arrived on {@code app}: the hero and the remembered selection follow it. */
         void selected(App app);
 
@@ -45,6 +53,12 @@ final class AppTile extends FrameLayout {
         /** OK: open {@code app}; its window grows out of {@code origin}, the card. */
         void launch(App app, View origin);
 
+        /** Scrolls the page smoothly until {@code tile} (with room for its glow) is in view. */
+        void reveal(AppTile tile);
+
+        /** The Menu key: the app's menu (open, first position, hide, App info, Uninstall). */
+        void menu(App app);
+
         /** Hold OK: pick the tile up to move it (and, if it is put down unmoved, its menu). */
         void hold(App app);
 
@@ -56,6 +70,9 @@ final class AppTile extends FrameLayout {
 
         /** While picked up, OK put it down. */
         void drop();
+
+        /** True when names are always shown under the tiles, not only on the focused one. */
+        boolean names();
 
         /** Focus left this tile (it may land on another one next). */
         void blurred();
@@ -118,7 +135,7 @@ final class AppTile extends FrameLayout {
         label.setGravity(Gravity.CENTER);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
-        label.setAlpha(0);
+        label.setAlpha(Metrics.nameAlpha(host.names(), false));
         ui.shadow(label, 6, host.light());
         addView(label, ui.pos(Metrics.tileW + 28, 22, -14, Metrics.tileH + 12));
         movement = new TileMotion(this, ui, host);
@@ -143,14 +160,16 @@ final class AppTile extends FrameLayout {
         face.setElevation(Layers.elevation(ui.px(f ? 14 : 2)));
         rim.setAlpha(f ? 210 : 0);
         label.animate().cancel();
+        boolean always = host.names();
+        float alpha = Metrics.nameAlpha(always, f);
         if (host.motion())
             label.animate()
-                    .alpha(f ? 1 : 0)
-                    .translationY(f ? 0 : -ui.px(3))
+                    .alpha(alpha)
+                    .translationY(f || always ? 0 : -ui.px(3))
                     .setDuration(f ? 260 : 140)
                     .setInterpolator(Motion.EASE)
                     .start();
-        else label.setAlpha(f ? 1 : 0);
+        else label.setAlpha(alpha);
         setTranslationZ(ui.px(f ? 20 : 0));
         if (!f) {
             host.blurred();
@@ -160,11 +179,7 @@ final class AppTile extends FrameLayout {
         host.selected(app);
         host.follow(index);
         if (index < Metrics.columns) host.scrollToTop();
-        else
-            requestRectangleOnScreen(
-                    new Rect(
-                            -ui.px(12), -ui.px(14), getWidth() + ui.px(12), getHeight() + ui.px(5)),
-                    false);
+        else host.reveal(this);
     }
 
     /**
@@ -215,6 +230,42 @@ final class AppTile extends FrameLayout {
             return false;
         }
         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+        if (key == KeyEvent.KEYCODE_MENU) {
+            if (e.getRepeatCount() == 0) host.menu(app);
+            return true;
+        }
+        if (key == KeyEvent.KEYCODE_MOVE_HOME || key == KeyEvent.KEYCODE_MOVE_END) {
+            int to = key == KeyEvent.KEYCODE_MOVE_HOME ? 0 : host.count() - 1;
+            if (to != index) host.moveTo(to, 0, Integer.compare(to, index));
+            return true;
+        }
+        boolean chord = e.isCtrlPressed() || e.isAltPressed() || e.isMetaPressed();
+        int typed = chord ? 0 : e.getUnicodeChar();
+        if (typed > 0 && Character.isLetterOrDigit(typed)) {
+            int to = e.getRepeatCount() == 0 ? host.find((char) typed, index) : -1;
+            if (to >= 0 && to != index)
+                host.moveTo(to, 0, Integer.compare(to / Metrics.columns, index / Metrics.columns));
+            return true;
+        }
+        if (key == KeyEvent.KEYCODE_PAGE_UP
+                || key == KeyEvent.KEYCODE_PAGE_DOWN
+                || key == KeyEvent.KEYCODE_CHANNEL_UP
+                || key == KeyEvent.KEYCODE_CHANNEL_DOWN) {
+            boolean up = key == KeyEvent.KEYCODE_PAGE_UP || key == KeyEvent.KEYCODE_CHANNEL_UP;
+            int rows = (up ? -1 : 1) * host.pageRows();
+            int page = GridJump.next(index, Metrics.columns, host.count(), rows);
+            if (page >= 0 && page != index && e.getRepeatCount() % 3 == 0) {
+                int dy = Integer.compare(page / Metrics.columns, index / Metrics.columns);
+                host.moveTo(page, 0, dy);
+            }
+            return true;
+        }
+        if (key == KeyEvent.KEYCODE_DPAD_DOWN
+                && index + Metrics.columns >= host.count()
+                && e.getRepeatCount() == 0
+                && host.below(index % Metrics.columns)) return true;
+        if (key == KeyEvent.KEYCODE_DPAD_UP && index < Metrics.columns && e.getRepeatCount() > 0)
+            return true; // holding Up at the top row stays in the grid; one press leaves it
         if (key == KeyEvent.KEYCODE_DPAD_UP && index < Metrics.columns) {
             int[] l = new int[2];
             getLocationOnScreen(l);
@@ -226,10 +277,11 @@ final class AppTile extends FrameLayout {
         if (key == KeyEvent.KEYCODE_DPAD_RIGHT
                 && index % Metrics.columns < Metrics.columns - 1
                 && index + 1 < host.count()) next = index + 1;
+        int rows = GridJump.rowsFor(e.getRepeatCount());
         if (key == KeyEvent.KEYCODE_DPAD_DOWN && index + Metrics.columns < host.count())
-            next = index + Metrics.columns;
+            next = GridJump.next(index, Metrics.columns, host.count(), rows);
         if (key == KeyEvent.KEYCODE_DPAD_UP && index >= Metrics.columns)
-            next = index - Metrics.columns;
+            next = GridJump.next(index, Metrics.columns, host.count(), -rows);
         if (next >= 0) {
             if (e.getRepeatCount() == 0 || e.getRepeatCount() % 2 == 0)
                 host.moveTo(

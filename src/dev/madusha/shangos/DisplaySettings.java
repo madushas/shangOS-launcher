@@ -9,6 +9,9 @@ final class DisplaySettings {
     private static final String[] SIZES = {"Compact", "Comfortable", "Cozy"};
     private static final String[] SIZE_KEYS = {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY};
     private static final String[] STATUS = {"Always", "Only problems"};
+    private static final String[] HOME = {"Widgets and one row", "Two rows of apps"};
+    private static final String[] ALL = {"Apps tab", "Below Home"};
+    private static final String[] NAMES = {"On focus", "Always"};
     private static final String[] PREVIEWS = {"Real screen", "1080p", "4K"};
     private static final int[] PREVIEW_WIDTHS = {0, 1920, 3840};
 
@@ -65,6 +68,72 @@ final class DisplaySettings {
                 prefs.statusMode().equals("alerts") ? 1 : 0,
                 choice -> {
                     prefs.setStatusMode(choice == 1 ? "alerts" : "all");
+                    reload.accept(row);
+                });
+    }
+
+    boolean below() {
+        return prefs.appsBelow();
+    }
+
+    String allLabel() {
+        return prefs.appsBelow() ? ALL[1] : ALL[0];
+    }
+
+    String allAbout() {
+        return "Where every app lives. Below Home (the default) puts them under Home: press Down on"
+                + " the last row to slide down to them, Up or Back to return, and the Apps tab is"
+                + " gone. Apps tab keeps them on a page of their own.";
+    }
+
+    void allMenu() {
+        overlays.menu(
+                "All apps",
+                ALL,
+                prefs.appsBelow() ? 1 : 0,
+                choice -> {
+                    prefs.setAppsBelow(choice == 1);
+                    activity.recreate();
+                });
+    }
+
+    String homeLabel() {
+        return HOME[prefs.homeRows() - 1];
+    }
+
+    String homeAbout() {
+        return "What Home shows under the greeting: your widgets with one row of apps (the usual"
+                + " Home), or two rows of apps and no widgets. Every app is on the Apps tab (or"
+                + " below Home) either way. Not used while All apps is below Home.";
+    }
+
+    void homeMenu(int row) {
+        overlays.menu(
+                "Home layout",
+                HOME,
+                prefs.homeRows() - 1,
+                choice -> {
+                    prefs.setHomeRows(choice + 1);
+                    reload.accept(row);
+                });
+    }
+
+    String namesLabel() {
+        return prefs.namesMode().equals("always") ? NAMES[1] : NAMES[0];
+    }
+
+    String namesAbout() {
+        return "Names under the app tiles. On focus shows the name of the selected app only;"
+                + " Always shows every name, softly, so you can read them from the couch.";
+    }
+
+    void namesMenu(int row) {
+        overlays.menu(
+                "Names on tiles",
+                NAMES,
+                prefs.namesMode().equals("always") ? 1 : 0,
+                choice -> {
+                    prefs.setNamesMode(choice == 1 ? "always" : "focus");
                     reload.accept(row);
                 });
     }

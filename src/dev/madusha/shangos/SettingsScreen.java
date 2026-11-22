@@ -283,6 +283,7 @@ final class SettingsScreen {
                 .translationY(0)
                 .setDuration(screens.motion() ? 200 : 0)
                 .setInterpolator(Motion.EASE)
+                .withLayer()
                 .start();
     }
 

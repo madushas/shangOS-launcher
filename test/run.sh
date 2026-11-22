@@ -15,7 +15,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/gen"
 printf 'package %s;\nfinal class Flavor { static final boolean DEBUG=false, NETWORK=true; private Flavor(){} }\n' "$PKG" >"$OUT/gen/Flavor.java"
 SRC=src/${PKG//.//}
-SOURCES=("$SRC/Net.java" "$SRC/Dbg.java" "$SRC/Spring.java" "$SRC/Prefs.java" "$SRC/Hardware.java" "$SRC/AppCache.java" "$SRC/Tint.java" "$SRC/Recency.java" "$SRC/AppList.java" "$SRC/Resume.java" "$SRC/Places.java" "$SRC/Cities.java" "$SRC/Frost.java" "$SRC/CrashGuard.java" "$SRC/SystemHome.java" "$SRC/Metrics.java" "$SRC/Moon.java" "$SRC/CardFit.java" "$SRC/Daylight.java" "$SRC/Devices.java" "$SRC/Pace.java" "$SRC/FrameStats.java" test/*.java)
+SOURCES=("$SRC/Net.java" "$SRC/Dbg.java" "$SRC/Spring.java" "$SRC/Prefs.java" "$SRC/Hardware.java" "$SRC/AppCache.java" "$SRC/Tint.java" "$SRC/Recency.java" "$SRC/AppList.java" "$SRC/Resume.java" "$SRC/Places.java" "$SRC/Cities.java" "$SRC/Frost.java" "$SRC/CrashGuard.java" "$SRC/SystemHome.java" "$SRC/Metrics.java" "$SRC/Moon.java" "$SRC/CardFit.java" "$SRC/Daylight.java" "$SRC/Devices.java" "$SRC/Pace.java" "$SRC/GridJump.java" "$SRC/Glide.java" "$SRC/FrameStats.java" test/*.java)
 LIBS=""
 for jar in libs/*.jar; do [ -f "$jar" ] && LIBS="$LIBS:$jar"; done
 javac -encoding UTF-8 -d "$OUT" -cp "$ANDROID_JAR:$J:$H$LIBS" "$OUT/gen/Flavor.java" "${SOURCES[@]}"

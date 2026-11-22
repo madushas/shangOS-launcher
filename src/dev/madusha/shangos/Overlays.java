@@ -155,7 +155,12 @@ final class Overlays {
                         });
         if (host.motion()) {
             overlay.setAlpha(0);
-            overlay.animate().alpha(1).setDuration(220).setInterpolator(Motion.EASE).start();
+            overlay.animate()
+                    .alpha(1)
+                    .setDuration(220)
+                    .setInterpolator(Motion.EASE)
+                    .withLayer()
+                    .start();
         }
         return overlay;
     }

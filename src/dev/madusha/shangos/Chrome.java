@@ -24,10 +24,10 @@ import java.util.ArrayList;
  * shade that darkens the wallpaper behind Settings.
  */
 final class Chrome {
-    /** The pages, in tab order. */
-    static final String[] PAGES = {"home", "apps", "settings"};
+    /** The pages, in tab order: Home and Settings only when all apps are below Home. */
+    private final String[] pages;
 
-    private static final String[] TITLES = {"Home", "Apps", "Settings"};
+    private final String[] titles;
 
     /** What the chrome needs from the launcher. */
     interface Host {
@@ -39,7 +39,7 @@ final class Chrome {
         /** The sound of choosing something. */
         void click();
 
-        /** The page being shown: one of {@link #PAGES}. */
+        /** The page being shown: one of {@link #pages}. */
         String page();
 
         /** Shows {@code page}; {@code focus}: its content takes focus, else the bar keeps it. */
@@ -82,7 +82,15 @@ final class Chrome {
                 }
             };
 
-    Chrome(Context context, Ui ui, Handler handler, Host host) {
+    Chrome(Context context, Ui ui, Handler handler, Host host, boolean appsBelow) {
+        pages =
+                appsBelow
+                        ? new String[] {"home", "settings"}
+                        : new String[] {"home", "apps", "settings"};
+        titles =
+                appsBelow
+                        ? new String[] {"Home", "Settings"}
+                        : new String[] {"Home", "Apps", "Settings"};
         this.context = context;
         this.ui = ui;
         this.handler = handler;
@@ -92,7 +100,7 @@ final class Chrome {
         shade.setAlpha(0);
         LinearLayout navigation = new LinearLayout(context);
         navigation.setGravity(Gravity.CENTER);
-        for (int i = 0; i < PAGES.length; i++) {
+        for (int i = 0; i < pages.length; i++) {
             TextView tab = newTab(i);
             tabs.add(tab);
             navigation.addView(tab, new LinearLayout.LayoutParams(-2, ui.px(40)));
@@ -118,7 +126,7 @@ final class Chrome {
     }
 
     private TextView newTab(int index) {
-        TextView tab = ui.text(TITLES[index], 16, 0xB3FFFFFF, "sans-serif-medium");
+        TextView tab = ui.text(titles[index], 16, 0xB3FFFFFF, "sans-serif-medium");
         tab.setPadding(ui.px(20), ui.px(10), ui.px(20), ui.px(10));
         tab.setGravity(Gravity.CENTER);
         tab.setFocusable(true);
@@ -127,7 +135,7 @@ final class Chrome {
         tab.setOnClickListener(
                 v -> {
                     host.click();
-                    host.showPage(PAGES[index], true);
+                    host.showPage(pages[index], true);
                 });
         // One pill slides between tabs; leaving the bar it settles, translucent, on the current
         // page.
@@ -145,21 +153,21 @@ final class Chrome {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     // Like tabs: Left and Right show the neighbouring page at once, the focus stays
                     // on the bar; Down goes into the page.
-                    if (key == KeyEvent.KEYCODE_DPAD_RIGHT && index == PAGES.length - 1) {
+                    if (key == KeyEvent.KEYCODE_DPAD_RIGHT && index == pages.length - 1) {
                         power.requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
                         int to = index + (key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
-                        if (to >= 0 && to < PAGES.length && e.getRepeatCount() == 0) {
+                        if (to >= 0 && to < pages.length && e.getRepeatCount() == 0) {
                             tabs.get(to).requestFocus();
-                            host.showPage(PAGES[to], false);
+                            host.showPage(pages[to], false);
                         }
                         return true;
                     }
                     if (key != KeyEvent.KEYCODE_DPAD_DOWN) return false;
                     View widget = index == 0 ? host.firstWidget() : null;
-                    if (!host.page().equals(PAGES[index])) host.showPage(PAGES[index], true);
+                    if (!host.page().equals(pages[index])) host.showPage(pages[index], true);
                     else if (widget != null) widget.requestFocus();
                     else host.focusFirst();
                     return true;
@@ -271,7 +279,7 @@ final class Chrome {
 
     private int pageTabIndex() {
         String page = host.page();
-        return page.equals("apps") ? 1 : page.equals("settings") ? 2 : 0;
+        return page.equals("settings") ? pages.length - 1 : page.equals("apps") ? 1 : 0;
     }
 
     /**
@@ -352,7 +360,7 @@ final class Chrome {
                     (v, key, e) -> {
                         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                         if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
-                            tabs.get(PAGES.length - 1).requestFocus();
+                            tabs.get(pages.length - 1).requestFocus();
                             return true;
                         }
                         return key == KeyEvent.KEYCODE_DPAD_RIGHT;

@@ -11,7 +11,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -62,11 +61,24 @@ final class AppPages {
     private final Host host;
     private final ArrayList<AppTile> tiles = new ArrayList<>();
     private ScrollView scroll;
+    private Glide glide;
     private FrameLayout heroView;
     private LinearLayout rows;
     private WidgetBoard board;
     private int homePage;
     private boolean home = true;
+    private int homeRows = 1;
+
+    /** The stage of {@link AllApps} this page lives on (all apps below Home); its level is kept. */
+    private AllApps stage;
+
+    private int stageLevel;
+
+    /** Set on the grid of the panel below Home: its stage, and no greeting of its own. */
+    private AllApps owner;
+
+    private boolean quiet;
+    private float tilesY = Metrics.APPS_TILES_Y, viewportH = -1;
     private String selectedPackage = PINNED[0];
 
     /** The app whose tile has focus now, null when focus is elsewhere. */
@@ -98,29 +110,12 @@ final class AppPages {
 
     /** The saved order of every app, installed or not. */
     ArrayList<String> order() {
-        ArrayList<String> installed = new ArrayList<>();
-        for (App app : repo.apps()) installed.add(app.pkg);
-        return AppList.order(prefs.order(), PINNED, installed);
+        return AppOrder.order(repo, prefs);
     }
 
-    /** The apps to show: all of them (Apps tab) or those not hidden (Home). */
+    /** The apps to show: all of them (the grid of all apps) or those not hidden (Home). */
     ArrayList<App> visibleApps(boolean all) {
-        HashSet<String> installed = new HashSet<>();
-        for (App app : repo.apps()) installed.add(app.pkg);
-        ArrayList<App> result = new ArrayList<>();
-        ArrayList<String> shown = AppList.visible(order(), prefs.hidden(), installed, all);
-        if (all)
-            shown =
-                    AppList.sorted(
-                            prefs.appsSort(),
-                            shown,
-                            pkg -> repo.app(pkg) == null ? pkg : repo.app(pkg).label,
-                            pkg -> Recency.lastOpened(prefs.recent(), pkg));
-        for (String pkg : shown) {
-            App app = repo.app(pkg); // the index can be replaced between the two reads
-            if (app != null) result.add(app);
-        }
-        return result;
+        return AppOrder.visible(repo, prefs, all);
     }
 
     // ---- selection ----
@@ -133,6 +128,8 @@ final class AppPages {
     /** Home starts on the first pinned app again. */
     void selectDefault() {
         selectedPackage = PINNED[0];
+        stageLevel = 0;
+        if (stage != null) stage.park();
     }
 
     // ---- building ----
@@ -141,48 +138,120 @@ final class AppPages {
     void clear() {
         grabbed = null;
         litPackage = null;
+        if (stage != null) {
+            stageLevel = stage.level();
+            stage.clear();
+            stage = null;
+        }
         host.wallpaper().stageOff();
         for (AppTile tile : tiles) tile.movement.stop();
         if (board != null) homePage = board.index;
         board = null;
         tiles.clear();
+        if (glide != null) glide.stop();
     }
 
     /** Adds the Home ({@code onHome}) or Apps page to {@code content}. */
     void build(FrameLayout content, boolean onHome) {
         home = onHome;
-        // Without widgets, the greeting moves down to sit just above the favourites and the
-        // wallpaper stays open above it.
+        boolean below = home && prefs.appsBelow();
+        homeRows = home && !below ? Metrics.homeRows(prefs.homeRows()) : 1;
+        FrameLayout page = content;
+        if (below) {
+            stage = new AllApps(activity, ui, repo, feedback, this, host.light(), stageLevel);
+            page = stage.attach(content);
+        }
+        // Without widgets (or with two rows of apps, which have no room for them), the greeting
+        // moves down to sit just above the favourites and the wallpaper stays open above it.
         ArrayList<ArrayList<String>> layout =
-                home
+                home && homeRows == 1
                         ? WidgetBoard.pages(prefs, !InputsWidget.list(activity).isEmpty())
                         : new ArrayList<>();
-        FrameLayout heroView = hero.build(home);
-        if (hero.backdrop() != null) content.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
-        content.addView(
-                heroView, ui.pos(864, 88, 48, home ? (!layout.isEmpty() ? 96 : 272) : 100));
-        this.heroView = heroView;
+        if (!quiet) {
+            FrameLayout heroView = hero.build(home);
+            if (hero.backdrop() != null) page.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
+            page.addView(
+                    heroView,
+                    ui.pos(
+                            864,
+                            88,
+                            48,
+                            home ? Metrics.homeHeroY(homeRows, !layout.isEmpty()) : 100));
+            this.heroView = heroView;
+        }
         if (home && !layout.isEmpty()) {
             board = new WidgetBoard(activity, boardHost, layout, homePage);
             homePage = board.index;
-            content.addView(board, ui.pos(WidgetBoard.W, WidgetBoard.H, 0, 0));
+            page.addView(board, ui.pos(WidgetBoard.W, WidgetBoard.H, 0, 0));
             board.setActive(host.started());
         }
         scroll = new ScrollView(activity);
         scroll.setFillViewport(false);
-        scroll.setClipChildren(false);
+        scroll.setClipChildren(quiet); // the panel below Home is a window: rows end at its edges
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        glide = new Glide(scroll);
         rows = new LinearLayout(activity);
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setClipChildren(false);
         rows.setClipToPadding(false);
-        rows.setPadding(ui.px(50), ui.px(home ? 16 : 10), ui.px(50), ui.px(30));
+        rows.setPadding(
+                ui.px(Metrics.INSET),
+                ui.px(home ? Metrics.homeRowPad(homeRows) : 10),
+                ui.px(Metrics.INSET),
+                ui.px(30));
         scroll.addView(rows, new ScrollView.LayoutParams(-1, -2));
-        content.addView(scroll, ui.pos(960, home ? 150 : 330, 0, home ? 388 : 200));
+        if (below && Metrics.homeRowPad(1) >= 12)
+            page.addView(
+                    AllApps.shelf(ui, host.light()),
+                    ui.pos(300, 16, Metrics.INSET + 4, Metrics.HOME_TILES_Y - 8));
+        page.addView(
+                scroll,
+                ui.pos(
+                        960,
+                        home ? Metrics.homeViewportH(homeRows) : viewportH(),
+                        0,
+                        home ? Metrics.homeTilesY(homeRows) : tilesY));
+        fillTiles();
+        if (below) stage.finish(selectedPackage);
+    }
+
+    private float viewportH() {
+        return viewportH > 0 ? viewportH : Metrics.appsViewportH();
+    }
+
+    // ---- the panel below Home ----
+
+    /** A grid for {@link AllApps}: the same page, built as the Apps page, without a greeting. */
+    AppPages sibling(AllApps owner, float y, float height) {
+        AppPages grid = new AppPages(activity, ui, prefs, repo, hero, feedback, host);
+        grid.owner = owner;
+        grid.quiet = true;
+        grid.tilesY = y;
+        grid.viewportH = height;
+        return grid;
+    }
+
+    /** The tiles are made again (the order may have changed in the grid below). */
+    void refreshTiles() {
         fillTiles();
     }
+
+    /** Focuses tile {@code i} (the last if fewer), grid at the top; false if there are none. */
+    boolean focusIndex(int i) {
+        if (tiles.isEmpty()) return false;
+        glide.stop();
+        scroll.scrollTo(0, 0);
+        return tiles.get(Math.min(Math.max(0, i), tiles.size() - 1)).requestFocus();
+    }
+
+    /** The index of the focused tile, -1 if none. */
+    int focusedIndex() {
+        for (AppTile t : tiles) if (t.hasFocus()) return t.index;
+        return -1;
+    }
+
 
     /** (Re)creates the tiles, or the message in their place, in the rows. */
     private void fillTiles() {
@@ -191,16 +260,20 @@ final class AppPages {
         tiles.clear();
         ArrayList<App> list = visibleApps(!home);
         if (!repo.loaded()) {
-            skeleton(light);
+            rows.addView(
+                    AppSkeleton.row(activity, ui, light, feedback.motion()),
+                    new LinearLayout.LayoutParams(-1, ui.px(Metrics.rowH())));
         } else if (list.isEmpty()) {
             rows.addView(
                     ui.text(
-                            "Your home is empty. Find your apps in the Apps tab.",
+                            prefs.appsBelow()
+                                    ? "Your home is empty. Press Down for all apps."
+                                    : "Your home is empty. Find your apps in the Apps tab.",
                             15,
                             Theme.ink(light, 0xBB),
                             "sans-serif"));
         } else {
-            int count = home ? Math.min(Metrics.columns, list.size()) : list.size();
+            int count = home ? Math.min(homeRows * Metrics.columns, list.size()) : list.size();
             for (int start = 0; start < count; start += Metrics.columns) {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
@@ -221,30 +294,6 @@ final class AppPages {
         }
     }
 
-    /** Grey tiles that shimmer while the list of apps is read. */
-    private void skeleton(boolean light) {
-        boolean moving = feedback.motion();
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setContentDescription("Finding your apps");
-        for (int i = 0; i < Metrics.columns; i++) {
-            LinearLayout cell = new LinearLayout(activity);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.addView(
-                    new Shimmer(activity, light, ui.px(Metrics.RADIUS), moving),
-                    new LinearLayout.LayoutParams(ui.px(Metrics.tileW), ui.px(Metrics.tileH)));
-            LinearLayout.LayoutParams name = new LinearLayout.LayoutParams(ui.px(70), ui.px(8));
-            name.topMargin = ui.px(16);
-            name.leftMargin = ui.px(31);
-            cell.addView(new Shimmer(activity, light, ui.px(4), moving), name);
-            LinearLayout.LayoutParams lp =
-                    new LinearLayout.LayoutParams(
-                            ui.px(Metrics.tileW), ui.px(Metrics.tileH + 32));
-            if (i > 0) lp.leftMargin = ui.px(Metrics.gap);
-            row.addView(cell, lp);
-        }
-        rows.addView(row, new LinearLayout.LayoutParams(-1, ui.px(Metrics.rowH())));
-    }
 
     /**
      * The first time the apps appear after the launcher starts: the greeting, the widgets and then
@@ -255,22 +304,7 @@ final class AppPages {
         ArrayList<View> views = new ArrayList<>();
         views.add(heroView);
         views.addAll(tiles);
-        for (int i = 0; i < views.size(); i++) {
-            View v = views.get(i);
-            v.setAlpha(0);
-            v.setTranslationY(ui.px(14));
-            v.animate()
-                    .alpha(1)
-                    .translationY(0)
-                    .setStartDelay(i * 40L)
-                    .setDuration(380)
-                    .setInterpolator(Motion.EASE)
-                    .start();
-        }
-        if (board != null) {
-            board.setAlpha(0);
-            board.animate().alpha(1).setStartDelay(80).setDuration(420).start();
-        }
+        Rise.play(ui, views, board);
         return true;
     }
 
@@ -287,6 +321,10 @@ final class AppPages {
 
     /** Focuses the selected app's tile, else the first one. */
     void focusFirst() {
+        if (stage != null && stage.level() == 1) {
+            stage.focus();
+            return;
+        }
         for (AppTile tile : tiles)
             if (tile.app.pkg.equals(selectedPackage)) {
                 tile.requestFocus();
@@ -322,6 +360,7 @@ final class AppPages {
 
     /** Back: Home's widgets return to their first page. True if that was needed. */
     boolean rewindWidgets() {
+        if (stage != null && stage.level() == 1) return false;
         if (board == null || board.index <= 0) return false;
         board.showPage(0);
         return true;
@@ -329,8 +368,9 @@ final class AppPages {
 
     /** Back: the grid scrolls to its top and the first tile is focused. True if that was needed. */
     boolean rewindGrid() {
+        if (stage != null && stage.level() == 1) return stage.back();
         if (scroll == null || scroll.getScrollY() <= 0) return false;
-        scroll.smoothScrollTo(0, 0);
+        glide.to(0);
         if (!tiles.isEmpty()) tiles.get(0).requestFocus();
         return true;
     }
@@ -407,6 +447,7 @@ final class AppPages {
 
     /** Back puts the tile down where it is. True if one was picked up. */
     boolean cancelGrab() {
+        if (stage != null && stage.cancelGrab()) return true;
         if (grabbed == null) return false;
         finishGrab(false);
         return true;
@@ -433,6 +474,7 @@ final class AppPages {
 
     void pause() {
         grabbed = null;
+        if (stage != null) stage.pause();
         if (board != null) board.setActive(false);
         for (AppTile tile : tiles) tile.movement.snap();
     }
@@ -477,14 +519,31 @@ final class AppPages {
                     return tiles.size();
                 }
 
+                public int find(char initial, int from) {
+                    ArrayList<String> names = new ArrayList<>();
+                    for (AppTile t : tiles) names.add(t.app.label);
+                    return GridJump.nextWithInitial(names, from, initial);
+                }
+
+                public int pageRows() {
+                    if (home) return homeRows;
+                    return Math.max(1, (int) (viewportH() / Metrics.rowH()));
+                }
+
                 public void selected(App app) {
                     selectedPackage = app.pkg;
                     litPackage = app.pkg;
-                    hero.select(app);
+                    if (stage != null) stage.hint(true);
+                    if (!quiet) hero.select(app);
                     stageFor(app);
                 }
 
+                public boolean names() {
+                    return quiet || prefs.namesMode().equals("always");
+                }
+
                 public void blurred() {
+                    if (stage != null) stage.hint(false);
                     litPackage = null;
                     host.wallpaper().stageOff();
                 }
@@ -493,12 +552,21 @@ final class AppPages {
                     host.wallpaper().follow(index);
                 }
 
+                public void reveal(AppTile t) {
+                    int row = ((View) t.getParent()).getTop() + t.getTop();
+                    glide.reveal(row - ui.px(14), row + t.getHeight() + ui.px(5));
+                }
+
                 public void scrollToTop() {
-                    scroll.post(() -> scroll.smoothScrollTo(0, 0));
+                    glide.to(0);
                 }
 
                 public void launch(App app, View origin) {
                     host.launch(app, origin);
+                }
+
+                public void menu(App app) {
+                    host.menu(app);
                 }
 
                 public void hold(App app) {
@@ -517,7 +585,15 @@ final class AppPages {
                     release();
                 }
 
+                public boolean below(int column) {
+                    return stage != null && stage.down(column);
+                }
+
                 public void above(float x) {
+                    if (owner != null) {
+                        owner.up();
+                        return;
+                    }
                     View above = !home || board == null ? null : board.nearest(x);
                     if (above != null) above.requestFocus();
                     else host.pageTab().requestFocus();

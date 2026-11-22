@@ -151,6 +151,33 @@ final class SettingsPages {
                         null,
                         () -> display.statusMenu(sizeRow + 1),
                         () -> kit.preview(0, "Status icons", display.statusAbout())));
+        controls.add(
+                kit.option(
+                        list,
+                        "All apps",
+                        display::allLabel,
+                        null,
+                        display::allMenu,
+                        () -> kit.preview(0, "All apps", display.allAbout())));
+        // two rows have no place beside the panel below Home
+        if (!display.below()) {
+            controls.add(
+                    kit.option(
+                            list,
+                            "Home layout",
+                            display::homeLabel,
+                            null,
+                            () -> display.homeMenu(sizeRow + 3),
+                            () -> kit.preview(0, "Home layout", display.homeAbout())));
+        }
+        controls.add(
+                kit.option(
+                        list,
+                        "Names on tiles",
+                        display::namesLabel,
+                        null,
+                        () -> display.namesMenu(sizeRow + (display.below() ? 3 : 4)),
+                        () -> kit.preview(0, "Names on tiles", display.namesAbout())));
         if (Flavor.DEBUG)
             controls.add(
                     kit.option(

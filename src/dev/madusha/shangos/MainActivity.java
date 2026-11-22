@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
         overlays = new Overlays(overlaysHost, ui);
         WatchNext watchNext = new WatchNext(this, WidgetBoard.IO);
         hero = new Hero(this, ui, prefs, handler, watchNext, () -> feedback.motion(), () -> light);
-        chrome = new Chrome(this, ui, handler, chromeHost);
+        chrome = new Chrome(this, ui, handler, chromeHost, prefs.appsBelow());
         powerMenu = new PowerMenu(this, overlays);
         calm =
                 new Calm(

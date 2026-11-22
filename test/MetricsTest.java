@@ -110,4 +110,49 @@ public class MetricsTest {
         assertEquals(15f, Metrics.labelSize(), 0f);
         Metrics.apply(Metrics.COMFORTABLE);
     }
+
+    @Test
+    public void aNameIsFullOnFocusAndDimmedOnlyWhenNamesAreAlwaysShown() {
+        assertEquals(1f, Metrics.nameAlpha(false, true), 0f);
+        assertEquals(1f, Metrics.nameAlpha(true, true), 0f);
+        assertEquals(0f, Metrics.nameAlpha(false, false), 0f);
+        assertEquals(Metrics.NAME_REST, Metrics.nameAlpha(true, false), 0f);
+    }
+
+    @Test
+    public void tilesAndTheirNamesStayOutOfTheBottomSafeMargin() {
+        for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE}) {
+            Metrics.apply(size);
+            float labelBottom = Metrics.HOME_TILES_Y + Metrics.homeRowPad() + Metrics.tileH + 34;
+            assertTrue(size, labelBottom <= Metrics.SCREEN_H - Metrics.SAFE);
+        }
+        Metrics.apply(Metrics.COZY); // taller tiles: as clear as the 4-unit minimum allows
+        assertEquals(4f, Metrics.homeRowPad(), 0f);
+        Metrics.apply(Metrics.COMFORTABLE);
+        assertEquals(12f, Metrics.homeRowPad(), 0f);
+        assertEquals(313f, Metrics.appsViewportH(), 0f);
+    }
+
+    @Test
+    public void twoRowsOfTilesEndInsideTheSafeMarginOnEveryLayoutSize() {
+        for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+            Metrics.apply(size);
+            float y = Metrics.homeTilesY(2) + Metrics.homeRowPad(2);
+            float secondNameBottom = y + Metrics.rowH() + Metrics.tileH + 34;
+            assertTrue(size, secondNameBottom <= Metrics.SCREEN_H - Metrics.SAFE + 1);
+            assertTrue(size, Metrics.homeHeroY(2, false) + 88 < Metrics.homeTilesY(2));
+        }
+        Metrics.apply(Metrics.COMFORTABLE);
+        assertEquals(Metrics.HOME_TILES_Y, Metrics.homeTilesY(1), 0f);
+        assertEquals(272f, Metrics.homeHeroY(1, false), 0f); // as before 0.7.0
+        assertEquals(96f, Metrics.homeHeroY(1, true), 0f);
+    }
+
+    @Test
+    public void homeRowsAreOneOrTwo() {
+        assertEquals(1, Metrics.homeRows(0));
+        assertEquals(1, Metrics.homeRows(1));
+        assertEquals(2, Metrics.homeRows(2));
+        assertEquals(2, Metrics.homeRows(9));
+    }
 }
