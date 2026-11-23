@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.1: Move from the menu, scrolling that glides
+- **Move is in every app's menu** (Menu key, or Hold OK and let go without moving): *Move* picks the tile up where it is; the arrows move it, OK puts it down, Back puts it
+  down where it is. It is not offered while All apps is sorted A to Z or by recent use, which cannot be rearranged by hand. A short hint says how, once.
+- **Fixed: the smooth scroll of 0.7.0 rarely ran.** Android's own scroll view jumps to a child that takes focus, which won over `Glide`. The grids now use `CalmScroll`, which leaves
+  the moving to the page; a held key now chases the focused row, and half of the next row shows, so you can see where the list goes on.
+- **Cozy:** the All apps handle no longer sits on the tile names: on Home it is a small chevron, and it becomes the full capsule (icons, name and count) once the panel is up.
+- Code: the widget board's host left `AppPages` for `BoardLink` (`AppPages` 632 lines, was 692). No new tests: the changes need a real device.
+- Still open (0.8, `PLAN-0.8.0.md`): moving a tile still makes the tiles again on each step (W3), a position counter in the grid, the structural splits.
+- **Check on a TV:** Move from the menu on Home and in the grid (the tile lifts, arrows move it, OK drops it, Back drops it), a held Down in a long grid glides without jumps and stops cleanly at the
+  last row, the Cozy chevron, and that the app menu still opens with the Menu key.
+
 ## 0.7.0: Couch-first Home and Apps
 - **All apps below Home, now the default** (Settings, Appearance, All apps: *Below Home* or *Apps tab*; an existing choice is kept). Home is two panels
   on one stage and the Apps tab is gone. Down on Home's last row slides the stage up (320 ms, Home fades out) to the grid of every app, in the column you
@@ -36,6 +47,9 @@
 - Tests: 122 (fourteen new: `GridJumpTest` 6, `MetricsTest` 4, `PrefsTest` 1, `GlideTest` 3). Two small classes left `AppPages` to keep it under 700 lines: `AppSkeleton` (the shimmering placeholder row) and `Rise`. VERSION 0.7.0 (versionCode 24).
 - **Not done, on purpose:** grabbing a tile still rebuilds the tiles on each move (changing it blind could break the one gesture that works; it needs an on-TV
   measurement first), and the widget captions keep their sizes. See `PLAN-0.7.0.md`.
+- **Not checked on a TV.** This build was compiled and unit tested off-device only. Please check, on each layout size: Home with two rows (hero clear of the
+  top, nothing cut at the bottom), Names Always on a pale wallpaper, Page Up and Down and a long hold in Apps, the Menu key on a tile in Home and Apps, and Cozy
+  with widgets, and All apps: Below Home (the slide, the header at the edge, Back, grab to move in the grid, opening an app and coming back).
 
 ## 0.6.9: One look, readable on any screen
 - **Text follows the screen.** Every size is still a share of the screen's width, but two things were missing. Text now never drops below

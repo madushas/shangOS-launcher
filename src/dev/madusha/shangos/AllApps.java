@@ -46,6 +46,9 @@ final class AllApps {
     private final FrameLayout stage, home, panel;
     private final Chevron chevron;
     private LinearLayout capsule;
+    private TextView label;
+    private View stack;
+    private final boolean tight = Metrics.homeRowPad(1) < 12;
     private View gridView;
     private AppPages grid;
     private ObjectAnimator bob;
@@ -107,19 +110,19 @@ final class AllApps {
     /** Home is built: adds the header and the grid, with the app focused last as its choice. */
     void finish(String selected) {
         java.util.List<App> all = main.visibleApps(true);
-        TextView label =
+        label =
                 ui.text(
                         "All apps  \u00B7  " + all.size(),
                         Metrics.BODY,
                         Theme.ink(light, 0xEE),
                         "sans-serif-medium");
         int shown = Math.min(4, all.size());
-        IconStack stack = new IconStack(activity, ui, repo, all.subList(0, shown));
+        stack = shown > 0 ? new IconStack(activity, ui, repo, all.subList(0, shown)) : null;
         capsule = new LinearLayout(activity);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
         capsule.setPadding(ui.px(6), 0, ui.px(14), 0);
         capsule.setBackground(ui.glass(capsule, light, 11));
-        if (shown > 0)
+        if (stack != null)
             capsule.addView(
                     stack,
                     new LinearLayout.LayoutParams(
@@ -130,9 +133,12 @@ final class AllApps {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ui.px(14), ui.px(9));
         cp.leftMargin = ui.px(10);
         capsule.addView(chevron, cp);
-        panel.addView(
-                capsule,
-                new FrameLayout.LayoutParams(-2, ui.px(Metrics.PEEK_H), Gravity.CENTER_HORIZONTAL));
+        // Cozy's tall tiles leave 14 units under their names: only the chevron shows on Home.
+        FrameLayout.LayoutParams where =
+                new FrameLayout.LayoutParams(
+                        -2, ui.px(tight ? 18 : Metrics.PEEK_H), Gravity.CENTER_HORIZONTAL);
+        where.topMargin = ui.px(tight ? 6 : 0);
+        panel.addView(capsule, where);
         grid = main.sibling(this, GRID_Y, GRID_H);
         grid.select(selected);
         grid.build(panel, false);
@@ -275,6 +281,10 @@ final class AllApps {
                 gridView.setTranslationY(gridY);
             }
             chevron.setRotation(up ? 180 : 0);
+        }
+        if (tight) { // Cozy: the name and the icons show only once the panel is up
+            label.setVisibility(up ? View.VISIBLE : View.GONE);
+            if (stack != null) stack.setVisibility(up ? View.VISIBLE : View.GONE);
         }
         stopBob();
         if (!up && feedback.motion()) {

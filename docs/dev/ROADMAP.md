@@ -5,7 +5,8 @@ The working plan, with research, rules and every phase, is in [`PLAN.md`](PLAN.m
 - **0.4 (done)**: Home made shangOS (adaptive tiles, honest hero, Ambient screen saver), the `MainActivity` split, return-to-place,
   resume hero, room lighting, launch from the tile, grab to move, your photo, your city.
 - **0.5 (done in this build)**: Polish: frosted glass, hero backdrop, calm mode, skeleton shimmer, rise-in, tinted shadows, status icons.
-- **0.6 (done)**: Settings in pages, Apps order and hidden apps, city for sunrise are done; rows you choose, folders and the Menu-key edit mode are next.
+- **0.6** (started): Settings in pages, Apps order and hidden apps, city for sunrise are done; rows you choose, folders and the Menu-key edit mode are next.
+- **0.7.1 (done)**: Move in the app menu, a scroll that really glides, the Cozy handle. Next: 0.8 (`PLAN-0.8.0.md`).
 - **0.7.0 (done)**: couch-first Home and Apps: Names on tiles, a two-row Home, the bottom safe margin, page keys and faster holding in Apps, the Menu key for an app's menu. The widgets pack below is still to do.
 - **0.6.9 (done)**: one corner scale, text that follows the screen, glass strength, one focus motion.
 - **0.6.1 (done)**: safety: scripts leave the TV's own home on, a crash guard, loop recovery docs.

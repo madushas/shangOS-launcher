@@ -1,7 +1,6 @@
 package dev.madusha.shangos;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -48,8 +47,8 @@ final class AppPages {
         /** Opens {@code app}; {@code origin} (may be null) is the card its window grows out of. */
         void launch(App app, View origin);
 
-        /** Hold OK on a tile: the menu to move, hide or inspect the app. */
-        void menu(App app);
+        /** The menu to open, move (if {@code move} is not null), hide or inspect the app. */
+        void menu(App app, Runnable move);
     }
 
     private final Activity activity;
@@ -59,6 +58,7 @@ final class AppPages {
     private final Hero hero;
     private final Feedback feedback;
     private final Host host;
+    private final WidgetBoard.Host boardHost;
     private final ArrayList<AppTile> tiles = new ArrayList<>();
     private ScrollView scroll;
     private Glide glide;
@@ -104,6 +104,24 @@ final class AppPages {
         this.hero = hero;
         this.feedback = feedback;
         this.host = host;
+        boardHost =
+                new BoardLink(
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        hero,
+                        feedback,
+                        host,
+                        new BoardLink.Home() {
+                            public View down(float x) {
+                                return nearestTile(x);
+                            }
+
+                            public void pageChanged() {
+                                if (board != null) homePage = board.index;
+                            }
+                        });
     }
 
     // ---- which apps, in what order ----
@@ -185,7 +203,7 @@ final class AppPages {
             page.addView(board, ui.pos(WidgetBoard.W, WidgetBoard.H, 0, 0));
             board.setActive(host.started());
         }
-        scroll = new ScrollView(activity);
+        scroll = new CalmScroll(activity);
         scroll.setFillViewport(false);
         scroll.setClipChildren(quiet); // the panel below Home is a window: rows end at its edges
         scroll.setClipToPadding(false);
@@ -402,15 +420,43 @@ final class AppPages {
     private void grab(App app) {
         AppTile t = tile(app.pkg);
         if (t == null) return;
-        if (!home && !AppList.MANUAL.equals(prefs.appsSort())) {
-            host.menu(app); // a sorted Apps tab cannot be rearranged by hand
+        if (!canMove()) {
+            showMenu(app);
             return;
         }
-        grabbed = app.pkg;
+        pickUp(t, true);
+    }
+
+    /** A sorted list of all apps cannot be rearranged by hand. */
+    private boolean canMove() {
+        return home || AppList.MANUAL.equals(prefs.appsSort());
+    }
+
+    /** {@code pressPending}: the OK press that picked it up is still down; ignore its release. */
+    private void pickUp(AppTile t, boolean pressPending) {
+        grabbed = t.app.pkg;
         moved = false;
-        ignoreRelease = true; // the release of this very press must not put it down
+        ignoreRelease = pressPending;
         t.setGrabbed(true);
         feedback.click();
+    }
+
+    /** The app's menu, with Move when the list can be rearranged. */
+    private void showMenu(App app) {
+        host.menu(app, canMove() ? () -> moveFromMenu(app) : null);
+    }
+
+    /** Move, chosen in the menu: picked up once the menu has closed and given the focus back. */
+    private void moveFromMenu(App app) {
+        AppTile t = tile(app.pkg);
+        if (t == null) return;
+        t.post(
+                () -> {
+                    t.requestFocus();
+                    pickUp(t, false);
+                    Toast.makeText(activity, "Arrows move it, OK puts it down.", Toast.LENGTH_SHORT)
+                            .show();
+                });
     }
 
     /** Moves the picked-up tile {@code step} places (a row is COLUMNS), if there is room. */
@@ -458,7 +504,7 @@ final class AppPages {
         grabbed = null;
         if (t == null) return;
         t.setGrabbed(false);
-        if (!moved && menuIfUnmoved) host.menu(t.app);
+        if (!moved && menuIfUnmoved) showMenu(t.app);
         else feedback.click();
     }
 
@@ -554,7 +600,8 @@ final class AppPages {
 
                 public void reveal(AppTile t) {
                     int row = ((View) t.getParent()).getTop() + t.getTop();
-                    glide.reveal(row - ui.px(14), row + t.getHeight() + ui.px(5));
+                    int ahead = ui.px(Metrics.rowH() * .45f); // half of the next row shows
+                    glide.reveal(row - ui.px(14) - ahead, row + t.getHeight() + ui.px(5) + ahead);
                 }
 
                 public void scrollToTop() {
@@ -566,7 +613,7 @@ final class AppPages {
                 }
 
                 public void menu(App app) {
-                    host.menu(app);
+                    showMenu(app);
                 }
 
                 public void hold(App app) {
@@ -610,83 +657,4 @@ final class AppPages {
      * What the Home widgets need from the launcher: sizes, colours, sounds, the hero line and app
      * details.
      */
-    private final WidgetBoard.Host boardHost =
-            new WidgetBoard.Host() {
-                public float unit() {
-                    return ui.unit;
-                }
-
-                public Frost frost() {
-                    return ui.frost;
-                }
-
-                public boolean light() {
-                    return host.light();
-                }
-
-                public boolean motion() {
-                    return feedback.motion();
-                }
-
-                public void step(int index) {
-                    feedback.step(index);
-                }
-
-                public void open() {
-                    feedback.click();
-                }
-
-                public void hero(String key, String title, String detail) {
-                    hero.widget(key, title, detail);
-                }
-
-                public View up() {
-                    return host.tab(0);
-                }
-
-                public View down(float x) {
-                    return nearestTile(x);
-                }
-
-                public void pageChanged(int direction) {
-                    if (board != null) homePage = board.index;
-                }
-
-                public App app(String pkg) {
-                    return repo.app(pkg);
-                }
-
-                public View art(String pkg) {
-                    App a = repo.app(pkg);
-                    return a == null ? null : new AppArt(activity, ui, repo, a);
-                }
-
-                public void launch(String pkg) {
-                    App a = repo.app(pkg);
-                    if (a != null) host.launch(a, null);
-                    else
-                        Toast.makeText(activity, "This app is not installed.", Toast.LENGTH_SHORT)
-                                .show();
-                }
-
-                public void start(Intent intent) {
-                    try {
-                        activity.startActivity(intent, Motion.instant(activity));
-                    } catch (RuntimeException e) {
-                        Toast.makeText(
-                                        activity,
-                                        "This can't be opened on this TV.",
-                                        Toast.LENGTH_SHORT)
-                                .show();
-                    }
-                }
-
-                public Prefs prefs() {
-                    return prefs;
-                }
-
-                public Activity activity() {
-                    return activity;
-                }
-            };
 }

@@ -709,8 +709,8 @@ public final class MainActivity extends Activity {
                     launcher.launch(app, origin);
                 }
 
-                public void menu(App app) {
-                    launcher.menu(app);
+                public void menu(App app, Runnable move) {
+                    launcher.menu(app, move);
                 }
             };
 

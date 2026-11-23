@@ -82,6 +82,9 @@ Still to do:
 - Rename an app. Hero button launches the resumable programme through its deep link.
 - Replace the hardcoded pinned-app list with a rule based on recents.
 
+## 0.7.1 (done): Move from the menu, scrolling that glides
+- See `CHANGELOG.md`. Next is 0.8 (`PLAN-0.8.0.md`): structure first, then the recycled tile grid.
+
 ## 0.7.0 (done): couch-first Home and Apps
 - Names on tiles (On focus or Always), a Home layout of one row with widgets or two rows without, the bottom 5% kept clear, Page Up and Down and
   faster holding in Apps and type to jump (`GridJump`), and the Menu key opening an app's menu. Working notes: `PLAN-0.7.0.md` in the repository root.

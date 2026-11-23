@@ -16,6 +16,8 @@ Layout is in "design units" (1/960 of the screen width) so one design fits any T
 | `StageLight` | The room light: the focused app's colour behind the tiles and a slight dim, two cross-faded gradient views (nothing per frame) | Android only; driven by `Wallpaper` |
 | `WatchNext`, `Resume`, `Posters` | Android TV's Continue watching list (read off the main thread, newest programme per app), the words for it ("Continue: ... · 18 min left", pure and unit tested), and programme pictures through `Net` | `Net`, `Images`, `Prefs` |
 | `AllApps` | Home as two panels on one stage (all apps below Home, optional): the slide, the header peek, which panel may take focus. Owns the second `AppPages` | `AppPages`, `Feedback`, `Motion` |
+| `BoardLink` | What the widget board asks of the launcher (`WidgetBoard.Host`), answered with the launcher's parts | `AppPages.Host`, `Feedback`, `Hero` |
+| `CalmScroll` | A scroll view that does not jump to the focused child, so `Glide` decides the movement | none |
 | `Glide` | Chases a scroll target a share per frame, so a held key bends the course; `step` is pure and tested | `Choreographer` |
 | `AppOrder` | Which apps to show and in what order: saved order, hidden apps, sort. Pure but for the repo and prefs reads | `AppList`, `AppRepo`, `Prefs` |
 | `IconStack` | A few app icons in overlapping circles (the handle of the panel below Home) | `AppRepo` |

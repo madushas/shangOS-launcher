@@ -87,12 +87,13 @@ final class AppLauncher {
         }
     }
 
-    /** The menu of an app: open it, put it first, hide it, its system page, remove it. */
-    void menu(App app) {
+    /** The menu of an app: open it, move it, put it first, hide it, its system page, remove it. */
+    void menu(App app, Runnable move) {
         feedback.click();
         Set<String> hidden = prefs.hidden();
         LinkedHashMap<String, Runnable> choices = new LinkedHashMap<>();
         choices.put("Open", () -> launch(app));
+        if (move != null) choices.put("Move", move);
         choices.put(
                 "Move to first position",
                 () -> reorder(app, AppList.moveFirst(order.get(), hidden, app.pkg)));
