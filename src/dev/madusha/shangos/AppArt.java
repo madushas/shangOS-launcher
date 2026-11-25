@@ -19,18 +19,30 @@ import android.view.View;
 final class AppArt extends View {
     private final Ui ui;
     private final AppRepo repo;
-    final App app;
+    /** The app drawn; null while the tile is not bound to one. */
+    private App app;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF bounds = new RectF();
     private final Runnable redraw = this::invalidate;
     private Shader tintShader, sheen, glow;
     private int tintedWith = Integer.MIN_VALUE;
 
-    AppArt(Context context, Ui ui, AppRepo repo, App app) {
+    AppArt(Context context, Ui ui, AppRepo repo) {
         super(context);
         this.ui = ui;
         this.repo = repo;
+    }
+
+    AppArt(Context context, Ui ui, AppRepo repo, App app) {
+        this(context, ui, repo);
         this.app = app;
+    }
+
+    /** The tile shows another app: it is drawn again from its own picture and tint. */
+    void rebind(App item) {
+        app = item;
+        tintedWith = Integer.MIN_VALUE;
+        invalidate();
     }
 
     @Override
@@ -52,6 +64,7 @@ final class AppArt extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        if (app == null) return;
         float w = getWidth(), h = getHeight(), radius = ui.px(Metrics.RADIUS);
         int accent = repo.accent(app, redraw);
         if (accent != tintedWith) {

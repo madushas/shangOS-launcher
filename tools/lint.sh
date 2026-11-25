@@ -15,14 +15,16 @@ command -v xmllint >/dev/null || {
 shellcheck -x build.sh shangos.sh test/run.sh
 
 # Size budget (docs/dev/REFACTOR.md). A ratchet: lower MAIN_MAX after every extraction, never raise it.
-MAIN_MAX=790 # the composition root; do not raise
+MAIN_MAX=399 # the composition root: under 400 (0.8.0); do not raise
 OTHER_MAX=700 # any other class; Widget subclasses are exempt
+SPLIT_MAX=499 # the classes AppPages was split into (0.8.0): under 500
 SRC=src/dev/madusha/shangos
 over=0
 for f in "$SRC"/*.java; do
     n=$(wc -l <"$f")
     case "$(basename "$f")" in
     MainActivity.java) max=$MAIN_MAX ;;
+    AppGrid.java | GridSpec.java | GrabController.java | HomePage.java | AppsPage.java | Pages.java | AllApps.java) max=$SPLIT_MAX ;;
     *Widget.java) continue ;;
     *) max=$OTHER_MAX ;;
     esac

@@ -1,0 +1,53 @@
+package dev.madusha.shangos;
+
+import android.view.View;
+
+/** What the Home and Apps pages ask of the launcher: colours, focus targets, launching an app. */
+final class PagesLink implements Pages.Host {
+    private final Navigator navigator;
+    private final Lifecycle lifecycle;
+    private final Chrome chrome;
+    private final AppLauncher launcher;
+
+    PagesLink(Navigator navigator, Lifecycle lifecycle, Chrome chrome, AppLauncher launcher) {
+        this.navigator = navigator;
+        this.lifecycle = lifecycle;
+        this.chrome = chrome;
+        this.launcher = launcher;
+    }
+
+    @Override
+    public boolean light() {
+        return navigator.light();
+    }
+
+    @Override
+    public boolean started() {
+        return lifecycle.started();
+    }
+
+    @Override
+    public Wallpaper wallpaper() {
+        return navigator.wallpaper();
+    }
+
+    @Override
+    public View tab(int index) {
+        return chrome.tab(index);
+    }
+
+    @Override
+    public View pageTab() {
+        return chrome.pageTab();
+    }
+
+    @Override
+    public void launch(App app, View origin) {
+        launcher.launch(app, origin);
+    }
+
+    @Override
+    public void menu(App app, Runnable move) {
+        launcher.menu(app, move);
+    }
+}

@@ -44,25 +44,14 @@ final class SettingsScreen {
         /** Frosted glass was switched on or off. */
         void glassChanged();
 
-        /** Rebuild Settings and select row {@code row} of the section shown. */
-        void reload(int row);
+        /** Rebuild Settings and select the row {@code id} (see {@link SettingsRows}). */
+        void reload(String id);
 
         /** The performance choice and the tier it gives on this TV. */
         Performance performance();
     }
 
-    // The sections, in the order of the list on the left.
-    private static final int APPEARANCE = 0, MOTION = 1, HOME = 2, PRIVACY = 3, SYSTEM = 4;
-    private static final String[] TITLES = {
-        "Appearance", "Motion and sound", "Home", "Privacy", "System"
-    };
-    private static final String[] ABOUT = {
-        "The wallpaper, glass and the greeting on Home.",
-        "How things move and sound, and how hard the TV works.",
-        "The weather, widgets and how your apps are arranged.",
-        "What shangOS can reach, and what never leaves this TV.",
-        "Screen saver, home screen, setup and about."
-    };
+    private static final SettingsRows.Section[] SECTIONS = SettingsRows.Section.values();
 
     // Layout, in the launcher's 960 x 540 units, on an 8 unit grid.
     private static final int RAIL_X = 48, RAIL_W = 224, ITEM_H = 48, ITEM_GAP = 8, TOP = 104;
@@ -73,12 +62,13 @@ final class SettingsScreen {
     private final Prefs prefs;
     private final ScreenHost screens;
     private final Host host;
-    private final PrivacyScreen privacy;
     private final SettingsPages pages;
 
-    private int group = APPEARANCE;
+    /** The section shown: an index into {@link #SECTIONS}. */
+    private int group;
     private final ArrayList<View> rail = new ArrayList<>();
     private ArrayList<View> rows = new ArrayList<>();
+    private final ArrayList<String> rowIds = new ArrayList<>();
     private LinearLayout list;
     private ScrollView scroll;
     private TextView title, about, help;
@@ -93,14 +83,12 @@ final class SettingsScreen {
             Prefs prefs,
             ScreenHost screens,
             Host host,
-            PrivacyScreen privacy,
             SettingsPages pages) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
         this.screens = screens;
         this.host = host;
-        this.privacy = privacy;
         this.pages = pages;
     }
 
@@ -108,15 +96,13 @@ final class SettingsScreen {
     void clear() {
         rail.clear();
         rows = new ArrayList<>();
+        rowIds.clear();
     }
 
-    /** The row of Privacy's one entry, where its screen returns to. */
-    int privacyRow() {
-        return 0;
-    }
-
-    int aboutRow() {
-        return pages.aboutRow();
+    /** The next build shows the section of row {@code id} (a dialog is returning to it). */
+    void showSectionOf(String id) {
+        SettingsRows.Spec spec = SettingsRows.of(id);
+        if (spec != null) group = spec.section.ordinal();
     }
 
     /** Focus goes to the list of sections (from the tab bar's Down key). */
@@ -124,33 +110,28 @@ final class SettingsScreen {
         if (group < rail.size()) rail.get(group).requestFocus();
     }
 
-    /** Selects row {@code i} of the section shown once the page is laid out. */
-    void focusRow(int i) {
+    /** Selects the row {@code id} of the section shown once the page is laid out. */
+    void focusRow(String id) {
         screens.post(
                 () -> {
-                    if (i < rows.size()) rows.get(i).requestFocus();
+                    int at = rowIds.indexOf(id);
+                    if (at >= 0) rows.get(at).requestFocus();
                     else focusSections();
                 });
     }
 
     /**
-     * Back from a row goes to its section in the list; true if it did. Back from the list leaves
-     * Settings (the launcher does that).
+     * True when focus is on a row (not on the list of sections): Back then goes to the section (see
+     * {@link BackPolicy}); from the list it leaves Settings.
      */
-    boolean back() {
+    boolean rowFocused() {
         View now = activity.getCurrentFocus();
-        if (now == null || !rows.contains(now)) return false;
-        focusSections();
-        return true;
+        return now != null && rows.contains(now);
     }
 
     /** A switch row's state: "motion" also follows the system's animation setting. */
     private boolean isOn(String toggle) {
         return toggle.equals("motion") ? screens.motion() : prefs.flag(toggle);
-    }
-
-    private int style() {
-        return Wallpaper.choice(prefs);
     }
 
     private int ink(int alpha) {
@@ -177,7 +158,7 @@ final class SettingsScreen {
     void show(boolean focus) {
         FrameLayout content = host.content();
         rail.clear();
-        for (int g = 0; g < TITLES.length; g++) {
+        for (int g = 0; g < SECTIONS.length; g++) {
             View item = sectionItem(g);
             rail.add(item);
             content.addView(item, ui.pos(RAIL_W, ITEM_H, RAIL_X, TOP + g * (ITEM_H + ITEM_GAP)));
@@ -226,48 +207,20 @@ final class SettingsScreen {
 
     /** Fills the panel with the rows of the section shown. */
     private void build() {
-        title.setText(TITLES[group]);
-        about.setText(ABOUT[group]);
+        SettingsRows.Section section = SECTIONS[group];
+        title.setText(section.title);
+        about.setText(section.about);
         list.removeAllViews();
         rows = new ArrayList<>();
-        switch (group) {
-            case APPEARANCE:
-                pages.appearance(kit, list, rows);
-                break;
-            case MOTION:
-                pages.motion(kit, list, rows);
-                break;
-            case HOME:
-                pages.home(kit, list, rows);
-                break;
-            case PRIVACY:
-                privacyRows();
-                break;
-            default:
-                pages.system(kit, list, rows);
+        rowIds.clear();
+        for (SettingsRow row : pages.rows(section)) {
+            rows.add(render(list, row));
+            rowIds.add(row.id);
         }
         scroll.scrollTo(0, 0);
         list.post(() -> indicator.update(scroll, list));
         preview(0, "", "");
         lastRow = 0;
-    }
-
-    private void privacyRows() {
-        rows.add(
-                option(
-                        list,
-                        "Privacy and permissions",
-                        () -> PrivacyScreen.summary(prefs),
-                        null,
-                        () -> privacy.show(0),
-                        () ->
-                                preview(
-                                        0,
-                                        "Privacy",
-                                        "What "
-                                                + activity.getString(R.string.app_name)
-                                                + " can reach, which permissions it has, and the"
-                                                + " switch that turns the network off.")));
     }
 
     /** Shows another section's rows at once, with a short fade. */
@@ -297,8 +250,8 @@ final class SettingsScreen {
         item.setFocusable(true);
         item.setFocusableInTouchMode(true);
         item.setSoundEffectsEnabled(false);
-        item.setContentDescription(TITLES[g]);
-        TextView name = ui.text(TITLES[g], 18, ink(0xFF), "sans-serif-medium");
+        item.setContentDescription(SECTIONS[g].title);
+        TextView name = ui.text(SECTIONS[g].title, 18, ink(0xFF), "sans-serif-medium");
         item.addView(name, ui.pos(RAIL_W - 40, 24, 20, 12));
         item.setOnFocusChangeListener(
                 (v, f) -> {
@@ -340,28 +293,6 @@ final class SettingsScreen {
         return rows.isEmpty() ? rail.get(group) : rows.get(Math.min(lastRow, rows.size() - 1));
     }
 
-    private final SettingsPages.Kit kit =
-            new SettingsPages.Kit() {
-                public View option(
-                        LinearLayout parent,
-                        String title,
-                        Supplier<String> value,
-                        String toggle,
-                        Runnable action,
-                        Runnable onFocus) {
-                    return SettingsScreen.this.option(
-                            parent, title, value, toggle, action, onFocus);
-                }
-
-                public void preview(int thumb, String title, String body) {
-                    SettingsScreen.this.preview(thumb, title, body);
-                }
-
-                public int style() {
-                    return SettingsScreen.this.style();
-                }
-            };
-
     /** Scrolls the list so the focused row sits clear of the faded edges. */
     private void reveal(View row) {
         ScrollView sv = scroll;
@@ -387,17 +318,14 @@ final class SettingsScreen {
     }
 
     /**
-     * A row of the panel: its name on the left and, on the right, a value with a chevron or a
+     * Draws a row of the panel: its name on the left and, on the right, a value with a chevron or a
      * switch bound to a preference. Rows are one panel with hairlines between them, not a card
      * each; the row in focus fills with the same bright pill as the tab bar.
      */
-    private View option(
-            LinearLayout parent,
-            String label,
-            Supplier<String> value,
-            String toggle,
-            Runnable action,
-            Runnable onFocus) {
+    private View render(LinearLayout parent, SettingsRow def) {
+        String label = def.title;
+        Supplier<String> value = def.value;
+        String toggle = def.toggle;
         FrameLayout row = new FrameLayout(activity);
         row.setFocusable(true);
         row.setFocusableInTouchMode(true);
@@ -448,7 +376,10 @@ final class SettingsScreen {
                     paint.run();
                     if (!f) return;
                     lastRow = parent.indexOfChild(row);
-                    onFocus.run();
+                    if (def.preview != null) {
+                        SettingsRow.Preview p = def.preview.get();
+                        preview(p.thumb, p.title, p.body);
+                    }
                     screens.step(lastRow);
                     reveal(row);
                 });
@@ -461,7 +392,7 @@ final class SettingsScreen {
                         if (toggle.equals("clock")) host.clockVisible(!enabled);
                         paint.run();
                     }
-                    action.run();
+                    def.action.run();
                 });
         row.setContentDescription(label);
         row.setOnKeyListener(

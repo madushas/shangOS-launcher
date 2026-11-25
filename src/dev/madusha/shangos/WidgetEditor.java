@@ -38,7 +38,7 @@ final class WidgetEditor {
             Prefs prefs,
             Overlays overlays,
             ScreenHost host,
-            int settingsRow) {
+            String settingsRow) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;

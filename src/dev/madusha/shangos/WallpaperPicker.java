@@ -30,7 +30,7 @@ final class WallpaperPicker {
         Wallpaper wallpaper();
 
         /** Show Settings again with row {@code row} selected. */
-        void reload(int row);
+        void reload(String row);
 
         /** The activity, used to start the system image picker. */
         Activity activity();
@@ -77,7 +77,7 @@ final class WallpaperPicker {
     }
 
     /** Opens the picker; choosing returns to Settings with {@code settingsRow} selected. */
-    void show(int settingsRow) {
+    void show(String settingsRow) {
         final int saved = Wallpaper.choice(prefs);
         final Wallpaper wallpaper = host.wallpaper();
         FrameLayout o = overlays.open(Color.TRANSPARENT);

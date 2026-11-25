@@ -21,7 +21,7 @@ final class NameEditor {
     /** What the editor needs from the launcher. */
     interface Host {
         /** Show Settings again with row {@code row} selected. */
-        void reload(int row);
+        void reload(String row);
     }
 
     private final Context context;
@@ -51,7 +51,7 @@ final class NameEditor {
     }
 
     /** Opens the editor; when it closes with Save, Settings shows {@code settingsRow} selected. */
-    void show(int settingsRow) {
+    void show(String settingsRow) {
         FrameLayout o = overlays.open(0xA6000000);
         FrameLayout panel = new FrameLayout(context);
         panel.setBackground(ui.shape(0xF51C1C1E, Metrics.CARD));

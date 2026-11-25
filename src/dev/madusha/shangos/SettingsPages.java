@@ -1,39 +1,22 @@
 package dev.madusha.shangos;
 
+import static dev.madusha.shangos.SettingsRows.*;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.provider.Settings;
-import android.view.View;
-import android.widget.LinearLayout;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * The rows of the Settings groups: Appearance, Motion and sound, Home and System. {@link
- * SettingsScreen} owns the pages, the list and the preview card; this builds what goes in them.
+ * What each row of Settings does. {@link SettingsRows} lists the rows and says which show when;
+ * this class gives each one its value, its action and its help, bound by the row's id, and hands
+ * {@link SettingsScreen} the rows of a section as {@link SettingsRow}s to draw.
  */
 final class SettingsPages {
-    /** What a group needs from the page it is built into. */
-    interface Kit {
-        /** A row: a value with a chevron, or (with {@code toggle}) a switch. */
-        View option(
-                LinearLayout parent,
-                String title,
-                java.util.function.Supplier<String> value,
-                String toggle,
-                Runnable action,
-                Runnable onFocus);
-
-        /** Shows a thumbnail (0 for none), a title and some words in the card on the right. */
-        void preview(int thumb, String title, String body);
-
-        /** The wallpaper being shown. */
-        int style();
-    }
-
-    // Positions in the Appearance group: the dialogs return to them.
-    private static final int ROW_WALLPAPER = 0, ROW_NAME = 1;
-
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -42,6 +25,7 @@ final class SettingsPages {
     private final SettingsScreen.Host host;
     private final SetupGuide setup;
     private final AboutScreen about;
+    private final PrivacyScreen privacy;
     private final WallpaperPicker wallpaperPicker;
     private final NameEditor nameEditor;
     private final HomeScreen homeScreen;
@@ -49,7 +33,7 @@ final class SettingsPages {
     private final ScreenSaverSettings screenSaver;
     private final AppsSettings apps;
     private final DisplaySettings display;
-    private int widgetsRow, aboutRowIndex;
+    private final HashMap<String, SettingsRow> byId = new HashMap<>();
 
     SettingsPages(
             Activity activity,
@@ -60,6 +44,7 @@ final class SettingsPages {
             SettingsScreen.Host host,
             SetupGuide setup,
             AboutScreen about,
+            PrivacyScreen privacy,
             WallpaperPicker wallpaperPicker,
             NameEditor nameEditor,
             HomeScreen homeScreen,
@@ -75,6 +60,7 @@ final class SettingsPages {
         this.host = host;
         this.setup = setup;
         this.about = about;
+        this.privacy = privacy;
         this.wallpaperPicker = wallpaperPicker;
         this.nameEditor = nameEditor;
         this.homeScreen = homeScreen;
@@ -82,217 +68,196 @@ final class SettingsPages {
         this.screenSaver = screenSaver;
         this.apps = apps;
         this.display = display;
+        appearance();
+        motion();
+        home();
+        privacy();
+        system();
+        for (SettingsRows.Spec spec : SettingsRows.all())
+            if (!byId.containsKey(spec.id))
+                throw new IllegalStateException("SettingsRows lists " + spec.id + ", nothing binds it");
     }
 
-    /** The row of About in the System group (where its dialogs return to). */
-    int aboutRow() {
-        return aboutRowIndex;
+    /** The rows {@code section} shows now, in order. */
+    List<SettingsRow> rows(SettingsRows.Section section) {
+        SettingsRows.Context context =
+                new SettingsRows.Context(
+                        display.below(), host.performance().tier().animates(), Flavor.DEBUG);
+        ArrayList<SettingsRow> rows = new ArrayList<>();
+        for (SettingsRows.Spec spec : SettingsRows.visible(section, context))
+            rows.add(byId.get(spec.id));
+        return rows;
     }
 
-    /** Settings, Appearance. */
-    void appearance(Kit kit, LinearLayout list, ArrayList<View> controls) {
-        controls.add(
-                kit.option(
-                        list,
-                        "Wallpaper",
-                        () -> Wallpaper.NAMES[kit.style()],
-                        null,
-                        () -> wallpaperPicker.show(ROW_WALLPAPER),
+    private void add(SettingsRow row) {
+        byId.put(row.id, row);
+    }
+
+    private static Supplier<SettingsRow.Preview> help(int thumb, String title, String body) {
+        return () -> new SettingsRow.Preview(thumb, title, body);
+    }
+
+    private int style() {
+        return Wallpaper.choice(prefs);
+    }
+
+    private void appearance() {
+        add(
+                SettingsRow.value(
+                        WALLPAPER,
+                        () -> Wallpaper.NAMES[style()],
+                        () -> wallpaperPicker.show(WALLPAPER),
                         () -> {
-                            int cur = kit.style();
+                            int cur = style();
                             String desc =
                                     Wallpaper.AUTHORS[cur]
                                             + "\n\n"
                                             + "Eleven wallpapers from around the world — and your"
                                             + " own photo. OK opens the full-screen picker.";
-                            kit.preview(Wallpaper.THUMBS[cur], Wallpaper.NAMES[cur], desc);
+                            return new SettingsRow.Preview(
+                                    Wallpaper.THUMBS[cur], Wallpaper.NAMES[cur], desc);
                         }));
-        controls.add(
-                kit.option(
-                        list,
-                        "Your name",
+        add(
+                SettingsRow.value(
+                        NAME,
                         () -> {
                             String n = prefs.name();
                             return n.isEmpty() ? "Add" : n;
                         },
-                        null,
-                        () -> nameEditor.show(ROW_NAME),
-                        () ->
-                                kit.preview(
-                                        0,
-                                        "Your name",
-                                        "Home greets you by name. It is saved only on this TV.")));
-        controls.add(
-                kit.option(
-                        list,
-                        "Clock",
-                        null,
+                        () -> nameEditor.show(NAME),
+                        help(
+                                0,
+                                "Your name",
+                                "Home greets you by name. It is saved only on this TV.")));
+        add(
+                SettingsRow.toggle(
+                        CLOCK,
                         Prefs.CLOCK,
                         () -> {},
-                        () ->
-                                kit.preview(
-                                        0,
-                                        "Clock",
-                                        "Shows the time in the top-right corner of every page.")));
-        final int sizeRow = controls.size();
-        controls.add(
-                kit.option(
-                        list,
-                        "Layout size",
+                        help(
+                                0,
+                                "Clock",
+                                "Shows the time in the top-right corner of every page.")));
+        add(
+                SettingsRow.value(
+                        SIZE,
                         display::sizeLabel,
-                        null,
-                        () -> display.sizeMenu(sizeRow),
-                        () -> kit.preview(0, "Layout size", display.sizeAbout())));
-        controls.add(
-                kit.option(
-                        list,
-                        "Status icons",
+                        () -> display.sizeMenu(SIZE),
+                        () -> new SettingsRow.Preview(0, "Layout size", display.sizeAbout())));
+        add(
+                SettingsRow.value(
+                        STATUS,
                         display::statusLabel,
-                        null,
-                        () -> display.statusMenu(sizeRow + 1),
-                        () -> kit.preview(0, "Status icons", display.statusAbout())));
-        controls.add(
-                kit.option(
-                        list,
-                        "All apps",
+                        () -> display.statusMenu(STATUS),
+                        () -> new SettingsRow.Preview(0, "Status icons", display.statusAbout())));
+        add(
+                SettingsRow.value(
+                        ALL_APPS,
                         display::allLabel,
-                        null,
                         display::allMenu,
-                        () -> kit.preview(0, "All apps", display.allAbout())));
-        // two rows have no place beside the panel below Home
-        if (!display.below()) {
-            controls.add(
-                    kit.option(
-                            list,
-                            "Home layout",
-                            display::homeLabel,
-                            null,
-                            () -> display.homeMenu(sizeRow + 3),
-                            () -> kit.preview(0, "Home layout", display.homeAbout())));
-        }
-        controls.add(
-                kit.option(
-                        list,
-                        "Names on tiles",
+                        () -> new SettingsRow.Preview(0, "All apps", display.allAbout())));
+        add(
+                SettingsRow.value(
+                        HOME_LAYOUT,
+                        display::homeLabel,
+                        () -> display.homeMenu(HOME_LAYOUT),
+                        () -> new SettingsRow.Preview(0, "Home layout", display.homeAbout())));
+        add(
+                SettingsRow.value(
+                        NAMES,
                         display::namesLabel,
-                        null,
-                        () -> display.namesMenu(sizeRow + (display.below() ? 3 : 4)),
-                        () -> kit.preview(0, "Names on tiles", display.namesAbout())));
-        if (Flavor.DEBUG)
-            controls.add(
-                    kit.option(
-                            list,
-                            "Preview size (debug)",
-                            display::previewLabel,
-                            null,
-                            display::previewMenu,
-                            () -> kit.preview(0, "Preview size", display.previewAbout())));
+                        () -> display.namesMenu(NAMES),
+                        () -> new SettingsRow.Preview(0, "Names on tiles", display.namesAbout())));
+        add(
+                SettingsRow.value(
+                        PREVIEW_SIZE,
+                        display::previewLabel,
+                        display::previewMenu,
+                        () -> new SettingsRow.Preview(0, "Preview size", display.previewAbout())));
     }
 
-    /** Settings, Motion and sound. */
-    void motion(Kit kit, LinearLayout list, ArrayList<View> controls) {
-        controls.add(
-                kit.option(
-                        list,
-                        "Fluid motion",
-                        null,
+    private void motion() {
+        add(
+                SettingsRow.toggle(
+                        MOTION,
                         Prefs.MOTION,
                         () -> {},
+                        help(
+                                0,
+                                "Fluid motion",
+                                "Springy focus, depth and the 3D flight into your TV. Turn"
+                                        + " off for a calmer, simpler screen.")));
+        add(
+                SettingsRow.toggle(
+                        LIVING,
+                        Prefs.AMBIENT,
+                        host::ambientChanged,
                         () ->
-                                kit.preview(
-                                        0,
-                                        "Fluid motion",
-                                        "Springy focus, depth and the 3D flight into your TV. Turn"
-                                                + " off for a calmer, simpler screen.")));
-        // Wallpaper effects need a TV that can spare the GPU: on Light they are off whatever is
-        // chosen, so their switches are not offered there.
-        if (host.performance().tier().animates()) {
-            controls.add(
-                    kit.option(
-                            list,
-                            "Living wallpaper",
-                            null,
-                            Prefs.AMBIENT,
-                            host::ambientChanged,
-                            () ->
-                                    kit.preview(
-                                            Wallpaper.THUMBS[kit.style()],
-                                            "Living wallpaper",
-                                            "Clouds drift and water moves very slowly. Pauses"
+                                new SettingsRow.Preview(
+                                        Wallpaper.THUMBS[style()],
+                                        "Living wallpaper",
+                                        "Clouds drift and water moves very slowly. Pauses"
                                                 + " whenever an app is open.")));
-            controls.add(
-                    kit.option(
-                            list,
-                            "Room lighting",
-                            null,
-                            Prefs.STAGE,
-                            () -> {},
-                            () ->
-                                    kit.preview(
-                                            Wallpaper.THUMBS[kit.style()],
-                                            "Room lighting",
-                                            "The light behind your apps takes the colour of the one"
+        add(
+                SettingsRow.toggle(
+                        LIGHTING,
+                        Prefs.STAGE,
+                        () -> {},
+                        () ->
+                                new SettingsRow.Preview(
+                                        Wallpaper.THUMBS[style()],
+                                        "Room lighting",
+                                        "The light behind your apps takes the colour of the one"
                                                 + " you are on, and the wallpaper dims a"
                                                 + " little.")));
-            controls.add(
-                    kit.option(
-                            list,
-                            "Frosted glass",
-                            null,
-                            Prefs.GLASS,
-                            host::glassChanged,
-                            () ->
-                                    kit.preview(
-                                            Wallpaper.THUMBS[kit.style()],
-                                            "Frosted glass",
-                                            "Bars, cards and menus show a blurred copy of the"
-                                                    + " wallpaper behind them.")));
-            final int strengthRow = controls.size();
-            controls.add(
-                    kit.option(
-                            list,
-                            "Glass strength",
-                            () -> Frost.NAMES[prefs.glassStrength()],
-                            null,
-                            () ->
-                                    overlays.menu(
-                                            "Glass strength",
-                                            Frost.NAMES,
-                                            prefs.glassStrength(),
-                                            choice -> {
-                                                prefs.setGlassStrength(choice);
-                                                host.glassChanged();
-                                                host.reload(strengthRow);
-                                            }),
-                            () ->
-                                    kit.preview(
-                                            Wallpaper.THUMBS[kit.style()],
-                                            "Glass strength",
-                                            "How much of the wallpaper shows through the glass:"
-                                                    + " Soft shows more, Deep less. Needs Frosted"
-                                                    + " glass to be on.")));
-        }
-        controls.add(
-                kit.option(
-                        list,
-                        "Calm mode",
-                        null,
+        add(
+                SettingsRow.toggle(
+                        GLASS,
+                        Prefs.GLASS,
+                        host::glassChanged,
+                        () ->
+                                new SettingsRow.Preview(
+                                        Wallpaper.THUMBS[style()],
+                                        "Frosted glass",
+                                        "Bars, cards and menus show a blurred copy of the"
+                                                + " wallpaper behind them.")));
+        add(
+                SettingsRow.value(
+                        GLASS_STRENGTH,
+                        () -> Frost.NAMES[prefs.glassStrength()],
+                        () ->
+                                overlays.menu(
+                                        "Glass strength",
+                                        Frost.NAMES,
+                                        prefs.glassStrength(),
+                                        choice -> {
+                                            prefs.setGlassStrength(choice);
+                                            host.glassChanged();
+                                            host.reload(GLASS_STRENGTH);
+                                        }),
+                        () ->
+                                new SettingsRow.Preview(
+                                        Wallpaper.THUMBS[style()],
+                                        "Glass strength",
+                                        "How much of the wallpaper shows through the glass:"
+                                                + " Soft shows more, Deep less. Needs Frosted"
+                                                + " glass to be on.")));
+        add(
+                SettingsRow.toggle(
+                        CALM,
                         Prefs.CALM,
                         () -> {},
                         () ->
-                                kit.preview(
-                                        Wallpaper.THUMBS[kit.style()],
+                                new SettingsRow.Preview(
+                                        Wallpaper.THUMBS[style()],
                                         "Calm mode",
                                         "After a quiet moment the bar and clock fade back so"
                                                 + " the wallpaper has the room. Any key brings"
                                                 + " them back.")));
-        final int performanceRow = controls.size();
-        controls.add(
-                kit.option(
-                        list,
-                        "Performance",
+        add(
+                SettingsRow.value(
+                        PERFORMANCE,
                         () -> host.performance().label(),
-                        null,
                         () ->
                                 overlays.menu(
                                         "Performance",
@@ -300,11 +265,11 @@ final class SettingsPages {
                                         prefs.perf(),
                                         choice -> {
                                             prefs.setPerf(choice);
-                                            host.reload(performanceRow);
+                                            host.reload(PERFORMANCE);
                                             host.ambientChanged();
                                         }),
                         () ->
-                                kit.preview(
+                                new SettingsRow.Preview(
                                         0,
                                         "Performance",
                                         "Auto chooses for this TV ("
@@ -316,32 +281,25 @@ final class SettingsPages {
                                                 + " them, with slow gliding light that pauses"
                                                 + " while you use the remote and after a long"
                                                 + " time without a key press.")));
-        controls.add(
-                kit.option(
-                        list,
-                        "Navigation sounds",
-                        null,
+        add(
+                SettingsRow.toggle(
+                        SOUND,
                         Prefs.SOUND,
                         () -> {},
-                        () ->
-                                kit.preview(
-                                        0,
-                                        "Navigation sounds",
-                                        "Soft, quiet feedback as you move and open apps.")));
+                        help(
+                                0,
+                                "Navigation sounds",
+                                "Soft, quiet feedback as you move and open apps.")));
     }
 
-    /** Settings, Home. */
-    void home(Kit kit, LinearLayout list, ArrayList<View> controls) {
-        widgetsRow = controls.size();
-        controls.add(
-                kit.option(
-                        list,
-                        "Home widgets",
+    private void home() {
+        add(
+                SettingsRow.value(
+                        WIDGETS,
                         this::widgetSummary,
-                        null,
                         this::widgetEditor,
                         () ->
-                                kit.preview(
+                                new SettingsRow.Preview(
                                         0,
                                         "Home widgets",
                                         "Choose what Home shows above your apps: Up Next,"
@@ -350,32 +308,25 @@ final class SettingsPages {
                                                 + "Control, Now Playing, Sun and Moon and System,"
                                                 + " and their order. Left and Right turn the"
                                                 + " pages.")));
-        final int locationRow = controls.size();
-        controls.add(
-                kit.option(
-                        list,
-                        "City",
+        add(
+                SettingsRow.value(
+                        CITY,
                         weather::cityLabel,
-                        null,
-                        () -> weather.pickCity(locationRow),
-                        () -> kit.preview(0, "City", weather.cityAbout())));
-        controls.add(
-                kit.option(
-                        list,
-                        "Temperature",
+                        () -> weather.pickCity(CITY),
+                        () -> new SettingsRow.Preview(0, "City", weather.cityAbout())));
+        add(
+                SettingsRow.value(
+                        TEMPERATURE,
                         weather::unitLabel,
-                        null,
-                        () -> weather.unitMenu(locationRow + 1),
-                        () -> kit.preview(0, "Temperature", weather.unitAbout())));
-        controls.add(
-                kit.option(
-                        list,
-                        "Home screen",
+                        () -> weather.unitMenu(TEMPERATURE),
+                        () -> new SettingsRow.Preview(0, "Temperature", weather.unitAbout())));
+        add(
+                SettingsRow.value(
+                        HOME_SCREEN,
                         () -> homeScreen.isDefault() ? "shangOS" : "TV default",
-                        null,
                         homeScreen::show,
                         () ->
-                                kit.preview(
+                                new SettingsRow.Preview(
                                         0,
                                         "Home screen",
                                         homeScreen.isDefault()
@@ -383,76 +334,74 @@ final class SettingsPages {
                                                         + " return to your TV's own home screen."
                                                 : "Your TV's own home screen opens when you press"
                                                         + " Home.")));
-        final int appsRow = controls.size();
-        controls.add(
-                kit.option(
-                        list,
-                        "Apps order",
+        add(
+                SettingsRow.value(
+                        APPS_ORDER,
                         apps::sortLabel,
-                        null,
-                        () -> apps.sortMenu(appsRow),
-                        () -> kit.preview(0, "Apps order", apps.sortAbout())));
-        controls.add(
-                kit.option(
-                        list,
-                        "Hidden apps",
+                        () -> apps.sortMenu(APPS_ORDER),
+                        () -> new SettingsRow.Preview(0, "Apps order", apps.sortAbout())));
+        add(
+                SettingsRow.value(
+                        HIDDEN,
                         apps::hiddenLabel,
-                        null,
-                        () -> apps.showHidden(appsRow + 1),
-                        () -> kit.preview(0, "Hidden apps", apps.hiddenAbout())));
+                        () -> apps.showHidden(HIDDEN),
+                        () -> new SettingsRow.Preview(0, "Hidden apps", apps.hiddenAbout())));
     }
 
-    /** Settings, System. */
-    void system(Kit kit, LinearLayout list, ArrayList<View> controls) {
-        controls.add(
-                kit.option(
-                        list,
-                        "Setup guide",
+    private void privacy() {
+        add(
+                SettingsRow.value(
+                        PRIVACY,
+                        () -> PrivacyScreen.summary(prefs),
+                        () -> privacy.show(0),
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        "Privacy",
+                                        "What "
+                                                + activity.getString(R.string.app_name)
+                                                + " can reach, which permissions it has, and the"
+                                                + " switch that turns the network off.")));
+    }
+
+    private void system() {
+        add(
+                SettingsRow.value(
+                        SETUP,
                         setup::progress,
-                        null,
                         () -> setup.show(setup.resumeStep()),
-                        () ->
-                                kit.preview(
-                                        0,
-                                        "Setup guide",
-                                        "Privacy choices, optional permissions and the home screen,"
-                                                + " one step at a time.")));
-        controls.add(
-                kit.option(
-                        list,
-                        "Screen saver",
+                        help(
+                                0,
+                                "Setup guide",
+                                "Privacy choices, optional permissions and the home screen,"
+                                        + " one step at a time.")));
+        add(
+                SettingsRow.value(
+                        SCREEN_SAVER,
                         screenSaver::label,
-                        null,
                         screenSaver::menu,
-                        () ->
-                                kit.preview(
-                                        0,
-                                        "Screen saver",
-                                        "shangOS Ambient: a quiet clock over your wallpaper that"
-                                                + " moves every minute. No network, nothing to"
-                                                + " allow.")));
-        controls.add(
-                kit.option(
-                        list,
-                        "Device settings",
+                        help(
+                                0,
+                                "Screen saver",
+                                "shangOS Ambient: a quiet clock over your wallpaper that"
+                                        + " moves every minute. No network, nothing to"
+                                        + " allow.")));
+        add(
+                SettingsRow.value(
+                        DEVICE,
                         () -> "",
-                        null,
                         () -> activity.startActivity(new Intent(Settings.ACTION_SETTINGS)),
-                        () ->
-                                kit.preview(
-                                        0,
-                                        "Device settings",
-                                        "Network, picture, sound and accounts.")));
-        aboutRowIndex = controls.size();
-        controls.add(
-                kit.option(
-                        list,
-                        "About " + activity.getString(R.string.app_name),
+                        help(
+                                0,
+                                "Device settings",
+                                "Network, picture, sound and accounts.")));
+        add(
+                SettingsRow.value(
+                        ABOUT,
                         () -> "",
-                        null,
                         about::show,
                         () ->
-                                kit.preview(
+                                new SettingsRow.Preview(
                                         0,
                                         "About " + activity.getString(R.string.app_name),
                                         "Version "
@@ -471,6 +420,6 @@ final class SettingsPages {
     }
 
     private void widgetEditor() {
-        new WidgetEditor(activity, ui, prefs, overlays, screens, widgetsRow);
+        new WidgetEditor(activity, ui, prefs, overlays, screens, SettingsRows.WIDGETS);
     }
 }

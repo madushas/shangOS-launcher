@@ -84,31 +84,31 @@ final class AppTile extends FrameLayout {
         void moveTo(int next, int directionX, int directionY);
     }
 
-    final App app;
+    /** The app shown and its place in the grid; null and -1 until {@link #bind}. */
+    App app;
+
+    int index = -1;
+
     final AppArt art;
     final FrameLayout face;
     final Shine shine;
     final GradientDrawable rim;
     final TextView label;
-    final int index;
     final TileMotion movement;
     private final Ui ui;
     private final AppRepo repo;
     private final Host host;
 
-    AppTile(Context context, Ui ui, AppRepo repo, Host host, App item, int number) {
+    AppTile(Context context, Ui ui, AppRepo repo, Host host) {
         super(context);
         this.ui = ui;
         this.repo = repo;
         this.host = host;
-        app = item;
-        index = number;
         setClipChildren(false);
         setClipToPadding(false);
         setFocusable(true);
         setFocusableInTouchMode(true);
         setSoundEffectsEnabled(false);
-        setContentDescription(app.label + ". OK: open. Hold OK: organize app.");
         face = new FrameLayout(context);
         GradientDrawable faceBg = ui.shape(Tint.NEUTRAL, Metrics.RADIUS);
         faceBg.setStroke(Math.max(1, ui.px(.6f)), 0x1FFFFFFF);
@@ -116,7 +116,7 @@ final class AppTile extends FrameLayout {
         face.setClipToOutline(Layers.clip());
         face.setElevation(Layers.elevation(ui.px(2)));
         face.setCameraDistance(ui.px(900));
-        art = new AppArt(context, ui, repo, app);
+        art = new AppArt(context, ui, repo);
         face.addView(art, new FrameLayout.LayoutParams(-1, -1));
         shine = new Shine(context);
         shine.setAlpha(0);
@@ -128,14 +128,13 @@ final class AppTile extends FrameLayout {
         addView(face, ui.pos(Metrics.tileW, Metrics.tileH, 0, 0));
         label =
                 ui.text(
-                        app.label,
+                        "",
                         Metrics.labelSize(),
                         Theme.ink(host.light(), 0xFF),
                         "sans-serif-medium");
         label.setGravity(Gravity.CENTER);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
-        label.setAlpha(Metrics.nameAlpha(host.names(), false));
         ui.shadow(label, 6, host.light());
         addView(label, ui.pos(Metrics.tileW + 28, 22, -14, Metrics.tileH + 12));
         movement = new TileMotion(this, ui, host);
@@ -147,6 +146,31 @@ final class AppTile extends FrameLayout {
                     return true;
                 });
         setOnKeyListener((v, key, e) -> onKey(key, e));
+    }
+
+    /**
+     * The tile shows {@code item}, number {@code number} in the grid: its picture, name and
+     * description, and none of what it showed before (focus, lift, press, a name fading).
+     */
+    void bind(App item, int number) {
+        boolean held = isFocused(); // focus stays on this view: the app on it changed
+        app = item;
+        index = number;
+        animate().cancel();
+        setAlpha(1);
+        setTranslationX(0);
+        setTranslationY(0);
+        movement.reset();
+        art.rebind(item);
+        label.animate().cancel();
+        label.setText(item.label);
+        label.setTranslationY(0);
+        label.setAlpha(Metrics.nameAlpha(host.names(), false));
+        rim.setAlpha(0);
+        setTranslationZ(0);
+        face.setElevation(Layers.elevation(ui.px(2)));
+        setContentDescription(item.label + ". OK: open. Hold OK: organize app.");
+        if (held) onFocus(true); // the hero, the stage and the scroll follow the new app
     }
 
     /** Debug builds: puts the tile's clipping and shadow back after {@link Layers} changed them. */
@@ -224,6 +248,7 @@ final class AppTile extends FrameLayout {
     }
 
     private boolean onKey(int key, KeyEvent e) {
+        if (app == null) return false;
         if (host.grabbed(app)) return onGrabKey(key, e);
         if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
             movement.press(e.getAction() == KeyEvent.ACTION_DOWN);

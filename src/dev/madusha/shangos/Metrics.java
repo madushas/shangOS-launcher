@@ -145,7 +145,7 @@ final class Metrics {
         return rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -78 ? 2 : 1;
     }
 
-    /** Tiles per row: read by {@link AppTile} and {@link AppPages}. */
+    /** Tiles per row: read by {@link AppTile} and {@link AppGrid}. */
     static int columns = 5;
 
     /**

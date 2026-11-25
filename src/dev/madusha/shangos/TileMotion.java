@@ -95,6 +95,13 @@ final class TileMotion {
                 .start();
     }
 
+    /** The tile is bound to another app: not focused, picked up or pressed, at rest. */
+    void reset() {
+        focused = false;
+        grabbed = false;
+        snap();
+    }
+
     void stop() {
         tile.face.animate().cancel();
         tile.art.animate().cancel();

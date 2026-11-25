@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.8.0: Structure, then speed
+No new setting except where noted, no new permission, host or library. What was built and what was only checked in an off-device build is spelled out here.
+- **Verified here (a JDK against a stub `android.jar`, no device):** compiles with the same 42 deprecation warnings as 0.7.1 (none added); `test/run.sh` runs 206 tests, of which the same 11
+  fail as before this work (`CrashGuardTest` and `FrostTest` need the real Android classes, not the stub jar); `tools/lint.sh` passes; `tools/tests/settings_rows_test.py` passes.
+  **Not run, because it needs a TV:** everything below under "Check on a TV", including the tile pool, the new scroll behaviour for far jumps, and the Wallpaper split.
+- **A title for the grid below Home (W6).** While the panel is up, the left of its header shows where the focus is and which app it is on: "37 of 142 · YouTube", in the same small, spaced
+  style as the "Favourites" title above Home's row. It fades in and out with the grid, does not clip long names (one line, ellipsis) and is rewritten only when the focused app changes.
+  The words come from `GridTitle` (pure, `GridTitleTest`). Cozy: the title sits on the capsule's row, so look at it there.
+- **The grid keeps a few rows of tiles, not one per app (W3).** `TileGrid` makes as many rows of tiles as can be on screen plus the rows a held key can reach before the scroll catches up
+  (`TileSlots.poolRows`: the visible rows, one more, and four ahead), and re-uses them as you scroll: a tile that leaves one edge is bound to the app that enters at the other (`AppTile.bind`).
+  Real Android focus is kept (the focused tile is a real view). With 150 apps the grid used to hold 150 tiles; it now holds 45 on Comfortable (9 rows of 5), 54 on Compact (9 of 6) and 32 on Cozy (8 of 4), however many apps there are. The "about 3 rows" in the
+  plan could not hold: the panel shows 3.35 rows on Comfortable (3.7 on Compact), so three rows would leave a gap at the edge, and a held key needs rows ahead of the scroll.
+  - **Behaviour that changed:** End, Page Down from the top and any other jump of more than four rows first snaps the scroll to just short of the target and then glides the last rows
+    (the old scroll glided the whole way, through tiles that now do not exist). A held Up or Down, Page Up and Down by one screen, and type to jump a few rows away glide as before.
+  - **Move (grab) no longer remakes the tiles.** Each step rotates the list and binds again only the tiles between the two places. The order is saved once, when the tile is put down (OK or
+    Back), the panel is paused or cleared; before, every step saved. If the launcher is killed in the middle of a move, that move is lost; every put-down is kept.
+- **`AppPages` is gone (W2).** It was one class acting as the Home row, the Apps tab and the grid below Home, with flags (`quiet`, `owner`, `stage`, `stageLevel`, `tilesY`, `viewportH`) to say
+  which. Now: `AppGrid` (scroll, rows, tiles; takes what it needs as constructor parameters), `HomePage` (greeting, hero, widgets and Home's row), `AppsPage` (the Apps tab), `Pages` (the facade
+  `MainActivity` talks to), `GrabController` (pick up, move, put down; pure and tested with a fake grid), `GridSpec`, `Selection`. `AllApps` composes the stage from a `HomePage` and a panel `AppGrid`.
+- **`MainActivity` is 322 lines (was 790) (W1).** Page switching and Back moved to `Navigator`; creating, resuming and tearing down to `Lifecycle`; the `Host` adapters to small link classes
+  (`OverlayLink`, `WallpaperLink`, `DaylightLink`, `SetupLink`, `PagesLink`, `PickerLink`, `SettingsLink`; `BoardLink` was the first), and debug hooks to `DebugHooks`.
+  - **Back is a table, not a method.** `BackPolicy.decide` takes a snapshot and returns one action; `BackPolicyTest` has a test for every row (19 tests). First match wins:
+    1 a tile is picked up: put it down where it is · 2 Settings with a row focused: to the sections · 3 a dialog is open: ignored for a second after a system page, else closed ·
+    4 any page but Home: Home · 5 Home, widgets past the first page: back to the first page · 6 Home, panel up: its grid to the top, then the panel down · 7 Home, grid scrolled: to the top ·
+    8 Home, nothing to rewind: the Home tab. The order is the one of 0.7.1's `handleBack`; nothing changed for the user.
+  - **Fixed on the way:** the old `onDestroy` could throw if the crash guard finished the Activity before the app list existed; it is guarded.
+- **Settings is data (W4).** `SettingsRows` lists every row once (id, section, kind, label, when it shows) and `SettingsScreen` has one renderer for them; `SettingsPages` only says what each row
+  shows and does. Rows are found by a stable id (`"glass-strength"`), not by a number that moved when a row was hidden, so a dialog that returns to Settings lands on the same row.
+  `SettingsRowsTest` holds the list as 0.7.1 showed it (and fails if a row moves); `tools/settings_rows.py` reads the catalogue so `tools/build-site.py` builds the website's Settings table from it:
+  the table cannot drift. **The website's table is now in the app's order and says "eleven looks"** (it said eight; the app has 11 wallpapers and "Your photo"). Run `python3 tools/build-site.py`
+  and commit `docs/`; it could not be run here (see below).
+- **`Wallpaper` is three classes (W5):** the picture and crossfade (`Wallpaper`, 569 lines, was 696), the lights (`WallpaperEffects`: ambient glides, `StageLight`, tint) and the follow-parallax
+  (`WallpaperParallax`). Callers are unchanged and `dump()` prints the same text; nothing was meant to look different. Pending on a TV: `tools/jank-layers.sh` and `tools/jank-ab.sh`, before
+  and after (see `docs/dev/TV-CHECKS-0.8.0.md`). If a number is worse, revert W5 on its own: it touches only those three files.
+- **Not regressed (read, not run):** BoardLink, CalmScroll, Move in the app menu (`AppLauncher.menu(app, move)`, `moveFromMenu`, `pickUp`), `Glide.reveal` look-ahead and the Cozy chevron are as in 0.7.1.
+- Tests: 206 (was 122): `BackPolicyTest`, `GrabControllerTest`, `TileGridTest`, `SettingsRowsTest`, `GridTitleTest`. `tools/lint.sh`: `MainActivity` under 400 lines, the W2 classes under 500, the rest under 700.
+- Docs: `docs/dev/ARCHITECTURE.md` (new classes, the pool, Back, GrabController, Settings as data), `docs/dev/TV-CHECKS-0.8.0.md` (what to measure on a TV, with the commands),
+  `AGENTS.md` (the new caps). The website's Wallpapers paragraph listed eight looks (Ember, Tide, Orchid, Glacier, Daybreak, Milky Way, Calm Sea) that the app does not have; `tools/build-site.py` now names the eleven it does have (the list in `NOTICE.md`, checked against `Wallpaper.LOOKS`). Regenerate `docs/`.
+- **Check on a TV (none of this has run on a device):** (1) A held Down through 150 apps and a held Up back: no blank rows at the edges, the focus ring never jumps, the name under the focused tile
+  is right. (2) End, then Home-key, Page Down: lands on the right tile with no flash. (3) Move: pick up, hold Right across a row boundary and down several rows, drop with OK, then again with Back,
+  then check the order after a restart. (4) Home → down to the panel and back: the title reads "N of M · name" and changes with each tile. (5) Settings: open every section; use each dialog
+  (name, wallpaper, weather city, Privacy, Licences) and Back out: focus returns to the row you came from. (6) Back from every state in the table above. (7) Wallpaper: all looks, StageLight
+  colour on focus, parallax. (8) Cozy and Compact layouts. Numbers to take before and after: `[TO BE MEASURED ON TV]` in `docs/dev/TV-CHECKS-0.8.0.md`.
+
 ## 0.7.1: Move from the menu, scrolling that glides
 - **Move is in every app's menu** (Menu key, or Hold OK and let go without moving): *Move* picks the tile up where it is; the arrows move it, OK puts it down, Back puts it
   down where it is. It is not offered while All apps is sorted A to Z or by recent use, which cannot be rearranged by hand. A short hint says how, once.

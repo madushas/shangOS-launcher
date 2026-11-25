@@ -1,6 +1,6 @@
 package dev.madusha.shangos;
 
-import java.util.function.IntConsumer;
+import java.util.function.Consumer;
 
 /**
  * Settings → City and Temperature: the words and menus of the rows. Choosing the city is {@link
@@ -13,10 +13,10 @@ final class WeatherSettings {
     private final Prefs prefs;
     private final Overlays overlays;
     private final CityPicker cities;
-    private final IntConsumer reload;
+    private final Consumer<String> reload;
 
     /** {@code reload} shows Settings again with a row selected. */
-    WeatherSettings(Prefs prefs, Overlays overlays, CityPicker cities, IntConsumer reload) {
+    WeatherSettings(Prefs prefs, Overlays overlays, CityPicker cities, Consumer<String> reload) {
         this.prefs = prefs;
         this.overlays = overlays;
         this.cities = cities;
@@ -37,7 +37,7 @@ final class WeatherSettings {
                 + " city.";
     }
 
-    void unitMenu(int settingsRow) {
+    void unitMenu(String settingsRow) {
         overlays.menu(
                 "Temperature",
                 UNITS,
@@ -56,7 +56,7 @@ final class WeatherSettings {
         return cities.about();
     }
 
-    void pickCity(int settingsRow) {
+    void pickCity(String settingsRow) {
         cities.show(() -> reload.accept(settingsRow));
     }
 }

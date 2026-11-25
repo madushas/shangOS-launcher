@@ -19,7 +19,7 @@ shangOS is a launcher for Android TV: plain Java, one Activity, no AndroidX or o
 - On a TV: `./shangos.sh` (wizard) or `./shangos.sh install`, `home`, `status`, `restore`. Checklists per release: `docs/TESTING.md`.
 
 ## Rules of the code base
-- One class, one job. `MainActivity` stays under 800 lines and every other non-widget class under 700 (lint fails otherwise). New
+- One class, one job. `MainActivity` stays under 400 lines, the classes it was split into (`AppGrid`, `GridSpec`, `GrabController`, `HomePage`, `AppsPage`, `Pages`, `AllApps`) under 500, and every other non-widget class under 700 (lint fails otherwise). New
   behaviour gets its own class with a narrow `Host` interface, not a method on the Activity.
 - Pure logic gets a JUnit test in `test/` (and an entry in `test/run.sh`). Anything on the main thread must not touch disk or network.
 - Everything must work on the Light performance tier or be off there. No per-frame allocation, no per-frame blur, no video.

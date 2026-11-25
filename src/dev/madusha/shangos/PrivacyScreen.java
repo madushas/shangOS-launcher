@@ -19,7 +19,6 @@ import android.widget.Toast;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Locale;
-import java.util.function.IntSupplier;
 
 /**
  * The About and Privacy screens: what the app can reach, what you allowed, and which build this is.
@@ -30,7 +29,8 @@ final class PrivacyScreen {
     private final Prefs prefs;
     private final Overlays overlays;
     private final ScreenHost host;
-    private final IntSupplier settingsRow;
+    /** The Settings row this screen returns to. */
+    private final String settingsRow;
     private TextView infoTitle, infoBody;
     private ArrayList<View> rows;
 
@@ -40,7 +40,7 @@ final class PrivacyScreen {
             Prefs prefs,
             Overlays overlays,
             ScreenHost host,
-            IntSupplier settingsRow) {
+            String settingsRow) {
         this.settingsRow = settingsRow;
         this.activity = activity;
         this.ui = ui;
@@ -208,7 +208,7 @@ final class PrivacyScreen {
      */
     void show(int focusRow) {
         FrameLayout o = overlays.open(0xF20B0B0D);
-        overlays.onCancel(() -> host.backToSettings(settingsRow.getAsInt()));
+        overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text("Privacy", 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 32));

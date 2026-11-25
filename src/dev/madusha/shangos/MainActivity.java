@@ -4,7 +4,6 @@ import android.app.*;
 import android.content.*;
 import android.net.Uri;
 import android.os.*;
-import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 import android.window.OnBackInvokedDispatcher;
@@ -15,67 +14,26 @@ import java.io.PrintWriter;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** An offline, remote-first home screen. No network, analytics, or accessibility service. */
+/**
+ * An offline, remote-first home screen. No network, analytics, or accessibility service. The
+ * activity creates the parts and hands them to each other; what the launcher does lives in them:
+ * {@link Navigator} (pages and Back), {@link Lifecycle} (front and behind), the pages, Settings,
+ * the wallpaper. Each part asks for what it needs through its own narrow Host, answered by a
+ * {@code *Link} class (docs/dev/ARCHITECTURE.md).
+ */
 public final class MainActivity extends Activity {
-    /**
-     * How long after returning from another screen a Back press is ignored while a dialog is open.
-     */
-    private static final long BACK_GUARD_MS = 1000;
-
-    /** How many apps get their pictures read before the first frame: Home's first row and a bit. */
-    private static final int PREFETCH = 6;
-
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    // What the launcher knows and does, each in its own class (see docs/dev/ARCHITECTURE.md).
-    private Prefs prefs;
-    private Ui ui;
-    private Feedback feedback;
     private SonicFeedback sonic;
-    private Performance performance;
-    private DaylightSync daylightSync;
     private AppRepo repo;
-    private Overlays overlays;
-    private PageMotion pageMotion;
-
-    // The views: a wallpaper, the tab bar and clock, and the page between them.
+    private DaylightSync daylightSync;
     private FrameLayout root, content;
     private Wallpaper wallpaper;
-    private Chrome chrome;
-    private PowerMenu powerMenu;
-    private Calm calm;
-
-    // The pages and the screens opened from Settings.
-    private Hero hero;
-    private AppLauncher launcher;
-    private AppPages pages;
+    private Pages pages;
     private SettingsScreen settings;
-    private WallpaperPicker wallpaperPicker;
-    private NameEditor nameEditor;
-    private HomeScreen homeScreen;
-    private PrivacyScreen privacy;
-    private LicensesScreen licences;
-    private AboutScreen about;
-    private SetupGuide setup;
-    private CityPicker cityPicker;
-
-    // State shared with the collaborators through their hosts.
-    private String page = "home";
-
-    /** The wallpaper is pale (Daybreak by day): text and glyphs turn dark and glass turns white. */
-    private boolean light;
-
-    private boolean started, fullyDrawn, lowRam, pausedWithOverlay;
-
-    /** An app was opened from here and Home has not come back to the front yet. */
-    private boolean appOpen;
-
-    /** The first page after the launcher starts rises in (AppPages.rise). */
-    private boolean intro = true;
-
-    private long backGuardUntil;
-    private long lastInteraction = SystemClock.uptimeMillis();
+    private Navigator navigator;
+    private Lifecycle lifecycle;
 
     @Override
     public void onCreate(Bundle state) {
@@ -84,178 +42,199 @@ public final class MainActivity extends Activity {
             finish();
             return;
         }
-        prefs = Prefs.of(this);
+        Prefs prefs = Prefs.of(this);
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
-        ui = new Ui(this, Screen.width(this) / 960f, new Frost(prefs::glassStrength));
-        overlays = new Overlays(overlaysHost, ui);
+        Ui ui = new Ui(this, Screen.width(this) / 960f, new Frost(prefs::glassStrength));
+        sonic = new SonicFeedback(this);
+        Feedback feedback = new Feedback(prefs, sonic);
+        Performance performance = new Performance(this, prefs);
+        root = new FrameLayout(this);
+        content = new FrameLayout(this);
+        // Navigator and Lifecycle come first because the hosts below point back at them; they get
+        // their parts in createShell (see their class comments).
+        navigator = new Navigator(prefs, ui, feedback, performance, root, content);
+        lifecycle = new Lifecycle(this, root, content);
+        Chrome chrome = new Chrome(this, ui, handler, navigator, prefs.appsBelow());
+        OverlayLink overlayLink = new OverlayLink(root, content, chrome, feedback, this, navigator);
+        Overlays overlays = new Overlays(overlayLink, ui);
+        daylightSync =
+                new DaylightSync(
+                        this,
+                        new Daylight(this, prefs),
+                        prefs,
+                        handler,
+                        new DaylightLink(lifecycle, overlays, navigator, feedback, content));
         WatchNext watchNext = new WatchNext(this, WidgetBoard.IO);
-        hero = new Hero(this, ui, prefs, handler, watchNext, () -> feedback.motion(), () -> light);
-        chrome = new Chrome(this, ui, handler, chromeHost, prefs.appsBelow());
-        powerMenu = new PowerMenu(this, overlays);
-        calm =
+        Hero hero =
+                new Hero(this, ui, prefs, handler, watchNext, feedback::motion, navigator::light);
+        PowerMenu powerMenu = new PowerMenu(this, overlays);
+        Calm calm =
                 new Calm(
                         handler,
                         chrome,
-                        () -> prefs.calm() && !page.equals("settings") && !overlays.isOpen(),
-                        () -> SystemClock.uptimeMillis() - lastInteraction);
-        homeScreen = new HomeScreen(this, overlays);
-        cityPicker = new CityPicker(this, ui, prefs, overlays, screenHost);
-        nameEditor = new NameEditor(this, ui, prefs, overlays, screenHost, this::reload);
-        wallpaperPicker =
-                new WallpaperPicker(this, ui, prefs, overlays, screenHost, wallpaperPickerHost);
-        privacy =
+                        () -> prefs.calm() && !navigator.page().equals("settings") && !overlays.isOpen(),
+                        lifecycle::sinceInteractionMillis);
+        HomeScreen homeScreen = new HomeScreen(this, overlays);
+        CityPicker cityPicker = new CityPicker(this, ui, prefs, overlays, overlayLink);
+        NameEditor nameEditor =
+                new NameEditor(this, ui, prefs, overlays, overlayLink, navigator::reload);
+        WallpaperPicker wallpaperPicker =
+                new WallpaperPicker(
+                        this,
+                        ui,
+                        prefs,
+                        overlays,
+                        overlayLink,
+                        new PickerLink(content, chrome, navigator, this));
+        PrivacyScreen privacy =
                 new PrivacyScreen(
-                        this, ui, prefs, overlays, screenHost, () -> settings.privacyRow());
-        licences = new LicensesScreen(this, ui, overlays, screenHost, () -> settings.aboutRow());
-        about = new AboutScreen(this, ui, overlays, screenHost, privacy, licences);
-        setup = new SetupGuide(this, ui, prefs, overlays, privacy, cityPicker, setupHost);
+                        this, ui, prefs, overlays, overlayLink, SettingsRows.PRIVACY);
+        LicensesScreen licences =
+                new LicensesScreen(this, ui, overlays, overlayLink, SettingsRows.ABOUT);
+        AboutScreen about = new AboutScreen(this, ui, overlays, overlayLink, privacy, licences);
+        SetupGuide setup =
+                new SetupGuide(
+                        this,
+                        ui,
+                        prefs,
+                        overlays,
+                        privacy,
+                        cityPicker,
+                        new SetupLink(this, root, prefs, performance, privacy, daylightSync, navigator));
         // The repository comes before the Settings rows: the Hidden apps row looks apps up in it.
         HashSet<String> stock = new HashSet<>(Arrays.asList(HomeScreen.STOCK_HOMES));
         stock.add(getPackageName());
-        lowRam = ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
+        boolean lowRam = ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
         repo =
                 new AppRepo(
                         this,
                         stock,
                         lowRam,
                         new File(getCacheDir(), "apps.cache"),
-                        () -> {
-                            if (isDestroyed()) return;
-                            repo.prefetch(pages.visibleApps(false), PREFETCH);
-                            showPage(page, true);
-                            afterFirstLoad();
-                        });
-        WeatherSettings weather = new WeatherSettings(prefs, overlays, cityPicker, this::reload);
+                        lifecycle::appsLoaded);
+        WeatherSettings weather =
+                new WeatherSettings(prefs, overlays, cityPicker, navigator::reload);
+        SettingsLink settingsLink =
+                new SettingsLink(content, chrome, navigator, ui, prefs, performance);
         SettingsPages settingsPages =
                 new SettingsPages(
                         this,
                         ui,
                         prefs,
                         overlays,
-                        screenHost,
-                        settingsHost,
+                        overlayLink,
+                        settingsLink,
                         setup,
                         about,
+                        privacy,
                         wallpaperPicker,
                         nameEditor,
                         homeScreen,
                         weather,
                         new ScreenSaverSettings(this, overlays, privacy),
-                        new AppsSettings(prefs, repo, overlays, () -> pages.order(), this::reload),
-                        new DisplaySettings(this, prefs, overlays, this::reload));
+                        new AppsSettings(
+                                prefs,
+                                repo,
+                                overlays,
+                                () -> AppOrder.order(repo, prefs),
+                                navigator::reload),
+                        new DisplaySettings(this, prefs, overlays, navigator::reload));
         settings =
-                new SettingsScreen(
-                        this, ui, prefs, screenHost, settingsHost, privacy, settingsPages);
+                new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
         getWindow().setDecorFitsSystemWindows(false); // edge to edge, under any system bar
-        sonic = new SonicFeedback(this);
-        feedback = new Feedback(prefs, sonic);
-        performance = new Performance(this, prefs);
-        daylightSync =
-                new DaylightSync(this, new Daylight(this, prefs), prefs, handler, daylightHost);
-        pages = new AppPages(this, ui, prefs, repo, hero, feedback, pagesHost);
-        launcher =
+        AppLauncher launcher =
                 new AppLauncher(
                         this,
                         prefs,
                         repo,
                         overlays,
                         feedback,
-                        app -> {
-                            pages.select(app.pkg);
-                            appOpen = true;
-                        },
-                        app -> {
-                            pages.select(app.pkg);
-                            showPage(page, true);
-                        },
-                        () -> pages.order());
-        // Daybreak (pale by day, dark after sunset) is the default wallpaper, so the text colour
-        // is decided before the first frame.
-        light = daylightSync.pale();
+                        navigator::opened,
+                        navigator::changed,
+                        () -> AppOrder.order(repo, prefs));
+        pages =
+                new Pages(
+                        this,
+                        ui,
+                        prefs,
+                        repo,
+                        hero,
+                        feedback,
+                        new PagesLink(navigator, lifecycle, chrome, launcher));
         // The previous launch's apps are already known: warm their pictures before the first frame.
-        if (repo.loaded()) repo.prefetch(pages.visibleApps(false), PREFETCH);
-        createShell();
+        if (repo.loaded()) repo.prefetch(pages.visibleApps(false), Lifecycle.PREFETCH);
+        createShell(prefs, ui, feedback, performance, chrome, overlays, hero, powerMenu, calm);
+        lifecycle.wire(
+                navigator, repo, pages, chrome, hero, calm, wallpaper, overlays, privacy, setup,
+                daylightSync);
+        navigator.showPage("home", false);
         hideSystemBars();
         if (Build.VERSION.SDK_INT >= 33)
             getOnBackInvokedDispatcher()
                     .registerOnBackInvokedCallback(
-                            OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+                            OnBackInvokedDispatcher.PRIORITY_DEFAULT, navigator::back);
         repo.start();
         repo.refreshIfNeeded();
-        // With a saved list the tiles are on screen already, and a refresh that finds nothing new
-        // rightly stays silent: so "ready" is reported here instead of from the refresh.
-        if (repo.loaded()) afterFirstLoad();
+        if (repo.loaded()) lifecycle.afterFirstLoad();
+    }
+
+    /** The wallpaper, the dimming shade, the page area and the tab bar, in that order. */
+    private void createShell(
+            Prefs prefs,
+            Ui ui,
+            Feedback feedback,
+            Performance performance,
+            Chrome chrome,
+            Overlays overlays,
+            Hero hero,
+            PowerMenu powerMenu,
+            Calm calm) {
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
+        wallpaper =
+                new Wallpaper(
+                        this,
+                        new WallpaperLink(
+                                this,
+                                prefs,
+                                feedback,
+                                performance,
+                                daylightSync,
+                                lifecycle,
+                                navigator),
+                        loader,
+                        ui);
+        root.addView(wallpaper, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(chrome.shade(), new FrameLayout.LayoutParams(-1, -1));
+        content.setClipChildren(false);
+        navigator.wire(
+                wallpaper,
+                chrome,
+                hero,
+                pages,
+                settings,
+                overlays,
+                daylightSync,
+                repo,
+                powerMenu,
+                lifecycle);
+        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        chrome.addTo(root);
+        chrome.paint();
+        Screen.show(this, root);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        started = true;
-        chrome.startClock();
-        hero.start();
-        calm.start();
-        PhotoStore.onChanged = () -> runOnUiThread(() -> wallpaper.update());
-        boolean returning = appOpen;
-        appOpen = false;
-        if (repo.loaded() && page.equals("home")) {
-            if (returning) {
-                // Back from an app: the tile it was opened from, and the hero says when.
-                root.post(
-                        () -> {
-                            hero.hold(false);
-                            pages.focusFirst();
-                            pages.refreshHero();
-                        });
-            } else if (getCurrentFocus() == null) {
-                // First start: the greeting, with the first app focused quietly.
-                hero.showGreeting();
-                root.post(
-                        () -> {
-                            hero.hold(true);
-                            pages.focusFirst();
-                        });
-            }
-        }
-        repo.setActive(true);
-        repo.refreshIfNeeded();
-        lastInteraction = SystemClock.uptimeMillis();
-        wallpaper.restore();
-        privacy.refresh();
-        setup.refresh(); // a system settings page may have changed a permission
-        if (pausedWithOverlay) {
-            // Coming back from a system page that was opened from a dialog: a Back press meant for
-            // that
-            // page (they need one or two) can arrive a moment late and would close this dialog.
-            backGuardUntil = SystemClock.uptimeMillis() + BACK_GUARD_MS;
-            pausedWithOverlay = false;
-        }
-        root.post(overlays::restoreFocus);
-        // A sunrise or sunset that passed while an app was open switches a moment after Home
-        // returns, once that
-        // app has given back its GPU memory: switching at once could fail to allocate
-        // (EGL_BAD_ALLOC) on this stick.
-        daylightSync.checkSoon(900);
-        wallpaper.syncAmbient();
-        pages.resume();
+        lifecycle.onResume();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        pausedWithOverlay = overlays.isOpen();
-        repo.setActive(false);
-        pages.pause();
-        started = false;
-        calm.stop();
-        PhotoStore.onChanged = null;
-        chrome.stopClock();
-        hero.stop();
-        daylightSync.stop();
-        content.animate().cancel();
-        content.setAlpha(1);
-        wallpaper.pauseAmbient();
-        wallpaper.rest();
+        lifecycle.onPause();
     }
 
     @Override
@@ -277,47 +256,21 @@ public final class MainActivity extends Activity {
                 WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     }
 
-    /**
-     * The first list of apps is on screen: tell the system (measurable with `am start -W` and
-     * logcat), and run the guide once.
-     */
-    private void afterFirstLoad() {
-        if (fullyDrawn) return;
-        fullyDrawn = true;
-        root.post(
-                () -> {
-                    try {
-                        reportFullyDrawn();
-                    } catch (RuntimeException ignored) {
-                    }
-                    if (page.equals("home") && setup.shouldAutoShow())
-                        setup.show(setup.resumeStep());
-                });
-    }
-
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        repo.trim(level);
-        // In the background the process may be killed: give back the wallpaper's pictures too.
-        if (level >= AppRepo.TRIM_BACKGROUND && wallpaper != null) wallpaper.release();
+        if (lifecycle != null) lifecycle.onTrimMemory(level);
     }
 
-    /**
-     * Any key press: the wallpaper's light stops at once so it cannot compete with the focus
-     * animations, and glides again after a quiet moment.
-     */
     @Override
     public void onUserInteraction() {
         super.onUserInteraction();
-        lastInteraction = SystemClock.uptimeMillis();
-        if (wallpaper != null) wallpaper.onInteraction();
-        if (calm != null) calm.poke();
+        lifecycle.onInteraction();
     }
 
     @Override
     protected void onDestroy() {
-        repo.stop();
+        if (repo != null) repo.stop();
         if (wallpaper != null) wallpaper.shutdown();
         super.onDestroy();
         handler.removeCallbacksAndMessages(null);
@@ -328,129 +281,21 @@ public final class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        // QA hooks (daylight preview, demo content, fake inputs, layer switches) exist only in the
-        // debug build: the Activity is exported, so elsewhere another app could fake content.
-        if (Flavor.DEBUG) {
-            Layers.apply(intent.getStringExtra("shangos.layers"), root);
-            String look = intent.getStringExtra("shangos.daylight");
-            if (look != null && look.matches("day|night|auto")) {
-                daylightSync.preview(look);
-                if (started) daylightSync.sync();
-            }
-            String demo = intent.getStringExtra("shangos.demo");
-            if (demo != null) {
-                Promo.set(demo.equals("promo"));
-                pages.resetWidgets();
-                showPage("home", true);
-            } // board=null: start on the first page
-            String inputs = intent.getStringExtra("shangos.inputs");
-            if (inputs != null) {
-                InputsWidget.demo = inputs.equals("demo");
-                showPage(page, true);
-            } // arrives while paused
-        }
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
-            // Home pressed on Home: back to the first app and the first widget page. Coming back
-            // from an app keeps the app it was opened from.
-            if (started) {
-                pages.selectDefault();
-                pages.firstWidgetPage();
-            }
-            showPage("home", true);
-        }
+        if (Flavor.DEBUG) DebugHooks.apply(intent, root, daylightSync, lifecycle, pages, navigator);
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) navigator.homePressed(lifecycle.started());
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
-        pages.refreshWidgets();
-        hero.reloadWatchNext();
-        privacy.refresh();
-        setup.refresh();
+        lifecycle.onPermissionResult();
     }
 
     @Override
     public void dump(String prefix, FileDescriptor fd, PrintWriter writer, String[] args) {
         super.dump(prefix, fd, writer, args);
-        if (wallpaper != null) wallpaper.dump(writer, prefix, page);
-        if (daylightSync != null) daylightSync.dump(writer, prefix, light);
-    }
-
-    private void createShell() {
-        root = new FrameLayout(this);
-        root.setClipChildren(false);
-        root.setClipToPadding(false);
-        wallpaper = new Wallpaper(this, wallpaperHost, loader, ui);
-        root.addView(wallpaper, new FrameLayout.LayoutParams(-1, -1));
-        root.addView(chrome.shade(), new FrameLayout.LayoutParams(-1, -1));
-        content = new FrameLayout(this);
-        content.setClipChildren(false);
-        pageMotion = new PageMotion(ui, content);
-        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
-        chrome.addTo(root);
-        chrome.paint();
-        Screen.show(this, root);
-        showPage("home", false);
-    }
-
-    private void showPage(String next, boolean focus) {
-        String previous = page;
-        boolean transition = repo.loaded() && !previous.equals(next) && feedback.motion();
-        pageMotion.cancel();
-        pages.clear();
-        content.animate().cancel();
-        content.setAlpha(1);
-        content.setTranslationX(0);
-        content.removeAllViews();
-        settings.clear();
-        page = next;
-        hero.reset(page.equals("home"));
-        light = daylightSync.pale();
-        ui.frost.setEnabled(prefs.glass() && performance.tier() != Hardware.Tier.LIGHT);
-        chrome.paint();
-        chrome.setClockVisible(prefs.clock());
-        chrome.moveIndicator(transition);
-        wallpaper.update();
-        wallpaper.rest();
-        wallpaper.syncAmbient();
-        chrome.shade().animate().cancel();
-        chrome.shade().setAlpha(page.equals("settings") ? 1 : 0);
-        if (page.equals("settings")) {
-            settings.show(focus);
-            animatePage(previous, transition, !focus);
-            return;
-        }
-        pages.build(content, page.equals("home"));
-        boolean cold = intro && repo.loaded() && !transition && feedback.motion();
-        if (cold && pages.rise()) intro = false;
-        final boolean greet = page.equals("home") && !appOpen;
-        if (focus)
-            root.post(
-                    () -> {
-                        hero.hold(greet);
-                        pages.focusFirst();
-                    });
-        animatePage(previous, transition, !focus);
-    }
-
-    /** {@code quick}: browsing with the tab bar, so the page changes at once (150 ms). */
-    private void animatePage(String previous, boolean transition, boolean quick) {
-        if (!transition) return;
-        int direction = tabIndex(page) >= tabIndex(previous) ? 1 : -1;
-        pageMotion.enter(
-                page.equals("settings") ? Collections.emptyList() : pages.entering(),
-                direction,
-                quick);
-    }
-
-    private static int tabIndex(String page) {
-        return page.equals("home") ? 0 : page.equals("apps") ? 1 : 2;
-    }
-
-    /** Settings again, with row {@code row} selected. */
-    private void reload(int row) {
-        showPage("settings", false);
-        settings.focusRow(row);
+        if (wallpaper != null) wallpaper.dump(writer, prefix, navigator.page());
+        if (daylightSync != null) daylightSync.dump(writer, prefix, navigator.light());
     }
 
     /**
@@ -460,286 +305,8 @@ public final class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        handleBack();
+        navigator.back();
     }
-
-    private void handleBack() {
-        if (pages.cancelGrab()) return;
-        if (page.equals("settings") && !overlays.isOpen() && settings.back()) return;
-        if (overlays.isOpen()) {
-            if (SystemClock.uptimeMillis() < backGuardUntil) return; // see onResume
-            overlays.close(true);
-            return;
-        }
-        if (!page.equals("home")) showPage("home", true);
-        else if (pages.rewindWidgets()) chrome.tab(0).requestFocus();
-        else if (!pages.rewindGrid()) chrome.tab(0).requestFocus();
-    }
-
-    // ---- What the collaborators ask of this activity: one narrow interface each ----
-
-    private final SetupGuide.Host setupHost =
-            new SetupGuide.Host() {
-                public void post(Runnable action) {
-                    root.post(action);
-                }
-
-                public String performanceLabel() {
-                    return performance.label();
-                }
-
-                public void lookChanged() {
-                    if (wallpaper != null) wallpaper.update();
-                }
-
-                public void lookApplied() {
-                    if (wallpaper != null) wallpaper.update();
-                    daylightSync.sync(); // the dialog is closed now, so the text colours can follow
-                }
-
-                public void performanceChanged() {
-                    if (wallpaper != null) wallpaper.syncAmbient();
-                }
-
-                public void requestListings() {
-                    // After the system has stopped showing its dialog (denied for good) asking
-                    // again does
-                    // nothing, so send the user to this app's permissions page instead of a dead
-                    // button.
-                    boolean blocked =
-                            prefs.askedListings()
-                                    && !shouldShowRequestPermissionRationale(WatchNext.LISTINGS);
-                    if (blocked) {
-                        privacy.openSystem(
-                                new Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.parse("package:" + getPackageName())));
-                    } else {
-                        requestPermissions(new String[] {WatchNext.LISTINGS}, 7);
-                        prefs.setAskedListings();
-                    }
-                }
-            };
-
-    /** What the full-screen panels (Privacy, the widget editor) need from this activity. */
-    private final ScreenHost screenHost =
-            new ScreenHost() {
-                public boolean motion() {
-                    return feedback.motion();
-                }
-
-                public void click() {
-                    feedback.click();
-                }
-
-                public void step(int index) {
-                    feedback.step(index);
-                }
-
-                public void post(Runnable action) {
-                    root.post(action);
-                }
-
-                public void backToSettings(int row) {
-                    root.post(() -> reload(row));
-                }
-            };
-
-    private final Overlays.Host overlaysHost =
-            new Overlays.Host() {
-                public FrameLayout root() {
-                    return root;
-                }
-
-                public ViewGroup content() {
-                    return content;
-                }
-
-                public ViewGroup nav() {
-                    return chrome.bar();
-                }
-
-                public boolean motion() {
-                    return feedback.motion();
-                }
-
-                public void click() {
-                    feedback.click();
-                }
-
-                public void step(int index) {
-                    feedback.step(index);
-                }
-
-                public View currentFocus() {
-                    return getCurrentFocus();
-                }
-            };
-
-    private final Wallpaper.Host wallpaperHost =
-            new Wallpaper.Host() {
-                public boolean onScreen() {
-                    return started && !page.equals("settings");
-                }
-
-                public boolean motion() {
-                    return feedback.motion();
-                }
-
-                public boolean stageSetting() {
-                    return prefs.stage();
-                }
-
-                public boolean ambientSetting() {
-                    return prefs.ambient();
-                }
-
-                public Hardware.Tier tier() {
-                    return performance.tier();
-                }
-
-                public long sinceInteractionMillis() {
-                    return SystemClock.uptimeMillis() - lastInteraction;
-                }
-
-                public int savedLook() {
-                    return Wallpaper.choice(prefs);
-                }
-
-                public boolean isDay() {
-                    return daylightSync.isDay();
-                }
-
-                public boolean destroyed() {
-                    return isDestroyed();
-                }
-            };
-
-    private final DaylightSync.Host daylightHost =
-            new DaylightSync.Host() {
-                public boolean started() {
-                    return started;
-                }
-
-                public boolean overlayOpen() {
-                    return overlays.isOpen();
-                }
-
-                public boolean light() {
-                    return light;
-                }
-
-                public boolean motion() {
-                    return feedback.motion();
-                }
-
-                public FrameLayout content() {
-                    return content;
-                }
-
-                public void updateWallpaper() {
-                    wallpaper.update();
-                }
-
-                public void rebuild() {
-                    showPage(page, true);
-                }
-            };
-
-    private final Chrome.Host chromeHost =
-            new Chrome.Host() {
-                public boolean motion() {
-                    return feedback.motion();
-                }
-
-                public boolean light() {
-                    return light;
-                }
-
-                public void click() {
-                    feedback.click();
-                }
-
-                public String page() {
-                    return page;
-                }
-
-                public void showPage(String next, boolean focus) {
-                    MainActivity.this.showPage(next, focus);
-                }
-
-                public View firstWidget() {
-                    return pages.firstWidget();
-                }
-
-                public void power() {
-                    feedback.click();
-                    powerMenu.open();
-                }
-
-                public void focusFirst() {
-                    if (page.equals("settings")) settings.focusSections();
-                    else pages.focusFirst();
-                }
-            };
-
-    private final AppPages.Host pagesHost =
-            new AppPages.Host() {
-                public boolean light() {
-                    return light;
-                }
-
-                public boolean started() {
-                    return started;
-                }
-
-                public Wallpaper wallpaper() {
-                    return wallpaper;
-                }
-
-                public View tab(int index) {
-                    return chrome.tab(index);
-                }
-
-                public View pageTab() {
-                    return chrome.pageTab();
-                }
-
-                public void launch(App app, View origin) {
-                    launcher.launch(app, origin);
-                }
-
-                public void menu(App app, Runnable move) {
-                    launcher.menu(app, move);
-                }
-            };
-
-    private final WallpaperPicker.Host wallpaperPickerHost =
-            new WallpaperPicker.Host() {
-                public View content() {
-                    return content;
-                }
-
-                public View nav() {
-                    return chrome.bar();
-                }
-
-                public View shade() {
-                    return chrome.shade();
-                }
-
-                public Wallpaper wallpaper() {
-                    return wallpaper;
-                }
-
-                public void reload(int row) {
-                    MainActivity.this.reload(row);
-                }
-
-                public android.app.Activity activity() {
-                    return MainActivity.this;
-                }
-            };
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -752,39 +319,4 @@ public final class MainActivity extends Activity {
             WidgetBoard.IO.execute(() -> PhotoStore.importFrom(getApplicationContext(), uri));
         }
     }
-
-    private final SettingsScreen.Host settingsHost =
-            new SettingsScreen.Host() {
-                public boolean light() {
-                    return light;
-                }
-
-                public FrameLayout content() {
-                    return content;
-                }
-
-                public View settingsTab() {
-                    return chrome.tab(2);
-                }
-
-                public void clockVisible(boolean visible) {
-                    chrome.setClockVisible(visible);
-                }
-
-                public void ambientChanged() {
-                    wallpaper.syncAmbient();
-                }
-
-                public void glassChanged() {
-                    ui.frost.setEnabled(prefs.glass() && performance.tier() != Hardware.Tier.LIGHT);
-                }
-
-                public void reload(int row) {
-                    MainActivity.this.reload(row);
-                }
-
-                public Performance performance() {
-                    return performance;
-                }
-            };
 }

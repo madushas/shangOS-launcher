@@ -2,7 +2,7 @@ package dev.madusha.shangos;
 
 import android.app.Activity;
 
-import java.util.function.IntConsumer;
+import java.util.function.Consumer;
 
 /** Settings, Appearance: layout size and status icons, and in debug builds the preview size. */
 final class DisplaySettings {
@@ -18,9 +18,9 @@ final class DisplaySettings {
     private final Activity activity;
     private final Prefs prefs;
     private final Overlays overlays;
-    private final IntConsumer reload;
+    private final Consumer<String> reload;
 
-    DisplaySettings(Activity activity, Prefs prefs, Overlays overlays, IntConsumer reload) {
+    DisplaySettings(Activity activity, Prefs prefs, Overlays overlays, Consumer<String> reload) {
         this.activity = activity;
         this.prefs = prefs;
         this.overlays = overlays;
@@ -40,7 +40,7 @@ final class DisplaySettings {
                 + " out, for big screens or sitting far away.";
     }
 
-    void sizeMenu(int row) {
+    void sizeMenu(String row) {
         overlays.menu(
                 "Layout size",
                 SIZES,
@@ -61,7 +61,7 @@ final class DisplaySettings {
                 + " them when something is wrong (no network, a VPN on, sound muted).";
     }
 
-    void statusMenu(int row) {
+    void statusMenu(String row) {
         overlays.menu(
                 "Status icons",
                 STATUS,
@@ -107,7 +107,7 @@ final class DisplaySettings {
                 + " below Home) either way. Not used while All apps is below Home.";
     }
 
-    void homeMenu(int row) {
+    void homeMenu(String row) {
         overlays.menu(
                 "Home layout",
                 HOME,
@@ -127,7 +127,7 @@ final class DisplaySettings {
                 + " Always shows every name, softly, so you can read them from the couch.";
     }
 
-    void namesMenu(int row) {
+    void namesMenu(String row) {
         overlays.menu(
                 "Names on tiles",
                 NAMES,

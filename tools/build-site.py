@@ -15,6 +15,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from settings_rows import site_rows  # noqa: E402
+
 DOCS = pathlib.Path(__file__).resolve().parent.parent / "docs"
 SITE = "https://shangos.madusha.dev"
 REPO = "https://github.com/madushas/shangos-launcher"
@@ -459,30 +462,10 @@ def page_guide():
     ])))
     s.append(("settings", "Settings", """
 <p>Settings opens over a soft scrim so you see wallpaper changes as you make them. The sections (Appearance, Motion and sound, Home, Privacy, System) are listed down the left and each shows its rows on the right with help underneath; Down moves between sections, Right enters the rows, Left and Back return.{nx_060} On the bar at the top, Left and Right show the neighbouring page at once while the focus stays on the bar, and Down goes into the page.{nx_060}</p>""" + table(["Section", "What it does"], [
-        ["Appearance: Wallpaper", "A gallery of all eight looks, with a full-screen preview, and your own photo once you add one (from 0.4.5)."],
-        ["Appearance: Your name", "The greeting on Home. Stored only on the TV."],
-        ["Home: City", "Where the weather and the sunrise are for. Choose your city from a list built into the app (also in the first-run setup), or keep Automatic, the main city of your TV&rsquo;s time zone. Nothing is looked up and nothing leaves the TV (from 0.4.6)."],
-        ["Home: Temperature", "Automatic follows the country of the city, or choose Celsius or Fahrenheit."],
-        ["Appearance: Clock", "Show or hide the clock."],
-        ["Motion and sound: Performance", "Auto, Light, Balanced or Quality. See below."],
-        ["Home: Home widgets", "The live widget editor."],
-        ["Home: Apps order", "How the Apps tab is ordered: your own order, A to Z, or recently used (from 0.6.0)."],
-        ["Home: Hidden apps", "The apps hidden from Home; choose one to show it again (from 0.6.0)."],
-        ["Motion and sound: Room lighting", "The coloured light behind the app row (from 0.4.3)."],
-        ["Appearance: Layout size", "How many apps share a row: Compact (6), Comfortable (5) or Cozy (4) (from 0.6.3)."],
-        ["Appearance: Status icons", "The network, VPN and muted icons beside the clock: Always, or Only problems (from 0.6.3)."],
-        ["Appearance: All apps", "Every app on an Apps tab, or on a second panel below Home that Down slides to (from 0.7.0)."],
-        ["Appearance: Home layout", "Widgets and one row of apps (the usual Home), or two rows of apps without widgets (from 0.7.0)."],
-        ["Appearance: Names on tiles", "The name under each app tile: only the focused one (On focus), or every one, softly (Always) (from 0.7.0)."],
-        ["Motion and sound: Frosted glass", "Bars, cards and menus show a blurred copy of the wallpaper behind them. Off with the Light performance level (from 0.5.0)."],
-        ["Motion and sound: Glass strength", "How much of the wallpaper shows through the glass: Soft, Medium or Deep (from 0.6.9)."],
-        ["Motion and sound: Calm mode", "The tab bar and clock fade back after 20 quiet seconds (from 0.5.0)."],
-        ["Privacy", "Switches for weather and posters, a runtime Offline mode, and the signing fingerprint of this build."],
-        ["System: Setup guide", "Shows the first-run walkthrough again, with a QR code for the setup page."],
-        ["System: About", "Version, credits and licences."],
+        *site_rows(),  # the Settings table is SettingsRows.java (the rows the app draws)
     ])))
     s.append(("wallpapers", "Wallpapers and your own photo", """
-<p>Eight looks are included. Aurora, Ember, Tide, Orchid, Glacier (clear for bright rooms) and Daybreak (changes through the day) were generated in code for this project. Milky Way and Calm Sea are CC0 photographs from Poly Haven.</p>
+<p>Eleven looks are included: Aurora, Veil, Horizon, Prism, Doha, Mountain Lake, Xinjiang, Iceland, Blue Sky Sea, Namibia and Swiss Alps. They are photographs from Pexels, used under the Pexels License (the photographers are credited in Settings, About, Licences, and in <code>NOTICE.md</code>).</p>
 <p><strong>Your own photo</strong> (from 0.4.5)<strong>:</strong> from a computer on the same network, with a copy of the repository, run <code>./shangos.sh wallpaper ~/photo.jpg</code>. The picture goes straight into shangOS&rsquo;s private storage over adb: no media permission, no Photos or cloud account, no network. It appears in Settings, Wallpaper as &ldquo;Your photo&rdquo;, and the screen saver shows it dimmed. <code>./shangos.sh wallpaper --remove</code> deletes it.</p>
 <p>The screen saver (optional, in the setup wizard) shows a clock over your wallpaper after your TV&rsquo;s own screen-saver delay.</p>"""))
     s.append(("performance", "Performance levels", """

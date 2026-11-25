@@ -2,7 +2,7 @@ package dev.madusha.shangos;
 
 import java.util.ArrayList;
 import java.util.Set;
-import java.util.function.IntConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** Settings, Home: how the Apps tab is ordered, and the apps hidden from Home. */
@@ -11,7 +11,7 @@ final class AppsSettings {
     private final AppRepo repo;
     private final Overlays overlays;
     private final Supplier<ArrayList<String>> order;
-    private final IntConsumer reload;
+    private final Consumer<String> reload;
 
     /** {@code order}: the saved order of every app; {@code reload} shows Settings again. */
     AppsSettings(
@@ -19,7 +19,7 @@ final class AppsSettings {
             AppRepo repo,
             Overlays overlays,
             Supplier<ArrayList<String>> order,
-            IntConsumer reload) {
+            Consumer<String> reload) {
         this.prefs = prefs;
         this.repo = repo;
         this.overlays = overlays;
@@ -59,7 +59,7 @@ final class AppsSettings {
                 + " sort the list of all apps only.";
     }
 
-    void sortMenu(int row) {
+    void sortMenu(String row) {
         overlays.menu(
                 "Apps order",
                 SORTS,
@@ -83,7 +83,7 @@ final class AppsSettings {
     }
 
     /** Lists them; choosing one shows it on Home again and returns to Settings row {@code row}. */
-    void showHidden(int row) {
+    void showHidden(String row) {
         ArrayList<App> apps = hidden();
         if (apps.isEmpty()) {
             overlays.notice(

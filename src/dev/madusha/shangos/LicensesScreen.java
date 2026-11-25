@@ -12,7 +12,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.function.IntSupplier;
 
 /**
  * Open-source licences: what the app includes or uses, who made it, under which licence, and the
@@ -23,11 +22,12 @@ final class LicensesScreen {
     private final Ui ui;
     private final Overlays overlays;
     private final ScreenHost host;
-    private final IntSupplier settingsRow;
+    /** The Settings row this screen returns to. */
+    private final String settingsRow;
     private TextView infoTitle, infoBody;
 
     LicensesScreen(
-            Activity activity, Ui ui, Overlays overlays, ScreenHost host, IntSupplier settingsRow) {
+            Activity activity, Ui ui, Overlays overlays, ScreenHost host, String settingsRow) {
         this.activity = activity;
         this.ui = ui;
         this.overlays = overlays;
@@ -38,7 +38,7 @@ final class LicensesScreen {
     /** The list; {@code focusRow} is the credit to select. */
     void show(int focusRow) {
         FrameLayout o = overlays.open(0xF20B0B0D);
-        overlays.onCancel(() -> host.backToSettings(settingsRow.getAsInt()));
+        overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text("Open-source licences", 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(700, 44, 48, 32));

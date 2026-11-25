@@ -33,7 +33,7 @@ final class AllApps {
     /** Where the grid starts inside the second panel (below its header), and how tall it is. */
     static final float GRID_Y = 28, GRID_H = 513 - TOP_Y - GRID_Y;
 
-    private static final float SCRIM_H = 76, REST = .74f;
+    private static final float SCRIM_H = 76, REST = .74f, TITLE_W = 290;
     private static final long SLIDE_MS = 460, FADE_MS = 300;
     private static final float HOME_SHARE = .3f, GRID_TRAIL = 36;
 
@@ -41,32 +41,40 @@ final class AllApps {
     private final Ui ui;
     private final AppRepo repo;
     private final Feedback feedback;
-    private final AppPages main;
+    private final Prefs prefs;
+    private final AppGrid.Host host;
     private final boolean light;
     private final FrameLayout stage, home, panel;
     private final Chevron chevron;
     private LinearLayout capsule;
     private TextView label;
+    private TextView title; // the grid's position and the focused app, like the shelf title
+    private final StringBuilder titleText = new StringBuilder(48);
+    private int titleAt = -1; // what the title shows now: position and package
+    private String titlePkg = "";
     private View stack;
     private final boolean tight = Metrics.homeRowPad(1) < 12;
     private View gridView;
-    private AppPages grid;
+    /** Home's row of apps, and the grid of all apps on the panel. */
+    private AppGrid row, grid;
     private ObjectAnimator bob;
     private int level;
 
     AllApps(
             Activity activity,
             Ui ui,
+            Prefs prefs,
             AppRepo repo,
             Feedback feedback,
-            AppPages main,
+            AppGrid.Host host,
             boolean light,
             int level) {
         this.activity = activity;
         this.ui = ui;
         this.repo = repo;
         this.feedback = feedback;
-        this.main = main;
+        this.prefs = prefs;
+        this.host = host;
         this.light = light;
         this.level = level;
         stage = new FrameLayout(activity);
@@ -108,8 +116,9 @@ final class AllApps {
     }
 
     /** Home is built: adds the header and the grid, with the app focused last as its choice. */
-    void finish(String selected) {
-        java.util.List<App> all = main.visibleApps(true);
+    void finish(AppGrid homeRow, String selected) {
+        row = homeRow;
+        java.util.List<App> all = AppOrder.visible(repo, prefs, true);
         label =
                 ui.text(
                         "All apps  \u00B7  " + all.size(),
@@ -139,9 +148,32 @@ final class AllApps {
                         -2, ui.px(tight ? 18 : Metrics.PEEK_H), Gravity.CENTER_HORIZONTAL);
         where.topMargin = ui.px(tight ? 6 : 0);
         panel.addView(capsule, where);
-        grid = main.sibling(this, GRID_Y, GRID_H);
-        grid.select(selected);
-        grid.build(panel, false);
+        titleAt = -1;
+        titlePkg = "";
+        title = shelf(ui, light);
+        title.setText("");
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        panel.addView(
+                title,
+                ui.pos(
+                        TITLE_W,
+                        tight ? 18 : Metrics.PEEK_H,
+                        Metrics.INSET + 4,
+                        tight ? 6 : 0));
+        grid =
+                new AppGrid(
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        feedback,
+                        host,
+                        new Selection(selected),
+                        GridSpec.panel(GRID_Y, GRID_H),
+                        panelPage);
+        grid.build(panel);
         gridView = panel.getChildAt(panel.getChildCount() - 1); // the grid's window
         apply(level, false);
         capsule.setAlpha(level == 1 ? 1 : REST);
@@ -182,7 +214,7 @@ final class AllApps {
 
     /** Focus goes to the grid (after a rebuild that kept the stage up). */
     void focus() {
-        if (grid != null) grid.focusFirst();
+        if (grid != null) grid.focusSelected();
     }
 
     /** Down on Home's last row: the stage goes up and the grid's tile in {@code column} is focused. */
@@ -203,19 +235,28 @@ final class AllApps {
         int column = Math.max(0, grid.focusedIndex()) % Metrics.columns;
         feedback.moved(0, -1);
         apply(0, true);
-        main.refreshTiles();
-        main.focusIndex(column);
+        row.refresh();
+        row.focusIndex(column);
     }
 
     /** Back: the grid scrolls to its top, else the stage comes down. Always true while it is up. */
     boolean back() {
-        if (grid != null && grid.rewindGrid()) return true;
+        if (grid != null && grid.rewind()) return true;
         up();
         return true;
     }
 
     boolean cancelGrab() {
         return grid != null && grid.cancelGrab();
+    }
+
+    boolean grabActive() {
+        return grid != null && grid.grabActive();
+    }
+
+    /** Pixels the panel's grid is scrolled. */
+    int gridScroll() {
+        return grid != null ? grid.scrollY() : 0;
     }
 
     void pause() {
@@ -226,6 +267,38 @@ final class AllApps {
         stopBob();
         if (grid != null) grid.clear();
         grid = null;
+    }
+
+    /** The panel's grid has no greeting and no handle to brighten: only Up leaves it. */
+    private final AppGrid.Page panelPage =
+            new AppGrid.Page() {
+                public void selected(App app) {
+                    showTitle(app);
+                }
+
+                public void blurred() {}
+
+                public boolean below(int column) {
+                    return false;
+                }
+
+                public void above(float x) {
+                    up();
+                }
+            };
+
+    /**
+     * "37 of 142 \u00B7 Name" above the grid. Only a changed position is written (a held key repeats
+     * faster than it moves), into one reused builder; the one string TextView keeps is all it makes.
+     */
+    private void showTitle(App app) {
+        if (title == null || grid == null) return;
+        int at = grid.focusedIndex();
+        if (!GridTitle.valid(at, grid.size())) return;
+        if (at == titleAt && app.pkg.equals(titlePkg)) return;
+        titleAt = at;
+        titlePkg = app.pkg;
+        title.setText(GridTitle.write(titleText, at, grid.size(), app.label));
     }
 
     private void apply(int to, boolean animate) {
@@ -244,6 +317,7 @@ final class AllApps {
         panel.animate().cancel();
         chevron.animate().cancel();
         capsule.animate().cancel();
+        title.animate().cancel();
         if (gridView != null) gridView.animate().cancel();
         if (animate && feedback.motion()) {
             home.animate()
@@ -265,6 +339,12 @@ final class AllApps {
                         .setDuration(up ? 380 : 200)
                         .setInterpolator(Motion.SHEET)
                         .withLayer();
+            title.animate()
+                    .alpha(up ? 1 : 0)
+                    .translationY(gridY)
+                    .setStartDelay(up ? 80 : 0)
+                    .setDuration(up ? 380 : 200)
+                    .setInterpolator(Motion.SHEET);
             chevron.animate().rotation(up ? 180 : 0).setDuration(FADE_MS);
             capsule.animate()
                     .alpha(up ? 1 : REST)
@@ -280,6 +360,8 @@ final class AllApps {
                 gridView.setAlpha(up ? 1 : 0);
                 gridView.setTranslationY(gridY);
             }
+            title.setAlpha(up ? 1 : 0);
+            title.setTranslationY(gridY);
             chevron.setRotation(up ? 180 : 0);
         }
         if (tight) { // Cozy: the name and the icons show only once the panel is up

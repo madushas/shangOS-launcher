@@ -10,10 +10,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.view.Display;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -21,7 +19,6 @@ import android.widget.FrameLayout;
 import androidx.annotation.WorkerThread;
 
 import java.io.PrintWriter;
-import java.util.Random;
 import java.util.concurrent.Executor;
 
 /**
@@ -273,33 +270,43 @@ final class Wallpaper extends FrameLayout {
         return isPale(variant) ? 0xFFE9EAF0 : 0xFF0B0B0D;
     }
 
-    /** No glide starts, and a running one stops, within this long of a key press. */
-    private static final long QUIET_MS = 2500;
-
-    /** A move within this long of the one before is "rapid": no long full-screen animation. */
-    private static final long RAPID_MS = 450;
-
-    private final Pace followPace = new Pace(RAPID_MS), stagePace = new Pace(RAPID_MS);
     private final FrameProbe probe = new FrameProbe();
     private final Host host;
     private final Executor loader;
     private final Ui ui;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Random random = new Random();
     private final PictureView picture;
-    private final StageLight stage;
-    private final FrameLayout glowHolder;
-    private final View glow;
-    volatile boolean ambientRunning;
+    private final WallpaperEffects effects;
+    private final WallpaperParallax parallax;
     private int requestedVariant = -1;
     private long photoStamp;
     private volatile Bitmap pendingFrost;
-    private int glides;
     private boolean released;
     private ValueAnimator fadeAnimator;
 
-    private final Runnable nextGlide = this::glide;
-    private final Runnable resume = this::syncAmbient;
+    /** What the effects ask of the picture layer. */
+    private final WallpaperEffects.Scene scene =
+            new WallpaperEffects.Scene() {
+                public boolean pictureShown() {
+                    return picture.scene != null;
+                }
+
+                public boolean windowFocused() {
+                    return hasWindowFocus();
+                }
+
+                public boolean pale() {
+                    return isPale(Math.max(0, requestedVariant));
+                }
+
+                public int width() {
+                    return getWidth();
+                }
+
+                public int height() {
+                    return getHeight();
+                }
+            };
 
     Wallpaper(Context context, Host host, Executor loader, Ui ui) {
         super(context);
@@ -316,20 +323,10 @@ final class Wallpaper extends FrameLayout {
         full.leftMargin = -margin;
         full.topMargin = -margin;
         addView(picture, full);
-        stage = new StageLight(context);
-        addView(stage, new FrameLayout.LayoutParams(-1, -1));
-        // The light sits in a holder so parallax can move the holder while a glide moves the light
-        // inside it.
-        glowHolder = new FrameLayout(context);
-        glowHolder.setClipChildren(false);
-        addView(glowHolder, new FrameLayout.LayoutParams(width, height));
-        glow = new View(context);
-        int size = Math.round(width * .85f);
-        FrameLayout.LayoutParams light = new FrameLayout.LayoutParams(size, size);
-        light.leftMargin = (width - size) / 2 - margin;
-        light.topMargin = (height - size) / 2 - margin;
-        glowHolder.addView(glow, light);
-        glow.setAlpha(0);
+        effects = new WallpaperEffects(context, host, scene, width, height, margin);
+        addView(effects.stageView(), new FrameLayout.LayoutParams(-1, -1));
+        addView(effects.glowHolder(), new FrameLayout.LayoutParams(width, height));
+        parallax = new WallpaperParallax(picture, effects.glowHolder(), ui, host);
         update();
     }
 
@@ -350,163 +347,45 @@ final class Wallpaper extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    // ---- Parallax: the picture and the light shift a little as focus moves along the row ----
+    // ---- Movement and light: see WallpaperParallax and WallpaperEffects ----
+
+    /** The picture and the light shift a little as focus moves along the row. */
     void follow(int index) {
-        picture.animate().cancel();
-        glowHolder.animate().cancel();
-        float position = Metrics.rowPosition(index);
-        float arc = 1 - position * position;
-        // Moving in a row (key repeat, quick presses): jump the few pixels at once. A one-second
-        // slide of a full-screen picture would repaint the whole screen every frame.
-        boolean rapid = followPace.rapid(SystemClock.uptimeMillis());
-        if (!host.motion()) rest();
-        else if (!rapid) {
-            picture.animate()
-                    .translationX(-position * ui.px(11))
-                    .translationY(ui.px(arc * 2.2f))
-                    .setDuration(1000)
-                    .setInterpolator(Motion.DRIFT)
-                    .start();
-            glowHolder
-                    .animate()
-                    .translationX(-position * ui.px(20))
-                    .translationY(ui.px(arc * 3f))
-                    .setDuration(1000)
-                    .setInterpolator(Motion.DRIFT)
-                    .start();
-        } else {
-            picture.setTranslationX(-position * ui.px(11));
-            picture.setTranslationY(ui.px(arc * 2.2f));
-            glowHolder.setTranslationX(-position * ui.px(20));
-            glowHolder.setTranslationY(ui.px(arc * 3f));
-        }
+        parallax.follow(index);
     }
 
-    /**
-     * The app focused on Home lights the room: {@code accent} (0 for none) tints the light behind
-     * the tiles and the picture dims a little. Off on Light performance and when the user turned it
-     * off.
-     */
+    void rest() {
+        parallax.rest();
+    }
+
+    /** The focused app lights the room: see {@link WallpaperEffects#stage}. */
     void stage(int accent) {
-        if (!host.tier().animates() || !host.stageSetting()) {
-            stage.clear();
-            return;
-        }
-        stage.show(
-                accent,
-                isPale(Math.max(0, requestedVariant)),
-                host.motion(),
-                stagePace.rapid(SystemClock.uptimeMillis()));
+        effects.stage(accent);
     }
 
     /** Focus left the apps: the room light fades out unless another app takes it over. */
     void stageOff() {
-        stage.hideSoon();
+        effects.stageOff();
     }
 
-    void rest() {
-        picture.animate().cancel();
-        glowHolder.animate().cancel();
-        picture.setTranslationX(0);
-        picture.setTranslationY(0);
-        glowHolder.setTranslationX(0);
-        glowHolder.setTranslationY(0);
-    }
-
-    // ---- Ambient light ----
-    private boolean idle() {
-        long limit = host.tier().idleLimitMillis();
-        return limit > 0 && host.sinceInteractionMillis() > limit;
-    }
-
-    private boolean ambientEligible() {
-        return host.tier().animates()
-                && host.onScreen()
-                && hasWindowFocus()
-                && host.motion()
-                && host.ambientSetting()
-                && picture.scene != null
-                && !idle()
-                && host.sinceInteractionMillis() > QUIET_MS;
-    }
-
-    /**
-     * Starts or stops the glides to match the situation: on screen, allowed, and nobody pressing
-     * keys.
-     */
+    /** Starts or stops the glides to match the situation. */
     void syncAmbient() {
-        if (ambientEligible()) {
-            if (!ambientRunning) {
-                ambientRunning = true;
-                main.removeCallbacks(nextGlide);
-                main.post(nextGlide);
-            }
-        } else {
-            pauseAmbient();
-            if (!host.tier().animates() || !host.motion() || !host.ambientSetting() || idle()) {
-                fadeGlowOut();
-            } else if (host.onScreen()) {
-                // Only the quiet period is missing: make sure something starts the glides again
-                // when it is over.
-                long remaining = QUIET_MS - host.sinceInteractionMillis();
-                if (remaining > 0) {
-                    main.removeCallbacks(resume);
-                    main.postDelayed(resume, remaining + 150);
-                }
-            }
-        }
+        effects.syncAmbient();
     }
 
     void pauseAmbient() {
-        ambientRunning = false;
-        main.removeCallbacks(nextGlide);
-        glow.animate().cancel();
+        effects.pauseAmbient();
     }
 
     /** The activity is going away: no callback may run afterwards. */
     void shutdown() {
-        pauseAmbient();
+        effects.shutdown();
         main.removeCallbacksAndMessages(null);
     }
 
-    /**
-     * Any key press: the light stops where it is (so it cannot compete with the focus animations)
-     * and restarts after a quiet moment.
-     */
+    /** Any key press: the light stops where it is and restarts after a quiet moment. */
     void onInteraction() {
-        if (ambientRunning) pauseAmbient();
-        main.removeCallbacks(resume);
-        main.postDelayed(resume, QUIET_MS + 150);
-    }
-
-    private void fadeGlowOut() {
-        if (glow.getAlpha() > 0) glow.animate().alpha(0).setDuration(1500).start();
-    }
-
-    /** One slow wander of the light to a new place and brightness, then a pause. */
-    private void glide() {
-        if (!ambientEligible()) {
-            syncAmbient();
-            return;
-        }
-        Hardware.Tier tier = host.tier();
-        float w = getWidth(), h = getHeight();
-        glow.animate()
-                .translationX((random.nextFloat() - .5f) * .30f * w)
-                .translationY((random.nextFloat() - .5f) * .22f * h)
-                .alpha(.10f + random.nextFloat() * .10f)
-                .setDuration(tier == Hardware.Tier.QUALITY ? 10_000 : 8_000)
-                .setInterpolator(Motion.SOFT)
-                .withEndAction(
-                        () -> {
-                            glides++;
-                            long pause =
-                                    tier == Hardware.Tier.QUALITY
-                                            ? 3_000 + random.nextInt(3_000)
-                                            : 9_000 + random.nextInt(9_000);
-                            main.postDelayed(nextGlide, pause);
-                        })
-                .start();
+        effects.onInteraction();
     }
 
     // ---- Pictures ----
@@ -568,11 +447,7 @@ final class Wallpaper extends FrameLayout {
         }
         Look look = look(variant);
         picture.base = base(variant);
-        GradientDrawable light = new GradientDrawable();
-        light.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        light.setGradientRadius(glow.getLayoutParams().width / 2f);
-        light.setColors(new int[] {look.glow, look.glow & 0x00FFFFFF});
-        glow.setBackground(light);
+        effects.tint(look.glow);
         if (fadeAnimator != null)
             fadeAnimator.cancel(); // its end listener releases the picture that was fading out
         picture.previous = picture.scene;
@@ -624,7 +499,7 @@ final class Wallpaper extends FrameLayout {
      * is shown again.
      */
     void release() {
-        stage.clear();
+        effects.clearStage();
         pauseAmbient();
         if (fadeAnimator != null) fadeAnimator.cancel();
         Bitmap current = picture.scene;
@@ -646,10 +521,8 @@ final class Wallpaper extends FrameLayout {
                         + requestedVariant
                         + " tier="
                         + host.tier()
-                        + " running="
-                        + ambientRunning
-                        + " glides="
-                        + glides
+                        + " "
+                        + effects.state()
                         + " page="
                         + page
                         + " released="

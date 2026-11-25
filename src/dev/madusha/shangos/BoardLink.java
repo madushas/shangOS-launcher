@@ -22,7 +22,7 @@ final class BoardLink implements WidgetBoard.Host {
     private final AppRepo repo;
     private final Hero hero;
     private final Feedback feedback;
-    private final AppPages.Host host;
+    private final Pages.Host host;
     private final Home home;
 
     BoardLink(
@@ -32,7 +32,7 @@ final class BoardLink implements WidgetBoard.Host {
             AppRepo repo,
             Hero hero,
             Feedback feedback,
-            AppPages.Host host,
+            Pages.Host host,
             Home home) {
         this.activity = activity;
         this.ui = ui;

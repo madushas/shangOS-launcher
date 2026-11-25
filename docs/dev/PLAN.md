@@ -82,6 +82,11 @@ Still to do:
 - Rename an app. Hero button launches the resumable programme through its deep link.
 - Replace the hardcoded pinned-app list with a rule based on recents.
 
+## 0.8.0 (built; waiting for a TV run): Structure, then speed
+- See `CHANGELOG.md`, `PLAN-0.8.0.md` and `TV-CHECKS-0.8.0.md`. Done: W1 `MainActivity` split (322 lines), W2 `AppPages` split, W3 recycling `TileGrid`, W4 Settings as data, W5 `Wallpaper` split, W6 position title.
+- Still open: the TV measurements (memory, janky frames with 150 apps, panel build time, `tools/jank-layers.sh` and `tools/jank-ab.sh` before and after W5), and the website regenerated with `python3 tools/build-site.py`.
+- Rule kept from this release: a number in the docs is measured on a TV or marked `[TO BE MEASURED ON TV]`.
+
 ## 0.7.1 (done): Move from the menu, scrolling that glides
 - See `CHANGELOG.md`. Next is 0.8 (`PLAN-0.8.0.md`): structure first, then the recycled tile grid.
 
