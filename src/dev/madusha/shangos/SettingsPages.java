@@ -383,9 +383,9 @@ final class SettingsPages {
                         help(
                                 0,
                                 "Screen saver",
-                                "shangOS Ambient: a quiet clock over your wallpaper that"
-                                        + " moves every minute. No network, nothing to"
-                                        + " allow.")));
+                                "shangOS Ambient: your wallpaper, dimmed and drifting slowly,"
+                                        + " with a large clock that changes corner every few"
+                                        + " minutes. No network, nothing to allow.")));
         add(
                 SettingsRow.value(
                         DEVICE,

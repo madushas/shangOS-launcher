@@ -117,6 +117,11 @@ final class Navigator implements Chrome.Host {
         showPage(page, true);
     }
 
+    /** Home's apps or names were chosen elsewhere (the first-run guide): build the page again. */
+    void refresh() {
+        if (page.equals("home")) showPage(page, true);
+    }
+
     /** True once after an app was opened from here (Home is back in front: focus its tile). */
     boolean takeReturning() {
         boolean returning = appOpen;

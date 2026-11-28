@@ -277,7 +277,7 @@ def doc_page(path, key, title, desc, kicker, h1, lead, sections, extra_head=""):
     <details class="toc" open><summary>On this page</summary><nav aria-label="On this page"><h2 class="vh">On this page</h2><ol>{toc}</ol></nav></details>
   </div>
 </div>"""
-    return shell(path, title, desc, body, nav_key=key if key in dict(NAV) else "/guide/" if key in ("/licenses/",) else key)
+    return shell(path, title, desc, body, nav_key=key if key in dict(NAV) else "/setup/" if key == "/make-default-home/" else "/guide/" if key in ("/licenses/",) else key)
 
 
 def table(head, rows, stack=True, caption=""):
@@ -439,6 +439,27 @@ def page_setup():
                     "Turn on debugging, run one command on your computer, follow the wizard. About five minutes, and you can undo all of it.", s)
 
 
+def page_default_home():
+    """The page the first-run guide's QR code opens (SetupGuide.HOME_URL): make shangOS the Home screen."""
+    s = []
+    s.append(("tv", "On the TV", """
+<p>Press the Home button after installing. Some TVs then ask which home app to use: choose <strong>shangOS</strong>, then <strong>Always</strong> if it offers that.</p>
+<p>If it does not ask, open the TV&rsquo;s own settings and look for the home app. The name and place depend on the TV; common ones are <em>Settings, Apps, Default apps, Home app</em> and <em>Settings, Device Preferences, Home screen</em>. The row <strong>Home screen</strong> in shangOS&rsquo;s first-run guide, and in Settings, Setup guide, opens that screen when the TV has one.</p>
+<p class="muted">Some Google TVs have no such choice. For those, use a computer, below.</p>"""))
+    s.append(("computer", "From a computer", f"""
+<p>The setup wizard makes shangOS the Home screen unless you untick that option (<code>--no-home</code> skips it). Run it again at any time; it keeps what is already installed. Turn on debugging on the TV first: <a href="/setup/#debugging">steps here</a>.</p>
+{install_tabs("home")}
+<h3>By hand, with adb</h3>
+{term([("p", "adb shell cmd package set-home-activity --user 0 dev.madusha.shangos/.MainActivity")], "Make shangOS the Home screen")}
+<p>Press Home on the remote to see it.</p>"""))
+    s.append(("undo", "Undo it", """
+<p>Nothing here is permanent. <code>setup.sh --uninstall</code> (<code>-Uninstall</code> on Windows) gives Home back to the TV&rsquo;s own launcher first, then removes shangOS. The TV&rsquo;s own home and setup apps are never switched off by default: on some Google TVs the TV cannot start without them.</p>"""))
+    return doc_page("/make-default-home/", "/make-default-home/", "Make shangOS your Home screen",
+                    "How to make shangOS the app the Home button opens on an Android TV or Google TV, and how to undo it.",
+                    "Set up", "Make shangOS your <em>Home screen</em>",
+                    "Three ways: on the TV, from a computer, or by hand with adb. Each is reversible.", s)
+
+
 def page_guide():
     nx_042, nx_043, nx_045 = nx("0.4.2"), nx("0.4.3"), nx("0.4.5")
     nx_046, nx_050, nx_060 = nx("0.4.6"), nx("0.5.0"), nx("0.6.0")
@@ -467,7 +488,7 @@ def page_guide():
     s.append(("wallpapers", "Wallpapers and your own photo", """
 <p>Eleven looks are included: Aurora, Veil, Horizon, Prism, Doha, Mountain Lake, Xinjiang, Iceland, Blue Sky Sea, Namibia and Swiss Alps. They are photographs from Pexels, used under the Pexels License (the photographers are credited in Settings, About, Licences, and in <code>NOTICE.md</code>).</p>
 <p><strong>Your own photo</strong> (from 0.4.5)<strong>:</strong> from a computer on the same network, with a copy of the repository, run <code>./shangos.sh wallpaper ~/photo.jpg</code>. The picture goes straight into shangOS&rsquo;s private storage over adb: no media permission, no Photos or cloud account, no network. It appears in Settings, Wallpaper as &ldquo;Your photo&rdquo;, and the screen saver shows it dimmed. <code>./shangos.sh wallpaper --remove</code> deletes it.</p>
-<p>The screen saver (optional, in the setup wizard) shows a clock over your wallpaper after your TV&rsquo;s own screen-saver delay.</p>"""))
+<p>The screen saver (optional, in the setup wizard) shows your wallpaper, dimmed and drifting slowly, with a large clock that changes corner every few minutes, after your TV&rsquo;s own screen-saver delay. It stays still on the Light performance setting.</p>"""))
     s.append(("performance", "Performance levels", """
 <p>On first run shangOS looks at the TV&rsquo;s memory, processor and core count, and picks a level. Settings shows why, and you can change it.</p>""" + table(["Level", "What it means"], [
         ["Auto", "The level shangOS picked for this TV. The default."],
@@ -560,9 +581,10 @@ def page_404():
 
 def outputs():
     pages = {"index.html": page_home(), "setup/index.html": page_setup(), "guide/index.html": page_guide(),
-             "privacy/index.html": page_privacy(), "licenses/index.html": page_licenses(), "404.html": page_404()}
+             "privacy/index.html": page_privacy(), "licenses/index.html": page_licenses(), "404.html": page_404(),
+             "make-default-home/index.html": page_default_home()}
     pages["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                            + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in ["/", "/setup/", "/guide/", "/privacy/", "/licenses/"])
+                            + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in ["/", "/setup/", "/guide/", "/privacy/", "/licenses/", "/make-default-home/"])
                             + "</urlset>\n")
     pages["robots.txt"] = f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n"
     pages["_headers"] = f"""/*

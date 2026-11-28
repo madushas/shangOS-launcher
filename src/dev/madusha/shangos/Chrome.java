@@ -107,7 +107,7 @@ final class Chrome {
         }
         bar = new FrameLayout(context);
         bar.setClipChildren(false);
-        indicatorShape = ui.shape(0x24FFFFFF, 18);
+        indicatorShape = ui.shape(0x24FFFFFF, Metrics.MARKER);
         indicator = new View(context);
         indicator.setBackground(indicatorShape);
         bar.addView(indicator, new FrameLayout.LayoutParams(0, ui.px(40), Gravity.CENTER_VERTICAL));
@@ -303,14 +303,14 @@ final class Chrome {
                 fromColor = indicatorColor,
                 toColor =
                         focused >= 0
-                                ? (light ? 0xFF1D1D1F : 0xF5FFFFFF)
+                                ? Theme.focusFill(light)
                                 : (light ? 0xE6FFFFFF : 0x24FFFFFF);
         final int[] fromText = new int[tabs.size()], toText = new int[tabs.size()];
         for (int i = 0; i < tabs.size(); i++) {
             fromText[i] = tabs.get(i).getCurrentTextColor();
             toText[i] =
                     i == focused
-                            ? (light ? Color.WHITE : 0xFF17202B)
+                            ? Theme.focusInk(light)
                             : Theme.ink(light, i == current ? 0xFF : 0xA6);
         }
         if (indicatorMove != null) indicatorMove.cancel();
@@ -372,9 +372,9 @@ final class Chrome {
             float w = getWidth(), h = getHeight(), u = Math.min(w, h) / 28f;
             if (hasFocus()) {
                 ring.setStyle(Paint.Style.FILL);
-                ring.setColor(host.light() ? 0xFF1D1D1F : 0xF5FFFFFF);
+                ring.setColor(Theme.focusFill(host.light()));
                 c.drawCircle(w / 2, h / 2, Math.min(w, h) / 2, ring);
-                ring.setColor(host.light() ? Color.WHITE : 0xFF17202B);
+                ring.setColor(Theme.focusInk(host.light()));
             } else {
                 ring.setColor(Theme.ink(host.light(), 0xE6));
             }

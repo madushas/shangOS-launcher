@@ -83,7 +83,7 @@ final class CityPicker {
                         keyboard(false);
                     });
             FrameLayout panel = new FrameLayout(activity);
-            panel.setBackground(ui.shape(0xF51C1C1E, Metrics.CARD));
+            panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
             panel.setElevation(ui.px(24));
             panel.setClipChildren(false);
             // Near the top, not centred: the TV's keyboard covers the lower part of the screen,

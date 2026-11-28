@@ -105,7 +105,7 @@ final class WallpaperPicker {
         o.addView(credit, ui.pos(700, 22, 49, 362));
         TextView hint =
                 ui.text(
-                        "OK to choose  ·  Back to keep the current one",
+                        "OK chooses it. Back keeps the current one.",
                         12,
                         0x80FFFFFF,
                         "sans-serif");
@@ -131,19 +131,19 @@ final class WallpaperPicker {
             cell.setFocusableInTouchMode(true);
             cell.setSoundEffectsEnabled(false);
             cell.setClipToOutline(true);
-            cell.setBackground(ui.shape(0xFF101521, 12));
+            cell.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTROL));
             ImageView img = new ImageView(context);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
             if (Wallpaper.THUMBS[i] == Wallpaper.PHOTO_THUMB)
                 img.setImageBitmap(PhotoStore.thumbnail(context));
             else img.setImageResource(Wallpaper.THUMBS[i]);
             cell.addView(img, new FrameLayout.LayoutParams(-1, -1));
-            GradientDrawable ring = ui.shape(Color.TRANSPARENT, 12);
+            GradientDrawable ring = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
             ring.setStroke(ui.px(1.5f), i == saved ? 0xCCFFFFFF : 0x33FFFFFF);
             cell.setForeground(ring);
             cell.setOnFocusChangeListener(
                     (v, f) -> {
-                        GradientDrawable r = ui.shape(Color.TRANSPARENT, 12);
+                        GradientDrawable r = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
                         r.setStroke(
                                 ui.px(f ? 2 : 1.5f),
                                 f ? Color.WHITE : index == saved ? 0xCCFFFFFF : 0x33FFFFFF);
@@ -177,7 +177,7 @@ final class WallpaperPicker {
         browseCell.setFocusableInTouchMode(true);
         browseCell.setSoundEffectsEnabled(false);
         browseCell.setClipToOutline(true);
-        browseCell.setBackground(ui.shape(0x26FFFFFF, 12));
+        browseCell.setBackground(ui.shape(0x26FFFFFF, Metrics.CONTROL));
         LinearLayout browseContent = new LinearLayout(context);
         browseContent.setOrientation(LinearLayout.VERTICAL);
         browseContent.setGravity(android.view.Gravity.CENTER);
@@ -188,12 +188,12 @@ final class WallpaperPicker {
         browseContent.addView(browseIcon);
         browseContent.addView(browseLabel);
         browseCell.addView(browseContent, new FrameLayout.LayoutParams(-1, -1));
-        GradientDrawable browseRing = ui.shape(Color.TRANSPARENT, 12);
+        GradientDrawable browseRing = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
         browseRing.setStroke(ui.px(1.5f), 0x33FFFFFF);
         browseCell.setForeground(browseRing);
         browseCell.setOnFocusChangeListener(
                 (v, f) -> {
-                    GradientDrawable r = ui.shape(Color.TRANSPARENT, 12);
+                    GradientDrawable r = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
                     r.setStroke(ui.px(f ? 2 : 1.5f), f ? Color.WHITE : 0x33FFFFFF);
                     browseCell.setForeground(r);
                     lift(browseCell, f);

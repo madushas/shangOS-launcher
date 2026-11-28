@@ -56,6 +56,11 @@ final class SetupLink implements SetupGuide.Host {
     }
 
     @Override
+    public void homeChanged() {
+        navigator.refresh();
+    }
+
+    @Override
     public void performanceChanged() {
         Wallpaper wallpaper = navigator.wallpaper();
         if (wallpaper != null) wallpaper.syncAmbient();

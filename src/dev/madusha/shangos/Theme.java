@@ -1,45 +1,82 @@
 package dev.madusha.shangos;
 
 /**
- * Colour tokens. {@code light} is true on a pale wallpaper (Daybreak by day): text turns dark and
- * glass turns white.
+ * Colour tokens of the design (see docs/dev/DESIGN.md). Every colour a screen uses comes from here,
+ * so the look can change in one place. {@code light} is true on a pale wallpaper (Daybreak by
+ * day): text turns dark and glass turns white.
+ *
+ * <p>The look is tvOS-like: neutral grey-black and white, frosted glass over the wallpaper, a white
+ * block for what has focus. There is no accent colour; green marks a switch that is on, and
+ * nothing else is tinted.
  */
 final class Theme {
     private Theme() {}
 
-    /**
-     * Text and glyph colour with the given alpha: near-black on a pale wallpaper, white elsewhere.
-     */
+    /** The dark ink: text on a pale wallpaper and on a white (focused) fill. A neutral near-black. */
+    static final int INK = 0xFF1D1D1F;
+
+    static final int WHITE = 0xFFFFFFFF;
+
+    /** Text and glyph colour with the given alpha: ink on a pale wallpaper, white elsewhere. */
     static int ink(boolean light, int alpha) {
-        return (alpha << 24) | (light ? 0x1D1D1F : 0xFFFFFF);
+        return (alpha << 24) | ((light ? INK : WHITE) & 0xFFFFFF);
     }
 
-    /** Unfocused glass: frosted white on a pale wallpaper, a faint white veil on dark ones. */
+    /**
+     * Frosted glass on the wallpaper (a card, the tab bar, a widget): the plain fill when frost is
+     * off, {@link #veil} over the blurred picture when it is on, and {@link #line} as its edge.
+     */
     static int glass(boolean light) {
         return light ? 0x8CFFFFFF : 0x1FFFFFFF;
     }
 
-    /**
-     * A focused control: a dark pill with white text on the pale wallpaper, a white pill elsewhere.
-     */
+    static int veil(boolean light) {
+        return light ? 0x70FFFFFF : 0x30FFFFFF;
+    }
+
+    /** The hairline at the edge of glass: one even line. */
+    static int line(boolean light) {
+        return light ? 0x14000000 : 0x1FFFFFFF;
+    }
+
+    /** A focused control: a white pill with dark text, dark with white text on a pale wallpaper. */
     static int focusFill(boolean light) {
-        return light ? 0xFF1D1D1F : 0xFAFFFFFF;
+        return light ? INK : 0xF5FFFFFF;
     }
 
     static int focusInk(boolean light) {
-        return light ? 0xFFFFFFFF : 0xFF1D1D1F;
+        return light ? WHITE : INK;
     }
 
+    /** A control at rest on glass. */
     static int restFill(boolean light) {
-        return light ? 0x99FFFFFF : 0x1AFFFFFF;
+        return light ? 0xE6FFFFFF : 0x24FFFFFF;
     }
 
-    /** Dialogs and menus are always dark glass, whatever the wallpaper. */
-    static final int PANEL = 0xF51C1C1E, SCRIM = 0xA6000000;
+    /**
+     * Dialogs, menus and editors are always dark, whatever the wallpaper, and nearly opaque (the
+     * blurred picture shows only faintly through): the fill, its veil over frost, and its edge.
+     */
+    static final int PANEL = 0xF51C1C1E, PANEL_VEIL = 0xF01C1C1E, PANEL_LINE = 0x24FFFFFF;
 
-    /** Focused row inside a dark panel. */
-    static final int PANEL_FOCUS = 0xFAFFFFFF, PANEL_FOCUS_INK = 0xFF111827, PANEL_ROW = 0x14FFFFFF;
+    /** Dim behind a dialog. */
+    static final int SCRIM = 0xA6000000;
 
-    /** Accent colour. */
-    static final int ACCENT = 0xFF0A84FF;
+    /** The first-run guide: its flat backdrop and the card the choices sit on (opaque). */
+    static final int BACKDROP = 0xFF111113, SURFACE = 0xFF1C1C1E;
+
+    /** A focused row inside a dark panel; a resting row; text on the focused one. */
+    static final int PANEL_FOCUS = 0xFAFFFFFF, PANEL_ROW = 0x14FFFFFF, PANEL_FOCUS_INK = INK;
+
+    /** The second line of text on a row, on a dark panel and on a focused (white) one. */
+    static final int DETAIL = 0xB3FFFFFF, DETAIL_ON_FOCUS = 0xFF5E5E63;
+
+    /** The main button of a guide step: brighter glass than the others (which are {@link #PANEL_ROW}). */
+    static final int BUTTON_MAIN = 0x3DFFFFFF;
+
+    /** A switch that is on; off on a dark panel, and off on a focused (white) row. */
+    static final int ON = 0xFF34C759, OFF = 0x33FFFFFF, OFF_ON_FOCUS = 0x2E1D1D1F;
+
+    /** The knob of a switch, and the blue of an input widget's toggle. */
+    static final int KNOB = WHITE, BLUE = 0xFF0A84FF;
 }

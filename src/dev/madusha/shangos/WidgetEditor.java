@@ -52,7 +52,7 @@ final class WidgetEditor {
         FrameLayout o = overlays.open(0xB3000000);
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         FrameLayout panel = new FrameLayout(activity);
-        panel.setBackground(ui.shape(0xF51C1C1E, Metrics.CARD));
+        panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
         panel.setElevation(ui.px(24));
         panel.setClipChildren(false);
         float h = Math.max(440, 98 + order.size() * 61 + 20); // grows with the number of widgets
@@ -138,7 +138,7 @@ final class WidgetEditor {
         View track = new View(activity), knob = new View(activity);
         row.addView(track, ui.pos(40, 24, 368, 15));
         row.addView(knob, ui.pos(20, 20, 370, 17));
-        TextView grip = ui.text("≡", 22, 0xFF111827, "sans-serif-medium");
+        TextView grip = ui.text("≡", 22, Theme.INK, "sans-serif-medium");
         grip.setGravity(Gravity.CENTER);
         grip.setAlpha(0);
         row.addView(grip, ui.pos(40, 24, 368, 13));
@@ -148,14 +148,14 @@ final class WidgetEditor {
                             m = id.equals(moving),
                             lit = f || m,
                             on = !off.contains(id) && available(id);
-                    row.setBackground(ui.shape(lit ? 0xFAFFFFFF : 0x14FFFFFF, Metrics.CONTROL));
-                    name.setTextColor(lit ? 0xFF111827 : Color.WHITE);
-                    about.setTextColor(lit ? 0xFF5B6472 : 0x99FFFFFF);
-                    disc.setBackground(ui.oval(on ? 0xFF0A84FF : lit ? 0x1A000000 : 0x26FFFFFF));
-                    glyph.color(on ? Color.WHITE : lit ? 0xFF111827 : 0xCCFFFFFF);
+                    row.setBackground(ui.shape(lit ? Theme.PANEL_FOCUS : Theme.PANEL_ROW, Metrics.CONTROL));
+                    name.setTextColor(lit ? Theme.INK : Color.WHITE);
+                    about.setTextColor(lit ? Theme.DETAIL_ON_FOCUS : 0x99FFFFFF);
+                    disc.setBackground(ui.oval(on ? Theme.BLUE : lit ? 0x1A000000 : 0x26FFFFFF));
+                    glyph.color(on ? Color.WHITE : lit ? Theme.INK : 0xCCFFFFFF);
                     track.setBackground(
-                            ui.shape(on ? 0xFF34C759 : lit ? 0x2E111827 : 0x33FFFFFF, 12));
-                    knob.setBackground(ui.shape(Color.WHITE, 10));
+                            ui.shape(on ? Theme.ON : lit ? Theme.OFF_ON_FOCUS : Theme.OFF, 12));
+                    knob.setBackground(ui.shape(Theme.KNOB, 10));
                     knob.setElevation(ui.px(1.5f));
                     float x = on ? ui.px(16) : 0;
                     knob.animate().cancel();

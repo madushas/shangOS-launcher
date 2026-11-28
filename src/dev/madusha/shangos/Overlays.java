@@ -44,13 +44,17 @@ final class Overlays {
     static final float VALUE_H = 44, VALUE_GAP = 6;
 
     /** The right-hand text of a value row; bright enough to read from the sofa. */
-    private static final int DETAIL = 0xB3FFFFFF;
+    private static final int DETAIL = Theme.DETAIL;
+
+    /** A pill button: width and height in design units. */
+    static final float BUTTON_W = 150, BUTTON_H = 44;
 
     private final Host host;
     private final Ui ui;
     private FrameLayout overlay;
     private View returnTo;
     private Runnable onCancel;
+    private Runnable fallbackCancel;
     private View lastFocus;
 
     Overlays(Host host, Ui ui) {
@@ -60,6 +64,16 @@ final class Overlays {
 
     boolean isOpen() {
         return overlay != null;
+    }
+
+    /**
+     * While the first-run guide is on, a menu or dialog opened from it replaces the guide's screen.
+     * With a {@code cancel} set, every overlay opened is over the guide's own flat backdrop (no Home
+     * shows through) and, closed with Back, runs it (the guide shows its step again instead of
+     * vanishing); null ends this.
+     */
+    void cancelFallback(Runnable cancel) {
+        fallbackCancel = cancel;
     }
 
     /**
@@ -141,9 +155,10 @@ final class Overlays {
         returnTo = null;
         close(false);
         returnTo = back;
+        onCancel = fallbackCancel;
         trapFocus(true);
         overlay = new FrameLayout(host.root().getContext());
-        overlay.setBackgroundColor(scrim);
+        overlay.setBackgroundColor(fallbackCancel != null ? Theme.BACKDROP : scrim);
         overlay.setClipChildren(false);
         overlay.setTranslationZ(ui.px(120));
         host.root().addView(overlay, new FrameLayout.LayoutParams(-1, -1));
@@ -219,6 +234,42 @@ final class Overlays {
     }
 
     /**
+     * A pill button for the first-run guide and dialogs. The main one is brighter glass; the others
+     * are faint. On focus either turns white with dark text and grows a little, like every row.
+     */
+    TextView button(LinearLayout row, String label, boolean main, Runnable action) {
+        TextView button = ui.line(label, Metrics.BODY, Color.WHITE, "sans-serif-medium");
+        button.setGravity(Gravity.CENTER);
+        button.setFocusable(true);
+        button.setFocusableInTouchMode(true);
+        button.setSoundEffectsEnabled(false);
+        Runnable paint =
+                () -> {
+                    boolean f = button.hasFocus();
+                    int fill = f ? Theme.PANEL_FOCUS : main ? Theme.BUTTON_MAIN : Theme.PANEL_ROW;
+                    button.setBackground(ui.shape(fill, BUTTON_H / 2f));
+                    button.setTextColor(f ? Theme.PANEL_FOCUS_INK : Theme.WHITE);
+                    button.setContentDescription(label);
+                };
+        paint.run();
+        button.setOnFocusChangeListener(
+                (v, f) -> {
+                    paint.run();
+                    lift(button, f);
+                });
+        button.setOnClickListener(
+                v -> {
+                    host.click();
+                    action.run();
+                });
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(ui.px(BUTTON_W), ui.px(BUTTON_H));
+        lp.rightMargin = ui.px(10);
+        row.addView(button, lp);
+        return button;
+    }
+
+    /**
      * A row with a name on the left and a live value on the right (permission states, switches).
      * The value is read again on every repaint: call {@link #repaint} after something outside
      * changed it.
@@ -246,7 +297,7 @@ final class Overlays {
                                     focused ? Theme.PANEL_FOCUS : Theme.PANEL_ROW,
                                     Metrics.CONTROL));
                     name.setTextColor(focused ? Theme.PANEL_FOCUS_INK : Color.WHITE);
-                    detail.setTextColor(focused ? 0xFF5B6472 : DETAIL);
+                    detail.setTextColor(focused ? Theme.DETAIL_ON_FOCUS : DETAIL);
                     detail.setText(value.get());
                     row.setContentDescription(title + ", " + value.get());
                 };

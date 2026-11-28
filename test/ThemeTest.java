@@ -1,0 +1,115 @@
+package dev.madusha.shangos;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class ThemeTest {
+    /** The colour {@code top} (ARGB) shows as over the opaque colour {@code under}, as RGB. */
+    private static int over(int top, int under) {
+        int a = top >>> 24;
+        int r = ((top >> 16 & 255) * a + (under >> 16 & 255) * (255 - a)) / 255;
+        int g = ((top >> 8 & 255) * a + (under >> 8 & 255) * (255 - a)) / 255;
+        int b = ((top & 255) * a + (under & 255) * (255 - a)) / 255;
+        return r << 16 | g << 8 | b;
+    }
+
+    private static double channel(int v) {
+        double c = v / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    private static double luminance(int rgb) {
+        return 0.2126 * channel(rgb >> 16 & 255)
+                + 0.7152 * channel(rgb >> 8 & 255)
+                + 0.0722 * channel(rgb & 255);
+    }
+
+    /** WCAG contrast ratio of two opaque colours. */
+    private static double contrast(int a, int b) {
+        double la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static final int WHITE = Theme.WHITE & 0xFFFFFF, INK = Theme.INK & 0xFFFFFF;
+
+    @Test
+    public void inkOnAFocusedWhiteRowIsReadable() {
+        int fill = over(Theme.PANEL_FOCUS, 0x000000);
+        assertTrue(contrast(Theme.PANEL_FOCUS_INK & 0xFFFFFF, fill) >= 12);
+        assertTrue(contrast(Theme.DETAIL_ON_FOCUS & 0xFFFFFF, fill) >= 4.5);
+    }
+
+    @Test
+    public void whiteTextOnADarkPanelIsReadable() {
+        int panel = over(Theme.PANEL, 0x000000);
+        assertTrue(contrast(WHITE, panel) >= 12);
+        assertTrue(contrast(over(Theme.DETAIL, panel), panel) >= 7);
+    }
+
+    @Test
+    public void whiteTextOnTheGuidesSurfacesIsReadable() {
+        assertTrue(contrast(WHITE, Theme.BACKDROP & 0xFFFFFF) >= 12);
+        assertTrue(contrast(WHITE, Theme.SURFACE & 0xFFFFFF) >= 12);
+        assertTrue(contrast(over(Theme.DETAIL, Theme.SURFACE), Theme.SURFACE & 0xFFFFFF) >= 7);
+        assertEquals(0xFF, Theme.BACKDROP >>> 24);
+        assertEquals(0xFF, Theme.SURFACE >>> 24);
+    }
+
+    @Test
+    public void aFocusedControlReadsOnBothKindsOfWallpaper() {
+        assertTrue(contrast(Theme.focusInk(true) & 0xFFFFFF, Theme.focusFill(true) & 0xFFFFFF) >= 12);
+        assertTrue(contrast(Theme.focusInk(false) & 0xFFFFFF, over(Theme.focusFill(false), 0)) >= 12);
+    }
+
+    @Test
+    public void aPanelIsNearlyOpaque() {
+        // Menus and dialogs were see-through enough to read badly over a busy wallpaper.
+        assertTrue((Theme.PANEL >>> 24) >= 0xF0);
+        assertTrue((Theme.PANEL_VEIL >>> 24) >= 0xF0);
+    }
+
+    @Test
+    public void inkIsDarkOpaqueAndNeutral() {
+        assertEquals(0xFF, Theme.INK >>> 24);
+        assertTrue(luminance(INK) < 0.02);
+        assertEquals(Theme.INK >> 16 & 255, Theme.INK >> 8 & 255);
+    }
+
+    @Test
+    public void inkTakesItsAlphaAndTurnsDarkOnAPaleWallpaper() {
+        assertEquals(0x80FFFFFF, Theme.ink(false, 0x80));
+        assertEquals(0x801D1D1F, Theme.ink(true, 0x80));
+    }
+
+    @Test
+    public void aSwitchIsGreenWhenOnAndFaintWhenOff() {
+        assertTrue((Theme.ON >> 8 & 255) > (Theme.ON >> 16 & 255));
+        assertTrue((Theme.ON >> 8 & 255) > (Theme.ON & 255));
+        assertTrue((Theme.OFF >>> 24) < 0x80);
+    }
+
+    @Test
+    public void theKnobCanBeSeenOnEveryTrack() {
+        int panel = over(Theme.PANEL, 0x000000);
+        assertTrue(contrast(Theme.KNOB & 0xFFFFFF, Theme.ON & 0xFFFFFF) >= 2);
+        assertTrue(contrast(Theme.KNOB & 0xFFFFFF, over(Theme.OFF, panel)) >= 4.5);
+    }
+
+    /** The surfaces are neutral greys: no blue or violet cast (that look was dropped in 0.8.1). */
+    @Test
+    public void surfacesAreNeutralNotBlueOrViolet() {
+        int[] tones = {Theme.INK, Theme.PANEL, Theme.SURFACE, Theme.BACKDROP};
+        for (int c : tones) {
+            int r = c >> 16 & 255, b = c & 255;
+            assertTrue("blue cast in " + Integer.toHexString(c), b - r <= 4);
+        }
+    }
+
+    @Test
+    public void aTileAndAGlassSurfaceShareOneRadiusAndAControlIsSquarer() {
+        assertEquals(Metrics.RADIUS, Metrics.CARD, 0f);
+        assertTrue(Metrics.CONTROL < Metrics.CARD);
+    }
+}

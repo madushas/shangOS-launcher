@@ -260,10 +260,10 @@ final class SettingsScreen {
                     int mark = pale ? 0x33000000 : 0x29FFFFFF;
                     item.setBackground(
                             f
-                                    ? ui.shape(pale ? 0xFF1D1D1F : 0xF5FFFFFF, 12)
-                                    : current ? ui.shape(mark, 12) : null);
+                                    ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL)
+                                    : current ? ui.shape(mark, Metrics.CONTROL) : null);
                     name.setTextColor(
-                            f ? (pale ? Color.WHITE : 0xFF17202B) : ink(current ? 0xFF : 0xB3));
+                            f ? Theme.focusInk(pale) : ink(current ? 0xFF : 0xB3));
                     if (f && g != group) screens.step(g);
                     if (f) select(g);
                 });
@@ -348,16 +348,16 @@ final class SettingsScreen {
         Runnable paint =
                 () -> {
                     boolean f = row.hasFocus(), pale = host.light();
-                    row.setBackground(f ? ui.shape(pale ? 0xFF1D1D1F : 0xF5FFFFFF, 12) : null);
-                    int on = pale ? Color.WHITE : 0xFF17202B;
+                    row.setBackground(f ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL) : null);
+                    int on = Theme.focusInk(pale);
                     name.setTextColor(f ? on : ink(0xFF));
                     if (valueView != null)
-                        valueView.setTextColor(f ? (pale ? 0xB3FFFFFF : 0xFF5B6472) : ink(0xA6));
+                        valueView.setTextColor(f ? (pale ? Theme.DETAIL : Theme.DETAIL_ON_FOCUS) : ink(0xA6));
                     if (toggle != null) {
                         boolean enabled = isOn(toggle);
                         track.setBackground(
-                                ui.shape(enabled ? 0xFF34C759 : f ? 0x66808A99 : ink(0x33), 13));
-                        knob.setBackground(ui.shape(Color.WHITE, 11));
+                                ui.shape(enabled ? Theme.ON : f ? Theme.OFF_ON_FOCUS : ink(0x33), 13));
+                        knob.setBackground(ui.shape(Theme.KNOB, 11));
                         knob.setElevation(ui.px(1.5f));
                         float x = enabled ? ui.px(18) : 0;
                         knob.animate().cancel();

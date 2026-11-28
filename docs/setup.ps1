@@ -74,7 +74,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$script:SetupVersion = '2.1'
+$script:SetupVersion = '2.2'
 $script:Pkg = 'dev.madusha.shangos'
 $script:HomeAct = "$($script:Pkg)/.MainActivity"
 $script:Ambient = "$($script:Pkg)/$($script:Pkg).AmbientDream"
@@ -230,6 +230,37 @@ function Box([string]$title, [string[]]$lines) {
         }
     }
     Say "$($script:Acc)$($script:GBL)$(Rep $script:GH ($inner + 2))$($script:GBR)$($script:R)"
+}
+$script:QrArt = @'
+_________________________________
+__FTTTTTF_FTTTBFFF_TFBB_FTTTTTF__
+__F_FFF_F_TTFB_TFB_BBFB_F_FFF_F__
+__F_TTT_F_TTFFBFBT__TTB_F_TTT_F__
+__TTTTTTT_TBTBT_F_T_F_F_TTTTTTT__
+__T_BFFTTTT__FFTFTTTBFTT_BF_FFT__
+__FB_TTTT_BT_FB_FB_FB_BB_T_BT_B__
+__TBB__TTT__TTBTT_T_BT__FFBBBBF__
+__BTBBBTT__TFT_BFTF__T_B_TF_F_F__
+__BFTTT_TTTBFF___FTB_BFB_TBTBB___
+__FFFBTFT_BTTBTFTTB_BFBFFTTFB_T__
+__TT_T_TTTB_TFTF_F_FFTFTTTFFTT___
+__FTTTTTF_FBBBBF_T_B_FF_T_FT_BB__
+__F_FFF_F_FBBBFTBFB__TFTTTTT_TF__
+__F_TTT_F__TTFBFBT_TT_TF_FTBFTF__
+__TTTTTTT_T_T____T___TTTTTTT_____
+_________________________________
+'@
+# Qr-Card: the website's setup guide as a QR code, black on white so it scans on any terminal.
+function Qr-Card {
+    if (-not $script:UI -or -not $uni -or -not $script:R) { return }
+    Say ''
+    $map = @{ '_' = ' '; 'T' = (Ch 0x2580); 'B' = (Ch 0x2584); 'F' = (Ch 0x2588) }
+    foreach ($line in ($script:QrArt -split "`r?`n")) {
+        $out = ''
+        foreach ($c in $line.ToCharArray()) { $out += $map[[string]$c] }
+        Say "  $($script:Esc)[30;47m$out$($script:R)"
+    }
+    Note 'Scan it with your phone for the setup guide, or open shangos.madusha.dev/setup'
 }
 function Banner {
     Say ''
@@ -638,7 +669,7 @@ function Pick-Tv {
         $saved = SavedEndpoints
         foreach ($f in (Discover-Mdns)) { if ($serials -notcontains $f) { $found += $f } }
         if (-not $script:UI -or $Yes) {
-            if ($serials.Count -eq 0) { Die 'no TV found. On the TV turn on USB debugging (Settings, System, Developer options), then run again with -Tv <TV IP>:5555' }
+            if ($serials.Count -eq 0) { Qr-Card; Die 'no TV found. On the TV turn on USB debugging (Settings, System, Developer options), then run again with -Tv <TV IP>:5555' }
             if ($serials.Count -gt 1) { Die 'several TVs are connected; choose one with -Tv ADDRESS' }
             $script:Device = $serials[0]
             $script:Rc = 0
@@ -1056,6 +1087,7 @@ function Run-Install {
 function Finish-Card {
     Say ''
     Box 'Done' @('shangOS is on your TV.', 'Press Home on the remote. Settings (the gear) walks you through the rest.', '', 'Undo any time, in PowerShell:', "  & ([scriptblock]::Create((New-Object Net.WebClient).DownloadString('https://shangos.madusha.dev/setup.ps1'))) -Uninstall", "What Undo needs is remembered in $($script:ConfigDir)")
+    Qr-Card
 }
 # Flow-Install: $script:Rc 0 done, 1 failed, 2 left.
 function Flow-Install {

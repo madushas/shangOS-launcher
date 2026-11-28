@@ -53,7 +53,8 @@ final class ScreenSaverSettings {
                     } else {
                         overlays.notice(
                                 "shangOS Ambient",
-                                "A clock over your wallpaper that moves every minute. Many TVs only"
+                                "Your wallpaper, dimmed and drifting slowly, with a large clock that"
+                                        + " changes corner every few minutes. Many TVs only"
                                         + " let you choose a screen saver from a computer: run"
                                         + " ./shangos.sh ambient, or see "
                                         + SetupGuide.SETUP_URL.replace("https://", "")

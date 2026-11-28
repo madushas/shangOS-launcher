@@ -64,9 +64,9 @@ final class Ui {
     android.graphics.drawable.Drawable glass(android.view.View view, boolean light, float radius) {
         return frost.glass(
                 view,
-                light ? 0x8CFFFFFF : 0x1FFFFFFF,
-                light ? 0x70FFFFFF : 0x30FFFFFF,
-                light ? 0x14000000 : 0x1FFFFFFF,
+                Theme.glass(light),
+                Theme.veil(light),
+                Theme.line(light),
                 px(radius),
                 Math.max(1, px(.8f)));
     }
@@ -74,7 +74,7 @@ final class Ui {
     /** Dialogs and menus: always dark glass, frosted when it can be. */
     android.graphics.drawable.Drawable darkGlass(android.view.View view, float radius) {
         return frost.glass(
-                view, Theme.PANEL, 0xD01C1C1E, 0x1FFFFFFF, px(radius), Math.max(1, px(.8f)));
+                view, Theme.PANEL, Theme.PANEL_VEIL, Theme.PANEL_LINE, px(radius), Math.max(1, px(.8f)));
     }
 
     /** A soft shadow under text on a wallpaper; none on a pale one, where it would smudge. */

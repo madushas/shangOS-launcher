@@ -16,14 +16,14 @@ final class Metrics {
      */
     static final float RADIUS = 24;
 
-    /**
-     * Corner radius of a glass surface: a widget, the tab bar, a panel or a card of text. The same
-     * as a tile's, so surfaces and tiles read as one family.
-     */
+    /** Corner radius of a glass surface: a widget, the tab bar, a panel. The same as a tile's. */
     static final float CARD = RADIUS;
 
-    /** Corner radius of a row, a button or a picker cell inside a panel. */
+    /** Corner radius of a row or a picker cell inside a panel. A button is a full pill. */
     static final float CONTROL = 12;
+
+    /** Corner radius of the current-tab marker inside the tab bar. */
+    static final float MARKER = 18;
 
     /**
      * The type scale, in design units: a big number, a title, a heading, body text, a caption and

@@ -87,13 +87,18 @@ final class DisplaySettings {
     }
 
     void allMenu() {
+        allMenu(activity::recreate);
+    }
+
+    /** Where all apps live: {@code applied} runs once the choice is saved (Home must start over). */
+    void allMenu(Runnable applied) {
         overlays.menu(
                 "All apps",
                 ALL,
                 prefs.appsBelow() ? 1 : 0,
                 choice -> {
                     prefs.setAppsBelow(choice == 1);
-                    activity.recreate();
+                    applied.run();
                 });
     }
 

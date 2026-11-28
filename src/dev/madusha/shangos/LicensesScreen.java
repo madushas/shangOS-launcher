@@ -109,7 +109,7 @@ final class LicensesScreen {
         scroll.addView(text);
         o.addView(scroll, ui.pos(864, 392, 48, 84));
         o.addView(
-                ui.text("Up and Down to read · Back to return", 12, 0x80FFFFFF, "sans-serif"),
+                ui.text("Up and Down scroll. Back returns.", 12, 0x80FFFFFF, "sans-serif"),
                 ui.pos(500, 16, 49, 500));
         host.post(scroll::requestFocus);
     }

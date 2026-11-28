@@ -15,13 +15,14 @@ shangOS is a launcher for Android TV: plain Java, one Activity, no AndroidX or o
 
 ## Everyday commands
 - Build: `./build.sh` (debug) or `./build.sh release`; unit tests: `test/run.sh`; style and size budget: `tools/lint.sh`; invariants:
-  `tools/audit.sh`; site: `python3 tools/build-site.py --check`.
+  `tools/audit.sh`; site: `python3 tools/build-site.py --check`. QR codes: `python3 tools/qr-art.py --check` (the install scripts' art) and `python3 tools/qr-drawable.py` (the guide's codes read back as their addresses; `--write` remakes `qr_home.xml` after `HOME_URL` changes; needs `pip install segno`).
 - On a TV: `./shangos.sh` (wizard) or `./shangos.sh install`, `home`, `status`, `restore`. Checklists per release: `docs/TESTING.md`.
 
 ## Rules of the code base
 - One class, one job. `MainActivity` stays under 400 lines, the classes it was split into (`AppGrid`, `GridSpec`, `GrabController`, `HomePage`, `AppsPage`, `Pages`, `AllApps`) under 500, and every other non-widget class under 700 (lint fails otherwise). New
   behaviour gets its own class with a narrow `Host` interface, not a method on the Activity.
 - Pure logic gets a JUnit test in `test/` (and an entry in `test/run.sh`). Anything on the main thread must not touch disk or network.
+- Colours come from `Theme`, corners and sizes from `Metrics` (`docs/dev/DESIGN.md`): do not write a colour or a radius into a screen.
 - Everything must work on the Light performance tier or be off there. No per-frame allocation, no per-frame blur, no video.
 - Every claim shown to the user or written in the docs must be true: update `CHANGELOG.md`, `docs/TESTING.md` and `docs/dev/ARCHITECTURE.md`
   with the change.

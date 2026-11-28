@@ -93,16 +93,7 @@ public final class MainActivity extends Activity {
         LicensesScreen licences =
                 new LicensesScreen(this, ui, overlays, overlayLink, SettingsRows.ABOUT);
         AboutScreen about = new AboutScreen(this, ui, overlays, overlayLink, privacy, licences);
-        SetupGuide setup =
-                new SetupGuide(
-                        this,
-                        ui,
-                        prefs,
-                        overlays,
-                        privacy,
-                        cityPicker,
-                        new SetupLink(this, root, prefs, performance, privacy, daylightSync, navigator));
-        // The repository comes before the Settings rows: the Hidden apps row looks apps up in it.
+        // The repository comes before the setup guide and the Settings rows: both look apps up in it.
         HashSet<String> stock = new HashSet<>(Arrays.asList(HomeScreen.STOCK_HOMES));
         stock.add(getPackageName());
         boolean lowRam = ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
@@ -113,6 +104,18 @@ public final class MainActivity extends Activity {
                         lowRam,
                         new File(getCacheDir(), "apps.cache"),
                         lifecycle::appsLoaded);
+        ScreenSaverSettings screenSaver = new ScreenSaverSettings(this, overlays, privacy);
+        SetupGuide setup =
+                new SetupGuide(
+                        this,
+                        ui,
+                        prefs,
+                        overlays,
+                        privacy,
+                        cityPicker,
+                        new SetupChoices(
+                                this, prefs, repo, overlays, screenSaver, root::post),
+                        new SetupLink(this, root, prefs, performance, privacy, daylightSync, navigator));
         WeatherSettings weather =
                 new WeatherSettings(prefs, overlays, cityPicker, navigator::reload);
         SettingsLink settingsLink =
@@ -132,7 +135,7 @@ public final class MainActivity extends Activity {
                         nameEditor,
                         homeScreen,
                         weather,
-                        new ScreenSaverSettings(this, overlays, privacy),
+                        screenSaver,
                         new AppsSettings(
                                 prefs,
                                 repo,
@@ -228,13 +231,13 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        lifecycle.onResume();
+        if (lifecycle != null) lifecycle.onResume();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        lifecycle.onPause();
+        if (lifecycle != null) lifecycle.onPause();
     }
 
     @Override
@@ -265,7 +268,9 @@ public final class MainActivity extends Activity {
     @Override
     public void onUserInteraction() {
         super.onUserInteraction();
-        lifecycle.onInteraction();
+        // onCreate returns early when the crash guard hands Home to the TV's own launcher; key
+        // events still reach this Activity until it has finished, so nothing here may assume setup.
+        if (lifecycle != null) lifecycle.onInteraction();
     }
 
     @Override
@@ -281,6 +286,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (lifecycle == null) return; // stood aside (see onUserInteraction)
         if (Flavor.DEBUG) DebugHooks.apply(intent, root, daylightSync, lifecycle, pages, navigator);
         if (intent.hasCategory(Intent.CATEGORY_HOME)) navigator.homePressed(lifecycle.started());
     }
@@ -288,7 +294,7 @@ public final class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
-        lifecycle.onPermissionResult();
+        if (lifecycle != null) lifecycle.onPermissionResult();
     }
 
     @Override
@@ -305,6 +311,10 @@ public final class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (navigator == null) {
+            finish();
+            return;
+        }
         navigator.back();
     }
 
