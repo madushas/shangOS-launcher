@@ -88,7 +88,8 @@ jobs:
           expected="$(tr -d ': ' <<<"${EXPECTED,,}")" # accepts "AB:CD:..." as printed by keytool, or plain hex
           for apk in release/*.apk; do
             "$ANDROID_SDK_ROOT/build-tools/$BT/apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/certs.txt"
-            actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt")"
+            # apksigner prints "V3.0 Signer: certificate SHA-256 digest: ..." in current build-tools; older ones "Signer #1 ...". One certificate, one digest: any line matches.
+            actual="$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1 | tr -d ' ')"
             [ "$actual" = "$expected" ] || { echo "$apk is signed with $actual, expected $expected"; exit 1; }
           done
           echo "CERT=$expected" >> "$GITHUB_ENV"
