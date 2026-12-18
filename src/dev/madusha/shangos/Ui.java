@@ -22,13 +22,13 @@ final class Ui {
     /** The blurred wallpaper behind glass panels; shared by every Ui of the launcher. */
     final Frost frost;
 
-    Ui(Context context, float unit) {
-        this(context, unit, new Frost());
+    Ui(Context context, float designWidth) {
+        this(context, designWidth, new Frost());
     }
 
-    Ui(Context context, float unit, Frost frost) {
+    Ui(Context context, float designWidth, Frost frost) {
         this.context = context;
-        this.unit = unit;
+        this.unit = Screen.width(context) / designWidth;
         this.frost = frost;
         this.textScale =
                 Metrics.textScale(unit, context.getResources().getDisplayMetrics().density);

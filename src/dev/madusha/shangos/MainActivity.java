@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
         Prefs prefs = Prefs.of(this);
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
-        Ui ui = new Ui(this, Screen.width(this) / 960f, new Frost(prefs::glassStrength));
+        Ui ui = new Ui(this, Screen.designWidth(this), new Frost(prefs::glassStrength));
         sonic = new SonicFeedback(this);
         Performance performance = new Performance(this, prefs);
         Feedback feedback = new Feedback(prefs, sonic, performance);
