@@ -1,0 +1,172 @@
+package dev.madusha.shangos;
+
+/**
+ * The sizes of the app tiles, in the launcher's 960 x 540 units. One setting (Settings, Layout
+ * size) picks how many tiles share a row; width, gap and corner follow, so a row is always 860
+ * units wide inside 50-unit side margins, and a bigger TV can ask for fewer, larger tiles.
+ */
+final class Metrics {
+    private Metrics() {}
+
+    static final String COMPACT = "compact", COMFORTABLE = "comfortable", COZY = "cozy";
+
+    /**
+     * Corner radius of a tile, and of the pictures on cards (Up Next shows app tiles too, so its
+     * cards use this, not their own number); generous, like tvOS.
+     */
+    static final float RADIUS = 24;
+
+    /** Corner radius of a glass surface: a widget, the tab bar, a panel. The same as a tile's. */
+    static final float CARD = RADIUS;
+
+    /** Corner radius of a row or a picker cell inside a panel. A button is a full pill. */
+    static final float CONTROL = 12;
+
+    /** Corner radius of the current-tab marker inside the tab bar. */
+    static final float MARKER = 18;
+
+    /**
+     * The type scale, in design units: a big number, a title, a heading, body text, a caption and
+     * the smallest label. New text picks one of these instead of a number of its own, so screens
+     * agree with each other.
+     */
+    static final float DISPLAY = 34, TITLE = 22, HEADING = 18, BODY = 15, CAPTION = 13, MICRO = 11;
+
+    /**
+     * The smallest text, in pixels. At 720p the smallest label (10.5 units) is exactly this, so
+     * nothing changes there; on a smaller picture, text stays readable instead of shrinking.
+     */
+    static final int MIN_TEXT_PX = 14;
+
+    /** The most text is enlarged for a screen that asks for bigger things (see textScale). */
+    static final float MAX_TEXT_SCALE = 1.15f;
+
+    static float tileW = 140, tileH = 79, gap = 40;
+
+    /** Height of a tile row: the tile and the name under it. */
+    static float rowH() {
+        return tileH + 36;
+    }
+
+    /** Applies a layout size: compact is 6 tiles a row, comfortable 5, cozy 4. */
+    static void apply(String size) {
+        if (COMPACT.equals(size)) set(6, 120, 28);
+        else if (COZY.equals(size)) set(4, 176, 52);
+        else set(5, 140, 40);
+    }
+
+    /**
+     * How much to enlarge text for this screen. An Android TV draws 960 dp across, so a design unit
+     * is one dp and this is 1. When the TV's own Display size is set larger, or the screen is a
+     * smaller one, fewer dp fit across, a dp is wider than a unit, and text grows with it (to
+     * {@link #MAX_TEXT_SCALE}) so it stays as easy to read as the user asked. It never shrinks.
+     *
+     * @param unit pixels in one design unit (screen width / 960)
+     * @param density pixels in one dp, as the system reports it
+     */
+    static float textScale(float unit, float density) {
+        if (unit <= 0 || density <= 0) return 1;
+        return Math.max(1, Math.min(MAX_TEXT_SCALE, density / unit));
+    }
+
+    /** Text of {@code units} design units, in pixels: scaled, but never below the floor. */
+    static int textPx(float units, float unit, float scale) {
+        return Math.max(MIN_TEXT_PX, Math.round(units * scale * unit));
+    }
+
+    /**
+     * The size of an app's name under its tile: it follows the tile's width (a cozy tile is
+     * wider, a compact one narrower), in half units, between 11.5 and 15. The usual tile keeps
+     * the 13.5 it always had.
+     */
+    static float labelSize() {
+        return Math.max(11.5f, Math.min(15f, Math.round(tileW * 0.097f * 2) / 2f));
+    }
+
+    /** The design height of the screen, and the title-safe margin (5%) kept clear at the bottom. */
+    static final float SCREEN_H = 540, SAFE = 27;
+
+    /** Side margin of every shelf and row, and the height of the All apps header. */
+    static final float INSET = 50, PEEK_H = 22;
+
+    /** Where the scrolling tile area starts on Home, and on the Apps tab. */
+    static final float HOME_TILES_Y = 388, APPS_TILES_Y = 200;
+
+    /**
+     * Space above Home's first row of tiles: 16 where there is room, less where the name under a
+     * taller tile (Cozy) would reach into the bottom safe margin. Never below 4.
+     */
+    static float homeRowPad() {
+        float room = SCREEN_H - SAFE - HOME_TILES_Y - (tileH + 34);
+        return Math.max(4, Math.min(16, room));
+    }
+
+    /** Rows of tiles Home may show: one, with the widgets above, or two, without them. */
+    static int homeRows(int saved) {
+        return Math.max(1, Math.min(2, saved));
+    }
+
+    /** Space above Home's first row: as {@link #homeRowPad()} for one row, 10 for two. */
+    static float homeRowPad(int rows) {
+        return rows == 1 ? homeRowPad() : 10;
+    }
+
+    /** Where Home's tile area starts: fixed for one row, as low as the safe margin allows. */
+    static float homeTilesY(int rows) {
+        if (rows == 1) return HOME_TILES_Y;
+        return Math.round(SCREEN_H - SAFE - homeRowPad(2) - rowH() - (tileH + 34));
+    }
+
+    /** Height of Home's scrolling tile area (150 for one row, as it always was). */
+    static float homeViewportH(int rows) {
+        return rows == 1 ? 150 : SCREEN_H - homeTilesY(rows);
+    }
+
+    /** Where the greeting sits: at the top with widgets, else just above the tiles. */
+    static float homeHeroY(int rows, boolean widgets) {
+        return widgets ? 96 : homeTilesY(rows) - 116;
+    }
+
+    /** The Apps tab's scrolling area ends at the safe margin, so focus scrolls clear of it. */
+    static float appsViewportH() {
+        return SCREEN_H - SAFE - APPS_TILES_Y;
+    }
+
+    /** How visible an app's name is under its tile: full on focus, dimmed or hidden otherwise. */
+    static float nameAlpha(boolean always, boolean focused) {
+        return focused ? 1f : always ? NAME_REST : 0f;
+    }
+
+    /** The resting opacity of a tile's name when names are always shown. */
+    static final float NAME_REST = .72f;
+
+    /** Wi-Fi strength (dBm) as 1 to 4 bars: the status icon's rule, here so it is unit tested. */
+    static int bars(int rssi) {
+        return rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -78 ? 2 : 1;
+    }
+
+    /** Tiles per row: read by {@link AppTile} and {@link AppGrid}. */
+    static int columns = 5;
+
+    /**
+     * How far tile {@code index} is from the middle of its row, in tile steps: -2 and +2 at the
+     * ends of a five-tile row, -2.5 and +2.5 of a six-tile row. The parallax and the tile's depth
+     * follow the layout size through this, not a fixed row of six.
+     */
+    static float fromRowCentre(int index) {
+        return index % columns - (columns - 1) / 2f;
+    }
+
+    /** {@link #fromRowCentre} scaled so the row's ends are -1 and +1 (0 for a one-tile row). */
+    static float rowPosition(int index) {
+        float half = (columns - 1) / 2f;
+        return half == 0 ? 0 : fromRowCentre(index) / half;
+    }
+
+    private static void set(int columns, float width, float spacing) {
+        Metrics.columns = columns;
+        tileW = width;
+        tileH = Math.round(width * 9 / 16f);
+        gap = spacing;
+    }
+}

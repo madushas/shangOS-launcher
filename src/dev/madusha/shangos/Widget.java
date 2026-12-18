@@ -30,7 +30,7 @@ abstract class Widget extends FrameLayout {
 
     /** The card at rest: frosted glass, or the plain translucent fill. */
     final Drawable restBackground() {
-        return ui.glass(this, light(), 22);
+        return ui.glass(this, light(), Metrics.CARD);
     }
 
     /**
@@ -99,9 +99,7 @@ abstract class Widget extends FrameLayout {
             java.util.function.Consumer<Boolean> paint,
             java.util.function.Supplier<String[]> hero,
             Runnable click) {
-        v.setFocusable(true);
-        v.setFocusableInTouchMode(true);
-        v.setSoundEffectsEnabled(false);
+        ui.focus(v);
         v.setOnFocusChangeListener(
                 (view, f) -> {
                     paint.accept(f);
@@ -144,7 +142,7 @@ abstract class Widget extends FrameLayout {
         final TextView name, state;
         boolean focused, on;
         String key, detail = "";
-        int tint = 0xFF0A84FF;
+        int tint = Theme.BLUE;
 
         Tile(String kind, String title, float tileW, float tileH, int index, Runnable action) {
             super(Widget.this.getContext());
@@ -178,12 +176,12 @@ abstract class Widget extends FrameLayout {
                     on
                             ? tint
                             : focused
-                                    ? (light() ? 0x33FFFFFF : 0x1A000000)
-                                    : (light() ? 0x14000000 : 0x24FFFFFF);
+                                    ? (light() ? Theme.white(0x33) : Theme.black(0x1A))
+                                    : (light() ? Theme.black(0x14) : Theme.white(0x24));
             disc.setBackground(oval(discFill));
             glyph.color(on ? Color.WHITE : focused ? focusInk() : ink(0xE6));
             name.setTextColor(focused ? focusInk() : ink(0xF2));
-            state.setTextColor(focused ? (focusInk() & 0x00FFFFFF | 0xA6000000) : ink(0x99));
+            state.setTextColor(focused ? (focusInk() & 0x00FFFFFF | Theme.black(0xA6)) : ink(0x99));
         }
 
         void set(String status, String hero, boolean active) {

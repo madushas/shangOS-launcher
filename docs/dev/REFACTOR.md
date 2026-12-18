@@ -1,6 +1,6 @@
 # Refactor of MainActivity (0.4.1, done) and the plan for the "Feel" releases (0.4.2 to 0.4.5)
 
-Policy kept: plain Java, one Activity, no AndroidX, no Fragments, no Compose (see ARCHITECTURE.md). Every
+Policy kept: plain Java, one Activity, no AndroidX (annotations only, compile-only), no Fragments, no Compose (see ARCHITECTURE.md). Every
 extracted class gets one narrow `Host` interface, never the whole Activity.
 
 ## Rules
@@ -19,9 +19,10 @@ extracted class gets one narrow `Host` interface, never the whole Activity.
 | 4 | Settings page and its row framework | `SettingsScreen` | `SettingsScreen.Host` + shared `ScreenHost` | 1400 | **done** |
 | 5 | Wallpaper picker, name editor, home-screen switch | `WallpaperPicker`, `NameEditor`, `HomeScreen` | one small `Host` each + `ScreenHost` | 1100 | **done** |
 | 6 | Tabs, sliding pill, clock, shade | `Chrome` | `Chrome.Host` | 950 | **done** |
-| 7 | Home/Apps builders, feel, performance, daylight | `AppPages`, `Feedback`, `Performance`, `DaylightSync` | `AppPages.Host`, `DaylightSync.Host` | **800** | **done** |
+| 7 | Home/Apps builders, feel, performance, daylight | `AppPages`, `Feedback`, `Performance`, `DaylightSync` | `AppPages.Host`, `DaylightSync.Host` | **800** | **done** (0.4); `AppPages` was split in 0.8.0 into `Pages`, `HomePage`, `AppsPage`, `AppGrid`, `GrabController` |
+| 8 | Page switching, Back, lifecycle, the `Host` adapters (0.8.0) | `Navigator`, `BackPolicy`, `Lifecycle`, `*Link`, `DebugHooks` | one narrow interface each | **400** (322 now) | **done** |
 
-Left in `MainActivity` on purpose: lifecycle, page switching, Back and key policy, `launch`, the app menu, and the
+Left in `MainActivity` on purpose (until 0.8.0, which moved page switching, Back and the lifecycle out): lifecycle, page switching, Back and key policy, `launch`, the app menu, and the
 `Host` adapters (kept as separate narrow interfaces; one fat `ActivityHost` would only move the god class).
 
 Dead code removed on the way (it was written but never read): `homeGreeting`, `heroPackage`, `greeting()`,
@@ -29,7 +30,7 @@ Dead code removed on the way (it was written but never read): `homeGreeting`, `h
 
 Slice notes worth keeping:
 - `AppTile.COLUMNS` is now the only place the grid width (6) lives, so the optional 2-row Home is a small change.
-- `AppPages.select(pkg)` / `selectDefault()` own the selected app. "Return where you were" (0.4.2) is a change to the
+- (Before 0.8.0 `AppPages`, now `Pages`/`HomePage`) `select(pkg)` / `selectDefault()` own the selected app. "Return where you were" (0.4.2) is a change to the
   `selectDefault()` calls in `onResume` and `onNewIntent`, nothing else.
 - `Hero.select/widget/showGreeting` are the only ways the hero changes; the per-app resume line (0.4.3) goes in
   `Hero.select`, and the minute refresh (0.4.2) in `Hero` too.

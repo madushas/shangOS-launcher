@@ -3,22 +3,22 @@ package dev.madusha.shangos;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Shader;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Display;
 import android.view.View;
 import android.widget.FrameLayout;
 
+import androidx.annotation.WorkerThread;
+
 import java.io.PrintWriter;
-import java.util.Random;
 import java.util.concurrent.Executor;
 
 /**
@@ -71,12 +71,13 @@ final class Wallpaper extends FrameLayout {
 
     /** One wallpaper choice. A look may have a second picture for after sunset. */
     static final class Look {
-        final String name;
+        final String name, author;
         final int day, night, thumb, glow;
         final boolean paleDay, paleNight;
 
         Look(
                 String name,
+                String author,
                 int day,
                 int night,
                 int thumb,
@@ -84,6 +85,7 @@ final class Wallpaper extends FrameLayout {
                 boolean paleDay,
                 boolean paleNight) {
             this.name = name;
+            this.author = author;
             this.day = day;
             this.night = night;
             this.thumb = thumb;
@@ -98,37 +100,122 @@ final class Wallpaper extends FrameLayout {
 
     static final Look[] LOOKS = {
         new Look(
-                "Daybreak",
-                R.drawable.wp_daybreak_day,
-                R.drawable.wp_daybreak_night,
+                "Aurora",
+                "Photo by Noel BAUZA · Pexels",
+                R.drawable.wp_aurora,
+                0,
                 R.drawable.thumb_0,
-                0xFFFFC9A8,
-                true,
+                0xFF38FFC9,
+                false,
                 false),
-        new Look("Aurora", R.drawable.wp_aurora, 0, R.drawable.thumb_1, 0xFF38FFC9, false, false),
-        new Look("Ember", R.drawable.wp_ember, 0, R.drawable.thumb_2, 0xFFFFA81E, false, false),
-        new Look("Tide", R.drawable.wp_tide, 0, R.drawable.thumb_3, 0xFF63EEF0, false, false),
-        new Look("Orchid", R.drawable.wp_orchid, 0, R.drawable.thumb_4, 0xFFFF5CB0, false, false),
-        new Look("Glacier", R.drawable.wp_glacier, 0, R.drawable.thumb_5, 0xFFFFFFFF, true, true),
         new Look(
-                "Milky Way",
-                R.drawable.wp_milkyway,
+                "Veil",
+                "Photo by Lea · Pexels",
+                R.drawable.wp_veil,
+                0,
+                R.drawable.thumb_1,
+                0xFFBC8F8F,
+                false,
+                false),
+        new Look(
+                "Horizon",
+                "Illustration by Google DeepMind · Pexels",
+                R.drawable.wp_horizon,
+                0,
+                R.drawable.thumb_2,
+                0xFF63EEF0,
+                false,
+                false),
+        new Look(
+                "Prism",
+                "Photo by Marie Gaebel · Pexels",
+                R.drawable.wp_prism,
+                0,
+                R.drawable.thumb_3,
+                0xFFFF5CB0,
+                false,
+                false),
+        new Look(
+                "Doha",
+                "Photo by Natalya Rostun · Pexels",
+                R.drawable.wp_doha,
+                0,
+                R.drawable.thumb_4,
+                0xFFFFD08A,
+                false,
+                false),
+        new Look(
+                "Mountain Lake",
+                "Photo by Alexander RAW · Pexels",
+                R.drawable.wp_mountain_lake,
+                0,
+                R.drawable.thumb_5,
+                0xFF60B8A0,
+                false,
+                false),
+        new Look(
+                "Xinjiang",
+                "Photo by Martin Wang · Pexels",
+                R.drawable.wp_xinjiang,
                 0,
                 R.drawable.thumb_6,
+                0xFF78C898,
+                false,
+                false),
+        new Look(
+                "Iceland",
+                "Photo by Raul Ling · Pexels",
+                R.drawable.wp_iceland,
+                0,
+                R.drawable.thumb_7,
+                0xFF80C8E8,
+                false,
+                false),
+        new Look(
+                "Blue Sky Sea",
+                "Photo by Francesco Ungaro · Pexels",
+                R.drawable.wp_blue_sky_sea,
+                0,
+                R.drawable.thumb_8,
+                0xFF48B0E8,
+                false,
+                false),
+        new Look(
+                "Namibia",
+                "Photo by Francesco Ungaro · Pexels",
+                R.drawable.wp_hardap_nambia,
+                0,
+                R.drawable.thumb_9,
+                0xFFE8A060,
+                false,
+                false),
+        new Look(
+                "Swiss Alps",
+                "Photo by Willian Justen de Vasconcellos · Pexels",
+                R.drawable.wp_swiss_alps,
+                0,
+                R.drawable.thumb_10,
+                0xFF90D8C0,
+                true,
+                false),
+        new Look(
+                "Your photo",
+                "Your own photo",
+                PHOTO_PICTURE,
+                0,
+                PHOTO_THUMB,
                 0xFFBFD4FF,
                 false,
                 false),
-        new Look("Calm Sea", R.drawable.wp_sea, 0, R.drawable.thumb_7, 0xFFFFD08A, false, false),
-        // The last look is the user's own photo (PhotoStore); its picture and thumbnail are not
-        // resources, and the picker only offers it once a photo exists.
-        new Look("Your photo", PHOTO_PICTURE, 0, PHOTO_THUMB, 0xFFBFD4FF, false, false),
     };
     static final String[] NAMES = new String[LOOKS.length];
+    static final String[] AUTHORS = new String[LOOKS.length];
     static final int[] THUMBS = new int[LOOKS.length];
 
     static {
         for (int i = 0; i < LOOKS.length; i++) {
             NAMES[i] = LOOKS[i].name;
+            AUTHORS[i] = LOOKS[i].author;
             THUMBS[i] = LOOKS[i].thumb;
         }
     }
@@ -150,6 +237,11 @@ final class Wallpaper extends FrameLayout {
     /** How many looks the picker offers: all of them, "Your photo" only once there is one. */
     static int count(Prefs prefs) {
         return prefs.hasPhoto() ? LOOKS.length : LOOKS.length - 1;
+    }
+
+    /** The names of the looks the picker offers, in order. */
+    static String[] names(Prefs prefs) {
+        return java.util.Arrays.copyOf(NAMES, count(prefs));
     }
 
     /**
@@ -180,31 +272,46 @@ final class Wallpaper extends FrameLayout {
 
     /** Fill behind the picture while it loads. */
     private static int base(int variant) {
-        return isPale(variant) ? 0xFFE9EAF0 : 0xFF0B0B0D;
+        return isPale(variant) ? Theme.white(0xE9) : Theme.black(0xFF);
     }
 
-    /** No glide starts, and a running one stops, within this long of a key press. */
-    private static final long QUIET_MS = 2500;
-
+    private final FrameProbe probe = new FrameProbe();
     private final Host host;
     private final Executor loader;
     private final Ui ui;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Random random = new Random();
     private final PictureView picture;
-    private final StageLight stage;
-    private final FrameLayout glowHolder;
-    private final View glow;
-    volatile boolean ambientRunning;
+    private final WallpaperEffects effects;
+    private final WallpaperParallax parallax;
     private int requestedVariant = -1;
     private long photoStamp;
     private volatile Bitmap pendingFrost;
-    private int glides;
     private boolean released;
     private ValueAnimator fadeAnimator;
 
-    private final Runnable nextGlide = this::glide;
-    private final Runnable resume = this::syncAmbient;
+    /** What the effects ask of the picture layer. */
+    private final WallpaperEffects.Scene scene =
+            new WallpaperEffects.Scene() {
+                public boolean pictureShown() {
+                    return picture.scene != null;
+                }
+
+                public boolean windowFocused() {
+                    return hasWindowFocus();
+                }
+
+                public boolean pale() {
+                    return isPale(Math.max(0, requestedVariant));
+                }
+
+                public int width() {
+                    return getWidth();
+                }
+
+                public int height() {
+                    return getHeight();
+                }
+            };
 
     Wallpaper(Context context, Host host, Executor loader, Ui ui) {
         super(context);
@@ -214,174 +321,76 @@ final class Wallpaper extends FrameLayout {
         setClipChildren(false);
         setClipToPadding(false);
         int margin = ui.px(30);
-        int width = getResources().getDisplayMetrics().widthPixels + margin * 2;
-        int height = getResources().getDisplayMetrics().heightPixels + margin * 2;
+        int width = Screen.width(getContext()) + margin * 2;
+        int height = Screen.height(getContext()) + margin * 2;
         picture = new PictureView(context);
         FrameLayout.LayoutParams full = new FrameLayout.LayoutParams(width, height);
         full.leftMargin = -margin;
         full.topMargin = -margin;
         addView(picture, full);
-        stage = new StageLight(context);
-        addView(stage, new FrameLayout.LayoutParams(-1, -1));
-        // The light sits in a holder so parallax can move the holder while a glide moves the light
-        // inside it.
-        glowHolder = new FrameLayout(context);
-        glowHolder.setClipChildren(false);
-        addView(glowHolder, new FrameLayout.LayoutParams(width, height));
-        glow = new View(context);
-        int size = Math.round(width * .85f);
-        FrameLayout.LayoutParams light = new FrameLayout.LayoutParams(size, size);
-        light.leftMargin = (width - size) / 2 - margin;
-        light.topMargin = (height - size) / 2 - margin;
-        glowHolder.addView(glow, light);
-        glow.setAlpha(0);
+        effects = new WallpaperEffects(context, host, scene, width, height, margin);
+        addView(effects.stageView(), new FrameLayout.LayoutParams(-1, -1));
+        addView(effects.glowHolder(), new FrameLayout.LayoutParams(width, height));
+        parallax = new WallpaperParallax(picture, effects.glowHolder(), ui, host);
         update();
     }
 
-    // ---- Parallax: the picture and the light shift a little as focus moves along the row ----
-    void follow(int index) {
-        picture.animate().cancel();
-        glowHolder.animate().cancel();
-        float position = (index % 6 - 2.5f) / 2.5f;
-        float arc = 1 - position * position;
-        if (host.motion()) {
-            picture.animate()
-                    .translationX(-position * ui.px(11))
-                    .translationY(ui.px(arc * 2.2f))
-                    .setDuration(1000)
-                    .setInterpolator(Motion.DRIFT)
-                    .start();
-            glowHolder
-                    .animate()
-                    .translationX(-position * ui.px(20))
-                    .translationY(ui.px(arc * 3f))
-                    .setDuration(1000)
-                    .setInterpolator(Motion.DRIFT)
-                    .start();
-        } else rest();
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (Flavor.DEBUG && getContext() instanceof Activity) {
+            Display display = getDisplay();
+            probe.attach(
+                    ((Activity) getContext()).getWindow(),
+                    display == null ? 60f : display.getRefreshRate());
+        }
     }
 
-    /**
-     * The app focused on Home lights the room: {@code accent} (0 for none) tints the light behind
-     * the tiles and the picture dims a little. Off on Light performance and when the user turned
-     * it off.
-     */
+    @Override
+    protected void onDetachedFromWindow() {
+        probe.detach();
+        super.onDetachedFromWindow();
+    }
+
+    // ---- Movement and light: see WallpaperParallax and WallpaperEffects ----
+
+    /** The picture and the light shift a little as focus moves along the row. */
+    void follow(int index) {
+        parallax.follow(index);
+    }
+
+    void rest() {
+        parallax.rest();
+    }
+
+    /** The focused app lights the room: see {@link WallpaperEffects#stage}. */
     void stage(int accent) {
-        if (!host.tier().animates() || !host.stageSetting()) {
-            stage.clear();
-            return;
-        }
-        stage.show(accent, isPale(Math.max(0, requestedVariant)), host.motion());
+        effects.stage(accent);
     }
 
     /** Focus left the apps: the room light fades out unless another app takes it over. */
     void stageOff() {
-        stage.hideSoon();
+        effects.stageOff();
     }
 
-    void rest() {
-        picture.animate().cancel();
-        glowHolder.animate().cancel();
-        picture.setTranslationX(0);
-        picture.setTranslationY(0);
-        glowHolder.setTranslationX(0);
-        glowHolder.setTranslationY(0);
-    }
-
-    // ---- Ambient light ----
-    private boolean idle() {
-        long limit = host.tier().idleLimitMillis();
-        return limit > 0 && host.sinceInteractionMillis() > limit;
-    }
-
-    private boolean ambientEligible() {
-        return host.tier().animates()
-                && host.onScreen()
-                && hasWindowFocus()
-                && host.motion()
-                && host.ambientSetting()
-                && picture.scene != null
-                && !idle()
-                && host.sinceInteractionMillis() > QUIET_MS;
-    }
-
-    /**
-     * Starts or stops the glides to match the situation: on screen, allowed, and nobody pressing
-     * keys.
-     */
+    /** Starts or stops the glides to match the situation. */
     void syncAmbient() {
-        if (ambientEligible()) {
-            if (!ambientRunning) {
-                ambientRunning = true;
-                main.removeCallbacks(nextGlide);
-                main.post(nextGlide);
-            }
-        } else {
-            pauseAmbient();
-            if (!host.tier().animates() || !host.motion() || !host.ambientSetting() || idle()) {
-                fadeGlowOut();
-            } else if (host.onScreen()) {
-                // Only the quiet period is missing: make sure something starts the glides again
-                // when it is over.
-                long remaining = QUIET_MS - host.sinceInteractionMillis();
-                if (remaining > 0) {
-                    main.removeCallbacks(resume);
-                    main.postDelayed(resume, remaining + 150);
-                }
-            }
-        }
+        effects.syncAmbient();
     }
 
     void pauseAmbient() {
-        ambientRunning = false;
-        main.removeCallbacks(nextGlide);
-        glow.animate().cancel();
+        effects.pauseAmbient();
     }
 
     /** The activity is going away: no callback may run afterwards. */
     void shutdown() {
-        pauseAmbient();
+        effects.shutdown();
         main.removeCallbacksAndMessages(null);
     }
 
-    /**
-     * Any key press: the light stops where it is (so it cannot compete with the focus animations)
-     * and restarts after a quiet moment.
-     */
+    /** Any key press: the light stops where it is and restarts after a quiet moment. */
     void onInteraction() {
-        if (ambientRunning) pauseAmbient();
-        main.removeCallbacks(resume);
-        main.postDelayed(resume, QUIET_MS + 150);
-    }
-
-    private void fadeGlowOut() {
-        if (glow.getAlpha() > 0) glow.animate().alpha(0).setDuration(1500).start();
-    }
-
-    /** One slow wander of the light to a new place and brightness, then a pause. */
-    private void glide() {
-        if (!ambientEligible()) {
-            syncAmbient();
-            return;
-        }
-        Hardware.Tier tier = host.tier();
-        float w = getWidth(), h = getHeight();
-        glow.animate()
-                .translationX((random.nextFloat() - .5f) * .30f * w)
-                .translationY((random.nextFloat() - .5f) * .22f * h)
-                .alpha(.10f + random.nextFloat() * .10f)
-                .setDuration(tier == Hardware.Tier.QUALITY ? 10_000 : 8_000)
-                .setInterpolator(Motion.SOFT)
-                .withEndAction(
-                        () -> {
-                            glides++;
-                            long pause =
-                                    tier == Hardware.Tier.QUALITY
-                                            ? 3_000 + random.nextInt(3_000)
-                                            : 9_000 + random.nextInt(9_000);
-                            main.postDelayed(nextGlide, pause);
-                        })
-                .start();
+        effects.onInteraction();
     }
 
     // ---- Pictures ----
@@ -416,8 +425,8 @@ final class Wallpaper extends FrameLayout {
                 });
     }
 
+    @WorkerThread
     private Bitmap load(int variant, int width, int height) {
-        Look look = look(variant);
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
         Bitmap source =
@@ -425,8 +434,8 @@ final class Wallpaper extends FrameLayout {
                         ? PhotoStore.decode(getContext(), width)
                         : BitmapFactory.decodeResource(getResources(), picture(variant), options);
         if (source == null) // the photo is gone or unreadable: the default look instead
-            source = BitmapFactory.decodeResource(getResources(), LOOKS[0].day, options);
-        Bitmap composed = compose(source, isPale(variant), width, height);
+        source = BitmapFactory.decodeResource(getResources(), LOOKS[0].day, options);
+        Bitmap composed = WallpaperArt.compose(source, isPale(variant), width, height);
         source.recycle();
         pendingFrost = Frost.blurred(composed); // the glass panels' picture, a few KB
         // A HARDWARE bitmap lives in graphics memory only: no second copy in the app's own memory.
@@ -443,11 +452,7 @@ final class Wallpaper extends FrameLayout {
         }
         Look look = look(variant);
         picture.base = base(variant);
-        GradientDrawable light = new GradientDrawable();
-        light.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        light.setGradientRadius(glow.getLayoutParams().width / 2f);
-        light.setColors(new int[] {look.glow, look.glow & 0x00FFFFFF});
-        glow.setBackground(light);
+        effects.tint(look.glow);
         if (fadeAnimator != null)
             fadeAnimator.cancel(); // its end listener releases the picture that was fading out
         picture.previous = picture.scene;
@@ -499,7 +504,7 @@ final class Wallpaper extends FrameLayout {
      * is shown again.
      */
     void release() {
-        stage.clear();
+        effects.clearStage();
         pauseAmbient();
         if (fadeAnimator != null) fadeAnimator.cancel();
         Bitmap current = picture.scene;
@@ -510,8 +515,9 @@ final class Wallpaper extends FrameLayout {
         released = true;
     }
 
+    /** Back in front: reload a released picture, or one whose photo changed while paused. */
     void restore() {
-        if (released) update();
+        update();
     }
 
     void dump(PrintWriter writer, String prefix, String page) {
@@ -521,10 +527,8 @@ final class Wallpaper extends FrameLayout {
                         + requestedVariant
                         + " tier="
                         + host.tier()
-                        + " running="
-                        + ambientRunning
-                        + " glides="
-                        + glides
+                        + " "
+                        + effects.state()
                         + " page="
                         + page
                         + " released="
@@ -537,7 +541,7 @@ final class Wallpaper extends FrameLayout {
     private static final class PictureView extends View {
         volatile Bitmap scene, previous;
         float fade = 1;
-        int base = 0xFF0B0B0D;
+        int base = Theme.black(0xFF);
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final RectF bounds = new RectF();
 
@@ -567,69 +571,5 @@ final class Wallpaper extends FrameLayout {
                 canvas.drawBitmap(now, null, bounds, paint);
             }
         }
-    }
-
-    /**
-     * Scales the picture to cover the target (cropping the excess) and adds the veil that keeps the
-     * UI's text legible.
-     */
-    private static Bitmap compose(Bitmap source, boolean pale, int width, int height) {
-        Bitmap result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(result);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        float scale =
-                Math.max(width / (float) source.getWidth(), height / (float) source.getHeight());
-        float w = source.getWidth() * scale, h = source.getHeight() * scale;
-        c.drawBitmap(
-                source,
-                null,
-                new RectF((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2),
-                paint);
-        if (pale) {
-            // A white veil behind the greeting and the favourites keeps dark text crisp on a pale
-            // picture.
-            paint.setShader(
-                    new LinearGradient(
-                            0,
-                            0,
-                            width * .75f,
-                            0,
-                            new int[] {0x8CF6F6F8, 0x33F6F6F8, 0x00F6F6F8},
-                            new float[] {0, .5f, 1},
-                            Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, width, height, paint);
-            paint.setShader(
-                    new LinearGradient(
-                            0,
-                            0,
-                            0,
-                            height,
-                            new int[] {0x00F2F2F5, 0x00F2F2F5, 0x59F2F2F5},
-                            new float[] {0, .55f, 1},
-                            Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, width, height, paint);
-        } else {
-            paint.setShader(
-                    new LinearGradient(
-                            0,
-                            0,
-                            width * .88f,
-                            0,
-                            new int[] {0x88000000, 0x28000000, 0x00000000},
-                            new float[] {0, .5f, 1},
-                            Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, width, height, paint);
-            paint.setShader(
-                    new LinearGradient(
-                            0,
-                            0,
-                            0,
-                            height,
-                            new int[] {0x30000000, 0x06000000, 0x70000000, 0xA8000000},
-                            new float[] {0, .3f, .68f, 1},
-                            Shader.TileMode.CLAMP));
-            c.drawRect(0, 0, width, height, paint);
-        }
-        return result;
     }
 }

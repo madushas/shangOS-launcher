@@ -14,10 +14,21 @@ import java.util.Set;
  */
 final class Prefs {
     /** Bump when a key changes meaning, and add a step to {@link #migrate}. */
-    static final int SCHEMA = 1;
+    static final int SCHEMA = 2;
 
-    static final int DEFAULT_WALLPAPER = 0; // Daybreak: light by day, dark after sunset
+    static final int DEFAULT_WALLPAPER = 0; // Aurora
+
+    /**
+     * Where "Your photo" sat in the list of wallpapers when schema 2 was written. A migration must
+     * not follow {@code Wallpaper.PHOTO}: that moves whenever a wallpaper is added, and Prefs must
+     * stay free of UI classes so the unit tests can compile it.
+     */
+    private static final int SCHEMA_2_PHOTO = 11;
+
     static final int POSTERS_OFF = 0, POSTERS_UNMETERED = 1, POSTERS_ANY = 2;
+
+    /** The strengths of the frosted glass (Settings, Glass strength); see {@link Frost}. */
+    static final int GLASS_SOFT = 0, GLASS_MEDIUM = 1, GLASS_DEEP = 2;
 
     private final SharedPreferences sp;
 
@@ -40,6 +51,11 @@ final class Prefs {
         SharedPreferences.Editor e = sp.edit();
         if (version < 1)
             e.remove("silver_default").remove("scene_app_packages"); // keys of the upstream project
+        if (version < 2) {
+            int wp = sp.getInt("wallpaper", DEFAULT_WALLPAPER);
+            if (wp == 8 && sp.getBoolean("photo", false)) e.putInt("wallpaper", SCHEMA_2_PHOTO);
+            else if (wp >= SCHEMA_2_PHOTO) e.putInt("wallpaper", DEFAULT_WALLPAPER);
+        }
         e.putInt("v", SCHEMA).apply();
     }
 
@@ -90,6 +106,16 @@ final class Prefs {
 
     boolean calm() {
         return flag(CALM);
+    }
+
+    /** How strong the frosted glass looks: GLASS_SOFT, GLASS_MEDIUM (the default) or GLASS_DEEP. */
+    int glassStrength() {
+        int strength = sp.getInt("glass_strength", GLASS_MEDIUM);
+        return Math.max(GLASS_SOFT, Math.min(GLASS_DEEP, strength));
+    }
+
+    void setGlassStrength(int strength) {
+        sp.edit().putInt("glass_strength", strength).apply();
     }
 
     /** How the Apps tab is ordered: "manual", "az" or "recent" (see AppList). */
@@ -159,6 +185,60 @@ final class Prefs {
 
     void setWallpaper(int index) {
         sp.edit().putInt("wallpaper", index).apply();
+    }
+
+    /** Settings, Layout size: "compact", "comfortable" or "cozy" (see Metrics). */
+    String layoutSize() {
+        return sp.getString("layout_size", "comfortable");
+    }
+
+    void setLayoutSize(String size) {
+        sp.edit().putString("layout_size", size).apply();
+    }
+
+    /** Debug builds: the width of the screen to pretend to be (1920, 3840), 0 for the real one. */
+    int previewWidth() {
+        return sp.getInt("preview_width", 0);
+    }
+
+    void setPreviewWidth(int width) {
+        sp.edit().putInt("preview_width", width).apply();
+    }
+
+    /** All apps below Home on one page (the default), not on an Apps tab (see AllApps). */
+    boolean appsBelow() {
+        return sp.getBoolean("apps_below", true);
+    }
+
+    void setAppsBelow(boolean below) {
+        sp.edit().putBoolean("apps_below", below).apply();
+    }
+
+    /** Rows of apps on Home: 1 (with the widgets above) or 2 (without them). */
+    int homeRows() {
+        return Math.max(1, Math.min(2, sp.getInt("home_rows", 1)));
+    }
+
+    void setHomeRows(int rows) {
+        sp.edit().putInt("home_rows", rows).apply();
+    }
+
+    /** Names under the tiles: "focus" (focused tile only) or "always" (dimmed when unfocused). */
+    String namesMode() {
+        return sp.getString("names_mode", "focus");
+    }
+
+    void setNamesMode(String mode) {
+        sp.edit().putString("names_mode", mode).apply();
+    }
+
+    /** Status icons beside the clock: "all" (network, VPN, muted) or "alerts" (only a problem). */
+    String statusMode() {
+        return sp.getString("status_mode", "all");
+    }
+
+    void setStatusMode(String mode) {
+        sp.edit().putString("status_mode", mode).apply();
     }
 
     /** When shangOS last crashed (comma-separated times); see CrashGuard. */

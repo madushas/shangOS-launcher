@@ -25,7 +25,7 @@ final class Shine extends View {
                         0,
                         w * .95f,
                         h,
-                        new int[] {0x00FFFFFF, 0x40FFFFFF, 0x00FFFFFF},
+                        new int[] {Theme.white(0x00), Theme.white(0x40), Theme.white(0x00)},
                         new float[] {0, .5f, 1},
                         Shader.TileMode.CLAMP));
     }

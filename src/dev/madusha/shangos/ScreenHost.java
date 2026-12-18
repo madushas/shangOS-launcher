@@ -15,5 +15,5 @@ interface ScreenHost {
     void post(Runnable action);
 
     /** Back was pressed: show Settings again with row {@code row} selected. */
-    void backToSettings(int row);
+    void backToSettings(String row);
 }

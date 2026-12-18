@@ -11,6 +11,7 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
@@ -28,6 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -49,6 +51,12 @@ final class AppRepo {
     }
 
     static final int ICON_PX = 120, BANNER_W = 320, BANNER_H = 180;
+
+    /**
+     * The trim level at which the process is a candidate to be killed. It is {@code
+     * ComponentCallbacks2.TRIM_MEMORY_BACKGROUND}, which API 34 deprecated without a replacement.
+     */
+    static final int TRIM_BACKGROUND = 40;
 
     /** Stands in for an icon that could not be loaded: draws as nothing. */
     private static final Bitmap BLANK = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
@@ -72,13 +80,13 @@ final class AppRepo {
      * Accent colour per package, read from the icon when it is first decoded: a few bytes per app,
      * kept when pictures are trimmed.
      */
-    private final Map<String, Integer> accents = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Integer> accents = new ConcurrentHashMap<>();
 
     private final Set<String> noBanner = Collections.synchronizedSet(new HashSet<>());
     private final Map<String, List<Runnable>> waiting = new HashMap<>();
     private volatile List<App> apps = Collections.emptyList();
     private volatile Map<String, App> index = Collections.emptyMap();
-    private volatile boolean loaded, dirty = true, active;
+    private volatile boolean loaded, dirty = true, active, staleArt;
     private boolean registered;
     private final File cacheFile;
 
@@ -148,7 +156,7 @@ final class AppRepo {
      * 33; before that it is the default.)
      */
     private void listen(IntentFilter filter) {
-        if (android.os.Build.VERSION.SDK_INT >= 33)
+        if (Build.VERSION.SDK_INT >= 33)
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else context.registerReceiver(receiver, filter);
     }
@@ -177,7 +185,10 @@ final class AppRepo {
                             intent.getData() == null
                                     ? null
                                     : intent.getData().getSchemeSpecificPart();
-                    if (pkg != null) forget(pkg);
+                    if (pkg != null) {
+                        forget(pkg);
+                        staleArt = true; // an updated app may keep its label but change its icon
+                    }
                     markDirty();
                 }
             };
@@ -207,6 +218,8 @@ final class AppRepo {
     private void refresh() {
         if (!refreshing.compareAndSet(false, true)) return;
         dirty = false;
+        final boolean force = staleArt;
+        staleArt = false;
         io.execute(
                 () -> {
                     List<App> found;
@@ -220,7 +233,7 @@ final class AppRepo {
                     main.post(
                             () -> {
                                 refreshing.set(false);
-                                if (result != null) publish(result);
+                                if (result != null) publish(result, force);
                                 if (dirty) refresh(); // something changed while reading
                             });
                 });
@@ -243,8 +256,7 @@ final class AppRepo {
                             new App(
                                     pkg,
                                     info.loadLabel(pm).toString(),
-                                    new android.content.ComponentName(
-                                            pkg, info.activityInfo.name)));
+                                    new ComponentName(pkg, info.activityInfo.name)));
                 } catch (RuntimeException ignored) {
                     /* a package can disappear during an update */
                 }
@@ -254,53 +266,67 @@ final class AppRepo {
         return found;
     }
 
-    private void publish(List<App> found) {
-        List<App> old = apps;
-        boolean changed = !loaded || old.size() != found.size();
-        for (int i = 0; !changed && i < found.size(); i++)
-            changed =
-                    !old.get(i).pkg.equals(found.get(i).pkg)
-                            || !old.get(i).label.equals(found.get(i).label);
-        if (!changed) return;
-        HashMap<String, App> byPackage = new HashMap<>();
-        for (App a : found) byPackage.put(a.pkg, a);
-        apps = Collections.unmodifiableList(found);
-        index = byPackage;
+    private void publish(List<App> found, boolean force) {
+        List<String[]> rows = rows(found);
+        boolean changed = !loaded || AppCache.differs(rows(apps), rows);
+        if (!changed && !force) return;
+        if (changed) {
+            HashMap<String, App> byPackage = new HashMap<>();
+            for (App a : found) byPackage.put(a.pkg, a);
+            apps = Collections.unmodifiableList(found);
+            index = byPackage;
+            saveCache(rows);
+        }
         loaded = true;
-        saveCache(found);
         listener.onAppsChanged();
+    }
+
+    private static List<String[]> rows(List<App> list) {
+        ArrayList<String[]> rows = new ArrayList<>();
+        for (App a : list) rows.add(new String[] {a.pkg, a.label, a.component.getClassName()});
+        return rows;
     }
 
     // ---- The last list, kept on disk so the next launch can show the tiles at once ----
     /**
-     * Shows the previous launch's list straight away; {@link #refresh} then corrects it behind the
-     * scenes.
+     * Shows the previous launch's list as soon as it is read off the main thread; {@link #refresh}
+     * then corrects it behind the scenes.
      */
     private void loadCache() {
-        try {
-            String text =
-                    new String(Files.readAllBytes(cacheFile.toPath()), StandardCharsets.UTF_8);
-            ArrayList<App> found = new ArrayList<>();
-            HashMap<String, App> byPackage = new HashMap<>();
-            for (String[] row : AppCache.decode(text)) {
-                if (excluded.contains(row[0])) continue;
-                App app = new App(row[0], row[1], new ComponentName(row[0], row[2]));
-                found.add(app);
-                byPackage.put(app.pkg, app);
-            }
-            if (found.isEmpty()) return;
-            apps = Collections.unmodifiableList(found);
-            index = byPackage;
-            loaded = true; // dirty stays true: the real list is read again as soon as the screen is
-            // up
-        } catch (IOException | RuntimeException e) {
-            Dbg.d("apps", "no usable cache: " + e.getClass().getSimpleName());
-        }
+        io.execute(
+                () -> {
+                    ArrayList<App> found = new ArrayList<>();
+                    HashMap<String, App> byPackage = new HashMap<>();
+                    try {
+                        String text =
+                                new String(
+                                        Files.readAllBytes(cacheFile.toPath()),
+                                        StandardCharsets.UTF_8);
+                        for (String[] row : AppCache.decode(text)) {
+                            if (excluded.contains(row[0])) continue;
+                            App app = new App(row[0], row[1], new ComponentName(row[0], row[2]));
+                            found.add(app);
+                            byPackage.put(app.pkg, app);
+                        }
+                    } catch (IOException | RuntimeException e) {
+                        Dbg.d("apps", "no usable cache: " + e.getClass().getSimpleName());
+                    }
+                    if (found.isEmpty()) return;
+                    final List<App> list = Collections.unmodifiableList(found);
+                    main.post(
+                            () -> {
+                                if (loaded) return;
+                                apps = list;
+                                index = byPackage;
+                                loaded = true;
+                                // dirty stays true: the real list is read again as soon as the
+                                // screen is up
+                                listener.onAppsChanged();
+                            });
+                });
     }
 
-    private void saveCache(List<App> found) {
-        ArrayList<String[]> rows = new ArrayList<>();
-        for (App a : found) rows.add(new String[] {a.pkg, a.label, a.component.getClassName()});
+    private void saveCache(List<String[]> rows) {
         final String text = AppCache.encode(rows);
         io.execute(
                 () -> {
@@ -449,7 +475,7 @@ final class AppRepo {
      * come back instantly).
      */
     void trim(int level) {
-        if (level >= 40) {
+        if (level >= TRIM_BACKGROUND) {
             icons.evictAll();
             banners.evictAll();
         } // the process is a candidate to be killed

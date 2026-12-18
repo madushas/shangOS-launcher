@@ -25,7 +25,7 @@ final class TileMotion {
         start();
         if (motion) {
             tile.art.animate().cancel();
-            float depthX = focused ? ui.px((tile.index % AppTile.COLUMNS - 2.5f) * .7f) : 0;
+            float depthX = focused ? ui.px(Metrics.fromRowCentre(tile.index) * .7f) : 0;
             float depthY = focused ? -ui.px(1) : 0;
             if (focused) {
                 tile.art.setTranslationX(depthX - ui.px(host.directionX() * 4.5f));
@@ -93,6 +93,13 @@ final class TileMotion {
                 .setDuration(200)
                 .setInterpolator(Motion.EASE)
                 .start();
+    }
+
+    /** The tile is bound to another app: not focused, picked up or pressed, at rest. */
+    void reset() {
+        focused = false;
+        grabbed = false;
+        snap();
     }
 
     void stop() {

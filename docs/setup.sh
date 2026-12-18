@@ -29,7 +29,7 @@ set -u -o pipefail
 UI=0
 C_RESET='' C_ERR='' G_ERR='x'
 
-SETUP_VERSION="2.1"
+SETUP_VERSION="2.2"
 PKG="dev.madusha.shangos"
 SHANGOS="$PKG/.MainActivity"
 AMBIENT="$PKG/$PKG.AmbientDream"
@@ -279,6 +279,34 @@ box() { # box TITLE LINES... : a rounded box that fits the terminal
         done < <(printf '%s\n' "$line" | fold -s -w "$inner")
     done
     printf '%s\n' "${C_ACC}${G_BL}$(repeat "$G_H" $((inner + 2)))${G_BR}${C_RESET}"
+}
+qr_card() { # qr_card: the website's setup guide as a QR code, black on white so it scans on any terminal
+    [ "$UI" = 1 ] && [ "$UTF8" = 1 ] && [ -n "$C_RESET" ] || return 0
+    local line
+    echo
+    while IFS= read -r line; do
+        line="${line//_/ }" line="${line//T/▀}" line="${line//B/▄}" line="${line//F/█}"
+        printf '%s\n' "  ${ESC}[30;47m${line}${C_RESET}"
+    done <<'QR'
+_________________________________
+__FTTTTTF_FTTTBFFF_TFBB_FTTTTTF__
+__F_FFF_F_TTFB_TFB_BBFB_F_FFF_F__
+__F_TTT_F_TTFFBFBT__TTB_F_TTT_F__
+__TTTTTTT_TBTBT_F_T_F_F_TTTTTTT__
+__T_BFFTTTT__FFTFTTTBFTT_BF_FFT__
+__FB_TTTT_BT_FB_FB_FB_BB_T_BT_B__
+__TBB__TTT__TTBTT_T_BT__FFBBBBF__
+__BTBBBTT__TFT_BFTF__T_B_TF_F_F__
+__BFTTT_TTTBFF___FTB_BFB_TBTBB___
+__FFFBTFT_BTTBTFTTB_BFBFFTTFB_T__
+__TT_T_TTTB_TFTF_F_FFTFTTTFFTT___
+__FTTTTTF_FBBBBF_T_B_FF_T_FT_BB__
+__F_FFF_F_FBBBFTBFB__TFTTTTT_TF__
+__F_TTT_F__TTFBFBT_TT_TF_FTBFTF__
+__TTTTTTT_T_T____T___TTTTTTT_____
+_________________________________
+QR
+    note "Scan it with your phone for the setup guide, or open shangos.madusha.dev/setup"
 }
 banner() {
     echo
@@ -860,7 +888,7 @@ pick_tv() {
         n_dev=${#serials[@]}
         n_saved=${#saved[@]}
         if [ "$UI" != 1 ] && [ "$SCRIPTED" = 0 ] || [ "$ASSUME_YES" = 1 ]; then
-            [ "$n_dev" -gt 0 ] || die "no TV found. On the TV turn on USB debugging (Settings, System, Developer options), then run again with --tv <TV IP>:5555"
+            [ "$n_dev" -gt 0 ] || { qr_card; die "no TV found. On the TV turn on USB debugging (Settings, System, Developer options), then run again with --tv <TV IP>:5555"; }
             [ "$n_dev" = 1 ] || die "several TVs are connected; choose one with --tv ADDRESS"
             DEVICE="${serials[0]}"
             return 0
@@ -1277,6 +1305,7 @@ finish_card() {
         "Undo any time:" \
         "  curl -fsSL https://shangos.madusha.dev/setup.sh | bash -s -- --uninstall" \
         "What Undo needs is remembered in $CONFIG_DIR"
+    qr_card
 }
 flow_install() {
     local s=1 rc

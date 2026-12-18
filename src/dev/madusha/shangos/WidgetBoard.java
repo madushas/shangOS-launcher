@@ -24,8 +24,8 @@ final class WidgetBoard extends FrameLayout {
             GAP = 16,
             DOTS_Y = 380;
 
-    /** Every widget, in the default order. */
-    static final String[] IDS = {"upnext", "weather", "inputs", "control", "music"};
+    /** Every widget, in the default order (the catalogue is {@link WidgetCatalog}). */
+    static final String[] IDS = WidgetCatalog.IDS;
 
     /**
      * Widgets do their network and disk work here, away from the launcher's own loader (wallpapers,
@@ -78,62 +78,37 @@ final class WidgetBoard extends FrameLayout {
     }
 
     static String title(String id) {
-        switch (id) {
-            case "inputs":
-                return "Inputs";
-            case "upnext":
-                return "Up Next";
-            case "weather":
-                return "Weather";
-            case "music":
-                return "Now Playing";
-            default:
-                return "Control";
-        }
+        return WidgetCatalog.title(id);
     }
 
     static String glyph(String id) {
-        switch (id) {
-            case "inputs":
-                return "hdmi";
-            case "upnext":
-                return "tv";
-            case "weather":
-                return "partly";
-            case "music":
-                return "note";
-            default:
-                return "gear";
-        }
+        return WidgetCatalog.glyph(id);
     }
 
     static String about(String id) {
-        switch (id) {
-            case "upnext":
-                return "Pick up shows and videos where you left off, and your recent apps.";
-            case "weather":
-                return "Off until you turn it on. Contacts open-meteo.com when on.";
-            case "music":
-                return "What's playing on this TV, with play, pause and skip.";
-            case "inputs":
-                return "Your HDMI devices and live TV: switch to a console or a set-top box in one"
-                        + " press.";
-            default:
-                return "Wi-Fi, picture and sound, accessories and settings in one place.";
-        }
+        return WidgetCatalog.about(id);
+    }
+
+    /** The most a growable card may become, so one card alone on a page is not stretched out. */
+    static final float MAX_GROW = 560;
+
+    static boolean growable(String id) {
+        return WidgetCatalog.growable(id);
+    }
+
+    /**
+     * The width of each card on a page, so the page fills its row with no empty slot: spare width
+     * (from a missing card, say) is shared by the growable cards, up to MAX_GROW each. The group is
+     * then centred; {@code layout} is the page's ids.
+     */
+    static float[] fit(List<String> layout) {
+        return CardFit.widths(
+                layout, id -> width(id), WidgetCatalog::growable, ROW_W, GAP, MAX_GROW);
     }
 
     static float width(String id) {
-        switch (id) {
-            case "upnext":
-                return 560;
-            case "weather":
-                return 288;
-            case "inputs":
-                return InputsWidget.widthFor(InputsWidget.count);
-            default:
-                return 424;
-        }
+        if (id.equals("inputs")) return InputsWidget.widthFor(InputsWidget.count);
+        return WidgetCatalog.width(id);
     }
 
     /**
@@ -180,10 +155,10 @@ final class WidgetBoard extends FrameLayout {
         ArrayList<ArrayList<String>> pages = new ArrayList<>();
         ArrayList<String> row = null;
         float used = 0;
+        boolean network = Net.enabled(prefs);
         for (String id : order(prefs)) {
             if (!on(prefs, id)) continue;
-            if (id.equals("inputs") && !inputs) continue;
-            if (id.equals("weather") && !Net.enabled(prefs)) continue;
+            if (!WidgetCatalog.available(id, inputs, network)) continue;
             float w = width(id);
             if (row == null || used + GAP + w > ROW_W) {
                 row = new ArrayList<>();
@@ -215,13 +190,15 @@ final class WidgetBoard extends FrameLayout {
             page.setClipChildren(false);
             page.setClipToPadding(false);
             ArrayList<Widget> list = new ArrayList<>();
-            float x = X;
-            for (String id : layout.get(p)) {
-                Widget w = create(id);
+            List<String> ids = layout.get(p);
+            float[] ws = fit(ids);
+            float x = CardFit.centred(ws, X, ROW_W, GAP);
+            for (int i = 0; i < ids.size(); i++) {
+                Widget w = create(ids.get(i), ws[i]);
                 if (w == null) continue;
-                page.addView(w, lp(width(id), ROW_H, x, ROW_Y));
+                page.addView(w, lp(ws[i], ROW_H, x, ROW_Y));
                 list.add(w);
-                x += width(id) + GAP;
+                x += ws[i] + GAP;
             }
             page.setVisibility(p == index ? VISIBLE : INVISIBLE);
             addView(page, new LayoutParams(-1, -1));
@@ -244,7 +221,7 @@ final class WidgetBoard extends FrameLayout {
         paintDots(false);
     }
 
-    private Widget create(String id) {
+    private Widget create(String id, float width) {
         Context c = getContext();
         switch (id) {
             case "upnext":
@@ -257,6 +234,10 @@ final class WidgetBoard extends FrameLayout {
                 return new ControlWidget(c, host);
             case "inputs":
                 return new InputsWidget(c, host);
+            case "sunmoon":
+                return new SunMoonWidget(c, host, width);
+            case "glance":
+                return new GlanceWidget(c, host, width);
             default:
                 return null;
         }
@@ -271,10 +252,6 @@ final class WidgetBoard extends FrameLayout {
         p.leftMargin = px(x);
         p.topMargin = px(y);
         return p;
-    }
-
-    int pageCount() {
-        return layout.size();
     }
 
     void setActive(boolean value) {
@@ -295,8 +272,8 @@ final class WidgetBoard extends FrameLayout {
 
     /** The current page's dot is a short pill; the others are small, quiet dots. */
     private void paintDots(boolean animate) {
-        int on = host.light() ? 0xD91D1D1F : 0xE6FFFFFF,
-                off = host.light() ? 0x401D1D1F : 0x47FFFFFF;
+        int on = host.light() ? Theme.DOT_ON_LIGHT : Theme.DOT_ON,
+                off = host.light() ? Theme.DOT_OFF_LIGHT : Theme.DOT_OFF;
         for (int i = 0; i < dots.getChildCount(); i++) {
             View dot = dots.getChildAt(i);
             GradientDrawable d = new GradientDrawable();

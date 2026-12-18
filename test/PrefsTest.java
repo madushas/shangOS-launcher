@@ -22,6 +22,19 @@ public class PrefsTest {
     }
 
     @Test
+    public void glassStrengthDefaultsToMediumAndIsClamped() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        assertEquals(Prefs.GLASS_MEDIUM, p.glassStrength());
+        p.setGlassStrength(Prefs.GLASS_DEEP);
+        assertEquals(Prefs.GLASS_DEEP, p.glassStrength());
+        f.data.put("glass_strength", 42);
+        assertEquals(Prefs.GLASS_DEEP, p.glassStrength());
+        f.data.put("glass_strength", -3);
+        assertEquals(Prefs.GLASS_SOFT, p.glassStrength());
+    }
+
+    @Test
     public void postersModeIsClamped() {
         FakePrefs f = new FakePrefs();
         Prefs p = new Prefs(f);
@@ -42,6 +55,25 @@ public class PrefsTest {
         assertFalse(f.contains("scene_app_packages"));
         assertEquals("user data untouched", "Sam", f.getString("name", ""));
         assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
+    }
+
+    @Test
+    public void schemaTwoMovesTheOldPhotoSlotAndDropsOutOfRangeChoices() {
+        FakePrefs withPhoto = new FakePrefs();
+        withPhoto.data.put("v", 1);
+        withPhoto.data.put("wallpaper", 8);
+        withPhoto.data.put("photo", true);
+        assertEquals(11, new Prefs(withPhoto).wallpaper());
+
+        FakePrefs outOfRange = new FakePrefs();
+        outOfRange.data.put("v", 1);
+        outOfRange.data.put("wallpaper", 12);
+        assertEquals(Prefs.DEFAULT_WALLPAPER, new Prefs(outOfRange).wallpaper());
+
+        FakePrefs ordinary = new FakePrefs();
+        ordinary.data.put("v", 1);
+        ordinary.data.put("wallpaper", 3);
+        assertEquals("a normal choice is kept", 3, new Prefs(ordinary).wallpaper());
     }
 
     @Test
@@ -110,5 +142,14 @@ public class PrefsTest {
         FakePrefs f = new FakePrefs();
         f.data.put("setup_step", -4);
         assertEquals(0, new Prefs(f).setupStep());
+    }
+
+    @Test
+    public void allAppsAreBelowHomeUntilTheUserWantsAnAppsTab() {
+        Prefs prefs = new Prefs(new FakePrefs());
+        assertEquals(true, prefs.appsBelow());
+        prefs.setAppsBelow(false);
+        assertEquals(false, prefs.appsBelow());
+        assertEquals(1, prefs.homeRows());
     }
 }

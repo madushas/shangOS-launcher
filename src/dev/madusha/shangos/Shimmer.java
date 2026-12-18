@@ -30,7 +30,7 @@ final class Shimmer extends View {
         super(context);
         this.radius = radius;
         this.moving = moving;
-        base.setColor(light ? 0x1A000000 : 0x1FFFFFFF);
+        base.setColor(light ? Theme.black(0x1A) : Theme.white(0x1F));
         sheen.setAlpha(255);
         setSoundEffectsEnabled(false);
     }
@@ -42,7 +42,7 @@ final class Shimmer extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        int white = base.getColor() == 0x1A000000 ? 0x33000000 : 0x40FFFFFF;
+        int white = base.getColor() == Theme.black(0x1A) ? Theme.black(0x33) : Theme.white(0x40);
         gradient =
                 new LinearGradient(
                         0,

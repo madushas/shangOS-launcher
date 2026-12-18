@@ -40,12 +40,15 @@ final class Credits {
                 "The project this app started from: much of the Home screen design and code.",
                 R.raw.license_mit),
         new Credit(
-                "Poly Haven panoramas",
-                "Poly Haven and its artists",
-                "CC0-1.0",
-                "https://polyhaven.com",
-                "The Milky Way and Calm Sea wallpapers.",
-                R.raw.license_cc0),
+                "Pexels photographs",
+                "Noel BAUZA, Lea, Google DeepMind, Marie Gaebel, Natalya Rostun,"
+                        + " Raul Ling, Francesco Ungaro, Alexander RAW,"
+                        + " Willian Justen de Vasconcellos, Martin Wang",
+                "Pexels License",
+                "https://www.pexels.com/license/",
+                "All eleven wallpaper photographs. Free to use; no attribution required"
+                        + " by the licence, but credit is given here with gratitude.",
+                R.raw.license_pexels),
         new Credit(
                 "Open-Meteo",
                 "Open-Meteo.com",
@@ -53,6 +56,13 @@ final class Credits {
                 "https://open-meteo.com",
                 "Weather forecasts, only if you turn Weather on. Weather data by Open-Meteo.com.",
                 R.raw.license_ccby),
+        new Credit(
+                "Inter",
+                "Rasmus Andersson and The Inter Project Authors",
+                "OFL-1.1",
+                "https://github.com/rsms/inter",
+                "The typeface of the launcher (Regular and Medium, subset to Latin). Used unchanged, under the SIL Open Font License.",
+                R.raw.license_ofl),
         new Credit(
                 "GeoNames",
                 "GeoNames contributors",

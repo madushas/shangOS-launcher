@@ -19,18 +19,30 @@ import android.view.View;
 final class AppArt extends View {
     private final Ui ui;
     private final AppRepo repo;
-    final App app;
+    /** The app drawn; null while the tile is not bound to one. */
+    private App app;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF bounds = new RectF();
     private final Runnable redraw = this::invalidate;
     private Shader tintShader, sheen, glow;
     private int tintedWith = Integer.MIN_VALUE;
 
-    AppArt(Context context, Ui ui, AppRepo repo, App app) {
+    AppArt(Context context, Ui ui, AppRepo repo) {
         super(context);
         this.ui = ui;
         this.repo = repo;
+    }
+
+    AppArt(Context context, Ui ui, AppRepo repo, App app) {
+        this(context, ui, repo);
         this.app = app;
+    }
+
+    /** The tile shows another app: it is drawn again from its own picture and tint. */
+    void rebind(App item) {
+        app = item;
+        tintedWith = Integer.MIN_VALUE;
+        invalidate();
     }
 
     @Override
@@ -42,17 +54,18 @@ final class AppArt extends View {
                         0,
                         0,
                         h,
-                        new int[] {0x22FFFFFF, 0x00FFFFFF, 0x16000000},
+                        new int[] {Theme.white(0x22), Theme.white(0x00), Theme.black(0x16)},
                         new float[] {0, .46f, 1},
                         Shader.TileMode.CLAMP);
         glow =
                 new RadialGradient(
-                        w / 2f, h / 2f, h * .8f, 0x30FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+                        w / 2f, h / 2f, h * .8f, Theme.white(0x30), Theme.white(0x00), Shader.TileMode.CLAMP);
     }
 
     @Override
     protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), radius = ui.px(16);
+        if (app == null) return;
+        float w = getWidth(), h = getHeight(), radius = ui.px(Metrics.RADIUS);
         int accent = repo.accent(app, redraw);
         if (accent != tintedWith) {
             int[] colours = Tint.gradient(accent);

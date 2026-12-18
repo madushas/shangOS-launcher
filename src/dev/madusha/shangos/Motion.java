@@ -20,6 +20,9 @@ final class Motion {
     /** Fast start, long gentle end: pages and fades. */
     static final Interpolator EASE = new PathInterpolator(.22f, 1f, .36f, 1f);
 
+    /** Page-sized moves (a panel sliding in): quick to start, a long soft landing. */
+    static final Interpolator SHEET = new PathInterpolator(.32f, .72f, 0f, 1f);
+
     /** Slow ambient glides: starts and ends gently. */
     static final Interpolator SOFT = new PathInterpolator(.45f, 0f, .55f, 1f);
 

@@ -1,0 +1,256 @@
+package dev.madusha.shangos;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import dev.madusha.shangos.SettingsRows.Context;
+import dev.madusha.shangos.SettingsRows.Kind;
+import dev.madusha.shangos.SettingsRows.Section;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import org.junit.Test;
+
+/**
+ * The rows of Settings as 0.7.1 showed them, written out by hand: the list in the catalogue must
+ * stay exactly this, for every combination of what decides which rows show.
+ */
+public class SettingsRowsTest {
+    private static List<String> titles(Section section, boolean below, boolean animates, boolean debug) {
+        ArrayList<String> out = new ArrayList<>();
+        for (SettingsRows.Spec s : SettingsRows.visible(section, new Context(below, animates, debug)))
+            out.add(s.title);
+        return out;
+    }
+
+    private static List<String> ids(Section section, boolean below, boolean animates, boolean debug) {
+        ArrayList<String> out = new ArrayList<>();
+        for (SettingsRows.Spec s : SettingsRows.visible(section, new Context(below, animates, debug)))
+            out.add(s.id);
+        return out;
+    }
+
+    @Test
+    public void theSectionsAndTheirWordsAreThoseOfZeroSevenOne() {
+        assertEquals(5, Section.values().length);
+        assertEquals(
+                Arrays.asList("Appearance", "Motion and sound", "Home", "Privacy", "System"),
+                Arrays.asList(
+                        Section.APPEARANCE.title,
+                        Section.MOTION.title,
+                        Section.HOME.title,
+                        Section.PRIVACY.title,
+                        Section.SYSTEM.title));
+        assertEquals("The wallpaper, glass and the greeting on Home.", Section.APPEARANCE.about);
+        assertEquals(
+                "How things move and sound, and how hard the TV works.", Section.MOTION.about);
+        assertEquals("The weather, widgets and how your apps are arranged.", Section.HOME.about);
+        assertEquals(
+                "What shangOS can reach, and what never leaves this TV.", Section.PRIVACY.about);
+        assertEquals("Screen saver, home screen, setup and about.", Section.SYSTEM.about);
+    }
+
+    @Test
+    public void appearanceWithThePanelBelowHomeHasNoHomeLayout() {
+        assertEquals(
+                Arrays.asList(
+                        "Wallpaper",
+                        "Your name",
+                        "Clock",
+                        "Layout size",
+                        "Status icons",
+                        "All apps",
+                        "Names on tiles"),
+                titles(Section.APPEARANCE, true, true, false));
+    }
+
+    @Test
+    public void appearanceWithAllAppsOnATabAddsHomeLayoutBeforeNames() {
+        assertEquals(
+                Arrays.asList(
+                        "Wallpaper",
+                        "Your name",
+                        "Clock",
+                        "Layout size",
+                        "Status icons",
+                        "All apps",
+                        "Home layout",
+                        "Names on tiles"),
+                titles(Section.APPEARANCE, false, true, false));
+    }
+
+    @Test
+    public void aDebugBuildEndsAppearanceWithThePreviewSize() {
+        List<String> shown = titles(Section.APPEARANCE, false, true, true);
+        assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
+        assertEquals(9, shown.size());
+        assertEquals(8, titles(Section.APPEARANCE, false, true, false).size());
+    }
+
+    @Test
+    public void motionOnATvThatAnimatesOffersTheWallpaperEffects() {
+        assertEquals(
+                Arrays.asList(
+                        "Fluid motion",
+                        "Living wallpaper",
+                        "Room lighting",
+                        "Frosted glass",
+                        "Glass strength",
+                        "Calm mode",
+                        "Performance",
+                        "Navigation sounds"),
+                titles(Section.MOTION, true, true, false));
+    }
+
+    @Test
+    public void motionOnTheLightTierHidesTheEffects() {
+        assertEquals(
+                Arrays.asList("Fluid motion", "Calm mode", "Performance", "Navigation sounds"),
+                titles(Section.MOTION, true, false, false));
+    }
+
+    @Test
+    public void homePrivacyAndSystemDoNotDependOnAnything() {
+        List<String> home =
+                Arrays.asList(
+                        "Home widgets",
+                        "City",
+                        "Temperature",
+                        "Home screen",
+                        "Apps order",
+                        "Hidden apps");
+        List<String> system =
+                Arrays.asList("Setup guide", "Screen saver", "Device settings", "About shangOS");
+        for (boolean below : new boolean[] {false, true})
+            for (boolean animates : new boolean[] {false, true})
+                for (boolean debug : new boolean[] {false, true}) {
+                    assertEquals(home, titles(Section.HOME, below, animates, debug));
+                    assertEquals(
+                            Arrays.asList("Privacy and permissions"),
+                            titles(Section.PRIVACY, below, animates, debug));
+                    assertEquals(system, titles(Section.SYSTEM, below, animates, debug));
+                }
+    }
+
+    @Test
+    public void theSwitchesAreTheOnesZeroSevenOneDrewAsSwitches() {
+        HashSet<String> switches = new HashSet<>();
+        for (SettingsRows.Spec s : SettingsRows.all()) if (s.kind == Kind.SWITCH) switches.add(s.id);
+        assertEquals(
+                new HashSet<>(
+                        Arrays.asList(
+                                "clock", "motion", "living", "lighting", "glass", "calm", "sound")),
+                switches);
+    }
+
+    // ---- ids ----
+
+    @Test
+    public void everyRowHasItsOwnIdAndTitle() {
+        HashSet<String> ids = new HashSet<>(), titles = new HashSet<>();
+        for (SettingsRows.Spec s : SettingsRows.all()) {
+            assertTrue(s.id, ids.add(s.id));
+            assertTrue(s.title, titles.add(s.title));
+            assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
+        }
+        assertEquals(28, SettingsRows.all().size());
+    }
+
+    @Test
+    public void theIdsAreStableAcrossReleases() {
+        // Dialogs return to a row by id; renaming one breaks them. Never edit this list, extend it.
+        assertEquals(
+                Arrays.asList(
+                        "wallpaper", "name", "clock", "size", "status", "all-apps", "home-layout",
+                        "names", "preview-size", "motion", "living", "lighting", "glass",
+                        "glass-strength", "calm", "performance", "sound", "widgets", "city",
+                        "temperature", "home-screen", "apps-order", "hidden", "privacy", "setup",
+                        "screensaver", "device", "about"),
+                allIds());
+    }
+
+    private static List<String> allIds() {
+        ArrayList<String> out = new ArrayList<>();
+        for (SettingsRows.Spec s : SettingsRows.all()) out.add(s.id);
+        return out;
+    }
+
+    @Test
+    public void aRowThatComesAndGoesMovesNoOtherRowsId() {
+        // 0.7.1 found the names row by position (sizeRow + 3 or 4): ids do not shift.
+        List<String> with = ids(Section.APPEARANCE, false, true, false);
+        List<String> without = ids(Section.APPEARANCE, true, true, false);
+        ArrayList<String> expected = new ArrayList<>(with);
+        expected.remove("home-layout");
+        assertEquals(expected, without);
+        assertEquals("names", without.get(without.size() - 1));
+        assertEquals("names", with.get(with.size() - 1));
+    }
+
+    @Test
+    public void aRowIsFoundByIdOrNotAtAll() {
+        assertEquals("Temperature", SettingsRows.of(SettingsRows.TEMPERATURE).title);
+        assertEquals(Section.SYSTEM, SettingsRows.of(SettingsRows.ABOUT).section);
+        assertEquals(Section.PRIVACY, SettingsRows.of(SettingsRows.PRIVACY).section);
+        assertNull(SettingsRows.of("nothing"));
+        assertNull(SettingsRows.of(null));
+    }
+
+    @Test
+    public void everyIdConstantNamesAListedRow() {
+        for (String id :
+                new String[] {
+                    SettingsRows.WALLPAPER, SettingsRows.NAME, SettingsRows.SIZE,
+                    SettingsRows.STATUS, SettingsRows.HOME_LAYOUT, SettingsRows.NAMES,
+                    SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
+                    SettingsRows.CITY, SettingsRows.APPS_ORDER, SettingsRows.HIDDEN
+                }) assertNotNull(id, SettingsRows.of(id));
+    }
+
+    // ---- the website's table ----
+
+    @Test
+    public void theWebsiteListsTheRowsItListedBefore() {
+        ArrayList<String> labels = new ArrayList<>();
+        for (SettingsRows.Spec s : SettingsRows.all())
+            if (s.siteText != null) labels.add(SettingsRows.siteLabel(s));
+        assertEquals(
+                new HashSet<>(
+                        Arrays.asList(
+                                "Appearance: Wallpaper",
+                                "Appearance: Your name",
+                                "Home: City",
+                                "Home: Temperature",
+                                "Appearance: Clock",
+                                "Motion and sound: Performance",
+                                "Home: Home widgets",
+                                "Home: Apps order",
+                                "Home: Hidden apps",
+                                "Motion and sound: Room lighting",
+                                "Appearance: Layout size",
+                                "Appearance: Status icons",
+                                "Appearance: All apps",
+                                "Appearance: Home layout",
+                                "Appearance: Names on tiles",
+                                "Motion and sound: Frosted glass",
+                                "Motion and sound: Glass strength",
+                                "Motion and sound: Calm mode",
+                                "Privacy",
+                                "System: Setup guide",
+                                "System: About")),
+                new HashSet<>(labels));
+        assertEquals(21, labels.size());
+    }
+
+    @Test
+    public void everySiteTextIsAWholeSentenceWithoutMarkupFromTheCode() {
+        for (SettingsRows.Spec s : SettingsRows.all())
+            if (s.siteText != null) {
+                assertTrue(s.id, s.siteText.endsWith(".") || s.siteText.endsWith(")."));
+                assertTrue(s.id, !s.siteText.contains("<") && !s.siteText.contains("  "));
+            }
+    }
+}

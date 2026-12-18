@@ -84,7 +84,7 @@ final class NowPlayingWidget extends Widget {
         listener = new ComponentName(context, MediaListener.class);
         art = new FrameLayout(context);
         art.setClipToOutline(true);
-        art.setBackground(round(light() ? 0x14000000 : 0x1AFFFFFF, 14));
+        art.setBackground(round(light() ? Theme.black(0x14) : Theme.white(0x1A), 14));
         art.setElevation(px(3));
         addView(art, pos(ART, ART, PAD, PAD));
         artGlyph = new Glyph(context).kind("note").color(ink(0x80));

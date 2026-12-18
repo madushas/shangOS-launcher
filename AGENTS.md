@@ -1,6 +1,6 @@
 # For AI agents and new contributors
 
-shangOS is a launcher for Android TV: plain Java, one Activity, no AndroidX, no third-party libraries, no ads, no accounts. Read
+shangOS is a launcher for Android TV: plain Java, one Activity, no AndroidX or other library in the app (one compile-only annotations jar in `libs/`, never packaged), no ads, no accounts. Read
 `docs/dev/ARCHITECTURE.md` (who may depend on whom) and `docs/dev/PLAN.md` (what is planned and the rules) before changing anything.
 
 ## Safety first (these have bitten real TVs)
@@ -15,14 +15,17 @@ shangOS is a launcher for Android TV: plain Java, one Activity, no AndroidX, no 
 
 ## Everyday commands
 - Build: `./build.sh` (debug) or `./build.sh release`; unit tests: `test/run.sh`; style and size budget: `tools/lint.sh`; invariants:
-  `tools/audit.sh`; site: `python3 tools/build-site.py --check`.
+  `tools/audit.sh`; site: `python3 tools/build-site.py --check`. QR codes: `python3 tools/qr-art.py --check` (the install scripts' art) and `python3 tools/qr-drawable.py` (the guide's codes read back as their addresses; `--write` remakes `qr_home.xml` after `HOME_URL` changes; needs `pip install segno`).
 - On a TV: `./shangos.sh` (wizard) or `./shangos.sh install`, `home`, `status`, `restore`. Checklists per release: `docs/TESTING.md`.
 
 ## Rules of the code base
-- One class, one job. `MainActivity` stays under 800 lines and every other non-widget class under 700 (lint fails otherwise). New
+- One class, one job. `MainActivity` stays under 400 lines, the classes it was split into (`AppGrid`, `GridSpec`, `GrabController`, `HomePage`, `AppsPage`, `Pages`, `AllApps`) under 500, and every other non-widget class under 700 (lint fails otherwise). New
   behaviour gets its own class with a narrow `Host` interface, not a method on the Activity.
 - Pure logic gets a JUnit test in `test/` (and an entry in `test/run.sh`). Anything on the main thread must not touch disk or network.
+- Colours come from `Theme`, corners and sizes from `Metrics` (`docs/dev/DESIGN.md`): do not write a colour or a radius into a screen.
 - Everything must work on the Light performance tier or be off there. No per-frame allocation, no per-frame blur, no video.
 - Every claim shown to the user or written in the docs must be true: update `CHANGELOG.md`, `docs/TESTING.md` and `docs/dev/ARCHITECTURE.md`
   with the change.
+- The TUI for `shangos.sh` is written once in `tools/tui.sh`: edit it there, then run `python3 tools/inline-tui.py` (lint checks the copy).
+  Test it with `python3 tools/tests/tui_test.py`. Lint also runs `tools/check-strings.py`, so an unescaped apostrophe in a string is caught.
 - Format with `tools/format.sh`; Java 8 source level (`--release 8`); zero compiler warnings.

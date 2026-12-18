@@ -15,14 +15,16 @@ command -v xmllint >/dev/null || {
 shellcheck -x build.sh shangos.sh test/run.sh
 
 # Size budget (docs/dev/REFACTOR.md). A ratchet: lower MAIN_MAX after every extraction, never raise it.
-MAIN_MAX=800 # the composition root; do not raise
+MAIN_MAX=399 # the composition root: under 400 (0.8.0); do not raise
 OTHER_MAX=700 # any other class; Widget subclasses are exempt
+SPLIT_MAX=499 # the classes AppPages was split into (0.8.0): under 500
 SRC=src/dev/madusha/shangos
 over=0
 for f in "$SRC"/*.java; do
     n=$(wc -l <"$f")
     case "$(basename "$f")" in
     MainActivity.java) max=$MAIN_MAX ;;
+    AppGrid.java | GridSpec.java | GrabController.java | HomePage.java | AppsPage.java | Pages.java | AllApps.java) max=$SPLIT_MAX ;;
     *Widget.java) continue ;;
     *) max=$OTHER_MAX ;;
     esac
@@ -32,6 +34,22 @@ for f in "$SRC"/*.java; do
     fi
 done
 [ "$over" -eq 0 ] || exit 1
+
+# Colours come from Theme (docs/dev/DESIGN.md): raw hex colours only in the palette, art and
+# device-brand data classes.
+bad_colours="$(grep -rnE '0x[0-9A-Fa-f]{6,8}' "$SRC"/*.java |
+    grep -vE '/(Theme|Devices|Tint|Promo|Wallpaper|WallpaperArt)\.java:' |
+    grep -vE '& (0x|Theme\.white\(0x00\))' || true)"
+if [ -n "$bad_colours" ]; then
+    echo "lint: raw colours outside Theme (add a token to Theme.java):" >&2
+    echo "$bad_colours" >&2
+    exit 1
+fi
+
 xmllint --noout AndroidManifest.xml res/values/*.xml res/xml/*.xml
 git diff --check
 echo "Lint checks passed."
+
+# The wizard's TUI block must match tools/tui.sh.
+python3 tools/inline-tui.py --check || exit 1
+python3 tools/check-strings.py || exit 1

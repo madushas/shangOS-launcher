@@ -1,5 +1,343 @@
 # Changelog
 
+## 0.8.2: app updates, overlays and a smaller Theme surface
+No new permission, host or library. Verified off-device: `test/run.sh` 241 tests, `tools/lint.sh`,
+`./build.sh debug release offline` and `tools/audit.sh` pass, `tools/privacy-scan.sh` is clean
+(`tools/format.sh --check` still reports the pre-existing diffs of the newer shfmt and
+google-java-format, unrelated to this change). On a TV: the 0.8.2 build (versionCode 28, the same
+key) installed in place over 0.8.1 and opened, and Home was checked on a screenshot; Settings and
+the widget editor were not re-checked this time because the TV was in use, and 0.8.1's TV checks
+(`docs/dev/TV-CHECKS-0.8.1.md`) still apply. This is the first release cut from a tag (see
+`docs/dev/RELEASING.md`); earlier versions were commits without one.
+- **An app update with the same name and package now refreshes its tile.** `AppRepo.publish` compared only package and
+  label, so a replaced app whose launcher activity changed kept the old component (and could fail its icon load), and an
+  updated icon with an unchanged label never repainted the tile. The comparison now includes the activity class
+  (`AppCache.differs`, tested) and a package-change broadcast always notifies the listener after clearing that app's
+  pictures. A refresh that finds the list unchanged no longer builds a new list or rewrites the cache.
+- **No more focus-listener leak in overlays.** Each `Overlays.open()` added a window-wide
+  `OnGlobalFocusChangeListener` and never removed it; it is now stored and removed in `close()`.
+- **The saved app list is read off the main thread.** `AppRepo` loads its cache on its own executor and publishes it on
+  the main thread (previously `Files.readAllBytes` ran in the constructor during `onCreate`). The real list is still
+  read immediately behind it; a first frame before the cache lands shows the skeleton.
+- **Wallpaper photo updates are picked up on return.** `Wallpaper.restore()` always asks `update()`, which is a no-op
+  while the variant and photo timestamp are unchanged, so a photo replaced or removed while another app was in front
+  appears when Home returns.
+- **First-run guide no longer offers "Your photo" when there is none.** It uses `Wallpaper.names(prefs)` (the same count
+  as the picker). The Performance row/website copy now names the choices that exist: Auto, Quality or Light (Auto picks
+  Light, Balanced or Quality for the TV).
+- **One widget list, not five switches.** `WidgetCatalog` (pure, `WidgetCatalogTest`) holds every widget's id, title,
+  glyph, description, width, growable flag and Inputs/network requirements. `WidgetBoard`, `WidgetEditor` and
+  `SettingsPages` read it; `WidgetCatalog` is compiled by `test/run.sh`.
+- **Colours and switches in one place.** `Theme` gains `white(alpha)`/`black(alpha)` and semantic tokens for the deeper
+  scrim, full-screen panels, Settings shade, widget card fill/line, page dots, icon-stack disc, warning and widget art;
+  raw screen colours were replaced across the UI. `tools/lint.sh` now rejects raw hex colours outside
+  `Theme`/palette/art data classes. `Switch` holds the shared track, knob and slide used by Settings and the widget
+  editor; `Ui.focus` sets the shared focusable/silent properties; Settings' `"clock"` side effect moved out of the
+  renderer into `SettingsPages`.
+- **CI gates and `tools/format.sh` fixed.** `tools/format.sh --write` now adds shfmt `-w` and
+  google-java-format `-i` (before, it only printed the formatted text to the terminal). `shangos.sh`'s
+  `cmd | grep -q` checks use process substitution (shellcheck SC2337);
+  `tools/audit.sh`'s debug-extras check follows `DebugHooks.apply`; the three source deprecation warnings are gone
+  (`AppOpsManager.checkOpNoThrow` where available, the API 35+ default edge-to-edge guarded with the deprecated call
+  suppressed below 35). The warning check only counts warnings from `src/`, ignoring the compile-only annotation jar's
+  Kotlin enum notices. The website's Settings table was regenerated (`python3 tools/build-site.py`).
+- Tests: 241 (was 237): `AppCacheTest` one more, `WidgetCatalogTest` (3).
+
+## 0.8.1: A better first run, a crash fixed
+No new permission, host or library. Verified off-device only (a JDK against a stub `android.jar`); neither the guide's views nor the fixes nor the scripts' output have been run on a TV or in a real terminal, see "Check on a TV and in a terminal" below. 0.8.1 contains everything in 0.8.0 (below).
+- **The app stopped opening after a crash (fixed).** If shangOS crashed twice within five minutes it hands Home to the TV's own launcher for a while (`CrashGuard`); but `onCreate` then returned early with nothing set up, and the next key event reached `onUserInteraction`, which dereferenced that nothing and crashed again, counting as another crash, so the app could not start again until five quiet minutes passed. Every Activity callback (`onResume`, `onPause`, `onUserInteraction`, `onNewIntent`, `onRequestPermissionsResult`, `onBackPressed`) now does nothing when `onCreate` stood aside. The first crash that tripped the guard is not known; see "Check on a TV" for how to find it.
+- **The look: tvOS-like glass, with its values in one place** (`docs/dev/DESIGN.md`). Frosted glass over the wallpaper, 24-unit corners on tiles and glass, a white block for focus, tile tilt and highlight, Inter. The colours and corners that were written out in about 25 places are now `Theme.*` / `Metrics.*`, so the look changes in one place; `ThemeTest` (11 tests) holds contrast, that panels are nearly opaque and that no surface leans blue. Two earlier drafts of 0.8.1 (a violet one and a flat amber one) were dropped; the tile gloss, the icon-coloured shadow and the sweeping highlight are as in 0.8.0.
+- **The screen saver, redone in the manner of an Apple TV one** (`AmbientDream`). Your wallpaper fills the screen, dimmed, and drifts very slowly (a 12 to 20 percent zoom with a small pan over 90 seconds, back and forth), under a soft vignette; a large, light clock with the date above it sits in one corner and changes corner every four minutes (fading out, moving, fading in), so no pixel holds a bright shape for long. It was a small clock that jumped to a random place every minute over a flat dim picture. On the Light performance tier, or when the TV's animations are off, the picture and the clock stay still and nothing fades. No new permission, no network. Look at it on a TV: see "The screen saver" in `docs/dev/TV-CHECKS-0.8.1.md`.
+- **First-run guide, fixed and simplified.**
+  - Back in a menu opened from a step (Wallpaper, Performance, Layout size, Names, All apps, Apps on Home, Widgets, Screen saver, Home layout) closes that menu and shows the step again; it used to close the whole guide, because a menu replaced the guide's screen and nothing brought it back (`Overlays.cancelFallback`).
+  - No step shows Home through any more and no step previews anything: every step, and every menu or dialog opened from one, sits on the guide's own flat backdrop; menus and dialogs are nearly opaque (about 94%, was 82% over the blurred picture). Choices are words: the wallpaper by name, the layout size by name, the widgets as a list of names with a tick.
+  - A new layout size, or All apps moved, no longer restarts Home in the middle of the guide (that made the guide vanish when it was opened again from Settings); Home starts over once, when the guide closes.
+  - Last step, while shangOS is not yet the Home screen: a QR code for `https://shangos.madusha.dev/make-default-home` (a new page on the website: on the TV, from a computer, by hand with adb, and how to undo). The code is generated by `tools/qr-drawable.py` into `res/drawable/qr_home.xml` and `tools/tests/qr_drawable_test.py` reads it back (OpenCV) and compares it with the address; the page is made by `tools/build-site.py` (`docs/make-default-home/index.html` is included; run `python3 tools/build-site.py` to regenerate the rest).
+- **The first-run guide has four new steps** (11 instead of 7), in this order: Welcome, Look, **Layout size**, **Names and All apps**, **Home apps**, **Widgets and screen saver**, Performance, Privacy, City, Permissions, Home. Every step still has Back and Skip; nothing is set unless you choose it.
+  - *Layout size:* Compact, Comfortable or Cozy. Home starts again so the grid behind the guide is the real one, and the guide comes back on the same step on a first run. (Opened again from Settings, Setup guide, it does not reopen by itself, because only a first run does; you land on Home and open it again.)
+  - *Names on tiles and All apps:* the same two settings as in Settings, Appearance and Home (All apps below Home or on its own tab; that one also restarts Home).
+  - *Home apps:* pick the apps you open most from an A to Z list (OK adds or removes one); they come first, in the order you chose them. "Hide the others" takes every other app off Home (they stay in all apps). Choosing nothing changes nothing, and un-choosing everything puts the old order back. Home is rebuilt when the guide closes. The step only appears once the list of apps is known.
+  - *Widgets and screen saver:* the widget editor, the Home layout (not shown while All apps is below Home) and the screen saver row, as in Settings.
+- **Steps are data.** `SetupPlan` (pure, `SetupPlanTest`) holds the steps and their order; the number saved for an unfinished guide is a step id that never changes, so a guide left half-way on 0.8.0 resumes on the same step, and a step that is left out is passed over, never replayed. `SetupChoices` builds the new steps from `DisplaySettings`, `ScreenSaverSettings` and `WidgetEditor`, the same objects Settings uses; `HomePick` (pure, `HomePickTest`) turns the chosen apps into the saved order and hidden set.
+- **The install scripts show a QR code for the website's setup guide** (`setup.sh` and `setup.ps1` 2.2): after "Done", and when no TV is found, so it can be opened on a phone while the TV is being set up. It is drawn black on white with block characters, so it reads on dark and light terminals; it appears only in a colour UTF-8 terminal and never when the script runs on flags. No `qrencode` and no new download: `tools/qr-art.py` draws it from the same QR the app shows (`res/drawable/qr_setup.xml`) and `--check` fails if the scripts drift (the art decodes to `https://shangos.madusha.dev/setup`).
+- `MainActivity` (325 lines): the app list (`AppRepo`) is now created before the guide, because the guide looks apps up in it. `Navigator.refresh()` rebuilds Home when the guide closes.
+- Tests: 237 (was 206): `SetupPlanTest` (9), `HomePickTest` (11), `ThemeTest` (11). `tools/tests/qr_art_test.py` (5), `tools/tests/qr_drawable_test.py` (4). Same 11 stub-jar failures as before; same 42 compiler warnings; lint passes.
+- **Check on a TV and in a terminal (not run):** (1) clear the app's data, open it: the guide starts at Welcome and shows "1 of 11". (2) Layout size: change it; Home restarts at the new size and the guide is back on the same step. (3) Home apps: choose three, Done: Next goes on and Back keeps them; when the guide closes, Home's row starts with those three in that order; "Hide the others" On leaves only them. Un-choose all: the old order is back. (4) Widgets and screen saver: open the widget editor, Back: this step again. (5) Quit half-way (Home key), open again: the same step. (6) Skip setup at each step. (7) `bash setup.sh`, finish an install: the QR shows under "Done" and a phone opens the guide; `NO_COLOR=1`, `LANG=C` and a piped run show no QR; PowerShell in Windows Terminal likewise (`setup.ps1` was not run here at all). (8) Compact and Cozy: the longer step text fits. (9) The crash: with the TV's own launcher also installed, make shangOS crash on purpose twice in five minutes (debug build), then open it: the TV's launcher opens, shangOS does not crash again, and after five quiet minutes it opens normally. To find what first crashed, right after it happens: `adb logcat -b crash -d | tail -60` (no `grep`: the lines that name the cause do not contain the package name). (10) The guide on every step: Back in every menu returns to the step; no Home behind any step or menu; the Permissions list fits the card and the buttons stay inside the bottom margin; Layout size and All apps changed, then Done: Home starts over once. (11) The Home step, when shangOS is not Home: the QR opens `shangos.madusha.dev/make-default-home` on a phone (the page must be published first). (12) The look: Home, the tab bar, Settings, a menu, the dialogs and the wallpaper picker on a dark wallpaper and on Daybreak by day. (13) The screen saver: start it from the TV's screen saver settings (or `adb shell am start -a android.settings.DREAM_SETTINGS`): the picture drifts slowly without stepping, the clock is large and readable, it moves corner after four minutes, and any key ends it; on Light tier it is still.
+
+## 0.8.0: Structure, then speed
+No new setting except where noted, no new permission, host or library. What was built and what was only checked in an off-device build is spelled out here.
+- **Verified here (a JDK against a stub `android.jar`, no device):** compiles with the same 42 deprecation warnings as 0.7.1 (none added); `test/run.sh` runs 206 tests, of which the same 11
+  fail as before this work (`CrashGuardTest` and `FrostTest` need the real Android classes, not the stub jar); `tools/lint.sh` passes; `tools/tests/settings_rows_test.py` passes.
+  **Not run, because it needs a TV:** everything below under "Check on a TV", including the tile pool, the new scroll behaviour for far jumps, and the Wallpaper split.
+- **A title for the grid below Home (W6).** While the panel is up, the left of its header shows where the focus is and which app it is on: "37 of 142 · YouTube", in the same small, spaced
+  style as the "Favourites" title above Home's row. It fades in and out with the grid, does not clip long names (one line, ellipsis) and is rewritten only when the focused app changes.
+  The words come from `GridTitle` (pure, `GridTitleTest`). Cozy: the title sits on the capsule's row, so look at it there.
+- **The grid keeps a few rows of tiles, not one per app (W3).** `TileGrid` makes as many rows of tiles as can be on screen plus the rows a held key can reach before the scroll catches up
+  (`TileSlots.poolRows`: the visible rows, one more, and four ahead), and re-uses them as you scroll: a tile that leaves one edge is bound to the app that enters at the other (`AppTile.bind`).
+  Real Android focus is kept (the focused tile is a real view). With 150 apps the grid used to hold 150 tiles; it now holds 45 on Comfortable (9 rows of 5), 54 on Compact (9 of 6) and 32 on Cozy (8 of 4), however many apps there are. The "about 3 rows" in the
+  plan could not hold: the panel shows 3.35 rows on Comfortable (3.7 on Compact), so three rows would leave a gap at the edge, and a held key needs rows ahead of the scroll.
+  - **Behaviour that changed:** End, Page Down from the top and any other jump of more than four rows first snaps the scroll to just short of the target and then glides the last rows
+    (the old scroll glided the whole way, through tiles that now do not exist). A held Up or Down, Page Up and Down by one screen, and type to jump a few rows away glide as before.
+  - **Move (grab) no longer remakes the tiles.** Each step rotates the list and binds again only the tiles between the two places. The order is saved once, when the tile is put down (OK or
+    Back), the panel is paused or cleared; before, every step saved. If the launcher is killed in the middle of a move, that move is lost; every put-down is kept.
+- **`AppPages` is gone (W2).** It was one class acting as the Home row, the Apps tab and the grid below Home, with flags (`quiet`, `owner`, `stage`, `stageLevel`, `tilesY`, `viewportH`) to say
+  which. Now: `AppGrid` (scroll, rows, tiles; takes what it needs as constructor parameters), `HomePage` (greeting, hero, widgets and Home's row), `AppsPage` (the Apps tab), `Pages` (the facade
+  `MainActivity` talks to), `GrabController` (pick up, move, put down; pure and tested with a fake grid), `GridSpec`, `Selection`. `AllApps` composes the stage from a `HomePage` and a panel `AppGrid`.
+- **`MainActivity` is 322 lines (was 790) (W1).** Page switching and Back moved to `Navigator`; creating, resuming and tearing down to `Lifecycle`; the `Host` adapters to small link classes
+  (`OverlayLink`, `WallpaperLink`, `DaylightLink`, `SetupLink`, `PagesLink`, `PickerLink`, `SettingsLink`; `BoardLink` was the first), and debug hooks to `DebugHooks`.
+  - **Back is a table, not a method.** `BackPolicy.decide` takes a snapshot and returns one action; `BackPolicyTest` has a test for every row (19 tests). First match wins:
+    1 a tile is picked up: put it down where it is · 2 Settings with a row focused: to the sections · 3 a dialog is open: ignored for a second after a system page, else closed ·
+    4 any page but Home: Home · 5 Home, widgets past the first page: back to the first page · 6 Home, panel up: its grid to the top, then the panel down · 7 Home, grid scrolled: to the top ·
+    8 Home, nothing to rewind: the Home tab. The order is the one of 0.7.1's `handleBack`; nothing changed for the user.
+  - **Fixed on the way:** the old `onDestroy` could throw if the crash guard finished the Activity before the app list existed; it is guarded.
+- **Settings is data (W4).** `SettingsRows` lists every row once (id, section, kind, label, when it shows) and `SettingsScreen` has one renderer for them; `SettingsPages` only says what each row
+  shows and does. Rows are found by a stable id (`"glass-strength"`), not by a number that moved when a row was hidden, so a dialog that returns to Settings lands on the same row.
+  `SettingsRowsTest` holds the list as 0.7.1 showed it (and fails if a row moves); `tools/settings_rows.py` reads the catalogue so `tools/build-site.py` builds the website's Settings table from it:
+  the table cannot drift. **The website's table is now in the app's order and says "eleven looks"** (it said eight; the app has 11 wallpapers and "Your photo"). Run `python3 tools/build-site.py`
+  and commit `docs/`; it could not be run here (see below).
+- **`Wallpaper` is three classes (W5):** the picture and crossfade (`Wallpaper`, 569 lines, was 696), the lights (`WallpaperEffects`: ambient glides, `StageLight`, tint) and the follow-parallax
+  (`WallpaperParallax`). Callers are unchanged and `dump()` prints the same text; nothing was meant to look different. Pending on a TV: `tools/jank-layers.sh` and `tools/jank-ab.sh`, before
+  and after (see `docs/dev/TV-CHECKS-0.8.0.md`). If a number is worse, revert W5 on its own: it touches only those three files.
+- **Not regressed (read, not run):** BoardLink, CalmScroll, Move in the app menu (`AppLauncher.menu(app, move)`, `moveFromMenu`, `pickUp`), `Glide.reveal` look-ahead and the Cozy chevron are as in 0.7.1.
+- Tests: 206 (was 122): `BackPolicyTest`, `GrabControllerTest`, `TileGridTest`, `SettingsRowsTest`, `GridTitleTest`. `tools/lint.sh`: `MainActivity` under 400 lines, the W2 classes under 500, the rest under 700.
+- Docs: `docs/dev/ARCHITECTURE.md` (new classes, the pool, Back, GrabController, Settings as data), `docs/dev/TV-CHECKS-0.8.0.md` (what to measure on a TV, with the commands),
+  `AGENTS.md` (the new caps). The website's Wallpapers paragraph listed eight looks (Ember, Tide, Orchid, Glacier, Daybreak, Milky Way, Calm Sea) that the app does not have; `tools/build-site.py` now names the eleven it does have (the list in `NOTICE.md`, checked against `Wallpaper.LOOKS`). Regenerate `docs/`.
+- **Check on a TV (none of this has run on a device):** (1) A held Down through 150 apps and a held Up back: no blank rows at the edges, the focus ring never jumps, the name under the focused tile
+  is right. (2) End, then Home-key, Page Down: lands on the right tile with no flash. (3) Move: pick up, hold Right across a row boundary and down several rows, drop with OK, then again with Back,
+  then check the order after a restart. (4) Home → down to the panel and back: the title reads "N of M · name" and changes with each tile. (5) Settings: open every section; use each dialog
+  (name, wallpaper, weather city, Privacy, Licences) and Back out: focus returns to the row you came from. (6) Back from every state in the table above. (7) Wallpaper: all looks, StageLight
+  colour on focus, parallax. (8) Cozy and Compact layouts. Numbers to take before and after: `[TO BE MEASURED ON TV]` in `docs/dev/TV-CHECKS-0.8.0.md`.
+
+## 0.7.1: Move from the menu, scrolling that glides
+- **Move is in every app's menu** (Menu key, or Hold OK and let go without moving): *Move* picks the tile up where it is; the arrows move it, OK puts it down, Back puts it
+  down where it is. It is not offered while All apps is sorted A to Z or by recent use, which cannot be rearranged by hand. A short hint says how, once.
+- **Fixed: the smooth scroll of 0.7.0 rarely ran.** Android's own scroll view jumps to a child that takes focus, which won over `Glide`. The grids now use `CalmScroll`, which leaves
+  the moving to the page; a held key now chases the focused row, and half of the next row shows, so you can see where the list goes on.
+- **Cozy:** the All apps handle no longer sits on the tile names: on Home it is a small chevron, and it becomes the full capsule (icons, name and count) once the panel is up.
+- Code: the widget board's host left `AppPages` for `BoardLink` (`AppPages` 632 lines, was 692). No new tests: the changes need a real device.
+- Still open (0.8, `PLAN-0.8.0.md`): moving a tile still makes the tiles again on each step (W3), a position counter in the grid, the structural splits.
+- **Check on a TV:** Move from the menu on Home and in the grid (the tile lifts, arrows move it, OK drops it, Back drops it), a held Down in a long grid glides without jumps and stops cleanly at the
+  last row, the Cozy chevron, and that the app menu still opens with the Menu key.
+
+## 0.7.0: Couch-first Home and Apps
+- **All apps below Home, now the default** (Settings, Appearance, All apps: *Below Home* or *Apps tab*; an existing choice is kept). Home is two panels
+  on one stage and the Apps tab is gone. Down on Home's last row slides the stage up (320 ms, Home fades out) to the grid of every app, in the column you
+  were in. Up on the grid's first row, or Back (which scrolls the grid to its top first), slides it down. Everything from the Apps tab works in the grid: sort,
+  grab to move, Menu key, page keys, type to jump. While one panel is up the other cannot take focus (`AllApps`). The grid has no greeting: use Names on tiles: Always.
+  Changing the setting restarts the launcher to rebuild the tab bar. Home layout (two rows) is hidden in this mode, which keeps one row and the widgets.
+- **Look of Home (tvOS and macOS cues).** A glass capsule sits at the bottom edge of Home as the handle to the panel below: four overlapping round icons from the grid
+  (`IconStack`, the first on top), "All apps · 142" and a chevron that bobs (turns up on the grid). It uses the same glass as the bars. On a dark wallpaper a soft
+  floor under it keeps it readable. A small "Favourites" title heads Home's row, the way a tvOS shelf is titled (not shown on Cozy, where there is no room), and one
+  side margin (`Metrics.INSET`) is shared by the rows and the title. The Cozy layout's names end 9 units below the capsule's top edge, so check it there.
+- **The grid below Home is a window.** Its rows end cleanly at the top (under the capsule) and bottom edges instead of drawing over them, every name is shown (there is no
+  greeting to say which app is focused), and the first two rows rise into place as the panel arrives (skipped when motion is off).
+- **Buttery motion.** The slide between Home and all apps has depth: the grid's panel travels the whole way (460 ms, a long soft landing: `Motion.SHEET`), Home drifts a
+  third of that while it fades, and the grid trails its panel and settles after it. Fades of whole panels, the first appearance of Home, menus and the Settings page are drawn
+  from one cached layer for the length of the animation (`withLayer`), not re-composited every frame. Scrolling between rows chases the focused row (`Glide`): a held key bends the
+  course instead of restarting a fixed move (the old stutter), and Back to the top uses it too. The All apps capsule settles in after Home, brightens and grows 5% while focus is
+  on Home's row, and dims when it leaves. Only transforms and opacity move; all of it is skipped when motion is off (the Light level).
+- **Names on tiles** (Settings, Appearance): *On focus* (as before, the default) or *Always*. Always shows every app's name under its tile, softly
+  (72% opacity), and the focused one in full, so apps whose icon does not say the name can be read from the couch (`Metrics.nameAlpha`).
+- **Home layout** (Settings, Appearance): *Widgets and one row* (the usual Home, the default) or *Two rows of apps*. Two rows have no room for the
+  widget board, so they show the greeting and ten apps (twelve on Compact, eight on Cozy), placed as low as the safe margin allows (`Metrics.homeTilesY`). The widgets are
+  kept and come back when you choose the first option; the Apps tab has every app either way.
+- **Nothing important sits in the bottom 5% of the screen.** On Home the first row gets 12 units above it instead of 16 (Comfortable), so a tile's name
+  ends at 513 of 540 instead of 517; Cozy's taller tiles take 4 (the name ended at 537), and Compact is unchanged. The Apps tab's scrolling area ends at
+  513 instead of 530, so focus scrolls clear of the margin (`Metrics.SAFE`, `homeRowPad`, `appsViewportH`). Cozy's name still ends 12 units inside the margin because the
+  tile is taller; the widget board above is fixed.
+- **Getting around the Apps tab.** Page Up and Page Down (and Channel Up and Down on remotes that have them) move a screenful of rows. Holding Up or Down
+  now moves two rows per step after about 8 repeats and three after about 20 (`GridJump`, pure and unit tested), instead of one row at a speed that made 150 apps
+  a long hold. Holding Up on the top row stays in the grid; one press still leaves it for the widgets or the tab bar.
+- **Type to jump.** On a keyboard (or a remote with one), pressing a letter or digit moves to the next app whose name starts with it, wrapping around;
+  press it again for the next one (`GridJump.nextWithInitial`). Home and End go to the first and last app. Remote buttons are not affected.
+- **The Menu key opens the focused app's menu** (open, first position, hide, App info, Uninstall), the same one that Hold OK opens after a tile is put down
+  unmoved. The Android TV convention, and the guide's old promise.
+- Tests: 122 (fourteen new: `GridJumpTest` 6, `MetricsTest` 4, `PrefsTest` 1, `GlideTest` 3). Two small classes left `AppPages` to keep it under 700 lines: `AppSkeleton` (the shimmering placeholder row) and `Rise`. VERSION 0.7.0 (versionCode 24).
+- **Not done, on purpose:** grabbing a tile still rebuilds the tiles on each move (changing it blind could break the one gesture that works; it needs an on-TV
+  measurement first), and the widget captions keep their sizes. See `PLAN-0.7.0.md`.
+- **Not checked on a TV.** This build was compiled and unit tested off-device only. Please check, on each layout size: Home with two rows (hero clear of the
+  top, nothing cut at the bottom), Names Always on a pale wallpaper, Page Up and Down and a long hold in Apps, the Menu key on a tile in Home and Apps, and Cozy
+  with widgets, and All apps: Below Home (the slide, the header at the edge, Back, grab to move in the grid, opening an app and coming back).
+
+## 0.6.9: One look, readable on any screen
+- **Text follows the screen.** Every size is still a share of the screen's width, but two things were missing. Text now never drops below
+  14 px (`Metrics.MIN_TEXT_PX`; at 720p the smallest label is exactly 14, so a TV like the onn stick changes nothing, while a smaller picture, such as
+  854 px wide, no longer shrinks captions below readable). And when the TV's own *Display size* is set larger, or a screen simply has fewer dp
+  across than the 960 an Android TV draws (`Metrics.textScale`), text grows with it, up to 15%, and never shrinks below the design. It is 1.0
+  on an ordinary TV. Fixed-size boxes (a widget, a tile name) are sized for the normal text, which is why the growth stops at 15%.
+- **A tile's name follows the tile.** It was 13.5 on every layout size; it is now 11.5 on Compact, 13.5 on Comfortable (unchanged) and 15 on Cozy, in
+  half units, so names on wide tiles are not small and names on narrow ones still fit (`Metrics.labelSize`).
+- **A type scale.** `Metrics.DISPLAY`, `TITLE`, `HEADING`, `BODY`, `CAPTION` and `MICRO` (34, 22, 18, 15, 13, 11): new text uses these instead of a
+  number of its own. The dialogs and notices use them already; older screens keep their numbers until they are touched.
+- **Glass strength** (Settings, Motion and sound, under Frosted glass): Soft, Medium or Deep. It changes how strongly the veil covers the blurred
+  wallpaper (70%, 100% and 160% of the veil, never more opaque than 94% so a menu still shows some wallpaper), at no cost per frame and with no blur to redo, and shows at once. Medium is exactly the look of
+  earlier versions. On Light, where there is no frosted glass, the row is hidden with the others.
+- **The wallpaper picker answers focus like everything else.** Its two copies of the focus code are one method (`lift`) and its shadow follows the
+  tile shadows (so `shangos.layers=shadow` reaches it too). The look is unchanged: a picture grows and rises like a tile.
+- **Fixed (debug builds): `shangos.layers` did nothing on a cold start.** The switches were read only when the app was already running, so
+  `tools/jank-layers.sh` right after an install changed nothing and logged nothing. They are now also read when the app starts
+  (a second after it, because the tiles rise in for 0.7 s).
+- **Up Next cards now have the same corners as the app tiles.** Its cards (recent apps, and Watch Next programmes) were clipped and framed with a
+  radius of 12 while Home's tiles use 24, and the picture on an app card drew its own radius of 16, so the corners did not match and a
+  sliver of the dark card colour showed between the two curves. Cards, their focus ring and the picture all use `Metrics.RADIUS` now.
+- **One corner scale.** `Metrics` has `RADIUS` (tiles and card pictures), `CARD` (a widget, the tab bar, a panel, a text card: it was 22 in
+  some places, 24 in others and 26 in one) and `CONTROL` (a row or picker cell: 12 or 14). Widgets, the tab bar and capsule, dialogs, Settings, the name and city
+  panels, Privacy and Licences, and the widget editor use them. Small things inside a card (album art, the hero poster, switches) keep their own radius on purpose.
+- **`BATCH=1` for `tools/jank-ab.sh` and `tools/jank-layers.sh`.** The key loop starts one `input` process per key press, and 60 of them back to
+  back can use enough of a weak TV's CPU to make the launcher's frames late by themselves. `BATCH=1` sends the keys in one call. The default is
+  unchanged, so earlier numbers stay comparable.
+- **The website's results table puts shangOS first and lights the best number in each row** (marked in words for screen readers too, not only by
+  colour); the other launchers' numbers are in a quieter grey. The best is whoever is lowest, and anything within about 10% of it is lit too (the page
+  already calls smaller differences noise), so a row shangOS does not win lights the other launcher, and a near tie lights both.
+- **Less text under the website's results table.** The two sentences per launcher became one line (the memory saving, which is the headline;
+  start-up is in the table), and the fine print lost the repeated method details (they are in MEASURING.md).
+- **The website no longer shows "Janky frames while moving around".** That row came from the share of late frames in a key loop that drew about 20
+  frames per run, too few for the share to mean anything. `bench-json.py` also stops publishing `jank_pct` if `baseline.sh` still writes it. The
+  debug tools (`FrameProbe`, `tools/jank-layers.sh`, `tools/jank-ab.sh`) stay. `jank-layers.sh` and `jank-ab.sh` now walk Home at a human pace for
+  hundreds of frames (`LOOP=old` brings the old loop back) and `jank-layers.sh` checks for a debug build with `run-as`.
+- **Rows answer focus the same way.** `Overlays.row` (menus, pickers, buttons) and `valueRow` (Settings, Privacy, Setup) had different focus
+  fills, durations and curves, and only `valueRow` gave the focused row a shadow that popped in with no animation. Both now go through one
+  `lift` (a 2% grow, 300 ms, the tiles' curve), use the theme's focus colour, and have no shadow of their own. Their heights are named
+  (`Overlays.CHOICE_STRIDE`, `VALUE_H`) and the menu and city picker use them instead of a literal 46. The right-hand text of a value row is
+  70% white instead of 60%. A focused row's parents no longer clip its 2% grow in About and the notice.
+- **A notice is as tall as its message.** It was a fixed 440 x 260 box with a 140-tall text area, which clipped a long message and left a short one
+  floating. It is now a column (title, message at 15, Done on the right), 460 wide and as tall as it needs.
+- **About** reads a size larger (14 and 13 instead of 13 and 12) and a little brighter.
+- Tests: 108 (seven new: `MetricsTest` 4, `FrostTest` 2, `PrefsTest` 1). VERSION 0.6.9 (versionCode 23).
+
+## 0.6.8: Smoother frames and honest Settings
+- **Full-screen wallpaper effects skip their long animations while focus is moving in a row.** Each D-pad move started a one-second slide of the
+  whole wallpaper picture and its light, and a 700 ms cross-fade of up to four full-screen layers (stage light, dim). Moves less than 450 ms apart
+  (`Pace`) now jump the wallpaper the few pixels at once and fade the stage light in 180 ms. A single move looks the same as before. This
+  reduces repaint work during fast navigation, but it did not change the `baseline.sh` frame test on a Light-tier onn TV (27.8% late before and
+  after), and turning every animation off did not either (`tools/jank-ab.sh`): in that test the late frames are not caused by motion.
+- **Settings no longer offers switches that do nothing.** On a Light-performance TV, Living wallpaper, Room lighting and Frosted glass are off whatever is
+  chosen, yet their switches were shown. They now appear only on Balanced and Quality, and the Performance row says so. Fluid motion stays: Light does not turn
+  tile motion off, so it is the user's main lever on a weak TV.
+- **Frame probe (debug builds).** `FrameProbe` and `FrameStats` log once a second how many frames were late and whether the main thread or the GPU
+  was the cause: `adb logcat -s shangOS/frames`. Use it to see what is left, and to compare Light, Balanced and Quality.
+- **Finding which layer is late (debug builds).** `Layers` switches the wallpaper, the tiles, the tiles' shadows and their rounded clipping off one at
+  a time (`adb shell am start -n dev.madusha.shangos/.MainActivity --es shangos.layers wallpaper,shadow`). `tools/jank-layers.sh` runs the
+  `baseline.sh` key loop for each and prints the late share and GPU time side by side; `tools/jank-ab.sh` compares normal against all animation off.
+- Tests: 100. VERSION 0.6.8 (versionCode 22).
+
+## 0.6.7: Project cleanup and R8 builds
+- **R8 shrinking for release and offline builds.** `build.sh` runs R8 with `proguard-rules.pro` (shrink and optimise, no renaming, so crash reports
+  stay readable). The aapt2 link step supplies the keep rules for manifest components. Debug still uses d8; `SHRINK=0` skips R8; a build-tools
+  without R8 falls back to d8 with a note. `mapping.txt` is written to the build folder.
+- **`androidx.annotation` as a compile-only jar in `libs/`** (see `libs/README.md`). `@WorkerThread`, `@MainThread`, `@NonNull` and `@Nullable`
+  mark the blocking and main-thread-only calls (`Cities.of`, `WatchNext.query`, `PhotoStore.importFrom`, `WallpaperArt.compose`, `Wallpaper.load`,
+  `PageMotion`). Nothing is packaged in the APK.
+- **Fixed: Settings → Home could crash when an app is hidden.** The Hidden apps row was given the app list before it was created. The list is now built first.
+- **Fixed: the parallax and tile depth assumed six tiles per row.** The default layout has five (Comfortable) and Cozy has four, so the wallpaper
+  and the tiles leaned to one side. Both follow the layout size now (`Metrics.rowPosition`).
+- **Fixed: `test/run.sh` did not compile.** `Prefs` named `Wallpaper`, which the unit tests cannot include. The schema 2 migration now keeps its own
+  constant (a migration must not follow a list that grows). Added a test for it.
+- **Fixed: the Home widgets row listed only four widgets.** It now also names Sun and Moon and System.
+- **Size budget met again:** `MainActivity` was 829 lines against 800 and `Wallpaper` 701 against 700. The page entrance is now `PageMotion`, the
+  picture fitting is `WallpaperArt`, and the photo copy is `PhotoStore.importFrom` (a picture over the size limit is refused and its partial copy deleted). `MAIN_MAX` is 790.
+- **Removed dead code:** `Theme.ON`, `WidgetBoard.pageCount`, `Tint.isLight` (and its test), four unused locals in `SettingsPages`, an unused local in
+  `Wallpaper.load`, an orphan Javadoc, and the `dalvik-exchange` fallback in `build.sh` (d8 has shipped with build-tools since 28).
+- **Tidied:** the manifest's checked-in version now matches `VERSION`, the Now Playing comment sits above its service, `SettingsPages` uses `Prefs`
+  key constants, `AppRepo.TRIM_BACKGROUND` names the trim level that was a bare `40`, `Devices` now has a JUnit test in `test/` that CI runs
+  (it was a stand-alone program in `tools/`).
+
+## 0.6.6: Benchmarks state the performance choice they measured
+- **`tools/bench.sh` needs no environment variables.** It makes each launcher the default Home and compiles it first (`SET_HOME=1`,
+  `COMPILE=speed`, now the script's own defaults), and it puts the TV's Home back when it finishes.
+- **`--perf auto|light|quality`** says which Performance you set in shangOS's Settings (Motion and sound, Performance) before the run. The
+  script does not change it: a release build cannot be changed over adb. The script asks you to set it and waits for Enter. The report
+  records the setting and the tier it gives on this TV.
+- **Auto is predicted, not read.** On a TV with 1.4 GB of RAM and a 32-bit system, Auto gives the Light tier, where the living wallpaper and
+  frosted glass are off. The script works out the tier from the TV's RAM, cores, bitness and low-RAM flag, with the rules the app uses.
+- **Why this matters:** a run on Balanced or Quality measures the living effects, so it can show a higher idle CPU. Before this change the
+  report did not say which setting ran.
+- Tests: 93. VERSION 0.6.6 (versionCode 20).
+
+## 0.6.5: An interactive wizard, and build checks that catch what slipped
+- **The shangos.sh wizard is a real menu now.** Up and Down move, Enter chooses, number keys jump, and q goes to the last item (usually Quit).
+  Yes/no questions toggle with Left and Right (or type y or n), and Enter confirms the highlighted answer. The cursor is restored when the
+  wizard exits, however it exits. Without a terminal (a pipe, TERM=dumb, or SHANGOS_PLAIN=1) every question falls back to typed numbers and y/n.
+- The shared TUI code lives in `tools/tui.sh` and is copied into `shangos.sh` by `tools/inline-tui.py`; lint fails if the copy drifts.
+- `tools/tests/tui_test.py` drives the menus in a real pseudo-terminal with arrow keys: 12 checks.
+- `tools/check-strings.py` applies the aapt rules to the string resources (escaped apostrophes and quotes, escaped ampersands). It would have
+  caught the strings.xml error before a build. Lint runs it.
+- `docs/setup.sh` already had arrow-key menus; its menu was checked in the same pseudo-terminal harness.
+- VERSION 0.6.5 (versionCode 19).
+
+
+## 0.6.4 (fourth build): the power button opens the TV's power dialog
+- The power button opens the TV's own power dialog (restart, power off and whatever the TV offers), which asks for its own confirmation.
+  shangOS does not restart or switch off the TV itself any more.
+- That needs an optional accessibility service, **shangOS power button**, turned on in Settings, Accessibility. It is off until you turn it
+  on. It has no access to the screen's content and handles no events; the privacy page lists it. Until it is on, the button explains how.
+- `./shangos.sh restart` and `shutdown` are removed, for the same reason.
+- Tests: 93. VERSION 0.6.4 (versionCode 18).
+
+## 0.6.4 (third build): status bar, focus colour, power
+- **Status bar is smaller than the tabs**: 36 units against the tabs' 40, with a 16-unit clock.
+- **The new cards no longer turn into a white box on focus.** Sun and Moon and System now use the same translucent highlight as the Weather
+  card, so their text stays readable.
+- **Power button** at the right end of the status bar. OK opens Restart or Shut down, then asks again before it acts. Android does not let a
+  normal app restart or power off a TV (the REBOOT permission is for system apps only), so on most TVs the launcher says so and points to the
+  remote's power button and to `./shangos.sh restart` or `./shangos.sh shutdown`, which run over adb after a confirmation. On a TV where the
+  launcher is a privileged system app the buttons act directly. Nothing is changed unless the TV accepts.
+- Focus moves Settings tab, then Right to the power button; Left returns to the Settings tab.
+- Tests: 93.
+
+## 0.6.4 (second build): fixes from the first TV test
+- **Status capsule** sizes to the icons and the time it holds, and sits on the right, clear of the tab bar. Before it was a fixed width and
+  overlapped the tabs.
+- **Pages fill the row.** Sun and Moon and System share any spare width (up to 560 each), and the group is centred. A card that is off (Weather
+  when offline, say) no longer leaves a gap: the cards left take the space.
+- **Focus moves across all pages.** Sun and Moon and System are focusable as whole cards, so a page with no buttons can still be left with
+  Left or Right.
+- Tests: 93 (fitting rule, unit tested as `CardFit`).
+
+## 0.6.4: Website port, a bundled typeface, a status capsule, two new widgets
+- **Website**: the new design (Astra) is ported into `tools/build-site.py`: one header with a menu, the theme choice, the Download button, the
+  footer, a strict Content-Security-Policy (`docs/_headers`, with the hash of the one inline script), and the new home page. The version on
+  the site comes from `VERSION`. The setup, guide, privacy and licence pages keep their content and now use the new look.
+- **Typeface**: Inter (Regular and Medium, Latin, about 83 KB each) is bundled, so every TV draws the same letters. It is credited in Settings,
+  Licences and `NOTICE.md`. If the font cannot be read, the system face is used.
+- **Status capsule**: the clock and its status icons (network, VPN, muted) share one frosted panel at the top right, the height of the tab
+  bar. Calm mode fades the panel as a whole.
+- **Sun and Moon** widget: where the sun is between today's sunrise and sunset (the chosen city, else the time zone's), the two times, and
+  the moon's phase with its lit part. Computed on the TV; no permission, no network.
+- **System** widget: the network (Wi-Fi with its bars, Ethernet, or offline), free storage and free memory. Reads the system's own numbers, no
+  new permission; refreshes every 30 seconds while Home is shown.
+- Both new widgets are on by default and can be turned off in the widget editor.
+- Under the hood: `Moon` (the phase, unit tested), `SunMoonWidget`, `GlanceWidget`. Tests: 89.
+- **Benchmark names the launcher it measured.** The TV's own launcher is now labelled by what it is (Google TV Home, Android TV Home, or the
+  TV's own home) instead of a generic "stock". The site flags any shangOS or Luma TV measurement that is behind the latest release. Luma TV's
+  latest known release is 2.5; the page's current numbers are Luma 2.4, so they need re-measuring on a TV.
+- Not in this release: the Clock pack, the weather refinement, and the Large and Extra-large size classes for bigger TVs (planned for 0.6.5).
+
+## 0.6.3: Roomier layout, a bigger preview, and status icons
+- **Layout size** (Settings, Appearance): Compact (6 apps a row), Comfortable (5, the default) or Cozy (4, larger tiles with more space).
+  Every size keeps the same 50-unit side margins, so the row never runs off a bigger screen.
+- **Bigger corners and spacing**: tiles have a 24-unit radius (was 16), gaps grow with the size, and the tab bar and Settings text are larger.
+- **Settings** has more air: 18-unit row titles, a 56-unit row height with 8 units between rows (no hairlines), larger section titles, and
+  a slim scroll bar beside the rows that shows where you are in a long list. A part of the next row is visible at the bottom, so the list
+  does not look cut off.
+- **Status icons** beside the clock: Wi-Fi with its bars (or Ethernet), an amber crossed Wi-Fi when there is no network, a lock while a VPN
+  is on, and a crossed speaker while the sound is muted. Settings, Status icons: "Always" or "Only problems".
+- **Debug builds only**: Settings, Preview size shows the launcher laid out at 1080p or 4K and scaled to your 720p TV, to check how a bigger
+  screen looks. Release builds have no such row.
+- The hero backdrop is shorter and fades more gently into the wallpaper.
+- Under the hood: `Metrics` holds the tile sizes (one place, unit tested), `Screen` the screen size the layout is built for, and
+  `DisplaySettings` the new Appearance rows. Tests: 85.
+
+## 0.6.2: A roomier Settings, and a bar that switches at once
+- **Settings redesigned** in the usual settings layout: the five sections down the left, and on the right one panel with the section's title,
+  a sentence about it and its rows, with the help for the row in focus underneath (and a picture for the wallpaper rows). Rows are one panel
+  with hairlines between them instead of a card each, with 8-unit spacing throughout. Down the sections shows each at once; Right enters the
+  rows, Left or Back returns to the sections. This replaces the first page of 0.6.0, which wasted the screen.
+- **Fixed**: Up on the second Settings row jumped to the tab bar instead of the first row. Up now moves to the previous row, and only the
+  first row goes to the bar.
+- **The tab bar behaves like tabs**: Left and Right show the neighbouring page at once (150 ms) while the focus stays on the bar; Down goes
+  into the page (into the sections list on Settings). OK still opens a page and moves into it.
+
 ## 0.6.1: Safety (from checking couch-tv)
 - **The setup scripts no longer switch off the TV's own home or setup apps.** couch-tv found that switching off Google TV's home and setup
   apps can leave some TVs unable to restart (a blank screen and a loop); our scripts did the same. Now `shangos.sh home`, `setup.sh` and

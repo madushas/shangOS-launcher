@@ -46,20 +46,34 @@ final class SetupGuide {
          * The guide has closed: bring the text and glass colours in line with the chosen wallpaper.
          */
         void lookApplied();
+
+        /** Apps or names chosen in the guide show on Home: build it again (the guide is closed). */
+        void homeChanged();
     }
 
-    private static final int WELCOME = 0,
-            LOOK = 1,
-            PERFORMANCE = 2,
-            PRIVACY = 3,
-            PLACE = 4,
-            PERMISSIONS = 5,
-            HOME = 6,
-            STEPS = 7;
+    // The steps and their order are SetupPlan's; the numbers are what Prefs.setupStep stores.
+    private static final int WELCOME = SetupPlan.WELCOME,
+            LOOK = SetupPlan.LOOK,
+            PERFORMANCE = SetupPlan.PERFORMANCE,
+            PRIVACY = SetupPlan.PRIVACY,
+            PLACE = SetupPlan.PLACE,
+            PERMISSIONS = SetupPlan.PERMISSIONS,
+            HOME = SetupPlan.HOME,
+            LAYOUT = SetupPlan.LAYOUT,
+            NAMES = SetupPlan.NAMES,
+            HOME_ROW = SetupPlan.HOME_ROW,
+            EXTRAS = SetupPlan.EXTRAS;
 
     /**
-     * Where the default-launcher guide lives on the project website; the QR code on the last step
-     * encodes exactly this.
+     * The website page that shows how to make shangOS the Home screen; the QR code on the last step
+     * (while it is not Home yet) encodes exactly this. Made by {@code tools/qr-drawable.py} into
+     * {@code res/drawable/qr_home.xml}.
+     */
+    static final String HOME_URL = "https://shangos.madusha.dev/make-default-home";
+
+    /**
+     * The website's setup guide; the install scripts print a QR code for it (tools/qr-art.py,
+     * from {@code res/drawable/qr_setup.xml}).
      */
     static final String SETUP_URL = "https://shangos.madusha.dev/setup";
 
@@ -69,6 +83,7 @@ final class SetupGuide {
     private final Overlays overlays;
     private final PrivacyScreen privacy;
     private final CityPicker cities;
+    private final SetupChoices choices;
     private final Host host;
     private ArrayList<View> rows = new ArrayList<>();
 
@@ -79,6 +94,7 @@ final class SetupGuide {
             Overlays overlays,
             PrivacyScreen privacy,
             CityPicker cities,
+            SetupChoices choices,
             Host host) {
         this.activity = activity;
         this.ui = ui;
@@ -86,6 +102,7 @@ final class SetupGuide {
         this.overlays = overlays;
         this.privacy = privacy;
         this.cities = cities;
+        this.choices = choices;
         this.host = host;
     }
 
@@ -110,9 +127,14 @@ final class SetupGuide {
         if (overlays.isOpen()) for (View r : rows) Overlays.repaint(r);
     }
 
-    /** The step to open: where an unfinished guide was left, else the first. */
+    /** The steps that apply now (picking Home's apps needs the list of apps). */
+    private int[] plan() {
+        return SetupPlan.steps(choices.hasApps());
+    }
+
+    /** The position to open: where an unfinished guide was left, else the first. */
     int resumeStep() {
-        return prefs.setupDone() ? 0 : Math.min(STEPS - 1, prefs.setupStep());
+        return prefs.setupDone() ? 0 : SetupPlan.resume(plan(), prefs.setupStep());
     }
 
     /** True when the guide was started and left before the end. */
@@ -122,7 +144,7 @@ final class SetupGuide {
 
     /** "Step 3 of 4" for Settings while the guide is unfinished, otherwise empty. */
     String progress() {
-        return inProgress() ? "Step " + (resumeStep() + 1) + " of " + STEPS : "";
+        return inProgress() ? SetupPlan.progress(resumeStep(), plan().length) : "";
     }
 
     /**
@@ -130,55 +152,97 @@ final class SetupGuide {
      * of their own) costs a step, not the whole guide. Back on the first step leaves the guide:
      * that counts as skipping, and Settings, Setup guide opens it again.
      */
-    private void back(int current) {
-        if (current > 0) show(current - 1);
+    private void back(int step) {
+        int at = SetupPlan.resume(plan(), step);
+        if (at > 0) show(at - 1);
         else {
             prefs.setSetupDone();
-            host.lookApplied();
+            closed();
         }
     }
 
     private void finish() {
         prefs.setSetupDone();
+        overlays.cancelFallback(null);
         overlays.close(false);
+        closed();
+    }
+
+    /**
+     * The guide is gone: Home follows what was chosen. A new layout size needs every grid built
+     * again, so the Activity starts over; apps and names only need Home rebuilt.
+     */
+    private void closed() {
+        overlays.cancelFallback(null);
+        if (choices.takeRestart()) {
+            activity.recreate();
+            return;
+        }
+        if (choices.takeChanged()) host.homeChanged();
         host.lookApplied();
     }
 
-    void show(int step) {
-        step = Math.max(0, Math.min(STEPS - 1, step));
-        final int current = step;
+    /** The step {@code delta} places from {@code step}, in the steps that apply now. */
+    private void go(int step, int delta) {
+        show(SetupPlan.resume(plan(), step) + delta);
+    }
+
+    /** Shows the step at {@code position} of the steps that apply now. */
+    void show(int position) {
+        int[] plan = plan();
+        final int count = plan.length;
+        final int current = Math.max(0, Math.min(count - 1, position));
+        final int step = plan[current];
         // Leaving for a system page, or by mistake, must not restart the guide.
         prefs.setSetupStep(step);
-        // The look step lets the wallpaper show through, so the choice can be judged.
-        FrameLayout o = overlays.open(step == LOOK ? 0x8C060810 : 0xF20B0B0D);
-        overlays.onCancel(() -> back(current));
+        // By step, not position: the list of apps may load while a step is open.
+        Runnable again = () -> go(step, 0);
+        // A menu opened from a step comes back to the step on Back, over the same backdrop; no
+        // step shows Home through (the choices are words, not a preview).
+        overlays.cancelFallback(again);
+        FrameLayout o = overlays.open(Theme.BACKDROP);
+        overlays.onCancel(() -> back(step));
         rows = new ArrayList<>();
-        o.addView(
-                ui.text("Step " + (step + 1) + " of " + STEPS, 13, 0x99FFFFFF, "sans-serif-medium"),
-                ui.pos(300, 18, 49, 40));
-        TextView title = ui.text(title(step), 34, Color.WHITE, "sans-serif-medium");
-        title.setLetterSpacing(-.02f);
-        o.addView(title, ui.pos(860, 44, 48, 62));
-        TextView body = ui.text(body(step), 14, 0xC7FFFFFF, "sans-serif");
+        header(o, current, count);
+        TextView title = ui.text(title(step), Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
+        title.setSingleLine(true);
+        o.addView(title, ui.pos(860, 44, 48, 78));
+        TextView body = ui.text(body(step), Metrics.BODY, Theme.white(0xBF), "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         body.setSingleLine(false);
         boolean showCode = step == HOME && !isHome(activity);
-        o.addView(body, ui.pos(showCode ? 580 : 740, 90, 49, 124));
+        o.addView(body, ui.pos(showCode ? 570 : 740, 70, 49, 126));
 
+        // The choices sit on a card of their own, so they read as one group.
+        View card = new View(activity);
+        card.setBackground(ui.shape(Theme.SURFACE, Metrics.CARD));
+        o.addView(card, ui.pos(40, 202, 584, 258));
         LinearLayout list = column();
-        o.addView(list, ui.pos(560, 220, 40, 218));
+        o.addView(list, ui.pos(560, 240, 52, 212));
         switch (step) {
             case LOOK:
-                lookRows(list, current);
+                lookRows(list, again);
+                break;
+            case LAYOUT:
+                choices.layout(list, rows, again);
+                break;
+            case NAMES:
+                choices.names(list, rows, again);
+                break;
+            case HOME_ROW:
+                choices.homeRow(list, rows, again);
+                break;
+            case EXTRAS:
+                choices.extras(list, rows, again);
                 break;
             case PERFORMANCE:
-                performanceRows(list, current);
+                performanceRows(list, again);
                 break;
             case PRIVACY:
-                privacyRows(list, current);
+                privacyRows(list, again);
                 break;
             case PLACE:
-                placeRows(list, current);
+                placeRows(list, again);
                 break;
             case PERMISSIONS:
                 permissionRows(list);
@@ -191,16 +255,16 @@ final class SetupGuide {
                 break;
         }
 
-        // Buttons: Back, Skip and Next side by side at the bottom.
+        // Buttons at the bottom: Back, the main one (Next, or Done), and Skip.
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        o.addView(buttons, ui.pos(560, 44, 40, 456));
+        o.addView(buttons, ui.pos(584, 44, 40, 466));
         View primary;
-        if (step > 0) addButton(buttons, "Back", () -> show(current - 1));
-        if (step < STEPS - 1) {
-            primary = addButton(buttons, "Next", () -> show(current + 1));
-            addButton(buttons, "Skip setup", this::finish);
-        } else primary = addButton(buttons, "Done", this::finish);
+        if (current > 0) overlays.button(buttons, "Back", false, () -> go(step, -1));
+        if (current < count - 1) {
+            primary = overlays.button(buttons, "Next", true, () -> go(step, 1));
+            overlays.button(buttons, "Skip setup", false, this::finish);
+        } else primary = overlays.button(buttons, "Done", true, this::finish);
         final View focus = primary;
         host.post(
                 () -> {
@@ -210,28 +274,25 @@ final class SetupGuide {
     }
 
     // ---- The steps ----
-    private void lookRows(LinearLayout list, int current) {
+    private void lookRows(LinearLayout list, Runnable again) {
         rows.add(
                 overlays.valueRow(
                         list,
                         "Wallpaper",
-                        () ->
-                                Wallpaper.NAMES[
-                                        Math.min(prefs.wallpaper(), Wallpaper.NAMES.length - 1)],
-                        () ->
-                                overlays.menu(
+                        () -> Wallpaper.NAMES[Wallpaper.choice(prefs)],
+                        () -> overlays.menu(
                                         "Wallpaper",
-                                        Wallpaper.NAMES,
-                                        Math.min(prefs.wallpaper(), Wallpaper.NAMES.length - 1),
+                                        Wallpaper.names(prefs),
+                                        Wallpaper.choice(prefs),
                                         choice -> {
                                             prefs.setWallpaper(choice);
                                             host.lookChanged();
-                                            host.post(() -> show(current));
+                                            host.post(again);
                                         }),
                         null));
     }
 
-    private void performanceRows(LinearLayout list, int current) {
+    private void performanceRows(LinearLayout list, Runnable again) {
         rows.add(
                 overlays.valueRow(
                         list,
@@ -240,27 +301,27 @@ final class SetupGuide {
                         () ->
                                 overlays.menu(
                                         "Performance",
-                                        new String[] {"Auto", "Quality", "Light"},
+                                        Prefs.PERF_NAMES,
                                         prefs.perf(),
                                         choice -> {
                                             prefs.setPerf(choice);
                                             host.performanceChanged();
-                                            host.post(() -> show(current));
+                                            host.post(again);
                                         }),
                         null));
     }
 
-    private void placeRows(LinearLayout list, int current) {
+    private void placeRows(LinearLayout list, Runnable again) {
         rows.add(
                 overlays.valueRow(
                         list,
                         "City",
                         cities::label,
-                        () -> cities.show(() -> host.post(() -> show(current))),
+                        () -> cities.show(() -> host.post(again)),
                         null));
     }
 
-    private void privacyRows(LinearLayout list, int current) {
+    private void privacyRows(LinearLayout list, Runnable again) {
         rows.add(
                 overlays.valueRow(
                         list,
@@ -273,7 +334,7 @@ final class SetupGuide {
                         list,
                         "Remote posters",
                         privacy::postersLabel,
-                        () -> privacy.pickPosters(() -> host.post(() -> show(current))),
+                        () -> privacy.pickPosters(() -> host.post(again)),
                         null));
     }
 
@@ -327,32 +388,55 @@ final class SetupGuide {
     }
 
     /**
-     * The QR code for the website's guide, on a white card (a QR code needs a light margin), with
-     * the same address in words.
+     * The QR code for the page that shows how to make shangOS the Home screen, on a white card (a
+     * QR code needs a light margin), with the same address in words.
      */
     private void addCode(FrameLayout o) {
         FrameLayout card = new FrameLayout(activity);
-        card.setBackground(ui.shape(Color.WHITE, 16));
+        card.setBackground(ui.shape(Color.WHITE, Metrics.CARD));
         ImageView code = new ImageView(activity);
-        code.setImageResource(R.drawable.qr_setup);
+        code.setImageResource(R.drawable.qr_home);
         code.setScaleType(ImageView.ScaleType.FIT_XY);
-        code.setContentDescription("QR code for " + SETUP_URL);
+        code.setContentDescription("QR code for " + HOME_URL);
         card.addView(code, ui.pos(148, 148, 12, 12));
         o.addView(card, ui.pos(172, 172, 690, 130));
         TextView caption =
                 ui.text(
-                        "Scan it, or open\n" + SETUP_URL.replace("https://", ""),
+                        "Scan it to see how, or open\n" + HOME_URL.replace("https://", ""),
                         12,
-                        0xC7FFFFFF,
+                        Theme.white(0xC7),
                         "sans-serif");
         caption.setGravity(Gravity.CENTER_HORIZONTAL);
         caption.setSingleLine(false);
         caption.setLineSpacing(ui.px(3), 1);
         o.addView(caption, ui.pos(240, 40, 656, 312));
         TextView script =
-                ui.text("From a computer:  ./shangos.sh wizard", 12, 0x99FFFFFF, "sans-serif");
+                ui.text("From a computer:  ./shangos.sh wizard", 12, Theme.white(0x99), "sans-serif");
         script.setGravity(Gravity.CENTER_HORIZONTAL);
         o.addView(script, ui.pos(280, 18, 636, 360));
+    }
+
+    /**
+     * The top of every step: the name, "3 of 9", and one segment per step (done ones brighter, the
+     * current one full), so where you are in the guide is seen at a glance. No colour: the lamp is
+     * kept for the one button to press.
+     */
+    private void header(FrameLayout o, int current, int count) {
+        o.addView(
+                ui.text(activity.getString(R.string.app_name), Metrics.CAPTION, Theme.white(0xCC), "sans-serif-medium"),
+                ui.pos(200, 18, 50, 30));
+        TextView counter =
+                ui.text((current + 1) + " of " + count, Metrics.CAPTION, Theme.white(0x99), "sans-serif-medium");
+        counter.setGravity(Gravity.RIGHT);
+        o.addView(counter, ui.pos(120, 18, 790, 30));
+        float gap = 6, total = 860;
+        float w = (total - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++) {
+            View seg = new View(activity);
+            int colour = i < current ? Theme.white(0x8C) : i == current ? Theme.WHITE : Theme.white(0x26);
+            seg.setBackground(ui.shape(colour, 1.5f));
+            o.addView(seg, ui.pos(w, 3, 50 + i * (w + gap), 58));
+        }
     }
 
     private String title(int step) {
@@ -360,11 +444,19 @@ final class SetupGuide {
             case WELCOME:
                 return "Welcome to " + activity.getString(R.string.app_name);
             case LOOK:
-                return "Pick a look";
+                return "Pick a wallpaper";
             case PERFORMANCE:
                 return "Made to fit your TV";
             case PRIVACY:
                 return "Your privacy";
+            case LAYOUT:
+                return "How big should the tiles be?";
+            case NAMES:
+                return "Names, and where your apps live";
+            case HOME_ROW:
+                return "Which apps belong on Home?";
+            case EXTRAS:
+                return "Widgets and the screen saver";
             case PLACE:
                 return "Where is this TV?";
             case PERMISSIONS:
@@ -381,8 +473,7 @@ final class SetupGuide {
                         + " This takes about a minute, every step can be skipped, and everything"
                         + " can be changed later in Settings.";
             case LOOK:
-                return "Choose a wallpaper. Daybreak follows the sun: light by day, dark after"
-                        + " sunset. Change it any time in Settings.";
+                return "Pick the picture behind Home from the list. Change it any time in Settings.";
             case PERFORMANCE:
                 return "It checked this TV: "
                         + Hardware.describe(activity)
@@ -396,6 +487,22 @@ final class SetupGuide {
                                 + " both can be turned off here. Nothing else ever leaves this TV."
                         : "This build has no internet permission at all, so the system blocks every"
                                 + " connection. There is nothing to configure here.";
+            case LAYOUT:
+                return "Compact fits 6 apps in a row, Comfortable 5, Cozy 4 (larger and more spaced"
+                        + " out, for big screens or sitting far away). Home starts again with the"
+                        + " new size when this guide closes.";
+            case NAMES:
+                return "Names under the tiles show on the selected app, or on every app. All apps"
+                        + " can sit below Home (press Down on the last row) or on a tab of their"
+                        + " own; changing that starts Home again when this guide closes.";
+            case HOME_ROW:
+                return "Choose the apps you open most, in the order you want them. Skip it to keep"
+                        + " every app. \"Hide the others\" takes the rest off Home; they stay in"
+                        + " the list of all apps.";
+            case EXTRAS:
+                return "Choose which widgets sit above your apps, and whether Home is widgets and"
+                        + " one row or two rows of apps. The screen saver is your wallpaper"
+                        + " drifting slowly under a large clock; many TVs only let a computer choose it.";
             case PLACE:
                 return "Choose your city for the weather and the sunrise from a list built into the"
                         + " app: nothing is looked up and nothing leaves this TV. Skip it to use the main city"
@@ -407,10 +514,9 @@ final class SetupGuide {
             default:
                 return isHome(activity)
                         ? "All set: this is the app your Home button opens."
-                        : "Not yet. Many TVs do not offer a choice on screen. If yours does not,"
-                                + " the website explains how to set it from a computer in a minute,"
-                                + " and the shangos.sh helper does it step by step. It is"
-                                + " reversible.";
+                        : "Not yet. Open Home screen below if your TV offers a choice. If it does"
+                                + " not, scan the code: the page shows how to do it from a phone"
+                                + " and a computer. It is reversible.";
         }
     }
 
@@ -429,15 +535,5 @@ final class SetupGuide {
         LinearLayout c = new LinearLayout(activity);
         c.setOrientation(LinearLayout.VERTICAL);
         return c;
-    }
-
-    private View addButton(LinearLayout row, String label, Runnable action) {
-        LinearLayout cell = column();
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(170), -1);
-        lp.rightMargin = ui.px(10);
-        row.addView(cell, lp);
-        TextView button = overlays.row(cell, label, false, action);
-        button.setGravity(android.view.Gravity.CENTER);
-        return button;
     }
 }

@@ -7,6 +7,10 @@ notice is kept in `LICENSE`, as the licence requires. The upstream remote is kep
 
 Changes made here are listed in `CHANGELOG.md`.
 
+Typeface: Inter (Regular and Medium, subset to Latin with fontTools; the static instances were made from the variable font), Copyright
+2020 The Inter Project Authors, licensed under the SIL Open Font License 1.1 (`res/raw/license_ofl.txt`). Not modified except by
+subsetting and instancing.
+
 Upstream was last checked against Luma 2.5 (`1c1bc52`). Taken from it: the keyboard window setting. The weather city picker is this
 project's own, built on the same idea but with a list inside the app (see Data below). Not taken: Luma 2.5's automatic city from the TV's
 internet address (GeoJS, ipwho.is), its online city search (Open-Meteo geocoding), and the promo-demo restyle (a film tool).
@@ -16,10 +20,13 @@ The upstream author's donation addresses, QR codes, contact links and "Support t
 removed. They belong to the upstream author and must not appear in this fork.
 
 ## Artwork
-- The Milky Way and Calm Sea wallpapers are CC0 panoramas from Poly Haven (https://polyhaven.com).
-- The Daybreak, Aurora, Ember, Tide, Orchid and Glacier wallpapers, the launcher icon and the TV banner were made for this
-  project and are under the project's MIT licence. The wordmark in the banner is converted from Roboto Medium (Apache-2.0,
-  Google; https://github.com/googlefonts/roboto).
+- The eleven wallpaper photographs (Aurora, Veil, Horizon, Prism, Doha, Iceland, Namibia, Mountain
+  Lake, Blue Sky Sea, Swiss Alps, Xinjiang) are from Pexels (https://www.pexels.com), used under
+  the Pexels License (free for personal and commercial use; see `res/raw/license_pexels.txt` for
+  per-photo credits and photographer names).
+- The launcher icon and the TV banner were made for this project and are under the project's MIT
+  licence. The wordmark in the banner is converted from Roboto Medium (Apache-2.0, Google;
+  https://github.com/googlefonts/roboto).
 - No artwork from the upstream project remains.
 
 ## Data and services
@@ -33,3 +40,6 @@ The in-app list (Settings, About, Licences) shows the same credits with full lic
 ## Name
 "shangOS" is the product name. The Android package id is `dev.madusha.shangos`.
 Source: https://github.com/madushas/shangos-launcher
+
+## Build-time only
+- `libs/annotation-jvm-*.jar`: `androidx.annotation` (Apache-2.0, Google). Used by the compiler for `@NonNull`, `@Nullable`, `@MainThread` and `@WorkerThread`; not packaged in the APK.

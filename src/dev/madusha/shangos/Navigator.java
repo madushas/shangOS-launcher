@@ -1,0 +1,285 @@
+package dev.madusha.shangos;
+
+import android.view.View;
+import android.widget.FrameLayout;
+
+import java.util.Collections;
+
+/**
+ * Which page is shown and how the launcher moves between them: Home, Apps and Settings, the
+ * rebuild of a page, the entrance of its parts, Home pressed on Home, and the Back key (decided by
+ * {@link BackPolicy}, carried out here). Also answers the tab bar ({@link Chrome.Host}), because
+ * the tabs only ever ask which page is shown and to show another.
+ *
+ * <p>Built before the parts it drives (the parts' hosts point back at it), then given them once by
+ * {@link #wire}; nothing calls it between the two.
+ */
+final class Navigator implements Chrome.Host {
+    private final Prefs prefs;
+    private final Ui ui;
+    private final Feedback feedback;
+    private final Performance performance;
+    private final FrameLayout root, content;
+    private final BackPolicy.State backState = new BackPolicy.State();
+
+    private String page = "home";
+
+    /** The wallpaper is pale (Daybreak by day): text and glyphs turn dark and glass turns white. */
+    private boolean light;
+
+    /** The first page after the launcher starts rises in (Pages.rise). */
+    private boolean intro = true;
+
+    /** An app was opened from here and Home has not come back to the front yet. */
+    private boolean appOpen;
+
+    private Wallpaper wallpaper;
+    private Chrome chrome;
+    private Hero hero;
+    private Pages pages;
+    private SettingsScreen settings;
+    private Overlays overlays;
+    private DaylightSync daylightSync;
+    private AppRepo repo;
+    private PowerMenu powerMenu;
+    private Lifecycle lifecycle;
+    private PageMotion pageMotion;
+
+    Navigator(
+            Prefs prefs,
+            Ui ui,
+            Feedback feedback,
+            Performance performance,
+            FrameLayout root,
+            FrameLayout content) {
+        this.prefs = prefs;
+        this.ui = ui;
+        this.feedback = feedback;
+        this.performance = performance;
+        this.root = root;
+        this.content = content;
+    }
+
+    /** Gives the navigator the parts it drives; also decides the first text colour. */
+    void wire(
+            Wallpaper wallpaper,
+            Chrome chrome,
+            Hero hero,
+            Pages pages,
+            SettingsScreen settings,
+            Overlays overlays,
+            DaylightSync daylightSync,
+            AppRepo repo,
+            PowerMenu powerMenu,
+            Lifecycle lifecycle) {
+        this.wallpaper = wallpaper;
+        this.chrome = chrome;
+        this.hero = hero;
+        this.pages = pages;
+        this.settings = settings;
+        this.overlays = overlays;
+        this.daylightSync = daylightSync;
+        this.repo = repo;
+        this.powerMenu = powerMenu;
+        this.lifecycle = lifecycle;
+        pageMotion = new PageMotion(ui, content);
+        // Daybreak (pale by day, dark after sunset) is the default wallpaper, so the text colour
+        // is decided before the first frame.
+        light = daylightSync.pale();
+    }
+
+    // ---- state the collaborators read ----
+
+    @Override
+    public String page() {
+        return page;
+    }
+
+    @Override
+    public boolean light() {
+        return light;
+    }
+
+    /** Null until {@link #wire}: hosts that can be asked earlier check. */
+    Wallpaper wallpaper() {
+        return wallpaper;
+    }
+
+    /** An app was opened from here: Home keeps it selected for the way back. */
+    void opened(App app) {
+        pages.select(app.pkg);
+        appOpen = true;
+    }
+
+    /** The order or visibility of {@code app} changed (its menu): rebuild the page around it. */
+    void changed(App app) {
+        pages.select(app.pkg);
+        showPage(page, true);
+    }
+
+    /** Home's apps or names were chosen elsewhere (the first-run guide): build the page again. */
+    void refresh() {
+        if (page.equals("home")) showPage(page, true);
+    }
+
+    /** True once after an app was opened from here (Home is back in front: focus its tile). */
+    boolean takeReturning() {
+        boolean returning = appOpen;
+        appOpen = false;
+        return returning;
+    }
+
+    /** Home pressed. On Home itself (the launcher was in front): back to the first app and widget. */
+    void homePressed(boolean wasInFront) {
+        // Coming back from an app keeps the app it was opened from.
+        if (wasInFront) {
+            pages.selectDefault();
+        }
+        showPage("home", true);
+    }
+
+    /** The page is built again in the same place (the colours or the apps changed). */
+    void rebuild() {
+        showPage(page, true);
+    }
+
+    // ---- showing a page ----
+
+    @Override
+    public void showPage(String next, boolean focus) {
+        String previous = page;
+        boolean transition = repo.loaded() && !previous.equals(next) && feedback.motion();
+        pageMotion.cancel();
+        pages.clear();
+        content.animate().cancel();
+        content.setAlpha(1);
+        content.setTranslationX(0);
+        content.removeAllViews();
+        settings.clear();
+        page = next;
+        hero.reset(page.equals("home"));
+        light = daylightSync.pale();
+        ui.frost.setEnabled(prefs.glass() && performance.tier() != Hardware.Tier.LIGHT);
+        chrome.paint();
+        chrome.setClockVisible(prefs.clock());
+        chrome.moveIndicator(transition);
+        wallpaper.update();
+        wallpaper.rest();
+        wallpaper.syncAmbient();
+        chrome.shade().animate().cancel();
+        chrome.shade().setAlpha(page.equals("settings") ? 1 : 0);
+        if (page.equals("settings")) {
+            settings.show(focus);
+            animatePage(previous, transition, !focus);
+            return;
+        }
+        pages.build(content, page.equals("home"));
+        boolean cold = intro && repo.loaded() && !transition && feedback.motion();
+        if (cold && pages.rise()) intro = false;
+        final boolean greet = page.equals("home") && !appOpen;
+        if (focus)
+            root.post(
+                    () -> {
+                        hero.hold(greet);
+                        pages.focusFirst();
+                    });
+        animatePage(previous, transition, !focus);
+    }
+
+    /** {@code quick}: browsing with the tab bar, so the page changes at once (150 ms). */
+    private void animatePage(String previous, boolean transition, boolean quick) {
+        if (!transition) return;
+        int direction = tabIndex(page) >= tabIndex(previous) ? 1 : -1;
+        pageMotion.enter(
+                page.equals("settings") ? Collections.emptyList() : pages.entering(),
+                direction,
+                quick);
+    }
+
+    private static int tabIndex(String page) {
+        return page.equals("home") ? 0 : page.equals("apps") ? 1 : 2;
+    }
+
+    /** Settings again, with the row {@code id} (see {@link SettingsRows}) selected. */
+    void reload(String id) {
+        settings.showSectionOf(id);
+        showPage("settings", false);
+        settings.focusRow(id);
+    }
+
+    // ---- Back ----
+
+    /** Fills the snapshot {@link BackPolicy} decides from. */
+    private BackPolicy.State snapshot() {
+        BackPolicy.State s = backState;
+        s.page = page;
+        s.grabActive = pages.grabActive();
+        s.settingsRowFocused = settings.rowFocused();
+        s.overlayOpen = overlays.isOpen();
+        s.guardActive = lifecycle.backGuardActive();
+        s.stageLevel = pages.level();
+        s.widgetPage = pages.widgetPage();
+        s.gridScroll = pages.gridScroll();
+        return s;
+    }
+
+    void back() {
+        switch (BackPolicy.decide(snapshot())) {
+            case CANCEL_GRAB:
+                pages.cancelGrab();
+                break;
+            case SETTINGS_TO_SECTIONS:
+                settings.focusSections();
+                break;
+            case IGNORE:
+                break; // see Lifecycle.onResume
+            case CLOSE_OVERLAY:
+                overlays.close(true);
+                break;
+            case SHOW_HOME:
+                showPage("home", true);
+                break;
+            case WIDGETS_TO_FIRST_PAGE:
+                pages.rewindWidgets();
+                chrome.tab(0).requestFocus();
+                break;
+            case STAGE_GRID_TO_TOP:
+            case STAGE_DOWN:
+            case GRID_TO_TOP:
+                if (!pages.rewindGrid()) chrome.tab(0).requestFocus();
+                break;
+            case FOCUS_HOME_TAB:
+                chrome.tab(0).requestFocus();
+                break;
+        }
+    }
+
+    // ---- what the tab bar asks ----
+
+    @Override
+    public boolean motion() {
+        return feedback.motion();
+    }
+
+    @Override
+    public void click() {
+        feedback.click();
+    }
+
+    @Override
+    public View firstWidget() {
+        return pages.firstWidget();
+    }
+
+    @Override
+    public void power() {
+        feedback.click();
+        powerMenu.open();
+    }
+
+    @Override
+    public void focusFirst() {
+        if (page.equals("settings")) settings.focusSections();
+        else pages.focusFirst();
+    }
+}

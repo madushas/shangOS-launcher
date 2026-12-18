@@ -16,6 +16,9 @@ final class Ui {
     final Context context;
     final float unit;
 
+    /** How much text is enlarged for this screen (see {@link Metrics#textScale}); 1 on a TV. */
+    final float textScale;
+
     /** The blurred wallpaper behind glass panels; shared by every Ui of the launcher. */
     final Frost frost;
 
@@ -27,6 +30,8 @@ final class Ui {
         this.context = context;
         this.unit = unit;
         this.frost = frost;
+        this.textScale =
+                Metrics.textScale(unit, context.getResources().getDisplayMetrics().density);
     }
 
     int px(float units) {
@@ -59,9 +64,9 @@ final class Ui {
     android.graphics.drawable.Drawable glass(android.view.View view, boolean light, float radius) {
         return frost.glass(
                 view,
-                light ? 0x8CFFFFFF : 0x1FFFFFFF,
-                light ? 0x70FFFFFF : 0x30FFFFFF,
-                light ? 0x14000000 : 0x1FFFFFFF,
+                Theme.glass(light),
+                Theme.veil(light),
+                Theme.line(light),
                 px(radius),
                 Math.max(1, px(.8f)));
     }
@@ -69,13 +74,13 @@ final class Ui {
     /** Dialogs and menus: always dark glass, frosted when it can be. */
     android.graphics.drawable.Drawable darkGlass(android.view.View view, float radius) {
         return frost.glass(
-                view, Theme.PANEL, 0xD01C1C1E, 0x1FFFFFFF, px(radius), Math.max(1, px(.8f)));
+                view, Theme.PANEL, Theme.PANEL_VEIL, Theme.PANEL_LINE, px(radius), Math.max(1, px(.8f)));
     }
 
     /** A soft shadow under text on a wallpaper; none on a pale one, where it would smudge. */
     void shadow(TextView t, float radius, boolean light) {
         if (light) t.setShadowLayer(0, 0, 0, 0);
-        else t.setShadowLayer(px(radius), 0, px(1), 0x55000000);
+        else t.setShadowLayer(px(radius), 0, px(1), Theme.black(0x55));
     }
 
     GradientDrawable oval(int color) {
@@ -85,12 +90,35 @@ final class Ui {
         return d;
     }
 
+    /**
+     * The bundled typeface (Inter, OFL: res/font, subset to Latin, 0.6.4), so every TV draws the
+     * same letters. "...medium" families get the Medium weight; any other gets Regular. If the font
+     * cannot be read, the system face is used.
+     */
+    Typeface face(String family) {
+        try {
+            return context.getResources()
+                    .getFont(family.contains("medium") ? R.font.inter_medium : R.font.inter_regular);
+        } catch (RuntimeException e) {
+            return Typeface.create(family, Typeface.NORMAL);
+        }
+    }
+
+    /** Makes {@code v} a focusable, silent D-pad target (the launcher plays its own sounds). */
+    <T extends android.view.View> T focus(T v) {
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(true);
+        v.setSoundEffectsEnabled(false);
+        return v;
+    }
+
+    /** Text of {@code size} design units (see the type scale in {@link Metrics}). */
     TextView text(String value, float size, int color, String family) {
         TextView t = new TextView(context);
         t.setText(value);
         t.setTextColor(color);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
-        t.setTypeface(Typeface.create(family, Typeface.NORMAL));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Metrics.textPx(size, unit, textScale));
+        t.setTypeface(face(family));
         t.setIncludeFontPadding(false);
         return t;
     }

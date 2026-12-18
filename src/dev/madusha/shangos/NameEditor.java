@@ -21,7 +21,7 @@ final class NameEditor {
     /** What the editor needs from the launcher. */
     interface Host {
         /** Show Settings again with row {@code row} selected. */
-        void reload(int row);
+        void reload(String row);
     }
 
     private final Context context;
@@ -51,10 +51,10 @@ final class NameEditor {
     }
 
     /** Opens the editor; when it closes with Save, Settings shows {@code settingsRow} selected. */
-    void show(int settingsRow) {
-        FrameLayout o = overlays.open(0xA6000000);
+    void show(String settingsRow) {
+        FrameLayout o = overlays.open(Theme.SCRIM);
         FrameLayout panel = new FrameLayout(context);
-        panel.setBackground(ui.shape(0xF51C1C1E, 24));
+        panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
         panel.setElevation(ui.px(24));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.px(440), ui.px(232));
         lp.gravity = Gravity.CENTER;
@@ -66,7 +66,7 @@ final class NameEditor {
                 ui.text(
                         "Home will say Hello and your name. Leave it empty for a plain Hello.",
                         13,
-                        0xB3FFFFFF,
+                        Theme.white(0xB3),
                         "sans-serif"),
                 ui.pos(392, 20, 24, 60));
         EditText field = new EditText(context);
@@ -74,7 +74,7 @@ final class NameEditor {
         field.setText(prefs.name());
         field.setSelection(field.getText().length());
         field.setHint("Name");
-        field.setHintTextColor(0x66FFFFFF);
+        field.setHintTextColor(Theme.white(0x66));
         field.setTextColor(Color.WHITE);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(17));
         field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
@@ -83,7 +83,7 @@ final class NameEditor {
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         Runnable ring =
                 () -> {
-                    GradientDrawable bg = ui.shape(0x1FFFFFFF, 12);
+                    GradientDrawable bg = ui.shape(Theme.white(0x1F), Metrics.CONTROL);
                     if (field.hasFocus()) bg.setStroke(ui.px(1.5f), Color.WHITE);
                     field.setBackground(bg);
                 };

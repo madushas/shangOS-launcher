@@ -38,21 +38,22 @@ final class WidgetEditor {
             Prefs prefs,
             Overlays overlays,
             ScreenHost host,
-            int settingsRow) {
+            String settingsRow) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
         this.overlays = overlays;
         this.host = host;
         inputs = !InputsWidget.list(activity).isEmpty();
+        network = Net.enabled(prefs);
         order = WidgetBoard.order(prefs);
         list = new LinearLayout(activity);
         pages = new FrameLayout(activity);
         for (String id : WidgetBoard.IDS) if (!WidgetBoard.on(prefs, id)) off.add(id);
-        FrameLayout o = overlays.open(0xB3000000);
+        FrameLayout o = overlays.open(Theme.SCRIM_DEEP);
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         FrameLayout panel = new FrameLayout(activity);
-        panel.setBackground(ui.shape(0xF51C1C1E, 26));
+        panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
         panel.setElevation(ui.px(24));
         panel.setClipChildren(false);
         float h = Math.max(440, 98 + order.size() * 61 + 20); // grows with the number of widgets
@@ -62,7 +63,7 @@ final class WidgetEditor {
         panel.addView(
                 ui.text("Home widgets", 24, Color.WHITE, "sans-serif-medium"),
                 ui.pos(420, 32, 28, 26));
-        hint = ui.text("", 13, 0xB3FFFFFF, "sans-serif");
+        hint = ui.text("", 13, Theme.white(0xB3), "sans-serif");
         hint.setSingleLine(true);
         panel.addView(hint, ui.pos(420, 18, 29, 64));
         setHint();
@@ -94,14 +95,14 @@ final class WidgetEditor {
         return p;
     }
 
-    final boolean inputs;
+    final boolean inputs, network;
 
     boolean available(String id) {
-        return id.equals("weather") ? Net.enabled(prefs) : id.equals("inputs") ? inputs : true;
+        return WidgetCatalog.available(id, inputs, network);
     }
 
     String unavailable(String id) {
-        return id.equals("inputs")
+        return WidgetCatalog.of(id).needsInputs
                 ? "Only on TVs: a TV stick has no HDMI inputs."
                 : Flavor.NETWORK ? "Offline mode is on." : "Not in the offline build.";
     }
@@ -115,9 +116,7 @@ final class WidgetEditor {
 
     View row(String id) {
         FrameLayout row = new FrameLayout(activity);
-        row.setFocusable(true);
-        row.setFocusableInTouchMode(true);
-        row.setSoundEffectsEnabled(false);
+        ui.focus(row);
         row.setClipChildren(false);
         row.setContentDescription(WidgetBoard.title(id));
         View disc = new View(activity);
@@ -130,15 +129,14 @@ final class WidgetEditor {
                 ui.text(
                         available(id) ? WidgetBoard.about(id) : unavailable(id),
                         11.5f,
-                        0x99FFFFFF,
+                        Theme.white(0x99),
                         "sans-serif");
         about.setSingleLine(true);
         about.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(about, ui.pos(288, 15, 56, 31));
-        View track = new View(activity), knob = new View(activity);
-        row.addView(track, ui.pos(40, 24, 368, 15));
-        row.addView(knob, ui.pos(20, 20, 370, 17));
-        TextView grip = ui.text("≡", 22, 0xFF111827, "sans-serif-medium");
+        final Switch sw = new Switch(activity, ui);
+        row.addView(sw, ui.pos(44, 26, 368, 14));
+        TextView grip = ui.text("≡", 22, Theme.INK, "sans-serif-medium");
         grip.setGravity(Gravity.CENTER);
         grip.setAlpha(0);
         row.addView(grip, ui.pos(40, 24, 368, 13));
@@ -148,26 +146,13 @@ final class WidgetEditor {
                             m = id.equals(moving),
                             lit = f || m,
                             on = !off.contains(id) && available(id);
-                    row.setBackground(ui.shape(lit ? 0xFAFFFFFF : 0x14FFFFFF, 14));
-                    name.setTextColor(lit ? 0xFF111827 : Color.WHITE);
-                    about.setTextColor(lit ? 0xFF5B6472 : 0x99FFFFFF);
-                    disc.setBackground(ui.oval(on ? 0xFF0A84FF : lit ? 0x1A000000 : 0x26FFFFFF));
-                    glyph.color(on ? Color.WHITE : lit ? 0xFF111827 : 0xCCFFFFFF);
-                    track.setBackground(
-                            ui.shape(on ? 0xFF34C759 : lit ? 0x2E111827 : 0x33FFFFFF, 12));
-                    knob.setBackground(ui.shape(Color.WHITE, 10));
-                    knob.setElevation(ui.px(1.5f));
-                    float x = on ? ui.px(16) : 0;
-                    knob.animate().cancel();
-                    if (host.motion())
-                        knob.animate()
-                                .translationX(x)
-                                .setDuration(260)
-                                .setInterpolator(Motion.TILE)
-                                .start();
-                    else knob.setTranslationX(x);
-                    track.setAlpha(m ? 0 : 1);
-                    knob.setAlpha(m ? 0 : 1);
+                    row.setBackground(ui.shape(lit ? Theme.PANEL_FOCUS : Theme.PANEL_ROW, Metrics.CONTROL));
+                    name.setTextColor(lit ? Theme.INK : Color.WHITE);
+                    about.setTextColor(lit ? Theme.DETAIL_ON_FOCUS : Theme.white(0x99));
+                    disc.setBackground(ui.oval(on ? Theme.BLUE : lit ? Theme.black(0x1A) : Theme.white(0x26)));
+                    glyph.color(on ? Color.WHITE : lit ? Theme.INK : Theme.white(0xCC));
+                    sw.paint(on, lit, false, host.motion());
+                    sw.setAlpha(m ? 0 : 1);
                     grip.setAlpha(m ? 1 : 0);
                     row.setAlpha(available(id) ? 1 : .5f);
                 };
@@ -304,11 +289,11 @@ final class WidgetEditor {
     void drawPages() {
         pages.removeAllViews();
         pages.addView(
-                ui.text("Your Home", 13, 0x99FFFFFF, "sans-serif-medium"), ui.pos(240, 16, 2, 0));
+                ui.text("Your Home", 13, Theme.white(0x99), "sans-serif-medium"), ui.pos(240, 16, 2, 0));
         ArrayList<ArrayList<String>> layout = WidgetBoard.pages(prefs, inputs);
         if (layout.isEmpty()) {
             TextView t =
-                    ui.text("Only the greeting and your apps.", 12.5f, 0x80FFFFFF, "sans-serif");
+                    ui.text("Only the greeting and your apps.", 12.5f, Theme.white(0x80), "sans-serif");
             pages.addView(t, ui.pos(250, 18, 2, 30));
             return;
         }
@@ -316,36 +301,36 @@ final class WidgetEditor {
         for (int p = 0; p < Math.min(6, layout.size()); p++) {
             float x = (p % 2) * (mw + 14), y = 28 + (p / 2) * (mh + 30);
             FrameLayout mini = new FrameLayout(activity);
-            GradientDrawable bg = ui.shape(0x14FFFFFF, 8);
-            bg.setStroke(Math.max(1, ui.px(.8f)), 0x26FFFFFF);
+            GradientDrawable bg = ui.shape(Theme.white(0x14), 8);
+            bg.setStroke(Math.max(1, ui.px(.8f)), Theme.white(0x26));
             mini.setBackground(bg);
             pages.addView(mini, ui.pos(mw, mh, x, y));
             View g1 = new View(activity);
-            g1.setBackground(ui.shape(0x66FFFFFF, 1.5f));
+            g1.setBackground(ui.shape(Theme.white(0x66), 1.5f));
             mini.addView(g1, ui.pos(30, 3.5f, 8, 8));
             View g2 = new View(activity);
-            g2.setBackground(ui.shape(0x33FFFFFF, 1.5f));
+            g2.setBackground(ui.shape(Theme.white(0x33), 1.5f));
             mini.addView(g2, ui.pos(20, 2.5f, 8, 14));
             ArrayList<String> ids = layout.get(p);
             float bx = 8;
             for (String id : ids) {
                 float bw = WidgetBoard.width(id) * k;
                 View b = new View(activity);
-                b.setBackground(ui.shape(0x33FFFFFF, 3));
+                b.setBackground(ui.shape(Theme.white(0x33), 3));
                 mini.addView(b, ui.pos(bw, 24, bx, 24));
-                Glyph g = new Glyph(activity).kind(WidgetBoard.glyph(id)).color(0xD9FFFFFF);
+                Glyph g = new Glyph(activity).kind(WidgetBoard.glyph(id)).color(Theme.white(0xD9));
                 mini.addView(g, ui.pos(12, 12, bx + bw / 2 - 6, 30));
                 bx += bw + WidgetBoard.GAP * k;
             }
             float aw = (mw - 16 - 5 * 3) / 6f;
             for (int a = 0; a < 6; a++) {
                 View app = new View(activity);
-                app.setBackground(ui.shape(0x26FFFFFF, 2));
+                app.setBackground(ui.shape(Theme.white(0x26), 2));
                 mini.addView(app, ui.pos(aw, 9, 8 + a * (aw + 3), mh - 15));
             }
             ArrayList<String> names = new ArrayList<>();
             for (String id : ids) names.add(WidgetBoard.title(id));
-            TextView label = ui.text(String.join(" · ", names), 11, 0xA6FFFFFF, "sans-serif");
+            TextView label = ui.text(String.join(" · ", names), 11, Theme.white(0xA6), "sans-serif");
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             pages.addView(label, ui.pos(mw, 15, x + 1, y + mh + 6));

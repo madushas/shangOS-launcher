@@ -20,6 +20,9 @@ JAVA=(google-java-format --aosp)
 if [ "$MODE" = "--check" ]; then
     SHFMT+=(--diff)
     JAVA+=(--dry-run --set-exit-if-changed)
+else
+    SHFMT+=(-w)
+    JAVA+=(-i)
 fi
 
 "${SHFMT[@]}" build.sh shangos.sh test/run.sh
