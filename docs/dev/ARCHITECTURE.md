@@ -46,7 +46,7 @@ Layout is in "design units" (1/960 of the screen width) so one design fits any T
 | `SunMoonWidget`, `GlanceWidget` | Home widgets: Sun and Moon (the arc and moon disc), and System (network, storage, memory) | `Widget`, `Daylight`, `Formats`, `Metrics` (bars) |
 | `PowerMenu`, `PowerService` | The power button opens the TV's own power dialog through an optional accessibility service that has no access to screen content; until it is on, the button explains how | `Overlays`, Android accessibility |
 | `Formats` | The time and date in the TV's language and 12/24-hour setting; shared by the clock, the greeting and the screen saver | Android only |
-| `Feedback`, `Performance`, `DaylightSync` | How moving feels (motion policy, navigation sounds, last d-pad direction); the performance tier; sunrise and sunset switching the page colours | `Prefs`, `SonicFeedback`, `Hardware`, `Daylight` |
+| `Feedback`, `Performance`, `DaylightSync` | How moving feels (motion policy: the user's choice **and** the performance tier, so Light animates nothing; navigation sounds; last d-pad direction); the performance tier; sunrise and sunset switching the page colours | `Prefs`, `SonicFeedback`, `Performance`, `Hardware`, `Daylight` |
 | `AppList` | Pure: which apps Home shows and in what order (saved order, pinned first, hidden), move first/left/right, hide, the recently-opened list. Unit tested | none |
 | `Prefs` | Every saved setting: typed accessors, defaults, schema version, migrations. **Only** class with key names | Android prefs |
 | `Net` | **Only** class that opens connections. Rules: https, port 443, public addresses, size/type caps, host-locked JSON | `Prefs`, `Flavor` |

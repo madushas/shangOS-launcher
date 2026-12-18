@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.3: an idle Home is idle
+Measured on the TV the benchmark was measured on (an onn. Full HD Streaming Device: 1.4 GB, 32-bit,
+1280x720), 0.8.3 built as the release variant; 241 tests, `tools/lint.sh`, `tools/audit.sh` and
+`./build.sh debug release offline` pass off-device.
+- **Idle on Home no longer costs half a core (fixed).** The benchmark row "processor use while idle on
+  Home" (47.3% of one core, against Google TV Home's 0.1% and Luma TV's 4.4%) was real and
+  reproducible: 56 to 75% of one core, with the launcher drawing about 61 frames a second while
+  nothing at all was happening. The cause was one animation: the chevron on the all-apps handle
+  "bobbed" forever. It asked only whether the user left motion on (`Feedback.motion()` was the user's
+  preference alone), so it ran even on the Light performance tier, whose contract is that nothing
+  moves. `Feedback.motion()` now also asks the performance tier (`Performance.tier().animates()`), in
+  the one place every animation already asks, so the Light tier animates nothing without each
+  animation needing to know tiers exist. The bob itself is now bounded (three bobs, then it rests)
+  instead of forever.
+- **The numbers now.** On the benchmarked TV, at rest on Home, after a 25 second settle, over 10
+  seconds: Light (what Auto picks on this stick), 0 frames drawn and 1.0% of one core — the same as
+  with motion switched off today. Quality, the tier with a moving wallpaper, is heavy on purpose: 61%
+  with motion on, 4.5% with it off. Auto still picks Light on this TV (32-bit, under 1.5 GB).
+- Verified on the TV with `adb`: the 0.8.3 debug build installs in place over 0.8.2 (versionCode 29,
+  same key), Home, Settings and the widget editor open as before, and the idle figures above are
+  measured, not estimated. No new permission, host or library. The website's benchmark numbers for
+  0.8.1 are from before this fix; re-measuring is `tools/bench.sh -s <TV>`.
+
 ## 0.8.2: app updates, overlays and a smaller Theme surface
 No new permission, host or library. Verified off-device: `test/run.sh` 241 tests, `tools/lint.sh`,
 `./build.sh debug release offline` and `tools/audit.sh` pass, `tools/privacy-scan.sh` is clean

@@ -35,6 +35,8 @@ final class AllApps {
 
     private static final float SCRIM_H = 76, REST = .74f, TITLE_W = 290;
     private static final long SLIDE_MS = 460, FADE_MS = 300;
+    /** How many times the bob plays after the panel settles, then Home rests. */
+    private static final int BOB_CYCLES = 3;
     private static final float HOME_SHARE = .3f, GRID_TRAIL = 36;
 
     private final Activity activity;
@@ -369,10 +371,13 @@ final class AllApps {
             if (stack != null) stack.setVisibility(up ? View.VISIBLE : View.GONE);
         }
         stopBob();
+        // The bob is an affordance while the panel is down, not a wallpaper: it plays a few times
+        // and rests, so an idle Home is still still (a forever-REVERSE animator burns a whole core
+        // on the sticks this runs on).
         if (!up && feedback.motion()) {
             bob = ObjectAnimator.ofFloat(chevron, View.TRANSLATION_Y, 0, ui.px(3));
             bob.setDuration(760);
-            bob.setRepeatCount(ObjectAnimator.INFINITE);
+            bob.setRepeatCount(BOB_CYCLES);
             bob.setRepeatMode(ObjectAnimator.REVERSE);
             bob.start();
         }
