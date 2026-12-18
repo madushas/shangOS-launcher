@@ -63,6 +63,9 @@ jobs:
           mkdir -p release
           cp dist/shangos-release.apk "release/shangos-$TAG-release.apk"
           cp dist/shangos-offline.apk "release/shangos-$TAG-offline.apk"
+          # The website's download button uses the stable name (releases/latest/download/...); publish the same bytes under it too.
+          cp dist/shangos-release.apk release/shangos-release.apk
+          cp dist/shangos-offline.apk release/shangos-offline.apk
 
       - name: The build must be reproducible
         run: |
