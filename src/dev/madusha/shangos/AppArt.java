@@ -54,12 +54,12 @@ final class AppArt extends View {
                         0,
                         0,
                         h,
-                        new int[] {0x22FFFFFF, 0x00FFFFFF, 0x16000000},
+                        new int[] {Theme.white(0x22), Theme.white(0x00), Theme.black(0x16)},
                         new float[] {0, .46f, 1},
                         Shader.TileMode.CLAMP);
         glow =
                 new RadialGradient(
-                        w / 2f, h / 2f, h * .8f, 0x30FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
+                        w / 2f, h / 2f, h * .8f, Theme.white(0x30), Theme.white(0x00), Shader.TileMode.CLAMP);
     }
 
     @Override

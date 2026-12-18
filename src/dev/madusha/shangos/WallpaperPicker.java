@@ -93,21 +93,21 @@ final class WallpaperPicker {
         fade.setBackground(
                 new GradientDrawable(
                         GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[] {0x00000000, 0x99000000, 0xE6000000}));
+                        new int[] {Theme.black(0x00), Theme.black(0x99), Theme.black(0xE6)}));
         o.addView(fade, ui.pos(960, 260, 0, 280));
         TextView name = ui.text(Wallpaper.NAMES[saved], 34, Color.WHITE, "sans-serif-medium");
         name.setLetterSpacing(-.02f);
-        name.setShadowLayer(ui.px(10), 0, ui.px(1), 0x66000000);
+        name.setShadowLayer(ui.px(10), 0, ui.px(1), Theme.black(0x66));
         o.addView(name, ui.pos(700, 44, 48, 318));
         TextView credit =
-                ui.text(Wallpaper.AUTHORS[saved], 14, 0xCCFFFFFF, "sans-serif");
-        credit.setShadowLayer(ui.px(6), 0, ui.px(1), 0x66000000);
+                ui.text(Wallpaper.AUTHORS[saved], 14, Theme.white(0xCC), "sans-serif");
+        credit.setShadowLayer(ui.px(6), 0, ui.px(1), Theme.black(0x66));
         o.addView(credit, ui.pos(700, 22, 49, 362));
         TextView hint =
                 ui.text(
                         "OK chooses it. Back keeps the current one.",
                         12,
-                        0x80FFFFFF,
+                        Theme.white(0x80),
                         "sans-serif");
         o.addView(hint, ui.pos(600, 18, 49, 392));
         android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(context);
@@ -127,9 +127,7 @@ final class WallpaperPicker {
         for (int i = 0; i < count; i++) {
             final int index = i;
             FrameLayout cell = new FrameLayout(context);
-            cell.setFocusable(true);
-            cell.setFocusableInTouchMode(true);
-            cell.setSoundEffectsEnabled(false);
+            ui.focus(cell);
             cell.setClipToOutline(true);
             cell.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTROL));
             ImageView img = new ImageView(context);
@@ -139,14 +137,14 @@ final class WallpaperPicker {
             else img.setImageResource(Wallpaper.THUMBS[i]);
             cell.addView(img, new FrameLayout.LayoutParams(-1, -1));
             GradientDrawable ring = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
-            ring.setStroke(ui.px(1.5f), i == saved ? 0xCCFFFFFF : 0x33FFFFFF);
+            ring.setStroke(ui.px(1.5f), i == saved ? Theme.white(0xCC) : Theme.white(0x33));
             cell.setForeground(ring);
             cell.setOnFocusChangeListener(
                     (v, f) -> {
                         GradientDrawable r = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
                         r.setStroke(
                                 ui.px(f ? 2 : 1.5f),
-                                f ? Color.WHITE : index == saved ? 0xCCFFFFFF : 0x33FFFFFF);
+                                f ? Color.WHITE : index == saved ? Theme.white(0xCC) : Theme.white(0x33));
                         cell.setForeground(r);
                         lift(cell, f);
                         if (f) {
@@ -173,28 +171,26 @@ final class WallpaperPicker {
 
         // "Browse…" tile — opens the system image picker for a custom picture
         FrameLayout browseCell = new FrameLayout(context);
-        browseCell.setFocusable(true);
-        browseCell.setFocusableInTouchMode(true);
-        browseCell.setSoundEffectsEnabled(false);
+        ui.focus(browseCell);
         browseCell.setClipToOutline(true);
-        browseCell.setBackground(ui.shape(0x26FFFFFF, Metrics.CONTROL));
+        browseCell.setBackground(ui.shape(Theme.white(0x26), Metrics.CONTROL));
         LinearLayout browseContent = new LinearLayout(context);
         browseContent.setOrientation(LinearLayout.VERTICAL);
         browseContent.setGravity(android.view.Gravity.CENTER);
-        TextView browseIcon = ui.text("＋", 16, 0xEEFFFFFF, "sans-serif-medium");
+        TextView browseIcon = ui.text("＋", 16, Theme.white(0xEE), "sans-serif-medium");
         browseIcon.setGravity(android.view.Gravity.CENTER);
-        TextView browseLabel = ui.text("Browse", 11, 0xCCFFFFFF, "sans-serif-medium");
+        TextView browseLabel = ui.text("Browse", 11, Theme.white(0xCC), "sans-serif-medium");
         browseLabel.setGravity(android.view.Gravity.CENTER);
         browseContent.addView(browseIcon);
         browseContent.addView(browseLabel);
         browseCell.addView(browseContent, new FrameLayout.LayoutParams(-1, -1));
         GradientDrawable browseRing = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
-        browseRing.setStroke(ui.px(1.5f), 0x33FFFFFF);
+        browseRing.setStroke(ui.px(1.5f), Theme.white(0x33));
         browseCell.setForeground(browseRing);
         browseCell.setOnFocusChangeListener(
                 (v, f) -> {
                     GradientDrawable r = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
-                    r.setStroke(ui.px(f ? 2 : 1.5f), f ? Color.WHITE : 0x33FFFFFF);
+                    r.setStroke(ui.px(f ? 2 : 1.5f), f ? Color.WHITE : Theme.white(0x33));
                     browseCell.setForeground(r);
                     lift(browseCell, f);
                     if (f) {

@@ -57,21 +57,21 @@ final class AboutScreen {
                         + version(activity)
                         + (Flavor.NETWORK ? "" : " · offline build")
                         + (Flavor.DEBUG ? " · debug" : "");
-        panel.addView(ui.text(build, 14, 0xB3FFFFFF, "sans-serif"), ui.pos(400, 20, 107, 66));
+        panel.addView(ui.text(build, 14, Theme.white(0xB3), "sans-serif"), ui.pos(400, 20, 107, 66));
         panel.addView(
                 paragraph(
                         "A calm, private home screen for Android TV. No ads, no sponsored rows, no"
                                 + " tracking: your settings stay on this TV. Hold OK on an app to"
                                 + " organise your Home.",
                         14,
-                        0xD9FFFFFF),
+                        Theme.white(0xD9)),
                 ui.pos(500, 62, 27, 110));
         panel.addView(
                 paragraph(
                         "Open source under the MIT licence, and based on Luma TV by 0xProbability."
                             + " Wallpapers are Pexels photographs. Licences shows everything it uses.",
                         13,
-                        0xB3FFFFFF),
+                        Theme.white(0xB3)),
                 ui.pos(500, 54, 27, 182));
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setOrientation(LinearLayout.HORIZONTAL);

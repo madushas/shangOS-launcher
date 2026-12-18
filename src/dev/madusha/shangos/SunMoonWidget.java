@@ -35,9 +35,7 @@ final class SunMoonWidget extends Widget {
     SunMoonWidget(Context context, WidgetBoard.Host host, float width) {
         super(context, host, width);
         // The card itself takes focus, so a page of cards without buttons can still be left.
-        setFocusable(true);
-        setFocusableInTouchMode(true);
-        setSoundEffectsEnabled(false);
+        ui.focus(this);
         setOnFocusChangeListener(
                 (v, f) -> {
                     if (!f) {
@@ -47,8 +45,8 @@ final class SunMoonWidget extends Widget {
                     // The same highlight as the weather card: translucent with an edge, so the text
                     // keeps its colour.
                     android.graphics.drawable.GradientDrawable g =
-                            ui.shape(light() ? 0xF2FFFFFF : 0x38FFFFFF, Metrics.CARD);
-                    g.setStroke(Math.max(1, ui.px(1.2f)), light() ? 0x33000000 : 0xB3FFFFFF);
+                            ui.shape(Theme.widgetFill(light()), Metrics.CARD);
+                    g.setStroke(Math.max(1, ui.px(1.2f)), Theme.widgetLine(light()));
                     setBackground(g);
                 });
         daylight = new Daylight(context, host.prefs());
@@ -135,7 +133,7 @@ final class SunMoonWidget extends Widget {
                 x = cx;
                 y = cy;
             }
-            sun.setColor(day ? 0xFFFFC857 : ink(0x66));
+            sun.setColor(day ? Theme.SUN : ink(0x66));
             c.drawCircle(x, y, ui.px(day ? 7 : 4), sun);
         }
     }
@@ -151,8 +149,8 @@ final class SunMoonWidget extends Widget {
 
         MoonDisc(Context context) {
             super(context);
-            lit.setColor(0xFFF2EEDD);
-            dim = 0x33FFFFFF;
+            lit.setColor(Theme.MOON);
+            dim = Theme.white(0x33);
             setLayerType(LAYER_TYPE_SOFTWARE, null);
         }
 

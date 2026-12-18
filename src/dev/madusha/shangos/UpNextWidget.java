@@ -179,7 +179,7 @@ final class UpNextWidget extends Widget {
         long now = System.currentTimeMillis();
         try {
             AppOpsManager ops = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
-            if (ops.unsafeCheckOpNoThrow(
+            if (ops.checkOpNoThrow(
                             AppOpsManager.OPSTR_GET_USAGE_STATS,
                             Process.myUid(),
                             context.getPackageName())
@@ -267,7 +267,7 @@ final class UpNextWidget extends Widget {
         face.setElevation(px(2));
         GradientDrawable bg =
                 round(
-                        item.allow ? (light() ? 0x14000000 : 0x1AFFFFFF) : 0xFF1C1C1E,
+                        item.allow ? (light() ? Theme.black(0x14) : Theme.white(0x1A)) : Theme.SURFACE,
                         Metrics.RADIUS);
         face.setBackground(bg);
         cell.addView(face, pos(cardW, cardH, 0, 0));
@@ -294,11 +294,11 @@ final class UpNextWidget extends Widget {
             shade.setBackground(
                     new GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[] {0x00000000, 0x00000000, 0x8C000000}));
+                            new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0x8C)}));
             face.addView(shade, new LayoutParams(-1, -1));
             if (item.progress > 0) {
                 View track = new View(c);
-                track.setBackground(round(0x59FFFFFF, 1.5f));
+                track.setBackground(round(Theme.white(0x59), 1.5f));
                 face.addView(track, pos(cardW - 20, 3, 10, cardH - 10));
                 View fill = new View(c);
                 fill.setBackground(round(Color.WHITE, 1.5f));
@@ -306,7 +306,7 @@ final class UpNextWidget extends Widget {
             }
         }
         GradientDrawable rim = round(Color.TRANSPARENT, Metrics.RADIUS);
-        rim.setStroke(px(1.2f), 0xF0FFFFFF);
+        rim.setStroke(px(1.2f), Theme.white(0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);
         TextView title = text(item.title, 13, ink(0xF2), "sans-serif-medium");
@@ -315,9 +315,7 @@ final class UpNextWidget extends Widget {
         cell.addView(line, pos(cardW, 15, 1, cardH + 28));
         face.setPivotX(px(cardW / 2));
         face.setPivotY(px(cardH / 2));
-        cell.setFocusable(true);
-        cell.setFocusableInTouchMode(true);
-        cell.setSoundEffectsEnabled(false);
+        ui.focus(cell);
         cell.setContentDescription(item.title);
         cell.setOnFocusChangeListener(
                 (v, f) -> {

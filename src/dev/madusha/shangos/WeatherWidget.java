@@ -65,9 +65,7 @@ final class WeatherWidget extends Widget {
         error.setGravity(Gravity.CENTER);
         error.setVisibility(GONE);
         addView(error, pos(w - PAD * 2, 16, PAD, 134));
-        setFocusable(true);
-        setFocusableInTouchMode(true);
-        setSoundEffectsEnabled(false);
+        ui.focus(this);
         setPivotX(px(w / 2));
         setPivotY(px(WidgetBoard.ROW_H / 2));
         setOnFocusChangeListener(
@@ -112,8 +110,8 @@ final class WeatherWidget extends Widget {
 
     private void paintFocus() {
         if (focused) {
-            GradientDrawable bg = round(light() ? 0xF2FFFFFF : 0x38FFFFFF, 22);
-            bg.setStroke(Math.max(1, px(1.2f)), light() ? 0x33000000 : 0xB3FFFFFF);
+            GradientDrawable bg = round(Theme.widgetFill(light()), 22);
+            bg.setStroke(Math.max(1, px(1.2f)), Theme.widgetLine(light()));
             setBackground(bg);
         } else setBackground(restBackground());
         animate().cancel();

@@ -69,7 +69,7 @@ final class Chrome {
     private PowerButton power;
     private final View shade;
     private ValueAnimator indicatorMove;
-    private int indicatorColor = 0x24FFFFFF;
+    private int indicatorColor = Theme.white(0x24);
     private boolean clockRunning, calm;
 
     private final Runnable clockTick =
@@ -96,7 +96,7 @@ final class Chrome {
         this.handler = handler;
         this.host = host;
         shade = new View(context);
-        shade.setBackgroundColor(0x80000000);
+        shade.setBackgroundColor(Theme.SHADE);
         shade.setAlpha(0);
         LinearLayout navigation = new LinearLayout(context);
         navigation.setGravity(Gravity.CENTER);
@@ -107,7 +107,7 @@ final class Chrome {
         }
         bar = new FrameLayout(context);
         bar.setClipChildren(false);
-        indicatorShape = ui.shape(0x24FFFFFF, Metrics.MARKER);
+        indicatorShape = ui.shape(Theme.white(0x24), Metrics.MARKER);
         indicator = new View(context);
         indicator.setBackground(indicatorShape);
         bar.addView(indicator, new FrameLayout.LayoutParams(0, ui.px(40), Gravity.CENTER_VERTICAL));
@@ -120,18 +120,16 @@ final class Chrome {
         capsule.setGravity(Gravity.CENTER_VERTICAL);
         capsule.setPadding(ui.px(12), 0, ui.px(8), 0);
         capsule.setClipChildren(false);
-        clock = ui.text("", 16, 0xF2FFFFFF, "sans-serif-medium");
+        clock = ui.text("", 16, Theme.white(0xF2), "sans-serif-medium");
         clock.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         clock.setLetterSpacing(.01f);
     }
 
     private TextView newTab(int index) {
-        TextView tab = ui.text(titles[index], 16, 0xB3FFFFFF, "sans-serif-medium");
+        TextView tab = ui.text(titles[index], 16, Theme.white(0xB3), "sans-serif-medium");
         tab.setPadding(ui.px(20), ui.px(10), ui.px(20), ui.px(10));
         tab.setGravity(Gravity.CENTER);
-        tab.setFocusable(true);
-        tab.setFocusableInTouchMode(true);
-        tab.setSoundEffectsEnabled(false);
+        ui.focus(tab);
         tab.setOnClickListener(
                 v -> {
                     host.click();
@@ -230,7 +228,7 @@ final class Chrome {
         clock.setTextColor(Theme.ink(light, 0xF2));
         status.setInk(Theme.ink(light, 0xE6));
         ui.shadow(clock, 6, light);
-        shade.setBackgroundColor(light ? 0x73F2F2F5 : 0x80000000);
+        shade.setBackgroundColor(light ? Theme.SHADE_LIGHT : Theme.SHADE);
     }
 
     /**
@@ -304,7 +302,7 @@ final class Chrome {
                 toColor =
                         focused >= 0
                                 ? Theme.focusFill(light)
-                                : (light ? 0xE6FFFFFF : 0x24FFFFFF);
+                                : (light ? Theme.white(0xE6) : Theme.white(0x24));
         final int[] fromText = new int[tabs.size()], toText = new int[tabs.size()];
         for (int i = 0; i < tabs.size(); i++) {
             fromText[i] = tabs.get(i).getCurrentTextColor();
@@ -348,9 +346,7 @@ final class Chrome {
 
         PowerButton(Context context) {
             super(context);
-            setFocusable(true);
-            setFocusableInTouchMode(true);
-            setSoundEffectsEnabled(false);
+            ui.focus(this);
             setContentDescription("Power");
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeCap(Paint.Cap.ROUND);

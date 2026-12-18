@@ -22,6 +22,15 @@ final class Theme {
         return (alpha << 24) | ((light ? INK : WHITE) & 0xFFFFFF);
     }
 
+    /** White or black at alpha (0..255), for text and washes on the always-dark panels. */
+    static int white(int alpha) {
+        return (alpha << 24) | 0xFFFFFF;
+    }
+
+    static int black(int alpha) {
+        return alpha << 24;
+    }
+
     /**
      * Frosted glass on the wallpaper (a card, the tab bar, a widget): the plain fill when frost is
      * off, {@link #veil} over the blurred picture when it is on, and {@link #line} as its edge.
@@ -59,8 +68,28 @@ final class Theme {
      */
     static final int PANEL = 0xF51C1C1E, PANEL_VEIL = 0xF01C1C1E, PANEL_LINE = 0x24FFFFFF;
 
-    /** Dim behind a dialog. */
-    static final int SCRIM = 0xA6000000;
+    /** Dim behind a dialog; the deeper one of settings dialogs; the full-screen panels. */
+    static final int SCRIM = 0xA6000000, SCRIM_DEEP = 0xB3000000, FULL_PANEL = 0xF20B0B0D;
+
+    /** The shade behind Settings, and its lighter version on a pale wallpaper. */
+    static final int SHADE = 0x80000000, SHADE_LIGHT = 0x73F2F2F5;
+
+    /** The widget board's page dots, bright for the current page. */
+    static final int DOT_ON = 0xE6FFFFFF, DOT_OFF = 0x47FFFFFF;
+    static final int DOT_ON_LIGHT = 0xD91D1D1F, DOT_OFF_LIGHT = 0x401D1D1F;
+
+    /** A widget card's fill and hairline on a dark or pale wallpaper. */
+    static int widgetFill(boolean light) {
+        return light ? 0xF2FFFFFF : 0x38FFFFFF;
+    }
+
+    static int widgetLine(boolean light) {
+        return light ? 0x33000000 : 0xB3FFFFFF;
+    }
+
+    /** A tile stack's back disc; the amber status warning; the sun and moon illustrations. */
+    static final int CHIP = 0xFF2C2C2E, WARNING = 0xFFFFB84D;
+    static final int SUN = 0xFFFFC857, MOON = 0xFFF2EEDD;
 
     /** The first-run guide: its flat backdrop and the card the choices sit on (opaque). */
     static final int BACKDROP = 0xFF111113, SURFACE = 0xFF1C1C1E;

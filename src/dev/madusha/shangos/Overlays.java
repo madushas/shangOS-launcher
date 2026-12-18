@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -56,6 +57,7 @@ final class Overlays {
     private Runnable onCancel;
     private Runnable fallbackCancel;
     private View lastFocus;
+    private ViewTreeObserver.OnGlobalFocusChangeListener focusWatcher;
 
     Overlays(Host host, Ui ui) {
         this.host = host;
@@ -91,6 +93,11 @@ final class Overlays {
         if (overlay == null) return;
         final FrameLayout o = overlay;
         overlay = null;
+        if (focusWatcher != null) {
+            ViewTreeObserver vto = o.getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnGlobalFocusChangeListener(focusWatcher);
+            focusWatcher = null;
+        }
         Runnable cancel = onCancel;
         onCancel = null;
         trapFocus(false);
@@ -163,11 +170,11 @@ final class Overlays {
         overlay.setTranslationZ(ui.px(120));
         host.root().addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         lastFocus = null;
-        overlay.getViewTreeObserver()
-                .addOnGlobalFocusChangeListener(
-                        (oldFocus, newFocus) -> {
-                            if (newFocus != null && inside(newFocus)) lastFocus = newFocus;
-                        });
+        focusWatcher =
+                (oldFocus, newFocus) -> {
+                    if (newFocus != null && inside(newFocus)) lastFocus = newFocus;
+                };
+        overlay.getViewTreeObserver().addOnGlobalFocusChangeListener(focusWatcher);
         if (host.motion()) {
             overlay.setAlpha(0);
             overlay.animate()
@@ -204,9 +211,7 @@ final class Overlays {
         TextView row = ui.line(label, Metrics.BODY, Color.WHITE, "sans-serif-medium");
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.px(18), 0, ui.px(18), 0);
-        row.setFocusable(true);
-        row.setFocusableInTouchMode(true);
-        row.setSoundEffectsEnabled(false);
+        ui.focus(row);
         Runnable paint =
                 () -> {
                     boolean f = row.hasFocus();
@@ -240,9 +245,7 @@ final class Overlays {
     TextView button(LinearLayout row, String label, boolean main, Runnable action) {
         TextView button = ui.line(label, Metrics.BODY, Color.WHITE, "sans-serif-medium");
         button.setGravity(Gravity.CENTER);
-        button.setFocusable(true);
-        button.setFocusableInTouchMode(true);
-        button.setSoundEffectsEnabled(false);
+        ui.focus(button);
         Runnable paint =
                 () -> {
                     boolean f = button.hasFocus();
@@ -281,9 +284,7 @@ final class Overlays {
             Runnable action,
             Runnable onFocus) {
         FrameLayout row = new FrameLayout(list.getContext());
-        row.setFocusable(true);
-        row.setFocusableInTouchMode(true);
-        row.setSoundEffectsEnabled(false);
+        ui.focus(row);
         TextView name = ui.line(title, Metrics.BODY, Color.WHITE, "sans-serif-medium");
         row.addView(name, ui.pos(240, 20, 18, 12));
         TextView detail = ui.line(value.get(), 14, DETAIL, "sans-serif");
@@ -403,7 +404,7 @@ final class Overlays {
         column.setPadding(ui.px(28), ui.px(26), ui.px(28), ui.px(18));
         panel.addView(column, new FrameLayout.LayoutParams(-1, -2));
         column.addView(ui.text(title, Metrics.TITLE, Color.WHITE, "sans-serif-medium"));
-        TextView body = ui.text(message, Metrics.BODY, 0xD9FFFFFF, "sans-serif");
+        TextView body = ui.text(message, Metrics.BODY, Theme.white(0xD9), "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(-1, -2);
         bodyLp.topMargin = ui.px(12);

@@ -62,7 +62,7 @@ final class WallpaperArt {
                             0,
                             width * .88f,
                             0,
-                            new int[] {0x88000000, 0x28000000, 0x00000000},
+                            new int[] {Theme.black(0x88), Theme.black(0x28), Theme.black(0x00)},
                             new float[] {0, .5f, 1},
                             Shader.TileMode.CLAMP));
             c.drawRect(0, 0, width, height, paint);
@@ -72,7 +72,7 @@ final class WallpaperArt {
                             0,
                             0,
                             height,
-                            new int[] {0x30000000, 0x06000000, 0x70000000, 0xA8000000},
+                            new int[] {Theme.black(0x30), Theme.black(0x06), Theme.black(0x70), Theme.black(0xA8)},
                             new float[] {0, .3f, .68f, 1},
                             Shader.TileMode.CLAMP));
             c.drawRect(0, 0, width, height, paint);

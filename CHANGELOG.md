@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.8.2: app updates, overlays and a smaller Theme surface
+No new permission, host or library. Verified off-device: `test/run.sh` 241 tests, `tools/lint.sh`,
+`./build.sh debug release offline` and `tools/audit.sh` pass, `tools/privacy-scan.sh` is clean
+(`tools/format.sh --check` still reports the pre-existing diffs of the newer shfmt and
+google-java-format, unrelated to this change). On a TV: the 0.8.2 build (versionCode 28, the same
+key) installed in place over 0.8.1 and opened, and Home was checked on a screenshot; Settings and
+the widget editor were not re-checked this time because the TV was in use, and 0.8.1's TV checks
+(`docs/dev/TV-CHECKS-0.8.1.md`) still apply. This is the first release cut from a tag (see
+`docs/dev/RELEASING.md`); earlier versions were commits without one.
+- **An app update with the same name and package now refreshes its tile.** `AppRepo.publish` compared only package and
+  label, so a replaced app whose launcher activity changed kept the old component (and could fail its icon load), and an
+  updated icon with an unchanged label never repainted the tile. The comparison now includes the activity class
+  (`AppCache.differs`, tested) and a package-change broadcast always notifies the listener after clearing that app's
+  pictures. A refresh that finds the list unchanged no longer builds a new list or rewrites the cache.
+- **No more focus-listener leak in overlays.** Each `Overlays.open()` added a window-wide
+  `OnGlobalFocusChangeListener` and never removed it; it is now stored and removed in `close()`.
+- **The saved app list is read off the main thread.** `AppRepo` loads its cache on its own executor and publishes it on
+  the main thread (previously `Files.readAllBytes` ran in the constructor during `onCreate`). The real list is still
+  read immediately behind it; a first frame before the cache lands shows the skeleton.
+- **Wallpaper photo updates are picked up on return.** `Wallpaper.restore()` always asks `update()`, which is a no-op
+  while the variant and photo timestamp are unchanged, so a photo replaced or removed while another app was in front
+  appears when Home returns.
+- **First-run guide no longer offers "Your photo" when there is none.** It uses `Wallpaper.names(prefs)` (the same count
+  as the picker). The Performance row/website copy now names the choices that exist: Auto, Quality or Light (Auto picks
+  Light, Balanced or Quality for the TV).
+- **One widget list, not five switches.** `WidgetCatalog` (pure, `WidgetCatalogTest`) holds every widget's id, title,
+  glyph, description, width, growable flag and Inputs/network requirements. `WidgetBoard`, `WidgetEditor` and
+  `SettingsPages` read it; `WidgetCatalog` is compiled by `test/run.sh`.
+- **Colours and switches in one place.** `Theme` gains `white(alpha)`/`black(alpha)` and semantic tokens for the deeper
+  scrim, full-screen panels, Settings shade, widget card fill/line, page dots, icon-stack disc, warning and widget art;
+  raw screen colours were replaced across the UI. `tools/lint.sh` now rejects raw hex colours outside
+  `Theme`/palette/art data classes. `Switch` holds the shared track, knob and slide used by Settings and the widget
+  editor; `Ui.focus` sets the shared focusable/silent properties; Settings' `"clock"` side effect moved out of the
+  renderer into `SettingsPages`.
+- **CI gates and `tools/format.sh` fixed.** `tools/format.sh --write` now adds shfmt `-w` and
+  google-java-format `-i` (before, it only printed the formatted text to the terminal). `shangos.sh`'s
+  `cmd | grep -q` checks use process substitution (shellcheck SC2337);
+  `tools/audit.sh`'s debug-extras check follows `DebugHooks.apply`; the three source deprecation warnings are gone
+  (`AppOpsManager.checkOpNoThrow` where available, the API 35+ default edge-to-edge guarded with the deprecated call
+  suppressed below 35). The warning check only counts warnings from `src/`, ignoring the compile-only annotation jar's
+  Kotlin enum notices. The website's Settings table was regenerated (`python3 tools/build-site.py`).
+- Tests: 241 (was 237): `AppCacheTest` one more, `WidgetCatalogTest` (3).
+
 ## 0.8.1: A better first run, a crash fixed
 No new permission, host or library. Verified off-device only (a JDK against a stub `android.jar`); neither the guide's views nor the fixes nor the scripts' output have been run on a TV or in a real terminal, see "Check on a TV and in a terminal" below. 0.8.1 contains everything in 0.8.0 (below).
 - **The app stopped opening after a crash (fixed).** If shangOS crashed twice within five minutes it hands Home to the TV's own launcher for a while (`CrashGuard`); but `onCreate` then returned early with nothing set up, and the next key event reached `onUserInteraction`, which dereferenced that nothing and crashed again, counting as another crash, so the app could not start again until five quiet minutes passed. Every Activity callback (`onResume`, `onPause`, `onUserInteraction`, `onNewIntent`, `onRequestPermissionsResult`, `onBackPressed`) now does nothing when `onCreate` stood aside. The first crash that tripped the guard is not known; see "Check on a TV" for how to find it.

@@ -207,7 +207,7 @@ final class SetupGuide {
         TextView title = ui.text(title(step), Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
         title.setSingleLine(true);
         o.addView(title, ui.pos(860, 44, 48, 78));
-        TextView body = ui.text(body(step), Metrics.BODY, 0xBFFFFFFF, "sans-serif");
+        TextView body = ui.text(body(step), Metrics.BODY, Theme.white(0xBF), "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         body.setSingleLine(false);
         boolean showCode = step == HOME && !isHome(activity);
@@ -282,7 +282,7 @@ final class SetupGuide {
                         () -> Wallpaper.NAMES[Wallpaper.choice(prefs)],
                         () -> overlays.menu(
                                         "Wallpaper",
-                                        Wallpaper.NAMES,
+                                        Wallpaper.names(prefs),
                                         Wallpaper.choice(prefs),
                                         choice -> {
                                             prefs.setWallpaper(choice);
@@ -301,7 +301,7 @@ final class SetupGuide {
                         () ->
                                 overlays.menu(
                                         "Performance",
-                                        new String[] {"Auto", "Quality", "Light"},
+                                        Prefs.PERF_NAMES,
                                         prefs.perf(),
                                         choice -> {
                                             prefs.setPerf(choice);
@@ -404,14 +404,14 @@ final class SetupGuide {
                 ui.text(
                         "Scan it to see how, or open\n" + HOME_URL.replace("https://", ""),
                         12,
-                        0xC7FFFFFF,
+                        Theme.white(0xC7),
                         "sans-serif");
         caption.setGravity(Gravity.CENTER_HORIZONTAL);
         caption.setSingleLine(false);
         caption.setLineSpacing(ui.px(3), 1);
         o.addView(caption, ui.pos(240, 40, 656, 312));
         TextView script =
-                ui.text("From a computer:  ./shangos.sh wizard", 12, 0x99FFFFFF, "sans-serif");
+                ui.text("From a computer:  ./shangos.sh wizard", 12, Theme.white(0x99), "sans-serif");
         script.setGravity(Gravity.CENTER_HORIZONTAL);
         o.addView(script, ui.pos(280, 18, 636, 360));
     }
@@ -423,17 +423,17 @@ final class SetupGuide {
      */
     private void header(FrameLayout o, int current, int count) {
         o.addView(
-                ui.text(activity.getString(R.string.app_name), Metrics.CAPTION, 0xCCFFFFFF, "sans-serif-medium"),
+                ui.text(activity.getString(R.string.app_name), Metrics.CAPTION, Theme.white(0xCC), "sans-serif-medium"),
                 ui.pos(200, 18, 50, 30));
         TextView counter =
-                ui.text((current + 1) + " of " + count, Metrics.CAPTION, 0x99FFFFFF, "sans-serif-medium");
+                ui.text((current + 1) + " of " + count, Metrics.CAPTION, Theme.white(0x99), "sans-serif-medium");
         counter.setGravity(Gravity.RIGHT);
         o.addView(counter, ui.pos(120, 18, 790, 30));
         float gap = 6, total = 860;
         float w = (total - gap * (count - 1)) / count;
         for (int i = 0; i < count; i++) {
             View seg = new View(activity);
-            int colour = i < current ? 0x8CFFFFFF : i == current ? Theme.WHITE : 0x26FFFFFF;
+            int colour = i < current ? Theme.white(0x8C) : i == current ? Theme.WHITE : Theme.white(0x26);
             seg.setBackground(ui.shape(colour, 1.5f));
             o.addView(seg, ui.pos(w, 3, 50 + i * (w + gap), 58));
         }

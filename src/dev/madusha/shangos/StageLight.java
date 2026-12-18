@@ -41,7 +41,7 @@ final class StageLight extends FrameLayout {
             addView(lights[i], lp);
         }
         dim = new View(context);
-        dim.setBackgroundColor(0xFF000000);
+        dim.setBackgroundColor(Theme.black(0xFF));
         dim.setAlpha(0);
         addView(dim, new FrameLayout.LayoutParams(-1, -1));
     }
@@ -91,7 +91,7 @@ final class StageLight extends FrameLayout {
         GradientDrawable g = new GradientDrawable();
         g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         g.setGradientRadius(size / 2f);
-        g.setColors(new int[] {0xB0000000 | rgb, rgb});
+        g.setColors(new int[] {Theme.black(0xB0) | rgb, rgb});
         return g;
     }
 

@@ -21,7 +21,7 @@ import android.view.View.MeasureSpec;
  * icons.
  */
 final class StatusIcons extends View {
-    private static final int AMBER = 0xFFFFB84D;
+    private static final int AMBER = Theme.WARNING;
 
     private final Handler handler;
     private final Prefs prefs;
@@ -29,7 +29,7 @@ final class StatusIcons extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final RectF rect = new RectF();
-    private int ink = 0xE6FFFFFF;
+    private int ink = Theme.white(0xE6);
     private boolean vpn, offline, wifi, ethernet, muted, known;
     private int bars = 4;
     private ConnectivityManager manager;
@@ -173,7 +173,7 @@ final class StatusIcons extends View {
         fill.setColor(ink);
         c.drawCircle(cx, base, 1.8f * u, fill);
         for (int i = 1; i <= 3; i++) {
-            stroke.setColor(i < bars ? ink : (ink & 0x00FFFFFF) | 0x4D000000);
+            stroke.setColor(i < bars ? ink : (Theme.white(0x00)) | Theme.black(0x4D));
             float r = i * 5.5f * u;
             rect.set(cx - r, base - r, cx + r, base + r);
             c.drawArc(rect, -135, 90, false, stroke);

@@ -78,4 +78,20 @@ public class AppCacheTest {
         assertEquals(1, out.size());
         assertEquals("", out.get(0)[1]);
     }
+
+    @Test
+    public void differsSeesACountLabelPackageOrActivityClassChange() {
+        List<String[]> base = rows(new String[] {"a.b", "Alpha", "a.b.Main"});
+        assertTrue(!AppCache.differs(base, rows(new String[] {"a.b", "Alpha", "a.b.Main"})));
+        assertTrue(AppCache.differs(base, rows(new String[] {"a.b", "Alpha", "a.b.Other"})));
+        assertTrue(AppCache.differs(base, rows(new String[] {"a.b", "Beta", "a.b.Main"})));
+        assertTrue(AppCache.differs(base, rows(new String[] {"c.d", "Alpha", "a.b.Main"})));
+        assertTrue(
+                AppCache.differs(
+                        base,
+                        rows(
+                                new String[] {"a.b", "Alpha", "a.b.Main"},
+                                new String[] {"c.d", "Beta", "c.d.Main"})));
+        assertTrue(AppCache.differs(rows(), base));
+    }
 }

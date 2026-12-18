@@ -39,9 +39,7 @@ final class GlanceWidget extends Widget {
     GlanceWidget(Context context, WidgetBoard.Host host, float width) {
         super(context, host, width);
         // The card itself takes focus, so a page of cards without buttons can still be left.
-        setFocusable(true);
-        setFocusableInTouchMode(true);
-        setSoundEffectsEnabled(false);
+        ui.focus(this);
         setOnFocusChangeListener(
                 (v, f) -> {
                     if (!f) {
@@ -51,8 +49,8 @@ final class GlanceWidget extends Widget {
                     // The same highlight as the weather card: translucent with an edge, so the text
                     // keeps its colour.
                     android.graphics.drawable.GradientDrawable g =
-                            ui.shape(light() ? 0xF2FFFFFF : 0x38FFFFFF, Metrics.CARD);
-                    g.setStroke(Math.max(1, ui.px(1.2f)), light() ? 0x33000000 : 0xB3FFFFFF);
+                            ui.shape(Theme.widgetFill(light()), Metrics.CARD);
+                    g.setStroke(Math.max(1, ui.px(1.2f)), Theme.widgetLine(light()));
                     setBackground(g);
                 });
         int inner = Math.round(w) - 2 * PAD;

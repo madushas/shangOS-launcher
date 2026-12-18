@@ -62,9 +62,9 @@ state_file() {
     mkdir -p .local
     echo ".local/home-$(tv getprop ro.serialno | tr -cd 'A-Za-z0-9').txt"
 }
-installed() { tv pm list packages "$1" | grep -qx "package:$1"; }
+installed() { grep -qx "package:$1" < <(tv pm list packages "$1"); }
 show_home() { # never wakes a sleeping TV
-    if tv dumpsys power | grep -q 'mWakefulness=Awake'; then tv input keyevent KEYCODE_HOME; fi
+    if grep -q 'mWakefulness=Awake' < <(tv dumpsys power); then tv input keyevent KEYCODE_HOME; fi
 }
 sha256() {
     if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -90,7 +90,7 @@ do_install() {
 reenable_system_homes() {
     local pkg
     for pkg in $KNOWN; do
-        if installed "$pkg" && tv pm list packages -d "$pkg" | grep -qx "package:$pkg"; then
+        if installed "$pkg" && grep -qx "package:$pkg" < <(tv pm list packages -d "$pkg"); then
             echo "$pkg was switched off. Some TVs cannot restart without it, so it is being switched back on."
             run adb -s "$DEVICE" shell pm enable --user 0 "$pkg" >/dev/null || true
         fi
@@ -159,7 +159,7 @@ do_restore() {
     else # set up by hand or on another computer: switch every known launcher back on
         disabled=""
         original=""
-        for pkg in $KNOWN; do installed "$pkg" && tv pm list packages -d "$pkg" | grep -qx "package:$pkg" && disabled="$disabled $pkg"; done
+        for pkg in $KNOWN; do installed "$pkg" && grep -qx "package:$pkg" < <(tv pm list packages -d "$pkg") && disabled="$disabled $pkg"; done
     fi
     for pkg in $disabled; do
         echo "Switching $pkg back on."
@@ -222,7 +222,7 @@ do_status() {
     if [ "$(ambient_current)" = "$AMBIENT" ]; then echo "Screen saver: shangOS Ambient"; fi
     local pkg
     for pkg in $KNOWN; do
-        if installed "$pkg" && tv pm list packages -d "$pkg" | grep -qx "package:$pkg"; then
+        if installed "$pkg" && grep -qx "package:$pkg" < <(tv pm list packages -d "$pkg"); then
             echo "Warning: $pkg is switched off. Some TVs cannot restart without it: ./shangos.sh home (or restore) switches it back on."
         fi
     done
@@ -401,7 +401,7 @@ connect_endpoint() {
     case "$out" in
         *"connected to"*)
             DEVICE="$endpoint"
-            if ! saved_endpoints | grep -qx "$endpoint" && yesno "Remember $endpoint for next time?" n; then
+            if ! grep -qx "$endpoint" < <(saved_endpoints) && yesno "Remember $endpoint for next time?" n; then
                 mkdir -p "$CONFIG_DIR"
                 chmod 700 "$CONFIG_DIR" 2>/dev/null || true
                 echo "$endpoint" >>"$ENDPOINTS"

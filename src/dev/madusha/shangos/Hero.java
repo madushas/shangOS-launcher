@@ -113,7 +113,7 @@ final class Hero {
             // The programme's picture, when there is one to resume; it sits clear of the text.
             poster = new ImageView(context);
             poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            poster.setBackground(ui.shape(0x14FFFFFF, Metrics.CONTROL - 2));
+            poster.setBackground(ui.shape(Theme.white(0x14), Metrics.CONTROL - 2));
             poster.setClipToOutline(true);
             poster.setAlpha(0f);
             view.addView(poster, ui.pos(128, 72, 736, 8));

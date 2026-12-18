@@ -5,7 +5,7 @@ Layout is in "design units" (1/960 of the screen width) so one design fits any T
 
 | Class | Responsibility | May depend on |
 |---|---|---|
-| `MainActivity` | The composition root: builds the parts in a fixed order, wires them (`Navigator.wire`, `Lifecycle.wire`) and forwards the Activity's callbacks. 322 lines; budget under 400 (`tools/lint.sh`) | everything below |
+| `MainActivity` | The composition root: builds the parts in a fixed order, wires them (`Navigator.wire`, `Lifecycle.wire`) and forwards the Activity's callbacks. 341 lines; budget under 400 (`tools/lint.sh`) | everything below |
 | `Navigator`, `BackPolicy` | Showing a page, `Chrome.Host`, and the Back key. `Navigator` fills a `BackPolicy.State`, asks `BackPolicy.decide` (pure: one `Action`, first matching row wins) and carries it out | `Pages`, `Chrome`, `Overlays`, `SettingsScreen`, `BackPolicy` |
 | `Lifecycle` | Creating, resuming, pausing, trimming and tearing down: the prefetch window (`PREFETCH`), pause of wallpaper and grids, the crash-guard early exit | the parts `MainActivity` hands it in `wire` |
 | `OverlayLink`, `WallpaperLink`, `DaylightLink`, `SetupLink`, `PagesLink`, `PickerLink`, `SettingsLink`, `DebugHooks` | The small `Host` adapters, one narrow interface each (they were inner classes of `MainActivity`): each answers exactly what its collaborator asks, with the launcher's parts | the interface they implement, and the parts they forward to |
@@ -58,17 +58,19 @@ Layout is in "design units" (1/960 of the screen width) so one design fits any T
 | `PrivacyScreen` | The Privacy screen | `Overlays`, `ScreenHost`, `Prefs`, `Net` |
 | `AboutScreen`, `LicensesScreen`, `Credits` | About, and the open-source licences with full texts (data in `Credits`, kept in step with `NOTICE.md`) | `Overlays`, `ScreenHost` |
 | `SetupGuide`, `SetupPlan`, `SetupChoices`, `HomePick` | First-run guide (11 steps, all skippable): the frame (title, text, Back / Skip / Next, resume), `SetupPlan` (pure: the steps, their order, which apply, where to resume; the saved number is a stable step id), `SetupChoices` (layout size, names and All apps, Home's apps, widgets, screen saver: built from `DisplaySettings`, `ScreenSaverSettings`, `WidgetEditor`), `HomePick` (pure: chosen apps to saved order and hidden set). The last step shows a QR code to the website | `Overlays`, `PrivacyScreen`, `CityPicker`, `DisplaySettings`, `ScreenSaverSettings`, `WidgetEditor`, `AppRepo`, `AppOrder`, `AppList`, `Prefs`, `Host` interface |
-| `Theme`, `Ui` | The design tokens (`docs/dev/DESIGN.md`): `Theme` colours (ink, white, glass, panel, scrim; pure, `ThemeTest`); `Ui` makes shapes, glass and text from them and from `Metrics` (sizes, corners, type scale) | `Metrics`, `Frost` |
-| `WidgetEditor` | Settings, Home widgets: toggle, reorder, live miniature pages | `Overlays`, `ScreenHost`, `Prefs`, `WidgetBoard` |
+| `Theme`, `Ui` | The design tokens (`docs/dev/DESIGN.md`): `Theme` colours (ink, white, glass, panel, scrim, white/black helpers; pure, `ThemeTest`); `Ui` makes shapes, glass and text from them and from `Metrics` (sizes, corners, type scale), and `Ui.focus` makes a silent focusable row or cell | `Metrics`, `Frost` |
+| `Switch` | The settings switch: track, knob and its slide, shared by Settings and the widget editor | `Ui`, `Theme`, `Motion` |
+| `WidgetEditor` | Settings, Home widgets: toggle, reorder, live miniature pages | `Overlays`, `ScreenHost`, `Prefs`, `WidgetBoard`, `Switch` |
 | `AppArt`, `Shine` | A tile's picture (glass card tinted from the icon, banner or icon on a soft light) and its focus highlight | `AppRepo`, `Tint`, `Ui` |
 | `Tint`, `Recency` | Pure: an icon's dominant colour and tile gradient; "Opened 2 hours ago". Unit tested | none |
 | `AmbientDream` | The screen saver (a DreamService): the dimmed wallpaper drifting slowly (Ken Burns style) under a vignette, with a large clock and date that change corner every 4 minutes; still on the Light tier or with animations off | `Wallpaper`, `Prefs`, `Daylight` |
-| `Widget`, `WidgetBoard`, `*Widget` | Home widgets and their pages | `Prefs`, `Net`, `Ui`, `Motion` |
+| `Widget`, `WidgetBoard`, `WidgetCatalog`, `*Widget` | Home widgets and their pages; `WidgetCatalog` is the one pure list of every widget's id, words, glyph, width and requirements (`WidgetCatalogTest`), and `WidgetBoard` builds the views | `Prefs`, `Net`, `Ui`, `Motion` |
 | `Motion`, `Spring`, `Theme`, `Ui` | Curves, colour tokens, view helpers | Android only |
 | `Images`, `Dbg`, `Flavor` (generated) | Safe decoding, debug-only logging, build flags | Android only |
 
 The local policy checks enforce: sockets only in `Net`; preferences only in `Prefs`; receivers only in `AppRepo`; no
-deprecated API; no debug hooks outside `Flavor.DEBUG`; per-variant permission lists.
+deprecated API; no debug hooks outside `Flavor.DEBUG`; per-variant permission lists; and `tools/lint.sh` keeps raw
+colours inside `Theme` (only the palette/art data classes may hold their own).
 
 Why not `LauncherApps` for the app list: it only lists CATEGORY_LAUNCHER activities, and many TV apps declare only
 CATEGORY_LEANBACK_LAUNCHER. Why not AndroidX: no feature here needs it, and every library is code to audit and ship. The one exception is `androidx.annotation` in `libs/`, compile-only: `@NonNull`, `@Nullable`, `@MainThread` and `@WorkerThread` document nullability and threading for Android Studio, and nothing of it reaches the APK. Release and offline builds go through R8 (`proguard-rules.pro`): it shrinks and optimises but does not rename, so crash reports stay readable; debug uses plain d8; `SHRINK=0 ./build.sh release` skips it.
@@ -107,7 +109,7 @@ Settings pass the id, not a position. `tools/settings_rows.py` reads the catalog
 it. Adding a row: add it to the catalogue, bind it in `SettingsPages`, and update the golden list in the test.
 
 ## Known structural debt
-- `MainActivity` was 2,334 lines in 0.4.0 and 790 in 0.7.1; it is 322 since 0.8.0 (`REFACTOR.md` has the slices). Largest classes now: `Wallpaper` (569), `NowPlayingWidget` (561, a widget), `WidgetBoard` (553), `AppRepo` (468), `SettingsScreen` (453), `AppGrid` (452). `Prefs` and the other classes the unit tests compile must not name UI classes: `test/run.sh` compiles a fixed list.
+- `MainActivity` was 2,334 lines in 0.4.0 and 790 in 0.7.1; it is 341 now (`REFACTOR.md` has the slices). Largest classes now: `Wallpaper` (575), `NowPlayingWidget` (561, a widget), `SetupGuide` (539), `WidgetBoard` (494), `AppRepo` (487), `AppGrid` (452), `SettingsScreen` (432). `Prefs` and the other classes the unit tests compile must not name UI classes: `test/run.sh` compiles a fixed list. `AppRepo` reads its cached app list on its own background thread now, not in the constructor on the main thread.
 - The wiring order in `MainActivity.onCreate` is load-bearing (parts are made before the parts that call them, then wired in two steps). It is tested only on a device.
 - The website in `docs/` mirrors the Privacy and Licences screens by hand; they must be kept in step. The Settings table is generated from `SettingsRows`.
 - Code style is enforced by `tools/format.sh` (google-java-format `--aosp`, shfmt) and `tools/lint.sh`.

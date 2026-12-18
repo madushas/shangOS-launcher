@@ -45,6 +45,20 @@ final class AppCache {
         return rows;
     }
 
+    /**
+     * True when the new list differs from the old in count or in any package, label or activity
+     * class. The activity class matters: an app update can move its launcher activity while keeping
+     * the same name.
+     */
+    static boolean differs(List<String[]> before, List<String[]> after) {
+        if (before.size() != after.size()) return true;
+        for (int i = 0; i < before.size(); i++) {
+            String[] a = before.get(i), b = after.get(i);
+            if (!a[0].equals(b[0]) || !a[1].equals(b[1]) || !a[2].equals(b[2])) return true;
+        }
+        return false;
+    }
+
     /** Tabs and line breaks would break the format (a label could contain anything). */
     private static String clean(String value) {
         return value == null ? "" : value.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');

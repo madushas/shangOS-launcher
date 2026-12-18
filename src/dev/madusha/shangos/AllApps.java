@@ -107,7 +107,7 @@ final class AllApps {
             GradientDrawable fade =
                     new GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[] {0x00000000, 0x4D000000});
+                            new int[] {Theme.black(0x00), Theme.black(0x4D)});
             scrim.setBackground(fade);
             home.addView(scrim, ui.pos(960, SCRIM_H, 0, 540 - SCRIM_H));
         }

@@ -239,6 +239,11 @@ final class Wallpaper extends FrameLayout {
         return prefs.hasPhoto() ? LOOKS.length : LOOKS.length - 1;
     }
 
+    /** The names of the looks the picker offers, in order. */
+    static String[] names(Prefs prefs) {
+        return java.util.Arrays.copyOf(NAMES, count(prefs));
+    }
+
     /**
      * The picture to show for a choice: the choice itself, or {@code choice + LOOKS.length} for a
      * look's night picture (which only some looks have).
@@ -267,7 +272,7 @@ final class Wallpaper extends FrameLayout {
 
     /** Fill behind the picture while it loads. */
     private static int base(int variant) {
-        return isPale(variant) ? 0xFFE9EAF0 : 0xFF0B0B0D;
+        return isPale(variant) ? Theme.white(0xE9) : Theme.black(0xFF);
     }
 
     private final FrameProbe probe = new FrameProbe();
@@ -510,8 +515,9 @@ final class Wallpaper extends FrameLayout {
         released = true;
     }
 
+    /** Back in front: reload a released picture, or one whose photo changed while paused. */
     void restore() {
-        if (released) update();
+        update();
     }
 
     void dump(PrintWriter writer, String prefix, String page) {
@@ -535,7 +541,7 @@ final class Wallpaper extends FrameLayout {
     private static final class PictureView extends View {
         volatile Bitmap scene, previous;
         float fade = 1;
-        int base = 0xFF0B0B0D;
+        int base = Theme.black(0xFF);
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final RectF bounds = new RectF();
 

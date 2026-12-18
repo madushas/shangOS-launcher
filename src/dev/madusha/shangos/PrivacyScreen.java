@@ -90,7 +90,7 @@ final class PrivacyScreen {
     boolean usageAccess() {
         try {
             AppOpsManager ops = (AppOpsManager) activity.getSystemService(Activity.APP_OPS_SERVICE);
-            return ops.unsafeCheckOpNoThrow(
+            return ops.checkOpNoThrow(
                             AppOpsManager.OPSTR_GET_USAGE_STATS,
                             android.os.Process.myUid(),
                             activity.getPackageName())
@@ -207,7 +207,7 @@ final class PrivacyScreen {
      * the matching system screen.
      */
     void show(int focusRow) {
-        FrameLayout o = overlays.open(0xF20B0B0D);
+        FrameLayout o = overlays.open(Theme.FULL_PANEL);
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text("Privacy", 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
@@ -220,18 +220,18 @@ final class PrivacyScreen {
                                 : "This build has no network permission: Android itself blocks"
                                         + " every connection.",
                         13,
-                        0xC7FFFFFF,
+                        Theme.white(0xC7),
                         "sans-serif"),
                 ui.pos(820, 20, 49, 80));
         LinearLayout list = column();
         list.setClipChildren(false);
         o.addView(list, ui.pos(500, 370, 40, 116));
         FrameLayout card = new FrameLayout(activity);
-        card.setBackground(ui.shape(0x1AFFFFFF, Metrics.CARD));
+        card.setBackground(ui.shape(Theme.white(0x1A), Metrics.CARD));
         o.addView(card, ui.pos(352, 360, 560, 122));
         infoTitle = ui.text("", 19, Color.WHITE, "sans-serif-medium");
         card.addView(infoTitle, ui.pos(316, 26, 18, 18));
-        infoBody = paragraph("", 13, 0xC7FFFFFF);
+        infoBody = paragraph("", 13, Theme.white(0xC7));
         card.addView(infoBody, ui.pos(316, 300, 18, 56));
 
         rows = new ArrayList<>();
@@ -363,7 +363,7 @@ final class PrivacyScreen {
                                                 + "Compare it with the fingerprint published with"
                                                 + " the release before you trust a sideloaded"
                                                 + " file.")));
-        o.addView(ui.text("Back to close", 12, 0x80FFFFFF, "sans-serif"), ui.pos(300, 16, 49, 500));
+        o.addView(ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"), ui.pos(300, 16, 49, 500));
         host.post(() -> rows.get(Math.max(0, Math.min(rows.size() - 1, focusRow))).requestFocus());
     }
 }

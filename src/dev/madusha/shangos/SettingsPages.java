@@ -133,7 +133,7 @@ final class SettingsPages {
                 SettingsRow.toggle(
                         CLOCK,
                         Prefs.CLOCK,
-                        () -> {},
+                        () -> host.clockVisible(prefs.clock()),
                         help(
                                 0,
                                 "Clock",
@@ -298,16 +298,7 @@ final class SettingsPages {
                         WIDGETS,
                         this::widgetSummary,
                         this::widgetEditor,
-                        () ->
-                                new SettingsRow.Preview(
-                                        0,
-                                        "Home widgets",
-                                        "Choose what Home shows above your apps: Up Next,"
-                                                + " Weather (off until you turn it on), "
-                                                + (InputsWidget.count > 0 ? "Inputs, " : "")
-                                                + "Control, Now Playing, Sun and Moon and System,"
-                                                + " and their order. Left and Right turn the"
-                                                + " pages.")));
+                        () -> new SettingsRow.Preview(0, "Home widgets", widgetsAbout())));
         add(
                 SettingsRow.value(
                         CITY,
@@ -411,12 +402,28 @@ final class SettingsPages {
 
     private String widgetSummary() {
         boolean inputs = !InputsWidget.list(activity).isEmpty();
+        boolean network = Net.enabled(prefs);
         int n = 0;
-        for (String id : WidgetBoard.IDS)
-            if (WidgetBoard.on(prefs, id)
-                    && (inputs || !id.equals("inputs"))
-                    && (Net.enabled(prefs) || !id.equals("weather"))) n++;
+        for (String id : WidgetCatalog.IDS)
+            if (WidgetBoard.on(prefs, id) && WidgetCatalog.available(id, inputs, network)) n++;
         return n == 0 ? "Off" : n + " on";
+    }
+
+    private String widgetsAbout() {
+        ArrayList<String> names = new ArrayList<>();
+        for (String id : WidgetCatalog.IDS) {
+            WidgetCatalog.Spec spec = WidgetCatalog.of(id);
+            if (spec.needsInputs && InputsWidget.count == 0) continue;
+            names.add(
+                    id.equals("weather")
+                            ? spec.title + " (off until you turn it on)"
+                            : spec.title);
+        }
+        return "Choose what Home shows above your apps: "
+                + String.join(", ", names.subList(0, names.size() - 1))
+                + (names.size() > 1 ? " and " : "")
+                + names.get(names.size() - 1)
+                + ", and their order. Left and Right turn the pages.";
     }
 
     private void widgetEditor() {

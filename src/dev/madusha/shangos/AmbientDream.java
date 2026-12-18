@@ -119,7 +119,7 @@ public class AmbientDream extends DreamService {
             // Dimmed for the dark room; a pale picture needs more, or it would light the whole
             // room.
             background.setColorFilter(
-                    Wallpaper.isPale(variant) ? 0xB0000000 : 0x66000000, PorterDuff.Mode.SRC_OVER);
+                    Wallpaper.isPale(variant) ? Theme.black(0xB0) : Theme.black(0x66), PorterDuff.Mode.SRC_OVER);
             if (animate) {
                 background.setScaleX(SCALE_FROM);
                 background.setScaleY(SCALE_FROM);
@@ -132,21 +132,21 @@ public class AmbientDream extends DreamService {
         GradientDrawable shade = new GradientDrawable();
         shade.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         shade.setGradientRadius(width * .72f);
-        shade.setColors(new int[] {0x00000000, 0x00000000, 0x99000000});
+        shade.setColors(new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0x99)});
         vignette.setBackground(shade);
         root.addView(vignette, new FrameLayout.LayoutParams(-1, -1));
 
         block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
-        date = ui.text("", 24, 0xCCFFFFFF, "sans-serif-medium");
-        time = ui.text("", 112, 0xF5FFFFFF, "sans-serif");
+        date = ui.text("", 24, Theme.white(0xCC), "sans-serif-medium");
+        time = ui.text("", 112, Theme.white(0xF5), "sans-serif");
         time.setIncludeFontPadding(false);
         time.setFontFeatureSettings("tnum"); // digits of one width: the clock does not jitter
         time.setLetterSpacing(-.02f);
         int shadow = ui.px(16);
-        time.setShadowLayer(shadow, 0, ui.px(2), 0x66000000);
-        date.setShadowLayer(shadow, 0, ui.px(1), 0x66000000);
+        time.setShadowLayer(shadow, 0, ui.px(2), Theme.black(0x66));
+        date.setShadowLayer(shadow, 0, ui.px(1), Theme.black(0x66));
         block.addView(date, new LinearLayout.LayoutParams(-2, -2));
         block.addView(time, new LinearLayout.LayoutParams(-2, -2));
         block.setAlpha(0f);

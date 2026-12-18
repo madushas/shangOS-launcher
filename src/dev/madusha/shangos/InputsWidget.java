@@ -21,7 +21,7 @@ final class InputsWidget extends Widget {
     static final class Input {
         String id, name, glyph, vendor, port = "";
         boolean tuner, cec, made;
-        int state, color = 0xFF0A84FF;
+        int state, color = Theme.BLUE;
     }
 
     /**

@@ -276,7 +276,8 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Auto, Light, Balanced or Quality. See below.");
+                "Auto, Quality or Light. Auto chooses Light, Balanced or Quality for this TV; Quality"
+                        + " and Light override it.");
         row(
                 Section.MOTION,
                 SOUND,

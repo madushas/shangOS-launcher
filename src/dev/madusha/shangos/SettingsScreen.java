@@ -193,7 +193,7 @@ final class SettingsScreen {
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> indicator.update(scroll, list));
         helpImage = new ImageView(activity);
         helpImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        helpImage.setBackground(ui.shape(0x1FFFFFFF, 6));
+        helpImage.setBackground(ui.shape(Theme.white(0x1F), 6));
         helpImage.setClipToOutline(true);
         helpImage.setVisibility(View.GONE);
         panel.addView(helpImage, ui.pos(64, 36, 24, 348));
@@ -247,9 +247,7 @@ final class SettingsScreen {
     /** One entry of the list of sections. */
     private View sectionItem(int g) {
         FrameLayout item = new FrameLayout(activity);
-        item.setFocusable(true);
-        item.setFocusableInTouchMode(true);
-        item.setSoundEffectsEnabled(false);
+        ui.focus(item);
         item.setContentDescription(SECTIONS[g].title);
         TextView name = ui.text(SECTIONS[g].title, 18, ink(0xFF), "sans-serif-medium");
         item.addView(name, ui.pos(RAIL_W - 40, 24, 20, 12));
@@ -257,7 +255,7 @@ final class SettingsScreen {
                 (v, f) -> {
                     boolean current = g == group;
                     boolean pale = host.light();
-                    int mark = pale ? 0x33000000 : 0x29FFFFFF;
+                    int mark = pale ? Theme.black(0x33) : Theme.white(0x29);
                     item.setBackground(
                             f
                                     ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL)
@@ -327,23 +325,18 @@ final class SettingsScreen {
         Supplier<String> value = def.value;
         String toggle = def.toggle;
         FrameLayout row = new FrameLayout(activity);
-        row.setFocusable(true);
-        row.setFocusableInTouchMode(true);
-        row.setSoundEffectsEnabled(false);
+        ui.focus(row);
         TextView name = ui.text(label, 18, Color.WHITE, "sans-serif-medium");
         row.addView(name, ui.pos(320, 24, 24, 16));
         TextView detail = null;
         if (value != null) {
             String text = value.get();
-            detail = ui.text(text + (text.isEmpty() ? "›" : "   ›"), 16, 0xB3FFFFFF, "sans-serif");
+            detail = ui.text(text + (text.isEmpty() ? "›" : "   ›"), 16, Theme.white(0xB3), "sans-serif");
             detail.setGravity(Gravity.RIGHT);
             row.addView(detail, ui.pos(240, 24, 312, 16));
         }
-        final View track = new View(activity), knob = new View(activity);
-        if (toggle != null) {
-            row.addView(track, ui.pos(44, 26, 524, 15));
-            row.addView(knob, ui.pos(22, 22, 526, 17));
-        }
+        final Switch toggleView = toggle != null ? new Switch(activity, ui) : null;
+        if (toggleView != null) row.addView(toggleView, ui.pos(44, 26, 524, 15));
         final TextView valueView = detail;
         Runnable paint =
                 () -> {
@@ -352,23 +345,10 @@ final class SettingsScreen {
                     int on = Theme.focusInk(pale);
                     name.setTextColor(f ? on : ink(0xFF));
                     if (valueView != null)
-                        valueView.setTextColor(f ? (pale ? Theme.DETAIL : Theme.DETAIL_ON_FOCUS) : ink(0xA6));
-                    if (toggle != null) {
-                        boolean enabled = isOn(toggle);
-                        track.setBackground(
-                                ui.shape(enabled ? Theme.ON : f ? Theme.OFF_ON_FOCUS : ink(0x33), 13));
-                        knob.setBackground(ui.shape(Theme.KNOB, 11));
-                        knob.setElevation(ui.px(1.5f));
-                        float x = enabled ? ui.px(18) : 0;
-                        knob.animate().cancel();
-                        if (screens.motion())
-                            knob.animate()
-                                    .translationX(x)
-                                    .setDuration(200)
-                                    .setInterpolator(Motion.EASE)
-                                    .start();
-                        else knob.setTranslationX(x);
-                    }
+                        valueView.setTextColor(
+                                f ? (pale ? Theme.DETAIL : Theme.DETAIL_ON_FOCUS) : ink(0xA6));
+                    if (toggleView != null)
+                        toggleView.paint(isOn(toggle), f, pale, screens.motion());
                 };
         paint.run();
         row.setOnFocusChangeListener(
@@ -389,7 +369,6 @@ final class SettingsScreen {
                     if (toggle != null) {
                         boolean enabled = isOn(toggle);
                         prefs.setFlag(toggle, !enabled);
-                        if (toggle.equals("clock")) host.clockVisible(!enabled);
                         paint.run();
                     }
                     def.action.run();

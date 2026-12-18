@@ -42,7 +42,7 @@ final class Backdrop {
                         0,
                         width,
                         0,
-                        new int[] {0x00000000, 0x00000000, 0xFF000000},
+                        new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0xFF)},
                         new float[] {0, CLEAR, 1},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
@@ -52,7 +52,7 @@ final class Backdrop {
                         0,
                         0,
                         height,
-                        new int[] {0x00000000, 0xFF000000, 0xB3000000, 0x00000000},
+                        new int[] {Theme.black(0x00), Theme.black(0xFF), Theme.black(0xB3), Theme.black(0x00)},
                         new float[] {0, .28f, .6f, 1},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);

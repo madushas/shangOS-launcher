@@ -34,6 +34,18 @@ for f in "$SRC"/*.java; do
     fi
 done
 [ "$over" -eq 0 ] || exit 1
+
+# Colours come from Theme (docs/dev/DESIGN.md): raw hex colours only in the palette, art and
+# device-brand data classes.
+bad_colours="$(grep -rnE '0x[0-9A-Fa-f]{6,8}' "$SRC"/*.java |
+    grep -vE '/(Theme|Devices|Tint|Promo|Wallpaper|WallpaperArt)\.java:' |
+    grep -vE '& (0x|Theme\.white\(0x00\))' || true)"
+if [ -n "$bad_colours" ]; then
+    echo "lint: raw colours outside Theme (add a token to Theme.java):" >&2
+    echo "$bad_colours" >&2
+    exit 1
+fi
+
 xmllint --noout AndroidManifest.xml res/values/*.xml res/xml/*.xml
 git diff --check
 echo "Lint checks passed."

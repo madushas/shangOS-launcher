@@ -69,7 +69,7 @@ final class CityPicker {
 
     private final class Session {
         final Runnable done;
-        final FrameLayout overlay = overlays.open(0xA6000000);
+        final FrameLayout overlay = overlays.open(Theme.SCRIM);
         final EditText field = new EditText(activity);
         final LinearLayout list = new LinearLayout(activity);
         Cities cities;
@@ -101,12 +101,12 @@ final class CityPicker {
                     ui.text(
                             "Type a city, or add a country: portland, us. Nothing leaves the TV.",
                             13,
-                            0xB3FFFFFF,
+                            Theme.white(0xB3),
                             "sans-serif"),
                     ui.pos(472, 20, 24, 60));
             field.setSingleLine(true);
             field.setHint("Search for a city");
-            field.setHintTextColor(0x66FFFFFF);
+            field.setHintTextColor(Theme.white(0x66));
             field.setTextColor(Color.WHITE);
             field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(17));
             field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(48)});
@@ -118,7 +118,7 @@ final class CityPicker {
                             | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             Runnable ring =
                     () -> {
-                        GradientDrawable bg = ui.shape(0x1FFFFFFF, Metrics.CONTROL);
+                        GradientDrawable bg = ui.shape(Theme.white(0x1F), Metrics.CONTROL);
                         if (field.hasFocus()) bg.setStroke(ui.px(1.5f), Color.WHITE);
                         field.setBackground(bg);
                     };
@@ -218,7 +218,7 @@ final class CityPicker {
             for (Places.Place p : shown)
                 overlays.row(list, p.full(), p.same(pinned), () -> pick(p));
             if (status != null) {
-                TextView t = ui.text(status, 14, 0x99FFFFFF, "sans-serif");
+                TextView t = ui.text(status, 14, Theme.white(0x99), "sans-serif");
                 t.setGravity(Gravity.CENTER_VERTICAL);
                 t.setPadding(ui.px(18), 0, ui.px(18), 0);
                 t.setSingleLine(true);

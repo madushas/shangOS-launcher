@@ -86,7 +86,7 @@ final class AppRepo {
     private final Map<String, List<Runnable>> waiting = new HashMap<>();
     private volatile List<App> apps = Collections.emptyList();
     private volatile Map<String, App> index = Collections.emptyMap();
-    private volatile boolean loaded, dirty = true, active;
+    private volatile boolean loaded, dirty = true, active, staleArt;
     private boolean registered;
     private final File cacheFile;
 
@@ -185,7 +185,10 @@ final class AppRepo {
                             intent.getData() == null
                                     ? null
                                     : intent.getData().getSchemeSpecificPart();
-                    if (pkg != null) forget(pkg);
+                    if (pkg != null) {
+                        forget(pkg);
+                        staleArt = true; // an updated app may keep its label but change its icon
+                    }
                     markDirty();
                 }
             };
@@ -215,6 +218,8 @@ final class AppRepo {
     private void refresh() {
         if (!refreshing.compareAndSet(false, true)) return;
         dirty = false;
+        final boolean force = staleArt;
+        staleArt = false;
         io.execute(
                 () -> {
                     List<App> found;
@@ -228,7 +233,7 @@ final class AppRepo {
                     main.post(
                             () -> {
                                 refreshing.set(false);
-                                if (result != null) publish(result);
+                                if (result != null) publish(result, force);
                                 if (dirty) refresh(); // something changed while reading
                             });
                 });
@@ -261,53 +266,67 @@ final class AppRepo {
         return found;
     }
 
-    private void publish(List<App> found) {
-        List<App> old = apps;
-        boolean changed = !loaded || old.size() != found.size();
-        for (int i = 0; !changed && i < found.size(); i++)
-            changed =
-                    !old.get(i).pkg.equals(found.get(i).pkg)
-                            || !old.get(i).label.equals(found.get(i).label);
-        if (!changed) return;
-        HashMap<String, App> byPackage = new HashMap<>();
-        for (App a : found) byPackage.put(a.pkg, a);
-        apps = Collections.unmodifiableList(found);
-        index = byPackage;
+    private void publish(List<App> found, boolean force) {
+        List<String[]> rows = rows(found);
+        boolean changed = !loaded || AppCache.differs(rows(apps), rows);
+        if (!changed && !force) return;
+        if (changed) {
+            HashMap<String, App> byPackage = new HashMap<>();
+            for (App a : found) byPackage.put(a.pkg, a);
+            apps = Collections.unmodifiableList(found);
+            index = byPackage;
+            saveCache(rows);
+        }
         loaded = true;
-        saveCache(found);
         listener.onAppsChanged();
+    }
+
+    private static List<String[]> rows(List<App> list) {
+        ArrayList<String[]> rows = new ArrayList<>();
+        for (App a : list) rows.add(new String[] {a.pkg, a.label, a.component.getClassName()});
+        return rows;
     }
 
     // ---- The last list, kept on disk so the next launch can show the tiles at once ----
     /**
-     * Shows the previous launch's list straight away; {@link #refresh} then corrects it behind the
-     * scenes.
+     * Shows the previous launch's list as soon as it is read off the main thread; {@link #refresh}
+     * then corrects it behind the scenes.
      */
     private void loadCache() {
-        try {
-            String text =
-                    new String(Files.readAllBytes(cacheFile.toPath()), StandardCharsets.UTF_8);
-            ArrayList<App> found = new ArrayList<>();
-            HashMap<String, App> byPackage = new HashMap<>();
-            for (String[] row : AppCache.decode(text)) {
-                if (excluded.contains(row[0])) continue;
-                App app = new App(row[0], row[1], new ComponentName(row[0], row[2]));
-                found.add(app);
-                byPackage.put(app.pkg, app);
-            }
-            if (found.isEmpty()) return;
-            apps = Collections.unmodifiableList(found);
-            index = byPackage;
-            loaded = true; // dirty stays true: the real list is read again as soon as the screen is
-            // up
-        } catch (IOException | RuntimeException e) {
-            Dbg.d("apps", "no usable cache: " + e.getClass().getSimpleName());
-        }
+        io.execute(
+                () -> {
+                    ArrayList<App> found = new ArrayList<>();
+                    HashMap<String, App> byPackage = new HashMap<>();
+                    try {
+                        String text =
+                                new String(
+                                        Files.readAllBytes(cacheFile.toPath()),
+                                        StandardCharsets.UTF_8);
+                        for (String[] row : AppCache.decode(text)) {
+                            if (excluded.contains(row[0])) continue;
+                            App app = new App(row[0], row[1], new ComponentName(row[0], row[2]));
+                            found.add(app);
+                            byPackage.put(app.pkg, app);
+                        }
+                    } catch (IOException | RuntimeException e) {
+                        Dbg.d("apps", "no usable cache: " + e.getClass().getSimpleName());
+                    }
+                    if (found.isEmpty()) return;
+                    final List<App> list = Collections.unmodifiableList(found);
+                    main.post(
+                            () -> {
+                                if (loaded) return;
+                                apps = list;
+                                index = byPackage;
+                                loaded = true;
+                                // dirty stays true: the real list is read again as soon as the
+                                // screen is up
+                                listener.onAppsChanged();
+                            });
+                });
     }
 
-    private void saveCache(List<App> found) {
-        ArrayList<String[]> rows = new ArrayList<>();
-        for (App a : found) rows.add(new String[] {a.pkg, a.label, a.component.getClassName()});
+    private void saveCache(List<String[]> rows) {
         final String text = AppCache.encode(rows);
         io.execute(
                 () -> {

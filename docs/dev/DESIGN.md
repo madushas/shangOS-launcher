@@ -12,7 +12,7 @@ The look of the app, in one page. Every colour is a token in `Theme`, every corn
 
 ## Rules
 - **Glass, not decoration.** A surface over the wallpaper is frosted (the blurred picture, a light veil, one even hairline); it is never tinted a colour and never glows. On a pale wallpaper (Daybreak by day) the glass is white and the text dark.
-- **No accent colour.** Neutral grey-black, white and the picture. The only colour is green on a switch that is on, and the blue of an input widget's toggle. No violet, indigo or blue-black anywhere; `ThemeTest` fails if a surface leans blue.
+- **No accent colour.** Neutral grey-black, white and the picture. The only colour is green on a switch that is on, the blue of an input widget's toggle and a widget tile's glyph disc when it is on. No violet, indigo or blue-black anywhere; `ThemeTest` fails if a surface leans blue.
 - **White means "here".** The focused tile, row, tab or button is a white block with dark text (a dark block with white text on a pale wallpaper) and lifts a little; the tile also tilts and a highlight crosses it, the same few curves (`Motion`) on every screen. It is also the highest-contrast state, which is what a viewer across a room needs.
 - **Dialogs and menus are dark and nearly opaque** (about 94%), whatever the wallpaper, so text never depends on the picture. In the first-run guide they sit on the guide's own flat backdrop: no step shows Home through, and no step has a live preview (choices are words).
 - **Corners:** tiles and glass surfaces 24, rows 12, the tab marker 18, buttons and switches fully round.
@@ -31,13 +31,18 @@ The look of the app, in one page. Every colour is a token in `Theme`, every corn
 | `Theme.DETAIL`, `DETAIL_ON_FOCUS` | white 70%, `#5E5E63` | second lines of text |
 | `Theme.BUTTON_MAIN` | white 24% | the main button of a step (the others are `PANEL_ROW`) |
 | `Theme.ON`, `OFF`, `OFF_ON_FOCUS`, `KNOB`, `BLUE` | `#34C759`, white 20%, ink 18%, white, `#0A84FF` | switches, and an input widget's toggle |
+| `Theme.white(a)` / `black(a)` | white / black at alpha `a` | text and washes on always-dark panels; no raw hex in screens (`tools/lint.sh`) |
+| `Theme.SCRIM`, `SCRIM_DEEP`, `FULL_PANEL`, `SHADE`, `SHADE_LIGHT` | black 65% / 70% / `#0B0B0D` 95% / black 50% / `#F2F2F5` 45% | menus, dialogs, Privacy/Licences, the Settings shade |
+| `Theme.DOT_ON` / `DOT_OFF` (and `_LIGHT`) | white 90% / 28% (ink 85% / 25%) | the widget board's page dots |
+| `Theme.widgetFill(light)` / `widgetLine(light)` | white 95% / 22% (and ink 20% line) | widget card fill and hairline |
+| `Theme.CHIP`, `WARNING`, `SUN`, `MOON` | `#2C2C2E`, `#FFB84D`, `#FFC857`, `#F2EEDD` | icon stack back, offline warning, widget art |
 | `Metrics.RADIUS` = `CARD` / `CONTROL` / `MARKER` | 24 / 12 / 18 units | tiles and glass / rows / the tab marker |
 | Type scale | `DISPLAY` 34 to `MICRO` 11 | `Metrics` |
 
 ## Components
 - **Tile** (`AppTile`, `AppArt`, `TileMotion`, `Shine`): the app's icon on a card tinted from its colour with a soft sheen; on focus it lifts, tilts, takes a thin white rim and a shadow in the icon's colour, a highlight crosses it, and the name fades in.
 - **Tab bar and clock capsule** (`Chrome`): glass; the current tab is a rounded marker that glides between tabs.
-- **Rows** (`Overlays.row`, `valueRow`, `SettingsScreen`): name on the left, value on the right; the focused row is the white block; switches are a track and a knob.
+- **Rows** (`Overlays.row`, `valueRow`, `SettingsScreen`, `WidgetEditor`): name on the left, value on the right; the focused row is the white block; switches are the shared `Switch` (a track and a knob) and all focusable rows are made by `Ui.focus`.
 - **Button** (`Overlays.button`): a pill; the main one is brighter glass, the others faint; focus makes either white.
 - **Screen saver** (`AmbientDream`): the wallpaper full screen, dimmed, a slow drift and zoom (Ken Burns), a radial vignette, one large light clock with the date above it. It changes corner every four minutes with a fade, which also keeps any bright shape from burning in. No glass, no card, no accent: the picture is the design. Still on the Light tier or with animations off.
 - **First-run guide** (`SetupGuide`): the name and "3 of 11", one segment per step, a large title, short text, the choices on a card, and Back / main / Skip at the bottom, all on one flat backdrop. The Home step shows a QR code for the "make shangOS your Home screen" page (`HOME_URL`, `res/drawable/qr_home.xml`, made by `tools/qr-drawable.py`).

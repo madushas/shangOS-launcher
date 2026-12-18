@@ -33,7 +33,7 @@ final class IconStack extends View {
         frames = new RectF[apps.size()];
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1, ui.px(1.2f)));
-        rim.setColor(0x66FFFFFF);
+        rim.setColor(Theme.white(0x66));
         for (int i = 0; i < apps.size(); i++) {
             float x = ui.px(i * STEP), d = ui.px(SIZE);
             frames[i] = new RectF(x, 0, x + d, d);
@@ -50,7 +50,7 @@ final class IconStack extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         for (int i = apps.size() - 1; i >= 0; i--) {
-            paint.setColor(0xFF2C2C2E);
+            paint.setColor(Theme.CHIP);
             canvas.drawPath(circles[i], paint);
             Bitmap icon = repo.icon(apps.get(i), redraw);
             if (icon != null) {

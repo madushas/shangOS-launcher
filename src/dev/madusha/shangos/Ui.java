@@ -80,7 +80,7 @@ final class Ui {
     /** A soft shadow under text on a wallpaper; none on a pale one, where it would smudge. */
     void shadow(TextView t, float radius, boolean light) {
         if (light) t.setShadowLayer(0, 0, 0, 0);
-        else t.setShadowLayer(px(radius), 0, px(1), 0x55000000);
+        else t.setShadowLayer(px(radius), 0, px(1), Theme.black(0x55));
     }
 
     GradientDrawable oval(int color) {
@@ -102,6 +102,14 @@ final class Ui {
         } catch (RuntimeException e) {
             return Typeface.create(family, Typeface.NORMAL);
         }
+    }
+
+    /** Makes {@code v} a focusable, silent D-pad target (the launcher plays its own sounds). */
+    <T extends android.view.View> T focus(T v) {
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(true);
+        v.setSoundEffectsEnabled(false);
+        return v;
     }
 
     /** Text of {@code size} design units (see the type scale in {@link Metrics}). */

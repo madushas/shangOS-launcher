@@ -145,7 +145,7 @@ public final class MainActivity extends Activity {
                         new DisplaySettings(this, prefs, overlays, navigator::reload));
         settings =
                 new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
-        getWindow().setDecorFitsSystemWindows(false); // edge to edge, under any system bar
+        edgeToEdge();
         AppLauncher launcher =
                 new AppLauncher(
                         this,
@@ -180,6 +180,15 @@ public final class MainActivity extends Activity {
         repo.start();
         repo.refreshIfNeeded();
         if (repo.loaded()) lifecycle.afterFirstLoad();
+    }
+
+    /**
+     * Edge to edge, under any system bar. Deprecated from API 35, where it is the default; it is
+     * still what API 31-34 needs.
+     */
+    @SuppressWarnings("deprecation")
+    private void edgeToEdge() {
+        if (Build.VERSION.SDK_INT < 35) getWindow().setDecorFitsSystemWindows(false);
     }
 
     /** The wallpaper, the dimming shade, the page area and the tab bar, in that order. */

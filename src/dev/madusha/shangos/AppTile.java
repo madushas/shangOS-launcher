@@ -106,12 +106,10 @@ final class AppTile extends FrameLayout {
         this.host = host;
         setClipChildren(false);
         setClipToPadding(false);
-        setFocusable(true);
-        setFocusableInTouchMode(true);
-        setSoundEffectsEnabled(false);
+        ui.focus(this);
         face = new FrameLayout(context);
         GradientDrawable faceBg = ui.shape(Tint.NEUTRAL, Metrics.RADIUS);
-        faceBg.setStroke(Math.max(1, ui.px(.6f)), 0x1FFFFFFF);
+        faceBg.setStroke(Math.max(1, ui.px(.6f)), Theme.white(0x1F));
         face.setBackground(faceBg);
         face.setClipToOutline(Layers.clip());
         face.setElevation(Layers.elevation(ui.px(2)));
@@ -122,7 +120,7 @@ final class AppTile extends FrameLayout {
         shine.setAlpha(0);
         face.addView(shine, new FrameLayout.LayoutParams(-1, -1));
         rim = ui.shape(Color.TRANSPARENT, Metrics.RADIUS);
-        rim.setStroke(ui.px(1.2f), 0xF0FFFFFF);
+        rim.setStroke(ui.px(1.2f), Theme.white(0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);
         addView(face, ui.pos(Metrics.tileW, Metrics.tileH, 0, 0));
@@ -218,7 +216,7 @@ final class AppTile extends FrameLayout {
                             if (isAttachedToWindow() && isFocused()) tintShadow();
                         });
         face.setOutlineSpotShadowColor(
-                accent == Tint.NEUTRAL ? 0xFF000000 : 0xFF000000 | (accent & 0x00FFFFFF));
+                accent == Tint.NEUTRAL ? Theme.black(0xFF) : Theme.black(0xFF) | (accent & 0x00FFFFFF));
     }
 
     /** Picks the tile up or puts it down: bigger, with what to do next in the label. */
