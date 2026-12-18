@@ -47,8 +47,8 @@ public final class MainActivity extends Activity {
         Metrics.apply(prefs.layoutSize());
         Ui ui = new Ui(this, Screen.width(this) / 960f, new Frost(prefs::glassStrength));
         sonic = new SonicFeedback(this);
-        Feedback feedback = new Feedback(prefs, sonic);
         Performance performance = new Performance(this, prefs);
+        Feedback feedback = new Feedback(prefs, sonic, performance);
         root = new FrameLayout(this);
         content = new FrameLayout(this);
         // Navigator and Lifecycle come first because the hosts below point back at them; they get

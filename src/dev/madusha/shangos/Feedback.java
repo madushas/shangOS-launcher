@@ -9,16 +9,22 @@ import android.animation.ValueAnimator;
 final class Feedback {
     private final Prefs prefs;
     private final SonicFeedback sonic;
+    private final Performance performance;
     private int directionX = 1, directionY = 0;
 
-    Feedback(Prefs prefs, SonicFeedback sonic) {
+    Feedback(Prefs prefs, SonicFeedback sonic, Performance performance) {
         this.prefs = prefs;
         this.sonic = sonic;
+        this.performance = performance;
     }
 
-    /** True when the user left motion on and the system has not turned animations off. */
+    /**
+     * True when the user left motion on, the performance tier animates and the system has not turned
+     * animations off. The Light tier animates nothing, so an animation that only asks this question
+     * is off there without needing to know about tiers.
+     */
     boolean motion() {
-        return prefs.motion() && ValueAnimator.areAnimatorsEnabled();
+        return prefs.motion() && performance.tier().animates() && ValueAnimator.areAnimatorsEnabled();
     }
 
     /** The sound of choosing something. */
