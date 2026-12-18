@@ -562,8 +562,8 @@ def page_licenses():
 <p>shangOS contains no third-party Java libraries. The full texts are bundled in the app (Settings, About, Licences) and kept as <code>LICENSE</code> and <code>NOTICE.md</code> in the repository.</p>"""))
     s.append(("wallpapers", "Wallpapers", """
 <p>Aurora, Ember, Tide, Orchid, Glacier and Daybreak were generated in code for this project and are published under the MIT licence. Milky Way and Calm Sea are photographs from <a href="https://polyhaven.com" rel="noopener">Poly Haven</a>, released as CC0.</p>"""))
-    s.append(("trademarks", "Names", """
-<p>Product and app names shown on this site (for example in screenshots) belong to their owners. shangOS is not affiliated with or endorsed by Google, Sony, or any TV or streaming company.</p>"""))
+    s.append(("trademarks", "Names, icons and screenshots", """
+<p>The screenshots on this site are pictures of the shangOS interface running on a real device, taken to show what the product looks like. Product names, app names, icons and other artwork that appear in them belong to their owners and are shown under nominative fair use only: an app tile in a screenshot describes the shangOS screen, not the app, and is not an endorsement of it. shangOS is not affiliated with, sponsored by or endorsed by Google, Sony, or any TV, streaming or app maker. The wallpaper photographs visible in the screenshots are credited on this page and in the app (Settings, About, Licences).</p>"""))
     return doc_page("/licenses/", "/licenses/", "Licences and credits | shangOS",
                     "The licences and credits for shangOS: its MIT licence, the Luma TV project it began from, and the wallpapers and data it uses.",
                     "Credits", "Licences and credits",
