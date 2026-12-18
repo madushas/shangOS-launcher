@@ -35,6 +35,8 @@ anything signed by a different key.
 4. Approve the run in the Actions tab. It runs the checks, builds the `release` and `offline` APKs, signs them, checks the certificate, builds
    again to prove the result is reproducible, writes `SHA256SUMS`, attaches a build-provenance attestation and creates the release.
 5. Verify the published APK yourself once: `sha256sum -c SHA256SUMS`, and `apksigner verify --print-certs` shows the expected fingerprint.
+6. Update the hero's APK size in `tools/site/home.html` to the published asset's size (`gh release view vX.Y.Z --json assets`)
+   and run `python3 tools/build-site.py`. A size that no longer matches what the download button serves is a false claim on the home page.
 
 ## Before the first public release
 
