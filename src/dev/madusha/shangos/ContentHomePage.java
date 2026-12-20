@@ -22,7 +22,7 @@ import java.util.List;
  * focus on a card shows that programme, app or live media session. With all apps below Home, Down
  * on a card slides to them. The apps are the same {@link AppGrid} as everywhere else.
  */
-final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host {
+final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Host {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;

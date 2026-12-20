@@ -122,7 +122,7 @@ final class DisplaySettings {
     }
 
     String homeLabel() {
-        return HOME[prefs.homeRows() - 1];
+        return HOME[prefs.homeLayoutRows() - 1];
     }
 
     String homeAbout() {
@@ -135,9 +135,9 @@ final class DisplaySettings {
         overlays.menu(
                 "Home layout",
                 HOME,
-                prefs.homeRows() - 1,
+                prefs.homeLayoutRows() - 1,
                 choice -> {
-                    prefs.setHomeRows(choice + 1);
+                    prefs.setHomeLayoutRows(choice + 1);
                     reload.accept(row);
                 });
     }

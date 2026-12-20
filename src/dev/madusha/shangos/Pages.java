@@ -32,7 +32,7 @@ final class Pages {
     private final ContentHomePage contentHome;
     private final AppsPage apps;
     /** The Home page built last: the style can change between builds, never during one. */
-    private HomeLayout home;
+    private HomePageView home;
     private boolean onHome = true;
 
     Pages(

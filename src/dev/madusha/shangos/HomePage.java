@@ -12,7 +12,7 @@ import java.util.List;
  * below ({@link AllApps}) when that is switched on. Remembers which widget page Home is on and
  * whether the panel was up, across the rebuilds of the page.
  */
-final class HomePage implements AppGrid.Page, HomeLayout {
+final class HomePage implements AppGrid.Page, HomePageView {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -71,7 +71,7 @@ final class HomePage implements AppGrid.Page, HomeLayout {
     @Override
     public void build(FrameLayout content) {
         boolean below = prefs.appsBelow();
-        int rows = below ? 1 : Metrics.homeRows(prefs.homeRows());
+        int rows = below ? 1 : Metrics.homeRows(prefs.homeLayoutRows());
         FrameLayout page = content;
         if (below) {
             stage = new AllApps(activity, ui, prefs, repo, feedback, host, host.light(), stageLevel);

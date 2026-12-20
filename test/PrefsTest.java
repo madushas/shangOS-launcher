@@ -19,6 +19,12 @@ public class PrefsTest {
         assertEquals("", p.name());
         assertTrue(p.hidden().isEmpty());
         assertFalse(p.askedListings());
+        assertEquals("", p.homeLayout());
+        assertEquals("", p.folders());
+        assertEquals("", p.appNames());
+        assertEquals("continue,apps", p.homeRows());
+        assertTrue(p.nowPlayingChip());
+        assertEquals(1, p.homeLayoutRows());
     }
 
     @Test
@@ -150,7 +156,108 @@ public class PrefsTest {
         assertEquals(true, prefs.appsBelow());
         prefs.setAppsBelow(false);
         assertEquals(false, prefs.appsBelow());
-        assertEquals(1, prefs.homeRows());
+        assertEquals(1, prefs.homeLayoutRows());
+    }
+
+    @Test
+    public void schemaThreeAccessorsRoundTrip() {
+        Prefs p = new Prefs(new FakePrefs());
+        p.setHomeLayout("a:one\nf:fun");
+        assertEquals("a:one\nf:fun", p.homeLayout());
+        p.setFolders("fun|Fun|one,two");
+        assertEquals("fun|Fun|one,two", p.folders());
+        p.setAppNames("one|One");
+        assertEquals("one|One", p.appNames());
+        p.setHomeRows("recENT,apps");
+        assertEquals("recent,apps", p.homeRows());
+        p.setHomeLayout(null);
+        p.setFolders(null);
+        p.setAppNames(null);
+        assertEquals("", p.homeLayout());
+        assertEquals("", p.folders());
+        assertEquals("", p.appNames());
+        assertTrue(p.flag(Prefs.NOW_PLAYING_CHIP));
+        p.setNowPlayingChip(false);
+        assertFalse(p.nowPlayingChip());
+        assertFalse(p.flag(Prefs.NOW_PLAYING_CHIP));
+        p.setHomeRows("bogus");
+        assertEquals("apps", p.homeRows());
+    }
+
+    @Test
+    public void schemaThreeMigrationSeedsLayoutKeepsOrderHiddenAndFolders() {
+        FakePrefs f = new FakePrefs();
+        f.data.put("v", 2);
+        f.data.put("order", "a,h,x,b");
+        f.data.put("hidden", new HashSet<>(Arrays.asList("h")));
+        String folders =
+                Folders.serialize(
+                        Collections.singletonList(
+                                new Folders.Folder("f", "F", Arrays.asList("x"))));
+        f.data.put("folders", folders);
+        new Prefs(f);
+        assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
+        assertEquals("a:a\nf:f\na:b", f.getString("home_layout", ""));
+        assertEquals("order untouched", "a,h,x,b", f.getString("order", ""));
+        assertEquals(Collections.singleton("h"), f.getStringSet("hidden", Collections.emptySet()));
+        assertEquals("folders untouched", folders, f.getString("folders", ""));
+    }
+
+    @Test
+    public void schemaThreeMigrationLeavesAnExistingLayoutAndHandlesNoOrder() {
+        FakePrefs existing = new FakePrefs();
+        existing.data.put("v", 2);
+        existing.data.put("order", "a");
+        existing.data.put("home_layout", "f:saved");
+        new Prefs(existing);
+        assertEquals("f:saved", existing.getString("home_layout", ""));
+
+        FakePrefs noOrder = new FakePrefs();
+        noOrder.data.put("v", 2);
+        new Prefs(noOrder);
+        assertEquals(Prefs.SCHEMA, noOrder.getInt("v", 0));
+        assertEquals("", noOrder.getString("home_layout", ""));
+        assertEquals("continue,apps", new Prefs(noOrder).homeRows());
+
+        FakePrefs emptyOrder = new FakePrefs();
+        emptyOrder.data.put("v", 2);
+        emptyOrder.data.put("order", "");
+        new Prefs(emptyOrder);
+        assertEquals("", emptyOrder.getString("home_layout", ""));
+        assertEquals(Prefs.SCHEMA, emptyOrder.getInt("v", 0));
+
+        FakePrefs badFolders = new FakePrefs();
+        badFolders.data.put("v", 2);
+        badFolders.data.put("order", "a,z,,b");
+        badFolders.data.put("folders", "bad%ZZ|Bad|x\nok|Good|z");
+        new Prefs(badFolders);
+        assertEquals("a:a\nf:ok\na:b", badFolders.getString("home_layout", ""));
+    }
+
+    @Test
+    public void schemaThreeMigratesTheLegacyIntegerHomeRowsSetting() {
+        FakePrefs f = new FakePrefs();
+        f.data.put("v", 2);
+        f.data.put("home_rows", 2);
+        new Prefs(f);
+        assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
+        assertFalse(f.contains("home_rows"));
+        assertEquals(2, f.getInt("home_layout_rows", 0));
+        Prefs p = new Prefs(f);
+        assertEquals("new default rows string", "continue,apps", p.homeRows());
+        assertEquals(2, p.homeLayoutRows());
+
+        FakePrefs clamp = new FakePrefs();
+        clamp.data.put("v", 2);
+        clamp.data.put("home_rows", 9);
+        assertEquals(2, new Prefs(clamp).homeLayoutRows());
+
+        FakePrefs untouched = new FakePrefs();
+        untouched.data.put("v", 2);
+        untouched.data.put("home_rows", "recent,apps");
+        Prefs q = new Prefs(untouched);
+        assertEquals("already the new shape is kept", "recent,apps", q.homeRows());
+        assertEquals(1, q.homeLayoutRows());
     }
 
     @Test

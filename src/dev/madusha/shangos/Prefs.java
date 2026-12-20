@@ -3,8 +3,11 @@ package dev.madusha.shangos;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -14,7 +17,7 @@ import java.util.Set;
  */
 final class Prefs {
     /** Bump when a key changes meaning, and add a step to {@link #migrate}. */
-    static final int SCHEMA = 2;
+    static final int SCHEMA = 3;
 
     static final int DEFAULT_WALLPAPER = 0; // Aurora
 
@@ -56,6 +59,27 @@ final class Prefs {
             if (wp == 8 && sp.getBoolean("photo", false)) e.putInt("wallpaper", SCHEMA_2_PHOTO);
             else if (wp >= SCHEMA_2_PHOTO) e.putInt("wallpaper", DEFAULT_WALLPAPER);
         }
+        if (version < 3) {
+            // Old "home_rows" was an int (1 or 2 rows on Widgets first); it now names the
+            // Content first rows string, so move the old value to its own key.
+            Object legacyRows = sp.getAll().get("home_rows");
+            if (legacyRows instanceof Integer) {
+                int rows = Math.max(1, Math.min(2, (Integer) legacyRows));
+                e.putInt("home_layout_rows", rows).remove("home_rows");
+            }
+            if (!sp.contains("home_layout") && sp.contains("order")) {
+                String order = sp.getString("order", "");
+                Set<String> hidden =
+                        new HashSet<>(sp.getStringSet("hidden", Collections.emptySet()));
+                List<Folders.Folder> folders = Folders.parse(sp.getString("folders", ""));
+                ArrayList<String> savedOrder =
+                        order == null
+                                ? new ArrayList<>()
+                                : new ArrayList<>(Arrays.asList(order.split(",")));
+                ArrayList<HomeItem> items = HomeLayout.fromOrder(savedOrder, hidden, folders);
+                e.putString("home_layout", HomeLayout.serialize(items));
+            }
+        }
         e.putInt("v", SCHEMA).apply();
     }
 
@@ -68,6 +92,9 @@ final class Prefs {
             STAGE = "stage",
             GLASS = "glass",
             CALM = "calm";
+
+    /** The top-bar Now Playing chip (default on; see Chrome and NowPlayingChip). */
+    static final String NOW_PLAYING_CHIP = "now_playing_chip";
 
     boolean flag(String key) {
         return sp.getBoolean(key, true);
@@ -106,6 +133,14 @@ final class Prefs {
 
     boolean calm() {
         return flag(CALM);
+    }
+
+    boolean nowPlayingChip() {
+        return flag(NOW_PLAYING_CHIP);
+    }
+
+    void setNowPlayingChip(boolean on) {
+        setFlag(NOW_PLAYING_CHIP, on);
     }
 
     /** How strong the frosted glass looks: GLASS_SOFT, GLASS_MEDIUM (the default) or GLASS_DEEP. */
@@ -223,13 +258,13 @@ final class Prefs {
         sp.edit().putBoolean("apps_below", below).apply();
     }
 
-    /** Rows of apps on Home: 1 (with the widgets above) or 2 (without them). */
-    int homeRows() {
-        return Math.max(1, Math.min(2, sp.getInt("home_rows", 1)));
+    /** Rows of apps on Widgets first Home: 1 (with the widgets above) or 2 (without them). */
+    int homeLayoutRows() {
+        return Math.max(1, Math.min(2, sp.getInt("home_layout_rows", 1)));
     }
 
-    void setHomeRows(int rows) {
-        sp.edit().putInt("home_rows", rows).apply();
+    void setHomeLayoutRows(int rows) {
+        sp.edit().putInt("home_layout_rows", rows).apply();
     }
 
     /** Names under the tiles: "focus" (focused tile only) or "always" (dimmed when unfocused). */
@@ -299,6 +334,46 @@ final class Prefs {
 
     void setRecent(String value) {
         sp.edit().putString("recent", value).apply();
+    }
+
+    // ---- 0.9.0 Personal Home (pure codecs in HomeLayout, Folders, AppNames, HomeRows) ----
+    /** Top-level Home order tokens, newline separated (see HomeLayout). */
+    String homeLayout() {
+        return sp.getString("home_layout", "");
+    }
+
+    void setHomeLayout(String value) {
+        sp.edit().putString("home_layout", value == null ? "" : value).apply();
+    }
+
+    /** Folders saved string (see Folders); empty when there are none. */
+    String folders() {
+        return sp.getString("folders", "");
+    }
+
+    void setFolders(String value) {
+        sp.edit().putString("folders", value == null ? "" : value).apply();
+    }
+
+    /** Custom app names saved string (see AppNames); empty when there are none. */
+    String appNames() {
+        return sp.getString("app_names", "");
+    }
+
+    void setAppNames(String value) {
+        sp.edit().putString("app_names", value == null ? "" : value).apply();
+    }
+
+    /**
+     * Content first row ids in order (see HomeRows); absent/empty/malformed values normalize to
+     * the default {@code continue,apps}.
+     */
+    String homeRows() {
+        return HomeRows.normalize(sp.getString("home_rows", ""));
+    }
+
+    void setHomeRows(String value) {
+        sp.edit().putString("home_rows", HomeRows.normalize(value)).apply();
     }
 
     // ---- Home widgets ----
