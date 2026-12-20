@@ -4,7 +4,7 @@ import android.app.Activity;
 
 import java.util.function.Consumer;
 
-/** Settings, Appearance: layout size and status icons, and in debug builds the preview size. */
+/** Settings, Appearance: home style, layout size and status icons, and in debug builds the preview size. */
 final class DisplaySettings {
     private static final String[] SIZES = {"Compact", "Comfortable", "Cozy"};
     private static final String[] SIZE_KEYS = {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY};
@@ -25,6 +25,25 @@ final class DisplaySettings {
         this.prefs = prefs;
         this.overlays = overlays;
         this.reload = reload;
+    }
+
+    String styleLabel() {
+        return HomeStyle.label(prefs.homeStyle());
+    }
+
+    String styleAbout() {
+        return HomeStyle.about() + " Both keep your apps; the widgets belong to Widgets first.";
+    }
+
+    void styleMenu(String row) {
+        overlays.menu(
+                "Home style",
+                HomeStyle.labels(),
+                HomeStyle.index(prefs.homeStyle()),
+                choice -> {
+                    prefs.setHomeStyle(HomeStyle.key(choice));
+                    reload.accept(row);
+                });
     }
 
     private int sizeIndex() {

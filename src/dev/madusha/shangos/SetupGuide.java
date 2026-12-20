@@ -62,7 +62,8 @@ final class SetupGuide {
             LAYOUT = SetupPlan.LAYOUT,
             NAMES = SetupPlan.NAMES,
             HOME_ROW = SetupPlan.HOME_ROW,
-            EXTRAS = SetupPlan.EXTRAS;
+            EXTRAS = SetupPlan.EXTRAS,
+            STYLE = SetupPlan.STYLE;
 
     /**
      * The website page that shows how to make shangOS the Home screen; the QR code on the last step
@@ -222,6 +223,9 @@ final class SetupGuide {
         switch (step) {
             case LOOK:
                 lookRows(list, again);
+                break;
+            case STYLE:
+                choices.style(list, rows, again);
                 break;
             case LAYOUT:
                 choices.layout(list, rows, again);
@@ -449,6 +453,8 @@ final class SetupGuide {
                 return "Made to fit your TV";
             case PRIVACY:
                 return "Your privacy";
+            case STYLE:
+                return "How should Home look?";
             case LAYOUT:
                 return "How big should the tiles be?";
             case NAMES:
@@ -456,7 +462,9 @@ final class SetupGuide {
             case HOME_ROW:
                 return "Which apps belong on Home?";
             case EXTRAS:
-                return "Widgets and the screen saver";
+                return HomeStyle.content(prefs.homeStyle())
+                        ? "The screen saver"
+                        : "Widgets and the screen saver";
             case PLACE:
                 return "Where is this TV?";
             case PERMISSIONS:
@@ -487,6 +495,9 @@ final class SetupGuide {
                                 + " both can be turned off here. Nothing else ever leaves this TV."
                         : "This build has no internet permission at all, so the system blocks every"
                                 + " connection. There is nothing to configure here.";
+            case STYLE:
+                return HomeStyle.about()
+                        + " You can switch any time in Settings, Appearance, Home style.";
             case LAYOUT:
                 return "Compact fits 6 apps in a row, Comfortable 5, Cozy 4 (larger and more spaced"
                         + " out, for big screens or sitting far away). Home starts again with the"
@@ -500,6 +511,9 @@ final class SetupGuide {
                         + " every app. \"Hide the others\" takes the rest off Home; they stay in"
                         + " the list of all apps.";
             case EXTRAS:
+                if (HomeStyle.content(prefs.homeStyle()))
+                    return "The screen saver is your wallpaper drifting slowly under a large clock;"
+                            + " many TVs only let a computer choose it.";
                 return "Choose which widgets sit above your apps, and whether Home is widgets and"
                         + " one row or two rows of apps. The screen saver is your wallpaper"
                         + " drifting slowly under a large clock; many TVs only let a computer choose it.";

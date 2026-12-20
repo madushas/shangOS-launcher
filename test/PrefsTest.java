@@ -152,4 +152,14 @@ public class PrefsTest {
         assertEquals(false, prefs.appsBelow());
         assertEquals(1, prefs.homeRows());
     }
+
+    @Test
+    public void homeIsWidgetsFirstUntilTheUserPicksContentFirst() {
+        Prefs prefs = new Prefs(new FakePrefs());
+        assertEquals(HomeStyle.WIDGETS, prefs.homeStyle());
+        prefs.setHomeStyle(HomeStyle.CONTENT);
+        assertEquals(HomeStyle.CONTENT, prefs.homeStyle());
+        prefs.setHomeStyle("nonsense");
+        assertEquals(HomeStyle.WIDGETS, prefs.homeStyle());
+    }
 }

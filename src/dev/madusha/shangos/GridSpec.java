@@ -48,6 +48,18 @@ final class GridSpec {
                 false);
     }
 
+    /** Content first Home's one row of apps, with the Continue watching row under it. */
+    static GridSpec content(boolean allBelow) {
+        return new GridSpec(
+                false,
+                1,
+                ContentLayout.appsY(allBelow),
+                ContentLayout.appsH(),
+                ContentLayout.APPS_PAD,
+                false,
+                false);
+    }
+
     /** The Apps tab. */
     static GridSpec apps() {
         return new GridSpec(

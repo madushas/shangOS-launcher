@@ -17,20 +17,86 @@ abstract class Widget extends FrameLayout {
     final float w;
     final Ui ui;
     boolean active;
+    /** The card at rest and highlighted: built once, so focus never allocates. */
+    private final Drawable rest;
+
+    private Drawable highlight;
 
     Widget(Context context, WidgetBoard.Host host, float width) {
         super(context);
         this.host = host;
-        ui = new Ui(context, host.unit(), host.frost());
+        ui = host.ui(); // shared: a Ui built from the unit would take it for the design width
         w = width;
         setClipChildren(false);
         setClipToPadding(false);
-        setBackground(restBackground());
+        rest = ui.glass(this, light(), Metrics.CARD);
+        setBackground(rest);
     }
 
     /** The card at rest: frosted glass, or the plain translucent fill. */
     final Drawable restBackground() {
-        return ui.glass(this, light(), Metrics.CARD);
+        return rest;
+    }
+
+    /**
+     * The card with focus on it as a whole (Weather, System, Sun and Moon): translucent with a
+     * hairline edge, so the text keeps its colour.
+     */
+    private Drawable highlight() {
+        if (highlight == null) {
+            GradientDrawable g = ui.shape(Theme.widgetFill(light()), Metrics.CARD);
+            g.setStroke(Math.max(1, ui.px(1.2f)), Theme.widgetLine(light()));
+            highlight = g;
+        }
+        return highlight;
+    }
+
+    /** A card's title, the same size and weight on every widget. */
+    final TextView header(String value, float x, float y, float width) {
+        TextView t = text(value, Metrics.CAPTION, ink(0xCC), "sans-serif-medium");
+        addView(t, pos(width, 16, x, y));
+        return t;
+    }
+
+    /**
+     * Makes the whole card one control (a page of cards without buttons can still be left): focus
+     * lifts it a little with the highlight, the hero says what {@code hero} sets, and OK runs
+     * {@code click} (may be null).
+     */
+    final void cardFocus(int index, Runnable hero, Runnable click) {
+        ui.focus(this);
+        setPivotX(px(w / 2));
+        setPivotY(px(WidgetBoard.ROW_H / 2));
+        setOnFocusChangeListener(
+                (v, f) -> {
+                    setBackground(f ? highlight() : rest);
+                    animate().cancel();
+                    float s = f ? 1.04f : 1;
+                    // A modest shadow: the card is large, and its shadow is drawn every frame.
+                    if (motion())
+                        animate()
+                                .scaleX(s)
+                                .scaleY(s)
+                                .translationY(f ? -px(3) : 0)
+                                .setDuration(f ? 460 : 300)
+                                .setInterpolator(f ? Motion.WIDGET : Motion.EASE)
+                                .start();
+                    else {
+                        setScaleX(s);
+                        setScaleY(s);
+                    }
+                    setElevation(px(f ? 10 : 0));
+                    if (f) {
+                        hero.run();
+                        host.step(index);
+                    }
+                });
+        setOnClickListener(
+                v -> {
+                    host.open();
+                    press(this, 1.04f);
+                    if (click != null) click.run();
+                });
     }
 
     /**

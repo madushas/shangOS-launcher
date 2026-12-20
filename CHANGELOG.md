@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.8.4: a second Home, Content first
+Verified off-device: `test/run.sh` (259 tests), `tools/lint.sh`, `tools/audit.sh`,
+`./build.sh debug release offline` (zero source warnings) and `python3 tools/build-site.py --check`.
+Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the debug and release
+builds: an update in place keeps Widgets first; the fresh-data guide's third step is "How should
+Home look?" and setting Content first builds it; Settings switches both ways and hides the widgets
+rows; Content first fills the screen with the focused app or card, its three layout sizes and both
+All apps places keep clear of the tab bar and safe margin, the Allow access card asks and fills in
+without a restart, and empty recents show the one line. Watch Next had no programmes on that TV,
+so a programme's picture/Resume card was not seen on a TV (its words and geometry are unit-tested).
+Every available Widgets first card fits on all three layout sizes and focuses with its hero line;
+Sun and Moon's arc, phase and lit percentage and System's readings are right. No new permission,
+host or library.
+- **Home style.** Home can now be arranged two ways, chosen in the first-run guide (a new third
+  step, "How should Home look?") or in Settings, Appearance, Home style. **Widgets first** is the
+  Home of 0.8.3, unchanged and still the default for everyone who already has shangOS. **Content
+  first** puts what you were watching up front: the focused programme's picture fills the screen
+  (faded out to the left and downwards so the wallpaper keeps the text and rows readable), with its
+  title, the episode and time left, a short description and a Resume button; under it your apps in
+  one row, and under those Continue watching as 16:9 cards with a progress bar. Focus on an app
+  shows what it has to resume, or when it was last opened; focus on a card shows that programme.
+  Down on the cards slides to all apps, as before. Pictures use the existing poster rules (`Net`,
+  Settings, Privacy); without them the wallpaper and the room light stay.
+- The widgets, "Home layout" and the greeting belong to Widgets first: Settings hides their rows
+  while Content first is chosen, and the guide's widgets step shows only the screen saver.
+- **Widgets: rendering fixes.** Every widget built its own `Ui` from the pixel size of a design
+  unit where the design width belongs, so its layout came out hundreds of times too large; the
+  screen saver's clock had the same mistake. Widgets now share the launcher's `Ui`
+  (`WidgetBoard.Host.ui()`), the screen saver passes 960. The timers of Control, System, Sun and
+  Moon, Weather and Inputs stopped for good when a widget was told to start twice in a row (Home
+  coming back while already active); they now ignore a repeated start. The moon drew every
+  crescent as a half moon (a see-through paint over an opaque one) and used a software layer; the
+  lit shape is now computed once per phase and size and drawn with no allocation.
+- **Widgets: polish.** One title style on every card (`Widget.header`), one focus for the cards
+  that are a single control (`Widget.cardFocus`: a small lift, the highlight with its hairline, the
+  hero line, the sound; Weather had 22 for the radius where every other card has 24). Sun and Moon
+  gets its day drawn along the arc in the sun's colour, a glow on the sun, and the phase on two
+  lines instead of one clipped one. System's bars glide to a new value and turn amber when 90 %
+  full. System and Sun and Moon now also tell the hero what they show.
+- **Performance.** System read the storage (a file system call) and memory (a binder call) on the
+  main thread every 30 seconds and while Home was built: it reads on the widgets' thread now.
+  Widgets drew a new glass `Panel` (registered with `Frost`) each time they lost focus; the rest
+  and highlight backgrounds are built once per card. Content first makes its big picture off the
+  main thread and keeps the last three.
+- **The numbers now (release build, Auto -> Light on the benchmarked TV).** On the onn. Full HD
+  Streaming Device (`tools/bench.sh`, `docs/data/bench.json`): first frame after a restart 882 ms
+  median (Luma TV 610 ms, Google TV Home 971 ms); return to Home 299 ms (Luma 148 ms, Google TV
+  141 ms); 0.2 % of one core while idle on Home (Google TV 0.0 %, Luma 4.3 %); memory 55.4 MB
+  idle and 107.6 MB after ten trips back to Home (Luma 60.1 MB / 130.7 MB, Google TV 146.9 MB /
+  159.9 MB). The website's table is generated from this run.
+- **Settings: Up from the first section no longer crashes with All apps below Home (fixed).**
+  The tab bar has only Home and Settings when All apps is below Home, but the Settings screen still
+  asked for tab index 2 (Settings only when the Apps tab exists). It now asks for the current
+  page's tab, so Up from Appearance (or the first row of any Settings section) focuses Settings.
+- Code: `HomeLayout` is what `Pages` needs of a Home page; `HomePage` and the new `ContentHomePage`
+  implement it. New `ContentHero`, `WatchRail`, `ContentItem`, `ContentLayout` (pure geometry and
+  words, unit tested), `HomeStyle`, `Backdrop.wide`, `GridSpec.content`. `WatchNext` also reads the
+  programme's short description. A new setup step id (11, shown third) and the settings row id
+  `home-style`; every earlier id is unchanged.
+
 ## 0.8.3: an idle Home is idle
 Measured on the TV the benchmark was measured on (an onn. Full HD Streaming Device: 1.4 GB, 32-bit,
 1280x720), 0.8.3 built as the release variant; 241 tests, `tools/lint.sh`, `tools/audit.sh` and

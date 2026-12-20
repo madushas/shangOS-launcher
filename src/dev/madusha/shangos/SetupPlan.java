@@ -7,7 +7,7 @@ import java.util.ArrayList;
  * apply right now, and where an unfinished guide resumes. Pure, so it can be tested.
  *
  * <p>A step's id never changes, because the id is what {@link Prefs#setupStep} stores: the guide
- * of 0.8.0 and before used 0 to 6, and those still mean the same steps. New steps get new ids; the
+ * of 0.8.0 and before used 0 to 6, and those still mean the same steps. New steps get new ids (the Home style step is 11, shown third); the
  * order they are shown in is {@link #ORDER}.
  */
 final class SetupPlan {
@@ -21,12 +21,13 @@ final class SetupPlan {
             LAYOUT = 7,
             NAMES = 8,
             HOME_ROW = 9,
-            EXTRAS = 10;
+            EXTRAS = 10,
+            STYLE = 11;
 
     /** Every step, in the order they are shown. */
     static final int[] ORDER = {
-        WELCOME, LOOK, LAYOUT, NAMES, HOME_ROW, EXTRAS, PERFORMANCE, PRIVACY, PLACE, PERMISSIONS,
-        HOME
+        WELCOME, LOOK, STYLE, LAYOUT, NAMES, HOME_ROW, EXTRAS, PERFORMANCE, PRIVACY, PLACE,
+        PERMISSIONS, HOME
     };
 
     private SetupPlan() {}

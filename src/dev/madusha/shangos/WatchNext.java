@@ -26,7 +26,7 @@ final class WatchNext {
     /** One entry of the list. */
     static final class Program {
         long id, position, duration, engaged;
-        String pkg, title, episodeTitle, season, episode, poster, thumbnail, intentUri;
+        String pkg, title, episodeTitle, season, episode, poster, thumbnail, intentUri, description;
         int type;
 
         /**
@@ -84,7 +84,8 @@ final class WatchNext {
             "duration_millis",
             "last_engagement_time_utc_millis",
             "watch_next_type",
-            "browsable"
+            "browsable",
+            "short_description"
         };
         try (Cursor c = context.getContentResolver().query(CONTENT, columns, null, null, null)) {
             if (c == null) return out;
@@ -106,6 +107,7 @@ final class WatchNext {
                 p.duration = c.getLong(10);
                 p.engaged = c.getLong(11);
                 p.type = c.getInt(12);
+                p.description = c.getString(14);
                 out.add(p);
             }
         } catch (RuntimeException ignored) {

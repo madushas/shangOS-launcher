@@ -12,7 +12,7 @@ import java.util.List;
  * below ({@link AllApps}) when that is switched on. Remembers which widget page Home is on and
  * whether the panel was up, across the rebuilds of the page.
  */
-final class HomePage implements AppGrid.Page {
+final class HomePage implements AppGrid.Page, HomeLayout {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -68,7 +68,8 @@ final class HomePage implements AppGrid.Page {
     // ---- building ----
 
     /** Adds Home to {@code content}. */
-    void build(FrameLayout content) {
+    @Override
+    public void build(FrameLayout content) {
         boolean below = prefs.appsBelow();
         int rows = below ? 1 : Metrics.homeRows(prefs.homeRows());
         FrameLayout page = content;
@@ -111,7 +112,8 @@ final class HomePage implements AppGrid.Page {
     }
 
     /** The page is about to be rebuilt: stop the tiles and remember what Home was showing. */
-    void clear() {
+    @Override
+    public void clear() {
         if (stage != null) {
             stageLevel = stage.level();
             stage.clear();
@@ -124,31 +126,36 @@ final class HomePage implements AppGrid.Page {
     }
 
     /** Home pressed on Home: the next build shows Home, not the panel, on the first widget page. */
-    void park() {
+    @Override
+    public void park() {
         stageLevel = 0;
         if (stage != null) stage.park();
         widgetPage = 0;
     }
 
     /** Forget the widgets, so the next build starts on their first page. */
-    void resetWidgets() {
+    @Override
+    public void resetWidgets() {
         board = null;
         widgetPage = 0;
     }
 
     /** See {@link AppGrid#rise}. */
-    boolean rise() {
+    @Override
+    public boolean rise() {
         return grid != null && grid.rise(heroView, board);
     }
 
-    void entering(List<View> out) {
+    @Override
+    public void entering(List<View> out) {
         if (grid != null) grid.entering(out);
     }
 
     // ---- focus and Back ----
 
     /** Focuses the selected app's tile, else the first one. */
-    void focusFirst() {
+    @Override
+    public void focusFirst() {
         if (stage != null && stage.level() == 1) {
             stage.focus();
             return;
@@ -157,18 +164,21 @@ final class HomePage implements AppGrid.Page {
     }
 
     /** The hero shows the selected app again: it may have been opened since it was last shown. */
-    void refreshHero() {
+    @Override
+    public void refreshHero() {
         App app = grid == null ? null : grid.selectedApp();
         if (app != null) hero.select(app);
     }
 
     /** Home's first widget, or null when there are none. */
-    View firstWidget() {
+    @Override
+    public View firstWidget() {
         return board != null ? board.first() : null;
     }
 
     /** Back: Home's widgets return to their first page. True if that was needed. */
-    boolean rewindWidgets() {
+    @Override
+    public boolean rewindWidgets() {
         if (stage != null && stage.level() == 1) return false;
         if (board == null || board.index <= 0) return false;
         board.showPage(0);
@@ -176,33 +186,39 @@ final class HomePage implements AppGrid.Page {
     }
 
     /** Back: the grid scrolls to its top, or the panel slides down. True if that was needed. */
-    boolean rewindGrid() {
+    @Override
+    public boolean rewindGrid() {
         if (stage != null && stage.level() == 1) return stage.back();
         return grid != null && grid.rewind();
     }
 
-    boolean grabActive() {
+    @Override
+    public boolean grabActive() {
         return (grid != null && grid.grabActive()) || (stage != null && stage.grabActive());
     }
 
     /** Back puts the tile down where it is. True if one was picked up. */
-    boolean cancelGrab() {
+    @Override
+    public boolean cancelGrab() {
         if (stage != null && stage.cancelGrab()) return true;
         return grid != null && grid.cancelGrab();
     }
 
     /** 1 while the panel below Home is up, else 0. */
-    int level() {
+    @Override
+    public int level() {
         return stage != null ? stage.level() : 0;
     }
 
     /** The widget page Home is on (0 is the first, and when there are no widgets). */
-    int widgetPage() {
+    @Override
+    public int widgetPage() {
         return board != null ? board.index : 0;
     }
 
     /** Pixels scrolled in the grid that Back would rewind: the panel's while it is up. */
-    int gridScroll() {
+    @Override
+    public int gridScroll() {
         if (stage != null && stage.level() == 1) return stage.gridScroll();
         return grid != null ? grid.scrollY() : 0;
     }
@@ -210,21 +226,24 @@ final class HomePage implements AppGrid.Page {
     // ---- lifecycle ----
 
     /** The launcher is in front again: the widgets update. */
-    void resume() {
+    @Override
+    public void resume() {
         if (board != null) {
             board.setActive(true);
             board.refresh();
         }
     }
 
-    void pause() {
+    @Override
+    public void pause() {
         if (grid != null) grid.pause();
         if (stage != null) stage.pause();
         if (board != null) board.setActive(false);
     }
 
     /** A permission was granted or refused: the widgets look again. */
-    void refreshWidgets() {
+    @Override
+    public void refreshWidgets() {
         if (board != null) board.refresh();
     }
 

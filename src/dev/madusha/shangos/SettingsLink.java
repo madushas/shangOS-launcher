@@ -39,7 +39,9 @@ final class SettingsLink implements SettingsScreen.Host {
 
     @Override
     public View settingsTab() {
-        return chrome.tab(2);
+        // The tab bar has two tabs when all apps are below Home, so Settings is not always
+        // index 2.
+        return chrome.pageTab();
     }
 
     @Override

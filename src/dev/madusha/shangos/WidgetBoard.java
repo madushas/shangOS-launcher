@@ -42,6 +42,9 @@ final class WidgetBoard extends FrameLayout {
                     });
 
     interface Host {
+        /** The launcher's own {@link Ui}: widgets share it, so a design unit is the same size. */
+        Ui ui();
+
         float unit();
 
         /** The blurred wallpaper that glass cards draw (see {@link Frost}). */

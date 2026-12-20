@@ -1,0 +1,44 @@
+# Content first Home: what to look at on a TV
+
+Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) on 2026-12-20 with the 0.8.4 debug and release builds. 0.8.3's checks still apply; these are the new ones. Results and limits are at the end.
+
+## Choosing the style
+1. Clear the app's data and open it: the guide's third step is "How should Home look?" with one row, Home style. Choosing Content first and finishing the guide builds Home in the new style; Widgets first leaves Home as it was.
+2. Settings, Appearance, Home style switches in either direction. With Content first the rows Home layout and (in Home) Home widgets are gone; with Widgets first they are back.
+3. An existing install (update in place) still opens on Widgets first.
+
+## Content first, on a TV with Watch Next (YouTube or Netflix with something half-watched)
+- The hero shows the focused app's programme: its picture at the right and top, fading into the wallpaper at the left and bottom, its title, `S4 E3 · name · 18 min left`, a description (not on Cozy), the Resume button and a progress bar.
+- Left and Right on the apps change the hero with the same short cross-fade as the other Home; holding a key does not load a picture for every app it passes.
+- Down from the apps lands on the card nearest in position; Left and Right scroll the cards; Up returns to the apps; Down on a card slides to all apps (when All apps is below Home). OK on a card resumes the programme; on the hero button the same.
+- Up from the apps lands on the Resume button, Up again on the tab bar, Down from the button on the apps.
+- Back from the cards or the button goes where it does on the other Home.
+
+## The edges
+- Without the TV listings permission the row shows the Allow access card; OK asks, and the cards fill in when the answer comes (without a restart).
+- Granted but nothing watched: the apps opened most recently; with none, the one line "Shows and videos you start will appear here."
+- Offline build, or posters set to off: no pictures, the card shows the app tile; the hero keeps the wallpaper.
+- The three layout sizes, All apps below Home and on a tab, a dark wallpaper and Daybreak by day: no text under the tab bar, no card under the all apps handle, text readable on the picture.
+- Light tier: no animation, nothing blurred; the picture still appears.
+- Take screenshots (`adb exec-out screencap -p > shot.png`) of Home in both styles and of a focused card.
+
+## The widgets (Widgets first)
+- Every widget is its normal size: text and glyphs fit their cards on all three layout sizes, and the cards no longer have content running far outside them. The screen saver's clock is its usual size.
+- Weather, System and Sun and Moon lift a little when focused and show the translucent highlight; the hero line says what they show. The corner radius does not change when focus arrives.
+- Sun and Moon: the sun's path is lit up to where it is; the moon shows the right shape for a crescent, a half and a gibbous moon (compare with another moon app); the phase and the percentage are on two lines.
+- System: the bars glide to a new value; one with 90 % or more is amber. Nothing stutters when Home appears (the readings are off the main thread).
+- Leave Home to an app and come back: Control, System, Sun and Moon, Weather and Inputs keep updating (watch Wi-Fi in Control change after a minute).
+
+## Results on the TV (2026-12-20)
+Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the 0.8.4 debug and release builds:
+- Updating an installed 0.8.3 in place kept Widgets first and its settings. Fresh data opened the 12-step guide; step 3 is "How should Home look?" with one Home style row. Choosing Content first and closing with Skip setup built Content first.
+- Settings, Appearance, Home style switched both ways. With Content first, Home widgets and the Appearance Home layout row are hidden; Widgets first brings them back.
+- **Crash found and fixed:** with All apps below Home, Up from the first Appearance section (or the first row of a Settings section) asked for tab index 2 although the tab bar has only Home and Settings. `SettingsLink` now focuses the current page's Settings tab; rechecked with no crash.
+- Content first with no Watch Next programmes: the cards are the recently opened apps (app tile, title, opened line). With no recent apps either, the one line "Shows and videos you start will appear here." shows.
+- Revoking the TV listings permission showed the Allow access card. OK opened the system dialog; after Allow, the card disappeared and the row returned without a restart.
+- Content first focus: Down from the apps lands on the nearest card; Up from a card returns to the nearest app; Up from the apps reaches the Open button, Up again the tab bar, Down from the button the apps; Back from the button or a card focuses the Home tab; Down from a card slides to All apps; OK on a card launched the app.
+- Compact, Comfortable and Cozy, with All apps below Home and on a tab, all kept the hero, labels, cards and tiles clear of the tab bar and the bottom safe margin.
+- Widgets first: all widgets offered by this TV (Inputs is unavailable on it) fit their cards at Compact, Comfortable and Cozy. The pages are Up Next + Weather, Control + Now Playing, Sun and Moon + System; Sun and Moon shows the sun's lit path, "Waxing gibbous" and "84% lit" on two lines; System and Sun and Moon show their hero lines and focus highlight.
+- Not exercised on this TV: Watch Next had no programmes, so a programme's picture, progress bar, description and Resume card, and multiple-card scrolling, were not seen on a TV (their words and geometry are unit-tested). The 90% amber bar and the timers after leaving Home were not watched this run.
+- Benchmark: `tools/bench.sh -s onntv.lan:5555` completed on the same TV for Google TV Home 1.0.1041211748, shangOS 0.8.4 and Luma TV 2.5; `docs/data/bench.json` and the website were regenerated from it. The TV's screen-off timeout, accessibility service and Home were restored afterwards.
+

@@ -28,8 +28,11 @@ final class Pages {
     private final Prefs prefs;
     private final AppRepo repo;
     private final Selection selection = new Selection(AppOrder.PINNED[0]);
-    private final HomePage home;
+    private final HomePage widgetsHome;
+    private final ContentHomePage contentHome;
     private final AppsPage apps;
+    /** The Home page built last: the style can change between builds, never during one. */
+    private HomeLayout home;
     private boolean onHome = true;
 
     Pages(
@@ -42,7 +45,9 @@ final class Pages {
             Host host) {
         this.prefs = prefs;
         this.repo = repo;
-        home = new HomePage(activity, ui, prefs, repo, hero, feedback, host, selection);
+        widgetsHome = new HomePage(activity, ui, prefs, repo, hero, feedback, host, selection);
+        contentHome = new ContentHomePage(activity, ui, prefs, repo, feedback, host, selection);
+        home = widgetsHome;
         apps = new AppsPage(activity, ui, prefs, repo, hero, feedback, host, selection);
     }
 
@@ -75,6 +80,7 @@ final class Pages {
     /** Adds the Home ({@code onHome}) or Apps page to {@code content}. */
     void build(FrameLayout content, boolean onHome) {
         this.onHome = onHome;
+        if (onHome) home = HomeStyle.content(prefs.homeStyle()) ? contentHome : widgetsHome;
         if (onHome) home.build(content);
         else apps.build(content);
     }

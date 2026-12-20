@@ -205,6 +205,15 @@ final class Prefs {
         sp.edit().putInt("preview_width", width).apply();
     }
 
+    /** How Home is arranged: {@link HomeStyle#WIDGETS} (the default) or {@link HomeStyle#CONTENT}. */
+    String homeStyle() {
+        return HomeStyle.normalize(sp.getString("home_style", HomeStyle.WIDGETS));
+    }
+
+    void setHomeStyle(String style) {
+        sp.edit().putString("home_style", HomeStyle.normalize(style)).apply();
+    }
+
     /** All apps below Home on one page (the default), not on an Apps tab (see AllApps). */
     boolean appsBelow() {
         return sp.getBoolean("apps_below", true);

@@ -82,7 +82,10 @@ final class SettingsPages {
     List<SettingsRow> rows(SettingsRows.Section section) {
         SettingsRows.Context context =
                 new SettingsRows.Context(
-                        display.below(), host.performance().tier().animates(), Flavor.DEBUG);
+                        display.below(),
+                        host.performance().tier().animates(),
+                        Flavor.DEBUG,
+                        HomeStyle.content(prefs.homeStyle()));
         ArrayList<SettingsRow> rows = new ArrayList<>();
         for (SettingsRows.Spec spec : SettingsRows.visible(section, context))
             rows.add(byId.get(spec.id));
@@ -138,6 +141,12 @@ final class SettingsPages {
                                 0,
                                 "Clock",
                                 "Shows the time in the top-right corner of every page.")));
+        add(
+                SettingsRow.value(
+                        HOME_STYLE,
+                        display::styleLabel,
+                        () -> display.styleMenu(HOME_STYLE),
+                        () -> new SettingsRow.Preview(0, "Home style", display.styleAbout())));
         add(
                 SettingsRow.value(
                         SIZE,

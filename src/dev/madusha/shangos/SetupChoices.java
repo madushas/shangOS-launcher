@@ -79,6 +79,24 @@ final class SetupChoices {
         return was;
     }
 
+    // ---- Home style ----
+
+    /** Widgets first or Content first: Home is built again when the guide closes. */
+    void style(LinearLayout list, ArrayList<View> rows, Runnable again) {
+        DisplaySettings display =
+                new DisplaySettings(
+                        activity,
+                        prefs,
+                        overlays,
+                        row -> {
+                            dirty = true;
+                            host.post(again);
+                        });
+        rows.add(
+                overlays.valueRow(
+                        list, "Home style", display::styleLabel, () -> display.styleMenu(""), null));
+    }
+
     // ---- Layout size ----
 
     /** The size applies when the guide closes: Home starts over then ({@link #takeRestart}). */
@@ -191,7 +209,9 @@ final class SetupChoices {
     // ---- Widgets and the screen saver ----
 
     void extras(LinearLayout list, ArrayList<View> rows, Runnable again) {
-        rows.add(
+        boolean widgets = !HomeStyle.content(prefs.homeStyle());
+        if (widgets)
+            rows.add(
                 overlays.valueRow(
                         list,
                         "Widgets",
@@ -202,7 +222,7 @@ final class SetupChoices {
                         },
                         () -> widgets(0, again),
                         null));
-        if (!prefs.appsBelow()) {
+        if (widgets && !prefs.appsBelow()) {
             DisplaySettings display =
                     new DisplaySettings(
                             activity,

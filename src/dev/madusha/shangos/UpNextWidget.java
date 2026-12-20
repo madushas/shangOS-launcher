@@ -39,8 +39,7 @@ final class UpNextWidget extends Widget {
 
     UpNextWidget(Context context, WidgetBoard.Host host) {
         super(context, host, WidgetBoard.width("upnext"));
-        TextView caption = text("Up Next", 12.5f, ink(0x99), "sans-serif-medium");
-        addView(caption, pos(200, 16, PAD + 2, 14));
+        header("Up Next", PAD + 2, 14, 200);
         cards = new FrameLayout(context);
         cards.setClipChildren(false);
         cards.setClipToPadding(false);

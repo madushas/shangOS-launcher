@@ -1,6 +1,7 @@
 package dev.madusha.shangos;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -60,6 +61,7 @@ public class SettingsRowsTest {
                         "Wallpaper",
                         "Your name",
                         "Clock",
+                        "Home style",
                         "Layout size",
                         "Status icons",
                         "All apps",
@@ -74,6 +76,7 @@ public class SettingsRowsTest {
                         "Wallpaper",
                         "Your name",
                         "Clock",
+                        "Home style",
                         "Layout size",
                         "Status icons",
                         "All apps",
@@ -83,11 +86,29 @@ public class SettingsRowsTest {
     }
 
     @Test
+    public void theContentFirstHomeHasNoWidgetsAndNoHomeLayout() {
+        Context content = new Context(false, true, false, true);
+        ArrayList<String> appearance = new ArrayList<>();
+        for (SettingsRows.Spec s : SettingsRows.visible(Section.APPEARANCE, content))
+            appearance.add(s.id);
+        assertTrue(appearance.contains("home-style"));
+        assertFalse(appearance.contains("home-layout"));
+        for (SettingsRows.Spec s : SettingsRows.visible(Section.HOME, content))
+            assertFalse(s.id, s.id.equals("widgets"));
+        // The original style, and the three-argument context, keep both.
+        Context widgets = new Context(false, true, false, false);
+        assertTrue(SettingsRows.visible(Section.HOME, widgets).contains(SettingsRows.of("widgets")));
+        assertTrue(
+                SettingsRows.visible(Section.APPEARANCE, widgets)
+                        .contains(SettingsRows.of("home-layout")));
+    }
+
+    @Test
     public void aDebugBuildEndsAppearanceWithThePreviewSize() {
         List<String> shown = titles(Section.APPEARANCE, false, true, true);
         assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
-        assertEquals(9, shown.size());
-        assertEquals(8, titles(Section.APPEARANCE, false, true, false).size());
+        assertEquals(10, shown.size());
+        assertEquals(9, titles(Section.APPEARANCE, false, true, false).size());
     }
 
     @Test
@@ -156,7 +177,7 @@ public class SettingsRowsTest {
             assertTrue(s.title, titles.add(s.title));
             assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
         }
-        assertEquals(28, SettingsRows.all().size());
+        assertEquals(29, SettingsRows.all().size());
     }
 
     @Test
@@ -164,7 +185,7 @@ public class SettingsRowsTest {
         // Dialogs return to a row by id; renaming one breaks them. Never edit this list, extend it.
         assertEquals(
                 Arrays.asList(
-                        "wallpaper", "name", "clock", "size", "status", "all-apps", "home-layout",
+                        "wallpaper", "name", "clock", "home-style", "size", "status", "all-apps", "home-layout",
                         "names", "preview-size", "motion", "living", "lighting", "glass",
                         "glass-strength", "calm", "performance", "sound", "widgets", "city",
                         "temperature", "home-screen", "apps-order", "hidden", "privacy", "setup",
@@ -230,6 +251,7 @@ public class SettingsRowsTest {
                                 "Home: Apps order",
                                 "Home: Hidden apps",
                                 "Motion and sound: Room lighting",
+                                "Appearance: Home style",
                                 "Appearance: Layout size",
                                 "Appearance: Status icons",
                                 "Appearance: All apps",
@@ -242,7 +264,7 @@ public class SettingsRowsTest {
                                 "System: Setup guide",
                                 "System: About")),
                 new HashSet<>(labels));
-        assertEquals(21, labels.size());
+        assertEquals(22, labels.size());
     }
 
     @Test

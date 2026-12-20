@@ -246,10 +246,10 @@ final class InputsWidget extends Widget {
 
     @Override
     void setActive(boolean value) {
-        boolean was = active;
+        if (value == active) return; // a second call must not stop the timer
         super.setActive(value);
         removeCallbacks(tick);
-        if (value && !was) post(tick);
+        if (value) post(tick);
     }
 
     /**

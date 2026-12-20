@@ -45,6 +45,11 @@ final class BoardLink implements WidgetBoard.Host {
     }
 
     @Override
+    public Ui ui() {
+        return ui;
+    }
+
+    @Override
     public float unit() {
         return ui.unit;
     }

@@ -12,8 +12,8 @@ public class SetupPlanTest {
     public void everyStepAppearsOnceInTheOrder() {
         HashSet<Integer> seen = new HashSet<>();
         for (int id : SetupPlan.ORDER) assertTrue("duplicate " + id, seen.add(id));
-        assertEquals(11, seen.size());
-        for (int id = 0; id <= 10; id++) assertTrue("missing " + id, seen.contains(id));
+        assertEquals(12, seen.size());
+        for (int id = 0; id <= 11; id++) assertTrue("missing " + id, seen.contains(id));
     }
 
     @Test
@@ -37,9 +37,9 @@ public class SetupPlanTest {
 
     @Test
     public void theHomeRowStepNeedsApps() {
-        assertEquals(11, SetupPlan.steps(true).length);
+        assertEquals(12, SetupPlan.steps(true).length);
         int[] without = SetupPlan.steps(false);
-        assertEquals(10, without.length);
+        assertEquals(11, without.length);
         for (int id : without) assertTrue(id != SetupPlan.HOME_ROW);
     }
 
@@ -47,8 +47,8 @@ public class SetupPlanTest {
     public void withoutAppsTheOtherStepsKeepTheirOrder() {
         assertArrayEquals(
                 new int[] {
-                    SetupPlan.WELCOME, SetupPlan.LOOK, SetupPlan.LAYOUT, SetupPlan.NAMES,
-                    SetupPlan.EXTRAS, SetupPlan.PERFORMANCE, SetupPlan.PRIVACY, SetupPlan.PLACE,
+                    SetupPlan.WELCOME, SetupPlan.LOOK, SetupPlan.STYLE, SetupPlan.LAYOUT,
+                    SetupPlan.NAMES, SetupPlan.EXTRAS, SetupPlan.PERFORMANCE, SetupPlan.PRIVACY, SetupPlan.PLACE,
                     SetupPlan.PERMISSIONS, SetupPlan.HOME
                 },
                 SetupPlan.steps(false));
@@ -59,7 +59,7 @@ public class SetupPlanTest {
         int[] s = SetupPlan.steps(true);
         for (int i = 0; i < s.length; i++) assertEquals(i, SetupPlan.resume(s, s[i]));
         // 0.8.0 stored 5 (Permissions) as "the sixth step"; it is the tenth now, by id.
-        assertEquals(9, SetupPlan.resume(s, 5));
+        assertEquals(10, SetupPlan.resume(s, 5));
     }
 
     @Test

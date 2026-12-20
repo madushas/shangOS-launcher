@@ -2,7 +2,6 @@ package dev.madusha.shangos;
 
 import android.content.Context;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -28,7 +27,7 @@ final class WeatherWidget extends Widget {
     final Glyph glyph;
     final LinearLayout slots;
     final View divider;
-    boolean daily, loading, focused;
+    boolean daily, loading;
     JSONObject data;
     final Runnable tick =
             new Runnable() {
@@ -43,8 +42,7 @@ final class WeatherWidget extends Widget {
         super(context, host, WidgetBoard.width("weather"));
         Glyph pin = new Glyph(context).kind("pin").color(ink(0xB3));
         addView(pin, pos(10, 10, PAD, 18));
-        city = text(city(), 13, ink(0xE6), "sans-serif-medium");
-        addView(city, pos(150, 16, PAD + 15, 15));
+        city = header(city(), PAD + 15, 15, 150);
         temp = text("—", 44, ink(0xFF), "sans-serif-light");
         temp.setLetterSpacing(-.03f);
         addView(temp, pos(140, 50, PAD - 3, 36));
@@ -65,22 +63,10 @@ final class WeatherWidget extends Widget {
         error.setGravity(Gravity.CENTER);
         error.setVisibility(GONE);
         addView(error, pos(w - PAD * 2, 16, PAD, 134));
-        ui.focus(this);
-        setPivotX(px(w / 2));
-        setPivotY(px(WidgetBoard.ROW_H / 2));
-        setOnFocusChangeListener(
-                (v, f) -> {
-                    focused = f;
-                    paintFocus();
-                    if (f) {
-                        heroNow();
-                        host.step(0);
-                    }
-                });
-        setOnClickListener(
-                v -> {
-                    host.open();
-                    press(this, 1.04f);
+        cardFocus(
+                0,
+                this::heroNow,
+                () -> {
                     if (data == null) {
                         load(true);
                         return;
@@ -102,34 +88,10 @@ final class WeatherWidget extends Widget {
 
     @Override
     void setActive(boolean value) {
-        boolean was = active;
+        if (value == active) return; // a second call must not stop the timer
         super.setActive(value);
         removeCallbacks(tick);
-        if (value && !was) post(tick);
-    }
-
-    private void paintFocus() {
-        if (focused) {
-            GradientDrawable bg = round(Theme.widgetFill(light()), 22);
-            bg.setStroke(Math.max(1, px(1.2f)), Theme.widgetLine(light()));
-            setBackground(bg);
-        } else setBackground(restBackground());
-        animate().cancel();
-        float s = focused ? 1.04f : 1;
-        // A modest shadow: the card is large, and its shadow is drawn every frame.
-        if (motion())
-            animate()
-                    .scaleX(s)
-                    .scaleY(s)
-                    .translationY(focused ? -px(3) : 0)
-                    .setDuration(focused ? 460 : 300)
-                    .setInterpolator(focused ? Motion.WIDGET : Motion.EASE)
-                    .start();
-        else {
-            setScaleX(s);
-            setScaleY(s);
-        }
-        setElevation(px(focused ? 10 : 0));
+        if (value) post(tick);
     }
 
     /** The pinned city, else the time zone's main city; Miami in the promo demo (Promo). */
@@ -237,7 +199,7 @@ final class WeatherWidget extends Widget {
                                                     System.currentTimeMillis());
                                     data = done;
                                     fill();
-                                    if (focused) heroNow();
+                                    if (hasFocus()) heroNow();
                                 } else if (data == null)
                                     showError(
                                             why == null ? "Weather is unavailable right now" : why);

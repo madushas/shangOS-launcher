@@ -47,6 +47,8 @@ final class SettingsRows {
         ALWAYS,
         /** Two rows of apps have no place beside the panel below Home. */
         ALL_APPS_ON_TAB,
+        /** Widgets and Home's two rows belong to the Widgets first Home only. */
+        WIDGETS_STYLE,
         /** Wallpaper effects need a TV that can spare the GPU: on Light they are not offered. */
         ANIMATING_TIER,
         /** Debug builds only. */
@@ -55,12 +57,18 @@ final class SettingsRows {
 
     /** What decides which rows show. */
     static final class Context {
-        final boolean panelBelow, animates, debug;
+        final boolean panelBelow, animates, debug, contentHome;
 
         Context(boolean panelBelow, boolean animates, boolean debug) {
+            this(panelBelow, animates, debug, false);
+        }
+
+        /** {@code contentHome}: Home is the Content first style (see {@link HomeStyle}). */
+        Context(boolean panelBelow, boolean animates, boolean debug, boolean contentHome) {
             this.panelBelow = panelBelow;
             this.animates = animates;
             this.debug = debug;
+            this.contentHome = contentHome;
         }
     }
 
@@ -91,7 +99,9 @@ final class SettingsRows {
         boolean visible(Context c) {
             switch (rule) {
                 case ALL_APPS_ON_TAB:
-                    return !c.panelBelow;
+                    return !c.panelBelow && !c.contentHome;
+                case WIDGETS_STYLE:
+                    return !c.contentHome;
                 case ANIMATING_TIER:
                     return c.animates;
                 case DEBUG_BUILD:
@@ -107,6 +117,7 @@ final class SettingsRows {
     static final String WALLPAPER = "wallpaper";
     static final String NAME = "name";
     static final String CLOCK = "clock";
+    static final String HOME_STYLE = "home-style";
     static final String SIZE = "size";
     static final String STATUS = "status";
     static final String ALL_APPS = "all-apps";
@@ -167,6 +178,16 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 "Show or hide the clock.");
+        row(
+                Section.APPEARANCE,
+                HOME_STYLE,
+                "Home style",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                "Widgets first (the greeting, your widgets and one row of apps) or Content first "
+                + "(what you were watching up front, with your apps and Continue watching under "
+                + "it) (from 0.8.4).");
         row(
                 Section.APPEARANCE,
                 SIZE,
@@ -291,7 +312,7 @@ final class SettingsRows {
                 WIDGETS,
                 "Home widgets",
                 Kind.VALUE,
-                Rule.ALWAYS,
+                Rule.WIDGETS_STYLE,
                 null,
                 "The live widget editor.");
         row(

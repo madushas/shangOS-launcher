@@ -3,7 +3,7 @@
 A fast, private, modern home screen for Android TV. Plain Java, **no third-party libraries in the app** (the one jar in `libs/` is annotations for the compiler and is not packaged), no telemetry, no
 accounts, no ads. Source: https://github.com/madushas/shangos-launcher. Forked from [Luma TV](https://github.com/0xProbabillity/luma-tv) (MIT); see `NOTICE.md`.
 
-**Status: version 0.8.0 (see `CHANGELOG.md` for what each version changed). Unit-tested and linted. 0.7.1 was field-tested on one TV stick; 0.8.0 (the tile pool, the split of the Activity, Settings and Wallpaper) has not yet been run on a TV: the checks are in `docs/dev/TV-CHECKS-0.8.0.md`.**
+**Status: version 0.8.4 (see `CHANGELOG.md` for what each version changed). Unit-tested and linted; checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the release build: `docs/dev/TV-CHECKS-0.8.4.md`.**
 
 Website and setup guide: https://shangos.madusha.dev (source in `docs/`). Releases are signed; the fingerprint is on each release and in the app.
 
