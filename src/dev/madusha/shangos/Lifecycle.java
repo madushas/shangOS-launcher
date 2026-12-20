@@ -204,6 +204,7 @@ final class Lifecycle {
 
     void onTrimMemory(int level) {
         repo.trim(level);
+        TileArtStore.trim(level);
         // In the background the process may be killed: give back the wallpaper's pictures too.
         if (level >= AppRepo.TRIM_BACKGROUND && wallpaper != null) wallpaper.release();
     }

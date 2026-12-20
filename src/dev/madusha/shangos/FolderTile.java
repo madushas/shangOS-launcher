@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
 
@@ -20,6 +22,8 @@ final class FolderTile extends View {
     private final float radius;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF cell = new RectF(), picture = new RectF();
+    private final Rect source = new Rect();
+    private final Path clipPath = new Path();
     private final Runnable redraw = this::invalidate;
     private final App[] members = new App[4];
     private int count;
@@ -69,11 +73,19 @@ final class FolderTile extends View {
             if (i >= count) continue;
             Bitmap custom = TileArtStore.cached(members[i].pkg);
             if (custom != null) {
-                int save = c.save();
-                c.clipRect(x, y, x + cellW, y + cellH);
+                int bw = custom.getWidth(), bh = custom.getHeight();
+                float cover = Math.max(cellW / bw, cellH / bh);
+                int srcW = Math.max(1, Math.min(bw, Math.round(cellW / cover)));
+                int srcH = Math.max(1, Math.min(bh, Math.round(cellH / cover)));
+                int srcX = (bw - srcW) / 2, srcY = (bh - srcH) / 2;
+                source.set(srcX, srcY, srcX + srcW, srcY + srcH);
                 picture.set(x, y, x + cellW, y + cellH);
+                clipPath.reset();
+                clipPath.addRoundRect(cell, corner, corner, Path.Direction.CW);
+                int save = c.save();
+                c.clipPath(clipPath);
                 paint.setAlpha(255);
-                c.drawBitmap(custom, null, picture, paint);
+                c.drawBitmap(custom, source, picture, paint);
                 c.restoreToCount(save);
                 continue;
             }

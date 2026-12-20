@@ -26,8 +26,8 @@ final class AppArt extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF bounds = new RectF();
     private final Runnable redraw = this::invalidate;
-    private final Runnable customLoaded = this::onCustomLoaded;
     private String requestedCustom;
+    private int customRequest;
     private Shader tintShader, sheen, glow;
     private int tintedWith = Integer.MIN_VALUE;
 
@@ -67,21 +67,22 @@ final class AppArt extends View {
     void rebind(App item) {
         app = item;
         requestedCustom = null;
+        customRequest++;
         tintedWith = Integer.MIN_VALUE;
         invalidate();
     }
 
-    private void onCustomLoaded() {
+    private void onCustomLoaded(App target, int token) {
+        if (token != customRequest || app != target) return;
+        requestedCustom = null; // resolved; a later cache eviction may request again
         if (!isAttachedToWindow()) return;
-        App current = app;
-        if (current == null || TileArtStore.cached(current.pkg) == null) return;
-        requestedCustom = null; // allow a later cache eviction to load it again
         invalidate();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         requestedCustom = null;
+        customRequest++;
         super.onDetachedFromWindow();
     }
 
@@ -118,12 +119,18 @@ final class AppArt extends View {
         c.drawRoundRect(bounds, r, r, paint);
         Bitmap custom = TileArtStore.cached(app.pkg);
         if (custom != null) {
+            requestedCustom = null;
             drawCover(c, custom, w, h, 1f);
         } else {
             if (requestedCustom == null || !requestedCustom.equals(app.pkg)) {
                 requestedCustom = app.pkg;
+                final App target = app;
+                final int token = ++customRequest;
                 TileArtStore.request(
-                        getContext(), app.pkg, TileArtFiles.MAX_WIDTH, customLoaded);
+                        getContext(),
+                        app.pkg,
+                        TileArtFiles.MAX_WIDTH,
+                        () -> onCustomLoaded(target, token));
             }
             if (repo.hasBanner(app)) {
                 // Fill the card instead of letterboxing a non-16:9 banner; until it arrives show
