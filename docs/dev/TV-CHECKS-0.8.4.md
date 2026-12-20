@@ -16,6 +16,7 @@ Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) on 2026-12-20
 
 ## The edges
 - Without the TV listings permission the row shows the Allow access card; OK asks, and the cards fill in when the answer comes (without a restart).
+- Granted and a programme exists: the programme cards come first, then the apps used most recently (no repeat of an app that already has a programme), and the row scrolls to them.
 - Granted but nothing watched: the apps opened most recently; with none, the one line "Shows and videos you start will appear here."
 - Offline build, or posters set to off: no pictures, the card shows the app tile; the hero keeps the wallpaper.
 - The three layout sizes, All apps below Home and on a tab, a dark wallpaper and Daybreak by day: no text under the tab bar, no card under the all apps handle, text readable on the picture.
@@ -35,10 +36,12 @@ Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the 0.8.
 - Settings, Appearance, Home style switched both ways. With Content first, Home widgets and the Appearance Home layout row are hidden; Widgets first brings them back.
 - **Crash found and fixed:** with All apps below Home, Up from the first Appearance section (or the first row of a Settings section) asked for tab index 2 although the tab bar has only Home and Settings. `SettingsLink` now focuses the current page's Settings tab; rechecked with no crash.
 - Content first with no Watch Next programmes: the cards are the recently opened apps (app tile, title, opened line). With no recent apps either, the one line "Shows and videos you start will appear here." shows.
+- Follow-up, same day: with Jellyfin's Watch Next programme present, Content first showed its card first and then the recently used apps (SmartTube beta, Free TV, Sparkle TV, Radioline), skipping duplicates; the rest scroll into view.
+- Follow-up with Free TV publishing Watch Next: its live programme card ("Sunday Holy Mass - Sinhala", "Verbum TV · New") appeared above Outlander with its description and Watch action; focusing it filled the hero with Free TV's title and description, and OK reopened Free TV on that channel through the deep link.
 - Revoking the TV listings permission showed the Allow access card. OK opened the system dialog; after Allow, the card disappeared and the row returned without a restart.
 - Content first focus: Down from the apps lands on the nearest card; Up from a card returns to the nearest app; Up from the apps reaches the Open button, Up again the tab bar, Down from the button the apps; Back from the button or a card focuses the Home tab; Down from a card slides to All apps; OK on a card launched the app.
 - Compact, Comfortable and Cozy, with All apps below Home and on a tab, all kept the hero, labels, cards and tiles clear of the tab bar and the bottom safe margin.
 - Widgets first: all widgets offered by this TV (Inputs is unavailable on it) fit their cards at Compact, Comfortable and Cozy. The pages are Up Next + Weather, Control + Now Playing, Sun and Moon + System; Sun and Moon shows the sun's lit path, "Waxing gibbous" and "84% lit" on two lines; System and Sun and Moon show their hero lines and focus highlight.
-- Not exercised on this TV: Watch Next had no programmes, so a programme's picture, progress bar, description and Resume card, and multiple-card scrolling, were not seen on a TV (their words and geometry are unit-tested). The 90% amber bar and the timers after leaving Home were not watched this run.
+- Not exercised on this TV: a programme's poster picture, progress bar and catch-up Resume card, and multiple-card scrolling beyond the first row, were not seen on a TV (their words and geometry are unit-tested); the 90% amber bar and the timers after leaving Home were not watched this run.
 - Benchmark: `tools/bench.sh -s onntv.lan:5555` completed on the same TV for Google TV Home 1.0.1041211748, shangOS 0.8.4 and Luma TV 2.5; `docs/data/bench.json` and the website were regenerated from it. The TV's screen-off timeout, accessibility service and Home were restored afterwards.
 

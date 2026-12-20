@@ -8,8 +8,9 @@ builds: an update in place keeps Widgets first; the fresh-data guide's third ste
 Home look?" and setting Content first builds it; Settings switches both ways and hides the widgets
 rows; Content first fills the screen with the focused app or card, its three layout sizes and both
 All apps places keep clear of the tab bar and safe margin, the Allow access card asks and fills in
-without a restart, and empty recents show the one line. Watch Next had no programmes on that TV,
-so a programme's picture/Resume card was not seen on a TV (its words and geometry are unit-tested).
+without a restart, and empty recents show the one line. Watch Next had no programmes on that TV at
+first, so a programme's picture/Resume card was not seen on a TV then (its words and geometry are
+unit-tested); the follow-up bullet below records the Free TV Watch Next check.
 Every available Widgets first card fits on all three layout sizes and focuses with its hero line;
 Sun and Moon's arc, phase and lit percentage and System's readings are right. No new permission,
 host or library.
@@ -54,6 +55,17 @@ host or library.
   The tab bar has only Home and Settings when All apps is below Home, but the Settings screen still
   asked for tab index 2 (Settings only when the Apps tab exists). It now asks for the current
   page's tab, so Up from Appearance (or the first row of any Settings section) focuses Settings.
+- **Content first: Continue watching fills in recent apps after programmes (fixed).** With any
+  Watch Next programme present, the row showed programmes only, hiding apps opened from another
+  home screen (including apps that do not publish Watch Next, such as SmartTube beta, CNN, CBSN,
+  TuneIn and Sparkle TV). `WatchRail` now shows each programme first, then the apps used most
+  recently (usage access when granted, else the apps opened from shangOS), up to its existing
+  card limit and without repeating an app already shown; the Up Next widget shares the same
+  `RecentApps` list. Checked on the TV: the Jellyfin programme card followed by SmartTube beta,
+  Free TV, Sparkle TV and Radioline, with the rest scrolling into view. With Free TV also
+  publishing its live playback to Android TV's Watch Next list (the sandbox Free TV app), its
+  programme card ("Sunday Holy Mass - Sinhala", "Verbum TV · New") appeared first with its
+  description and Watch action; OK reopened Free TV on that channel.
 - Code: `HomeLayout` is what `Pages` needs of a Home page; `HomePage` and the new `ContentHomePage`
   implement it. New `ContentHero`, `WatchRail`, `ContentItem`, `ContentLayout` (pure geometry and
   words, unit tested), `HomeStyle`, `Backdrop.wide`, `GridSpec.content`. `WatchNext` also reads the

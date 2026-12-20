@@ -14,14 +14,15 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 /**
  * The Continue watching row of the Content first Home: one card for each programme Android TV's
- * Watch Next list holds (newest first), else the apps you opened last, plus a card that asks for
- * access to the list while it is not given. Cards are 16:9 with the programme's picture, its title
- * and how much is left. The row scrolls sideways as focus moves, and the page around it answers
- * through {@link Host}: what the hero shows, where Up and Down lead, what OK opens.
+ * Watch Next list holds (newest first), then the apps you used most recently, plus a card that
+ * asks for access to the list while it is not given. Cards are 16:9 with the programme's picture,
+ * its title and how much is left. The row scrolls sideways as focus moves, and the page around it
+ * answers through {@link Host}: what the hero shows, where Up and Down lead, what OK opens.
  */
 final class WatchRail {
     /** What the row asks of the page around it. */
@@ -138,6 +139,7 @@ final class WatchRail {
         } catch (PackageManager.NameNotFoundException e) {
             exists = false; // not a TV: there is no Watch Next to ask for
         }
+        HashSet<String> withPrograms = new HashSet<>();
         if (listings)
             for (WatchNext.Program p : WatchNext.query(context)) {
                 App app = repo.app(p.pkg);
@@ -157,29 +159,27 @@ final class WatchRail {
                                 p.position,
                                 p.duration,
                                 p.type));
+                withPrograms.add(p.pkg);
                 if (out.size() >= MAX) break;
             }
-        if (out.isEmpty()) recent(out);
+        recent(context, out, withPrograms);
         if (!listings && exists) out.add(ContentItem.allow());
         return out;
     }
 
-    /** With nothing to resume: the apps opened from here last, newest first. */
-    private void recent(ArrayList<ContentItem> out) {
+    /** After the programmes: the apps used most recently, newest first, without repeating an app. */
+    private void recent(
+            Context context, ArrayList<ContentItem> out, HashSet<String> withPrograms) {
         long now = System.currentTimeMillis();
-        for (String entry : prefs.recent().split(",")) {
-            String[] f = entry.split(":");
-            if (f.length != 2) continue;
-            App app = repo.app(f[0]);
+        int added = 0;
+        for (RecentApps.Entry entry : RecentApps.list(context, prefs)) {
+            if (out.size() >= MAX || added >= RECENT) break;
+            if (withPrograms.contains(entry.pkg)) continue;
+            App app = repo.app(entry.pkg);
             if (app == null) continue;
-            long at;
-            try {
-                at = Long.parseLong(f[1]);
-            } catch (NumberFormatException e) {
-                continue;
-            }
-            out.add(ContentItem.app(app.pkg, app.label, Recency.describe(now, at)));
-            if (out.size() >= RECENT) break;
+            String opened = entry.at > 0 ? Recency.describe(now, entry.at) : "Recently used";
+            out.add(ContentItem.app(app.pkg, app.label, opened));
+            added++;
         }
     }
 

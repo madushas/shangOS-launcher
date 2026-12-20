@@ -1,14 +1,10 @@
 package dev.madusha.shangos;
 
-import android.app.AppOpsManager;
-import android.app.usage.UsageStats;
-import android.app.usage.UsageStatsManager;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Process;
 import android.view.*;
 import android.widget.*;
 
@@ -94,8 +90,9 @@ final class UpNextWidget extends Widget {
         HashSet<String> withPrograms = new HashSet<>();
         for (Item i : items) withPrograms.add(i.pkg);
         int room = SLOTS - items.size() - (listings || !exists ? 0 : 1);
-        for (String pkg : recent(context)) {
+        for (RecentApps.Entry recent : RecentApps.list(context, host.prefs())) {
             if (room <= 0) break;
+            String pkg = recent.pkg;
             if (withPrograms.contains(pkg)) continue;
             App a = host.app(pkg);
             if (a == null) continue;
@@ -104,7 +101,7 @@ final class UpNextWidget extends Widget {
             i.pkg = pkg;
             i.key = "app:" + pkg;
             i.title = a.label;
-            long at = lastUsed.containsKey(pkg) ? lastUsed.get(pkg) : 0;
+            long at = recent.at;
             i.line = at > 0 ? ago(at) : "Recently used";
             i.detail =
                     at > 0
@@ -164,64 +161,6 @@ final class UpNextWidget extends Widget {
             out.add(i);
         }
         return out;
-    }
-
-    final HashMap<String, Long> lastUsed = new HashMap<>();
-
-    /**
-     * Recently used apps: usage access when granted, else shangOS's own record of the apps it
-     * opened.
-     */
-    private ArrayList<String> recent(Context context) {
-        ArrayList<String> out = new ArrayList<>();
-        lastUsed.clear();
-        long now = System.currentTimeMillis();
-        try {
-            AppOpsManager ops = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
-            if (ops.checkOpNoThrow(
-                            AppOpsManager.OPSTR_GET_USAGE_STATS,
-                            Process.myUid(),
-                            context.getPackageName())
-                    == AppOpsManager.MODE_ALLOWED) {
-                UsageStatsManager usage =
-                        (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
-                ArrayList<UsageStats> stats =
-                        new ArrayList<>(
-                                usage.queryAndAggregateUsageStats(now - 14L * 86400000L, now)
-                                        .values());
-                Collections.sort(
-                        stats, (a, b) -> Long.compare(b.getLastTimeUsed(), a.getLastTimeUsed()));
-                for (UsageStats s : stats) {
-                    String pkg = s.getPackageName();
-                    if (s.getTotalTimeInForeground() < 15000 || skip(context, pkg)) continue;
-                    out.add(pkg);
-                    lastUsed.put(pkg, s.getLastTimeUsed());
-                }
-            }
-        } catch (RuntimeException ignored) {
-        }
-        for (String entry : host.prefs().recent().split(",")) {
-            String[] f = entry.split(":");
-            if (f.length != 2 || out.contains(f[0]) || skip(context, f[0])) continue;
-            try {
-                long at = Long.parseLong(f[1]);
-                int i = 0;
-                while (i < out.size() && lastUsed.getOrDefault(out.get(i), 0L) > at) i++;
-                out.add(i, f[0]);
-                lastUsed.put(f[0], at);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return out;
-    }
-
-    private static boolean skip(Context c, String pkg) {
-        return pkg.equals(c.getPackageName())
-                || pkg.startsWith("com.android.")
-                || pkg.startsWith("com.google.android.tv")
-                || pkg.equals("com.google.android.katniss")
-                || pkg.contains("launcher")
-                || pkg.contains("setupwraith");
     }
 
     static String join(String a, String b) {
