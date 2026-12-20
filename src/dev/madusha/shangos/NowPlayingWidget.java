@@ -37,8 +37,7 @@ final class NowPlayingWidget extends Widget {
     };
     static final float PAD = 18, ART = 104, TX = 136, CTRL_Y = 130;
     final Handler handler = new Handler(Looper.getMainLooper());
-    final MediaSessionManager sessions;
-    final ComponentName listener;
+    final NowPlayingSession session;
     final FrameLayout art;
     final ImageView artImage;
     final Glyph artGlyph, playGlyph;
@@ -47,29 +46,7 @@ final class NowPlayingWidget extends Widget {
     final FrameLayout prev, play, next;
     final TextView openPill;
     final LinearLayout shortcuts;
-    MediaController controller;
-    boolean access = true;
     String artKey = "";
-    final MediaSessionManager.OnActiveSessionsChangedListener changed = list -> pick(list);
-    final MediaController.Callback callback =
-            new MediaController.Callback() {
-                @Override
-                public void onPlaybackStateChanged(PlaybackState state) {
-                    render();
-                }
-
-                @Override
-                public void onMetadataChanged(MediaMetadata metadata) {
-                    render();
-                }
-
-                @Override
-                public void onSessionDestroyed() {
-                    if (controller != null) controller.unregisterCallback(this);
-                    controller = null;
-                    repick();
-                }
-            };
     final Runnable tick =
             new Runnable() {
                 public void run() {
@@ -80,8 +57,7 @@ final class NowPlayingWidget extends Widget {
 
     NowPlayingWidget(Context context, WidgetBoard.Host host) {
         super(context, host, WidgetBoard.width("music"));
-        sessions = (MediaSessionManager) context.getSystemService(Context.MEDIA_SESSION_SERVICE);
-        listener = new ComponentName(context, MediaListener.class);
+        session = new NowPlayingSession(context);
         art = new FrameLayout(context);
         art.setClipToOutline(true);
         art.setBackground(round(light() ? Theme.black(0x14) : Theme.white(0x1A), 14));
@@ -120,8 +96,7 @@ final class NowPlayingWidget extends Widget {
                         CTRL_Y + 4,
                         0,
                         () -> {
-                            if (controller != null)
-                                controller.getTransportControls().skipToPrevious();
+                            session.previous();
                         });
         play =
                 button(
@@ -136,9 +111,7 @@ final class NowPlayingWidget extends Widget {
                                 render();
                                 return;
                             }
-                            if (controller == null) return;
-                            if (playing()) controller.getTransportControls().pause();
-                            else controller.getTransportControls().play();
+                            session.togglePlayPause();
                         });
         next =
                 button(
@@ -148,7 +121,7 @@ final class NowPlayingWidget extends Widget {
                         CTRL_Y + 4,
                         2,
                         () -> {
-                            if (controller != null) controller.getTransportControls().skipToNext();
+                            session.next();
                         });
         playGlyph = (Glyph) play.getChildAt(1);
         openPill =
@@ -156,7 +129,8 @@ final class NowPlayingWidget extends Widget {
                         "Open",
                         3,
                         () -> {
-                            if (controller != null) host.launch(controller.getPackageName());
+                            if (session.appPackage() != null)
+                                host.launch(session.appPackage());
                         });
         // Right-aligned by layout, not by translation: focus search goes by layout position.
         LayoutParams op = new LayoutParams(-2, px(32));
@@ -168,6 +142,7 @@ final class NowPlayingWidget extends Widget {
         shortcuts.setClipChildren(false);
         shortcuts.setClipToPadding(false);
         addView(shortcuts, pos(tw + 10, 34, TX - 4, CTRL_Y + 4));
+        session.setListener(this::render);
         render();
     }
 
@@ -222,92 +197,25 @@ final class NowPlayingWidget extends Widget {
         if (value == active) return;
         super.setActive(value);
         if (value) {
-            try {
-                sessions.addOnActiveSessionsChangedListener(changed, listener, handler);
-                access = true;
-                pick(sessions.getActiveSessions(listener));
-            } catch (SecurityException e) {
-                access = false;
-                use(null);
-            }
+            session.start();
         } else {
-            try {
-                sessions.removeOnActiveSessionsChangedListener(changed);
-            } catch (RuntimeException ignored) {
-            }
-            use(null);
+            session.stop();
             handler.removeCallbacks(tick);
         }
     }
 
     @Override
     void refresh() {
-        if (active) repick();
-    }
-
-    private void repick() {
-        try {
-            pick(sessions.getActiveSessions(listener));
-        } catch (SecurityException e) {
-            access = false;
-            use(null);
-        }
-    }
-
-    /** The session to show: one that is playing, else the most recent one with a title. */
-    private void pick(List<MediaController> list) {
-        MediaController best = null;
-        if (list != null) {
-            for (MediaController c : list) {
-                if (c.getPackageName().equals(getContext().getPackageName())) continue;
-                if (c.getPlaybackState() != null
-                        && c.getPlaybackState().getState() == PlaybackState.STATE_PLAYING) {
-                    best = c;
-                    break;
-                }
-            }
-            if (best == null)
-                for (MediaController c : list)
-                    if (!c.getPackageName().equals(getContext().getPackageName())
-                            && !titleOf(c).isEmpty()) {
-                        best = c;
-                        break;
-                    }
-        }
-        use(best);
-    }
-
-    private void use(MediaController c) {
-        if (controller != null
-                && c != null
-                && controller.getSessionToken().equals(c.getSessionToken())) {
-            render();
-            return;
-        }
-        if (controller != null) controller.unregisterCallback(callback);
-        controller = c;
-        if (c != null) c.registerCallback(callback, handler);
-        render();
-    }
-
-    private static String titleOf(MediaController c) {
-        MediaMetadata m = c.getMetadata();
-        if (m == null) return "";
-        CharSequence t = m.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
-        if (t == null) t = m.getText(MediaMetadata.METADATA_KEY_TITLE);
-        return t == null ? "" : t.toString();
+        if (active) session.refresh();
     }
 
     private boolean playing() {
         if (Promo.on) return Promo.playing;
-        PlaybackState s = controller == null ? null : controller.getPlaybackState();
-        return s != null
-                && (s.getState() == PlaybackState.STATE_PLAYING
-                        || s.getState() == PlaybackState.STATE_BUFFERING);
+        return session.playing();
     }
 
     private String appName(String pkg) {
-        App a = host.app(pkg);
+        App a = pkg == null ? null : host.app(pkg);
         return a == null ? "" : a.label;
     }
 
@@ -318,29 +226,21 @@ final class NowPlayingWidget extends Widget {
             return;
         }
         View focused = findFocus();
-        boolean has = controller != null && !titleOf(controller).isEmpty();
+        boolean has = session.has();
         int media = has ? VISIBLE : GONE;
         for (View v : new View[] {prev, play, next, track, fill, elapsed, remaining, openPill})
             v.setVisibility(media);
         shortcuts.setVisibility(has ? GONE : VISIBLE);
         if (has) {
-            MediaMetadata m = controller.getMetadata();
-            String pkg = controller.getPackageName();
+            String pkg = session.appPackage();
             source.setText(appName(pkg).toUpperCase(Locale.ENGLISH));
-            title.setText(titleOf(controller));
-            CharSequence a = m.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
-            if (a == null) a = m.getText(MediaMetadata.METADATA_KEY_ARTIST);
-            if (a == null) a = m.getText(MediaMetadata.METADATA_KEY_ALBUM);
-            artist.setText(a == null ? "" : a);
-            long actions =
-                    controller.getPlaybackState() == null
-                            ? ~0L
-                            : controller.getPlaybackState().getActions();
-            prev.setAlpha((actions & PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0 ? 1 : .4f);
-            next.setAlpha((actions & PlaybackState.ACTION_SKIP_TO_NEXT) != 0 ? 1 : .4f);
+            title.setText(session.title());
+            artist.setText(session.artist());
+            prev.setAlpha(session.canPrevious() ? 1 : .4f);
+            next.setAlpha(session.canNext() ? 1 : .4f);
             playGlyph.kind(playing() ? "pause" : "play");
             openPill.setText("Open " + appName(pkg));
-            artwork(m);
+            artwork();
             progress();
             handler.removeCallbacks(tick);
             if (active && playing()) handler.postDelayed(tick, 1000);
@@ -348,9 +248,9 @@ final class NowPlayingWidget extends Widget {
             artKey = "";
             artImage.setImageDrawable(null);
             source.setText("NOW PLAYING");
-            title.setText(access ? "Nothing playing" : "See what's playing");
+            title.setText(session.access() ? "Nothing playing" : "See what's playing");
             artist.setText(
-                    access
+                    session.access()
                             ? "Music you play on this TV appears here."
                             : "Allow notification access for shangOS.");
             fillShortcuts();
@@ -394,7 +294,7 @@ final class NowPlayingWidget extends Widget {
 
     private void fillShortcuts() {
         ArrayList<String> apps = new ArrayList<>();
-        if (!access) apps.add("@allow");
+        if (!session.access()) apps.add("@allow");
         else for (String pkg : MUSIC) if (host.app(pkg) != null && apps.size() < 2) apps.add(pkg);
         String key = String.join(",", apps);
         if (key.equals(shortcutKey)) return;
@@ -444,11 +344,9 @@ final class NowPlayingWidget extends Widget {
             remaining.setText("−" + time(d - p));
             return;
         }
-        if (controller == null) return;
-        PlaybackState s = controller.getPlaybackState();
-        MediaMetadata m = controller.getMetadata();
-        long duration = m == null ? 0 : m.getLong(MediaMetadata.METADATA_KEY_DURATION);
-        if (s == null || duration <= 0) {
+        if (!session.has()) return;
+        long duration = session.duration();
+        if (duration <= 0) {
             fill.setScaleX(0);
             track.setVisibility(INVISIBLE);
             fill.setVisibility(INVISIBLE);
@@ -456,13 +354,7 @@ final class NowPlayingWidget extends Widget {
             remaining.setText("");
             return;
         }
-        long position = s.getPosition();
-        if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0)
-            position +=
-                    (long)
-                            ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime())
-                                    * s.getPlaybackSpeed());
-        position = Math.max(0, Math.min(duration, position));
+        long position = session.position();
         track.setVisibility(VISIBLE);
         fill.setVisibility(VISIBLE);
         fill.setScaleX(position / (float) duration);
@@ -477,21 +369,10 @@ final class NowPlayingWidget extends Widget {
                 : String.format(Locale.US, "%d:%02d", s / 60, s % 60);
     }
 
-    private void artwork(MediaMetadata m) {
-        Bitmap b = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
-        if (b == null) b = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
-        if (b == null) b = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
-        String link = null;
-        for (String k :
-                new String[] {
-                    MediaMetadata.METADATA_KEY_ART_URI,
-                    MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
-                    MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI
-                }) if (link == null) link = m.getString(k);
-        String key =
-                b != null
-                        ? "bitmap:" + b.getGenerationId() + ":" + b.getWidth() + titleOf(controller)
-                        : link == null ? "" : link;
+    private void artwork() {
+        Bitmap b = session.artBitmap();
+        String link = session.artUri();
+        String key = session.artKey();
         if (key.equals(artKey)) return;
         artKey = key;
         if (b != null) {
@@ -518,7 +399,7 @@ final class NowPlayingWidget extends Widget {
                     if (result != null)
                         post(
                                 () -> {
-                                    if (url.equals(artKey)) fade(result);
+                                    if (url.equals(artKey) || key.equals(artKey)) fade(result);
                                 });
                 });
     }
@@ -534,13 +415,13 @@ final class NowPlayingWidget extends Widget {
     private String[] hero() {
         if (Promo.on)
             return new String[] {"music:promo", Promo.SONG, Promo.ARTIST + " · " + Promo.SOURCE};
-        if (controller != null && !titleOf(controller).isEmpty())
+        if (session.has())
             return new String[] {
-                "music:" + titleOf(controller),
-                titleOf(controller),
-                Resume.join(artist.getText().toString(), appName(controller.getPackageName()))
+                "music:" + session.title(),
+                session.title(),
+                Resume.join(session.artist(), appName(session.appPackage()))
             };
-        return access
+        return session.access()
                 ? new String[] {
                     "music:none", "Now Playing", "Start music in an app and control it from Home."
                 }

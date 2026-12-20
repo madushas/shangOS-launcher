@@ -60,7 +60,7 @@ final class Backdrop {
     }
 
     /** How much of the width, from the left, stays clear on the Content first Home. */
-    static final float WIDE_CLEAR = .22f;
+    static final float WIDE_CLEAR = .16f;
 
     /**
      * The Content first Home's picture: {@code poster} scaled to cover the whole {@code width} x
@@ -88,7 +88,7 @@ final class Backdrop {
                         width,
                         0,
                         new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0xFF)},
-                        new float[] {0, WIDE_CLEAR, .72f},
+                        new float[] {0, WIDE_CLEAR, .54f},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
         mask.setShader(
@@ -101,6 +101,73 @@ final class Backdrop {
                         new float[] {0, .4f, .78f},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
+        return out;
+    }
+
+    /**
+     * A calm dark backdrop for an app with no banner picture: its own tint mixed towards the dark
+     * surface, with the same bottom/left falloff so text and rows stay readable.
+     */
+    static Bitmap tint(int accent, int width, int height, boolean light) {
+        Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint();
+        int top = light ? Tint.mix(accent, Theme.WHITE, .74f) : Tint.mix(accent, Theme.BACKDROP, .55f);
+        int bottom =
+                light ? Tint.mix(accent, Theme.WHITE, .90f) : Tint.mix(accent, Theme.BACKDROP, .86f);
+        p.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        width,
+                        height,
+                        new int[] {top, bottom},
+                        null,
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, p);
+        if (light) {
+            p.setShader(
+                    new LinearGradient(
+                            0,
+                            0,
+                            width,
+                            0,
+                            new int[] {Theme.white(0xB8), Theme.white(0x30), Theme.white(0x00)},
+                            new float[] {0, .45f, .9f},
+                            Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, width, height, p);
+            p.setShader(
+                    new LinearGradient(
+                            0,
+                            height * .55f,
+                            0,
+                            height,
+                            new int[] {Theme.white(0x00), Theme.white(0x70)},
+                            null,
+                            Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, width, height, p);
+        } else {
+            p.setShader(
+                    new LinearGradient(
+                            0,
+                            0,
+                            width,
+                            0,
+                            new int[] {Theme.black(0xC0), Theme.black(0x40), Theme.black(0x00)},
+                            new float[] {0, .45f, .85f},
+                            Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, width, height, p);
+            p.setShader(
+                    new LinearGradient(
+                            0,
+                            height * .55f,
+                            0,
+                            height,
+                            new int[] {Theme.black(0x00), Theme.black(0xB0)},
+                            null,
+                            Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, width, height, p);
+        }
         return out;
     }
 }

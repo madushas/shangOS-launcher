@@ -50,6 +50,14 @@ public class TintTest {
     }
 
     @Test
+    public void aCalmGradientIsDarkerThanTheNormalOne() {
+        int[] normal = Tint.gradient(0xFFE02020);
+        int[] calm = Tint.calmGradient(0xFFE02020);
+        assertTrue((calm[0] >> 16 & 255) < (normal[0] >> 16 & 255));
+        assertTrue((calm[1] >> 16 & 255) < (normal[1] >> 16 & 255));
+    }
+
+    @Test
     public void mixEndpoints() {
         assertEquals(0xFF102030, Tint.mix(0xFF102030, 0xFFFFFFFF, 0f));
         assertEquals(0xFFFFFFFF, Tint.mix(0xFF102030, 0xFFFFFFFF, 1f));

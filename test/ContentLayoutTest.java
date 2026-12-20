@@ -143,6 +143,56 @@ public class ContentLayoutTest {
     }
 
     @Test
+    public void theChromeClearsTheHeroAndUsesConcentricPillRadii() {
+        assertTrue(ContentLayout.HERO_TOP_MIN > ChromeLayout.bottom());
+        assertEquals(ChromeLayout.BAR_H / 2f, ChromeLayout.barRadius(), 0f);
+        assertEquals(ChromeLayout.TAB_H / 2f, ChromeLayout.tabRadius(), 0f);
+        assertEquals(ChromeLayout.CAPSULE_H / 2f, ChromeLayout.capsuleRadius(), 0f);
+        assertEquals(ChromeLayout.BAR_H, ChromeLayout.CAPSULE_H, 0f);
+    }
+
+    @Test
+    public void cardOverlayLinesNeverCollideAndStayInsideTheCard() {
+        for (String size : SIZES) {
+            Metrics.apply(size);
+            float title = ContentLayout.cardTitleY(), caption = ContentLayout.cardCaptionY();
+            float bar = ContentLayout.cardBarY(), h = ContentLayout.cardH();
+            assertTrue(size, title >= 0);
+            assertTrue(size, title + ContentLayout.CARD_TITLE_H <= caption);
+            assertTrue(size, caption + ContentLayout.CARD_CAPTION_H <= bar);
+            assertTrue(size, bar + ContentLayout.CARD_BAR_H <= h);
+        }
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @Test
+    public void compactActionsCollapseTheEmptyDescriptionBand() {
+        assertTrue(ContentLayout.actionsY(false) < ContentLayout.actionsY(true));
+        for (String size : SIZES)
+            for (boolean below : new boolean[] {false, true}) {
+                Metrics.apply(size);
+                assertTrue(
+                        size,
+                        ContentLayout.actionsY(false) <= ContentLayout.actionsY(true));
+                assertTrue(
+                        ContentLayout.heroY(below) + ContentLayout.actionsY(false)
+                                < ContentLayout.heroY(below) + ContentLayout.heroH());
+            }
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @Test
+    public void theNearestCardFollowsTheTileCentre() {
+        // A card sits under the tile centre used for Down, not merely card index == column.
+        assertEquals(0, ContentLayout.nearestCard(ContentLayout.appCentre(0), 6));
+        assertEquals(1, ContentLayout.nearestCard(ContentLayout.appCentre(1), 6));
+        int target = ContentLayout.nearestCard(ContentLayout.appCentre(5), 6);
+        assertTrue(target > 0 && target < 6);
+        assertEquals(4, ContentLayout.nearestCard(ContentLayout.appCentre(6), 6));
+        assertEquals(0, ContentLayout.nearestCard(0, 0));
+    }
+
+    @Test
     public void fewCardsNeverScroll() {
         Metrics.apply(Metrics.COMFORTABLE);
         for (int i = 0; i < 3; i++) assertEquals(0, ContentLayout.scrollFor(i, 3, 0), 0);

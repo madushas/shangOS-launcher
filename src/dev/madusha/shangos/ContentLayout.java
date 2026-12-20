@@ -4,7 +4,7 @@ package dev.madusha.shangos;
  * Where everything sits on the Content first Home, in the launcher's 960 x 540 units. It is built
  * from the bottom up, so the cards keep the safe margin whatever the layout size is: the cards,
  * their title, Home's row of apps with its title, then the hero text above them. The most it may
- * reach up is {@link #HERO_TOP_MIN}, just under the tab bar; a layout size whose tiles are too tall
+ * reach up is {@link #HERO_TOP_MIN}, just under the chrome; a layout size whose tiles are too tall
  * for the description (Cozy) leaves the description out instead of reaching further. Pure (it reads
  * {@link Metrics}), so the numbers are unit tested for every layout size.
  */
@@ -16,6 +16,10 @@ final class ContentLayout {
      */
     static final float CARD_MAX_W = 168, CARD_GAP = 12, LABEL_H = 18;
 
+    /** Card overlay metrics, so title, caption and the progress bar never collide. */
+    static final float CARD_PAD = 10, CARD_TITLE_TEXT = 12.5f, CARD_CAPTION_TEXT = 10.5f;
+    static final float CARD_TITLE_H = 16, CARD_CAPTION_H = 13, CARD_BAR_H = 3;
+
     /** Space above Home's tiles inside their window, and between the two rows. */
     static final float APPS_PAD = 8, ROW_GAP = 8;
 
@@ -25,7 +29,7 @@ final class ContentLayout {
     /** How much of the all apps handle's strip Content first leaves clear above it. */
     static final float HANDLE_CLEAR = 12;
 
-    /** The hero must stay below the tab bar (which ends at 72). */
+    /** The hero must stay below the chrome, whose bottom is {@link ChromeLayout#bottom()}. */
     static final float HERO_TOP_MIN = 76;
 
     /** Inside the hero: where each line starts, and the size of the text block. */
@@ -36,8 +40,8 @@ final class ContentLayout {
     static final float DESC_Y = 75, DESC_H = 32;
     static final float HERO_W = 480, DESC_W = 360, BUTTON_H = 32, BUTTON_W = 112;
 
-    /** The source app badge's radius and the narrow progress bar beside the hero button. */
-    static final float SOURCE_RADIUS = 4, TRACK_W = 84;
+    /** The source app badge's radius, transport buttons and the narrow progress bar. */
+    static final float SOURCE_RADIUS = 4, TRACK_W = 84, TRANSPORT = 30, TRANSPORT_GAP = 6;
 
     /**
      * Content first's app tiles: a little smaller and tighter than the other Home's, so the row
@@ -70,6 +74,11 @@ final class ContentLayout {
         return Math.max(11f, Math.min(14f, 12f * appScale()));
     }
 
+    /** Centre of app tile {@code column} in the one-row shelf, in design units. */
+    static float appCentre(int column) {
+        return Metrics.INSET + column * (appTileW() + appGap()) + appTileW() / 2f;
+    }
+
     /** How far a card's focused scale and lift reach above its resting top edge. */
     static float cardFocusOverflow() {
         return cardH() * .05f + 2.5f;
@@ -77,7 +86,7 @@ final class ContentLayout {
 
     /** How far an app tile's focused scale and lift reach above its resting top edge. */
     static float appFocusOverflow() {
-        return appTileH() * .055f + 3f;
+        return appTileH() * .05f + 3f;
     }
 
     /** A card is a little wider than an app tile, at most {@link #CARD_MAX_W}, and 16:9. */
@@ -89,18 +98,37 @@ final class ContentLayout {
         return Math.round(cardW() * 9 / 16f);
     }
 
+    /** Where the overlay lines sit inside a card. */
+    static float cardBarY() {
+        return cardH() - CARD_PAD + 1;
+    }
+
+    static float cardCaptionY() {
+        return cardBarY() - 3 - CARD_CAPTION_H;
+    }
+
+    static float cardTitleY() {
+        return cardCaptionY() - 2 - CARD_TITLE_H;
+    }
+
     /** True when the layout is tall enough to show the programme's description. */
     static boolean description() {
         return Metrics.tileH < 90;
     }
 
-    /** Where the buttons start inside the hero. */
+    /** Where the action row starts when there is a description line; compact when there is not. */
+    static float actionsY(boolean withDescription) {
+        if (withDescription && description()) return DESC_Y + DESC_H + 4;
+        return META_Y + META_H + 6;
+    }
+
+    /** The tallest action row (keeps the page geometry fixed across items). */
     static float actionsY() {
-        return description() ? DESC_Y + DESC_H + 4 : META_Y + META_H + 6;
+        return actionsY(true);
     }
 
     static float heroH() {
-        return actionsY() + BUTTON_H;
+        return actionsY(true) + BUTTON_H;
     }
 
     /**
@@ -152,6 +180,22 @@ final class ContentLayout {
     /** The width of a row of {@code cards} cards with the gaps between them. */
     static float railWidth(int cards) {
         return cards <= 0 ? 0 : cards * cardW() + (cards - 1) * CARD_GAP;
+    }
+
+    /** The card nearest to a focus x (card centres in the layout) among {@code cards}. */
+    static int nearestCard(float x, int cards) {
+        if (cards <= 0) return 0;
+        int best = 0;
+        float distance = Float.MAX_VALUE;
+        for (int i = 0; i < cards; i++) {
+            float centre = Metrics.INSET + i * (cardW() + CARD_GAP) + cardW() / 2f;
+            float d = Math.abs(centre - x);
+            if (d < distance) {
+                distance = d;
+                best = i;
+            }
+        }
+        return best;
     }
 
     /**

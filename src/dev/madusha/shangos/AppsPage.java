@@ -111,7 +111,7 @@ final class AppsPage implements AppGrid.Page {
     public void blurred() {}
 
     @Override
-    public boolean below(int column) {
+    public boolean below(int column, float x) {
         return false;
     }
 

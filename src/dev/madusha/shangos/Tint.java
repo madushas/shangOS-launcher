@@ -46,6 +46,15 @@ final class Tint {
         return new int[] {mix(color, 0xFFFFFFFF, .14f), mix(color, 0xFF000000, .38f)};
     }
 
+    /**
+     * Calmer darker gradient for Content first's shelf and cards: the accent is pulled towards the
+     * dark surface so a loud icon colour does not shout from the row.
+     */
+    static int[] calmGradient(int color) {
+        int base = mix(color, 0xFF101114, .30f);
+        return new int[] {mix(base, 0xFFFFFFFF, .07f), mix(base, 0xFF000000, .48f)};
+    }
+
     /** {@code amount} (0..1) of {@code to} mixed into {@code from}, opaque. */
     static int mix(int from, int to, float amount) {
         int r = Math.round(((from >> 16) & 255) * (1 - amount) + ((to >> 16) & 255) * amount);

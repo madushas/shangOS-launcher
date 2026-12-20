@@ -18,11 +18,10 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * The Continue watching row of the Content first Home: one card for each programme Android TV's
- * Watch Next list holds (newest first), then the apps you used most recently, plus a card that
- * asks for access to the list while it is not given. Cards are 16:9 with the programme's picture,
- * its title and how much is left. The row scrolls sideways as focus moves, and the page around it
- * answers through {@link Host}: what the hero shows, where Up and Down lead, what OK opens.
+ * The Content first card row: live Now Playing (when a media session is playing or paused), Watch
+ * Next programmes, recently opened apps, and the access prompt when listings are not granted.
+ * Cards are 16:9 with their artwork, a strong bottom shade, title, caption and progress bar; the
+ * row scrolls sideways as focus moves and the page around it answers through {@link Host}.
  */
 final class WatchRail {
     /** What the row asks of the page around it. */
@@ -51,14 +50,18 @@ final class WatchRail {
     private final Prefs prefs;
     private final AppRepo repo;
     private final Feedback feedback;
+    private final NowPlayingSession session;
     private final boolean light;
     private final Host host;
     private final FrameLayout window, track;
+    private final TextView heading;
     private final TextView empty;
     private final ArrayList<ContentItem> items = new ArrayList<>();
+    private final ArrayList<ContentItem> base = new ArrayList<>();
     private final ArrayList<View> cells = new ArrayList<>();
     private String shown;
     private float scroll;
+    private View nowPlayingFill;
 
     WatchRail(
             Activity activity,
@@ -67,6 +70,7 @@ final class WatchRail {
             AppRepo repo,
             Feedback feedback,
             boolean light,
+            NowPlayingSession session,
             Host host) {
         this.activity = activity;
         this.ui = ui;
@@ -74,21 +78,18 @@ final class WatchRail {
         this.repo = repo;
         this.feedback = feedback;
         this.light = light;
+        this.session = session;
         this.host = host;
         window = new FrameLayout(activity);
         window.setClipChildren(false);
         window.setClipToPadding(false);
-        TextView label = ContentHeading.make(ui, light, "Continue watching");
-        window.addView(label, ui.pos(300, ContentLayout.LABEL_H, Metrics.INSET, 0));
+        heading = ContentHeading.make(ui, light, "Continue watching");
+        window.addView(heading, ui.pos(400, ContentLayout.LABEL_H, Metrics.INSET, 0));
         track = new FrameLayout(activity);
         track.setClipChildren(false);
         window.addView(
                 track,
-                ui.pos(
-                        960,
-                        ContentLayout.cardH() + 24,
-                        0,
-                        ContentLayout.railTrackY()));
+                ui.pos(960, ContentLayout.cardH() + 24, 0, ContentLayout.railTrackY()));
         empty =
                 ui.text(
                         "Shows and videos you start will appear here.",
@@ -114,10 +115,41 @@ final class WatchRail {
         return cells.size();
     }
 
-    /** Gives focus to card {@code index} (the nearest one when there are fewer). */
+    ContentItem item(int index) {
+        return index >= 0 && index < items.size() ? items.get(index) : null;
+    }
+
+    ContentItem first() {
+        return items.isEmpty() ? null : items.get(0);
+    }
+
+    ContentItem nowPlayingItem() {
+        ContentItem first = first();
+        return first != null && first.kind == ContentItem.NOW_PLAYING ? first : null;
+    }
+
+    /** Gives focus to card {@code index} (clamped). */
     boolean focus(int index) {
         if (cells.isEmpty()) return false;
         return cells.get(Math.max(0, Math.min(index, cells.size() - 1))).requestFocus();
+    }
+
+    /** Focuses the card nearest screen x. */
+    boolean focusNearest(float x) {
+        if (cells.isEmpty()) return false;
+        int best = 0;
+        float distance = Float.MAX_VALUE;
+        int[] at = new int[2];
+        for (int i = 0; i < cells.size(); i++) {
+            View c = cells.get(i);
+            c.getLocationOnScreen(at);
+            float d = Math.abs(at[0] + c.getWidth() / 2f - x);
+            if (d < distance) {
+                distance = d;
+                best = i;
+            }
+        }
+        return cells.get(best).requestFocus();
     }
 
     // ---- reading the list ----
@@ -128,8 +160,40 @@ final class WatchRail {
         WidgetBoard.IO.execute(
                 () -> {
                     ArrayList<ContentItem> list = collect(app);
-                    window.post(() -> show(list));
+                    window.post(
+                            () -> {
+                                base.clear();
+                                base.addAll(list);
+                                syncNowPlaying();
+                            });
                 });
+    }
+
+    /** Rebuilds the row after a session change (metadata, play state, transport availability). */
+    void syncNowPlaying() {
+        if (window == null) return;
+        ArrayList<ContentItem> list = new ArrayList<>();
+        if (session != null && session.active() && session.has()) {
+            String pkg = session.appPackage();
+            App app = pkg == null ? null : repo.app(pkg);
+            String label = app == null ? "" : app.label;
+            boolean timed = session.duration() > 0;
+            list.add(
+                    ContentItem.nowPlaying(
+                            pkg,
+                            label,
+                            session.title(),
+                            session.artist(),
+                            session.artUri(),
+                            session.artKey(),
+                            session.playing(),
+                            timed ? session.progress() : -1f,
+                            timed ? session.positionText() : "",
+                            session.canPrevious(),
+                            session.canNext()));
+        }
+        list.addAll(base);
+        show(list);
     }
 
     private ArrayList<ContentItem> collect(Context context) {
@@ -193,7 +257,7 @@ final class WatchRail {
     private void show(ArrayList<ContentItem> list) {
         if (!window.isAttachedToWindow()) return;
         StringBuilder id = new StringBuilder();
-        for (ContentItem i : list) id.append(i.key).append(i.progress).append(';');
+        for (ContentItem i : list) id.append(i.key).append(';');
         if (id.toString().equals(shown)) return;
         shown = id.toString();
         int focused = -1;
@@ -202,6 +266,19 @@ final class WatchRail {
         cells.clear();
         items.clear();
         items.addAll(list);
+        nowPlayingFill = null;
+        boolean content = false, apps = false;
+        for (ContentItem i : list) {
+            if (i.kind == ContentItem.PROGRAMME) content = true;
+            if (i.kind == ContentItem.APP) apps = true;
+        }
+        boolean nowPlaying = !list.isEmpty() && list.get(0).kind == ContentItem.NOW_PLAYING;
+        String title =
+                content
+                        ? "Continue watching"
+                        : nowPlaying ? "Now playing" : apps ? "Recently opened" : "Continue watching";
+        heading.setText(title);
+        heading.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
         empty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
         float step = ContentLayout.cardW() + ContentLayout.CARD_GAP;
         for (int i = 0; i < list.size(); i++) {
@@ -229,16 +306,12 @@ final class WatchRail {
         final FrameLayout face = new FrameLayout(activity);
         face.setClipToOutline(true);
         face.setElevation(ui.px(2));
-        face.setBackground(
-                ui.shape(
-                        item.kind == ContentItem.ALLOW
-                                ? (light ? Theme.black(0x14) : Theme.white(0x1A))
-                                : Theme.SURFACE,
-                        Metrics.CONTENT_RADIUS));
+        face.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTENT_RADIUS));
         cell.addView(face, ui.pos(w, h, 0, 0));
+        ImageView poster = null;
         if (item.kind == ContentItem.ALLOW) {
             Glyph g = new Glyph(activity).kind("tv").color(Theme.ink(light, 0xD9));
-            face.addView(g, ui.pos(26, 26, (w - 26) / 2, h / 2 - 22));
+            face.addView(g, ui.pos(26, 26, (w - 26) / 2, h / 2 - 26));
             TextView t =
                     ui.line(
                             "Allow access",
@@ -246,51 +319,108 @@ final class WatchRail {
                             Theme.ink(light, 0xD9),
                             "sans-serif-medium");
             t.setGravity(Gravity.CENTER);
-            face.addView(t, ui.pos(w, 16, 0, h / 2 + 8));
+            face.addView(t, ui.pos(w, 16, 0, h / 2 + 4));
+            TextView hint =
+                    ui.line(
+                            "Read Watch Next",
+                            Metrics.MICRO,
+                            Theme.ink(light, 0x99),
+                            "sans-serif");
+            hint.setGravity(Gravity.CENTER);
+            face.addView(hint, ui.pos(w, 14, 0, h / 2 + 20));
         } else {
-            View art =
-                    repo.app(item.pkg) == null
-                            ? null
-                            : new AppArt(
-                                    activity,
-                                    ui,
-                                    repo,
-                                    repo.app(item.pkg),
-                                    Metrics.CONTENT_RADIUS);
-            ImageView poster = null;
-            if (art != null) face.addView(art, new FrameLayout.LayoutParams(-1, -1));
-            if (item.art != null) {
-                poster = new ImageView(activity);
-                poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                face.addView(poster, new FrameLayout.LayoutParams(-1, -1));
-                showPoster(item.art, poster, art);
+            // Base picture: app art, or a calm neutral card with a glyph for programmes / sessions.
+            if (item.kind == ContentItem.APP && repo.app(item.pkg) != null) {
+                face.addView(
+                        new AppArt(
+                                activity,
+                                ui,
+                                repo,
+                                repo.app(item.pkg),
+                                Metrics.CONTENT_RADIUS,
+                                true),
+                        new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                View baseArt = new View(activity);
+                baseArt.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTENT_RADIUS));
+                face.addView(baseArt, new FrameLayout.LayoutParams(-1, -1));
+                Glyph fallback =
+                        new Glyph(activity)
+                                .kind(item.kind == ContentItem.NOW_PLAYING ? "note" : "tv")
+                                .color(Theme.white(0x38));
+                face.addView(fallback, ui.pos(34, 34, (w - 34) / 2, h / 2 - 30));
+            }
+            poster = new ImageView(activity);
+            poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            face.addView(poster, new FrameLayout.LayoutParams(-1, -1));
+            if (item.kind == ContentItem.NOW_PLAYING && session != null) {
+                Bitmap art = session.artBitmap();
+                if (art != null) poster.setImageBitmap(art);
+                else if (item.art != null) showPoster(item.art, poster);
+            } else if (item.kind == ContentItem.PROGRAMME && item.art != null) {
+                showPoster(item.art, poster);
             }
             View shade = new View(activity);
             shade.setBackground(
                     new GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[] {Theme.black(0x00), Theme.black(0x2E), Theme.black(0xB3)}));
+                            new int[] {
+                                Theme.black(0x00), Theme.black(0x66), Theme.black(0xE6)
+                            }));
             face.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-            TextView title = ui.line(item.title, Metrics.CAPTION, Color.WHITE, "sans-serif-medium");
-            title.getPaint().setFakeBoldText(true);
-            face.addView(title, ui.pos(w - 20, 16, 10, h - 38));
-            TextView line = ui.line(item.caption(), Metrics.MICRO, Theme.white(0xB3), "sans-serif");
-            face.addView(line, ui.pos(w - 20, 14, 10, h - 22));
+            TextView title =
+                    ui.line(
+                            item.title,
+                            ContentLayout.CARD_TITLE_TEXT,
+                            Color.WHITE,
+                            "sans-serif-semibold");
+            face.addView(
+                    title,
+                    ui.pos(
+                            w - 2 * ContentLayout.CARD_PAD,
+                            ContentLayout.CARD_TITLE_H,
+                            ContentLayout.CARD_PAD,
+                            ContentLayout.cardTitleY()));
+            TextView line =
+                    ui.line(
+                            item.caption(),
+                            ContentLayout.CARD_CAPTION_TEXT,
+                            Theme.white(0xB8),
+                            "sans-serif");
+            face.addView(
+                    line,
+                    ui.pos(
+                            w - 2 * ContentLayout.CARD_PAD,
+                            ContentLayout.CARD_CAPTION_H,
+                            ContentLayout.CARD_PAD,
+                            ContentLayout.cardCaptionY()));
             if (item.progress >= 0) {
                 View bar = new View(activity);
                 bar.setBackground(ui.shape(Theme.white(0x59), 1.5f));
-                face.addView(bar, ui.pos(w - 20, 3, 10, h - 9));
+                face.addView(bar, ui.pos(w - 20, ContentLayout.CARD_BAR_H, 10, ContentLayout.cardBarY()));
                 View done = new View(activity);
                 done.setBackground(ui.shape(Color.WHITE, 1.5f));
-                face.addView(done, ui.pos((w - 20) * item.progress, 3, 10, h - 9));
+                face.addView(
+                        done,
+                        ui.pos(
+                                (w - 20) * item.progress,
+                                ContentLayout.CARD_BAR_H,
+                                10,
+                                ContentLayout.cardBarY()));
+                if (item.kind == ContentItem.NOW_PLAYING) nowPlayingFill = done;
             }
         }
         final GradientDrawable rim = ui.shape(Color.TRANSPARENT, Metrics.CONTENT_RADIUS);
-        rim.setStroke(ui.px(1.2f), Theme.white(0xF0));
+        rim.setStroke(ui.px(1.8f), Theme.white(0xFF));
         rim.setAlpha(0);
         face.setForeground(rim);
         face.setPivotX(ui.px(w / 2));
         face.setPivotY(ui.px(h / 2));
+        if (poster != null) {
+            poster.setPivotX(ui.px(w / 2));
+            poster.setPivotY(ui.px(h / 2));
+            cell.setTag(poster);
+        }
         ui.focus(cell);
         cell.setContentDescription(item.title);
         cell.setOnFocusChangeListener(
@@ -308,26 +438,55 @@ final class WatchRail {
             View cell,
             boolean focused) {
         face.animate().cancel();
-        float scale = focused ? 1.10f : 1;
+        float scale = focused ? 1.10f : 1f;
+        float ty = focused ? -ui.px(2.5f) : 0;
         if (feedback.motion())
             face.animate()
                     .scaleX(scale)
                     .scaleY(scale)
-                    .translationY(focused ? -ui.px(2.5f) : 0)
-                    .setDuration(focused ? 460 : 300)
+                    .translationY(ty)
+                    .setDuration(focused ? 420 : 280)
                     .setInterpolator(focused ? Motion.WIDGET : Motion.EASE)
                     .start();
         else {
             face.setScaleX(scale);
             face.setScaleY(scale);
+            face.setTranslationY(ty);
+        }
+        Object tag = cell.getTag();
+        if (tag instanceof ImageView) {
+            ImageView art = (ImageView) tag;
+            art.animate().cancel();
+            float zoom = focused ? 1.05f : 1f;
+            if (feedback.motion())
+                art.animate()
+                        .scaleX(zoom)
+                        .scaleY(zoom)
+                        .setDuration(420)
+                        .setInterpolator(Motion.EASE)
+                        .start();
+            else {
+                art.setScaleX(zoom);
+                art.setScaleY(zoom);
+            }
         }
         face.setElevation(ui.px(focused ? 14 : 2));
-        rim.setAlpha(focused ? 220 : 0);
+        rim.setAlpha(focused ? 255 : 0);
         cell.setTranslationZ(ui.px(focused ? 20 : 0));
         if (!focused) return;
         feedback.step(index);
         reveal(index);
         host.focused(item, index);
+    }
+
+    /** Updates the live now-playing progress in place without rebuilding the row. */
+    void updateNowPlayingProgress(float progress) {
+        if (nowPlayingFill == null) return;
+        View parent = (View) nowPlayingFill.getParent();
+        if (parent == null) return;
+        float w = ContentLayout.cardW() - 20;
+        nowPlayingFill.getLayoutParams().width = ui.px(w * Math.max(0, Math.min(1, progress)));
+        nowPlayingFill.requestLayout();
     }
 
     /** The d-pad on a card: sideways along the row, Up to the apps, Down to what is below. */
@@ -370,12 +529,11 @@ final class WatchRail {
     }
 
     /** Fills a card's picture: at once if it is decoded already, else when it has loaded. */
-    private void showPoster(String link, ImageView view, View fallback) {
+    private void showPoster(String link, ImageView view) {
         int width = ui.px(ContentLayout.cardW()) * 2;
         Bitmap cached = Posters.cached(link, width);
         if (cached != null) {
             view.setImageBitmap(cached);
-            if (fallback != null) fallback.setVisibility(View.INVISIBLE);
             return;
         }
         Posters.load(
@@ -390,11 +548,6 @@ final class WatchRail {
                     view.animate()
                             .alpha(1)
                             .setDuration(feedback.motion() ? 320 : 0)
-                            .withEndAction(
-                                    () -> {
-                                        if (fallback != null)
-                                            fallback.setVisibility(View.INVISIBLE);
-                                    })
                             .start();
                 });
     }

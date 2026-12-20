@@ -555,7 +555,7 @@ def page_licenses():
         ["Poly Haven photographs", "Poly Haven and its artists", "CC0 1.0", "The Milky Way and Calm Sea wallpapers."],
         ["Open-Meteo", "Open-Meteo.com", "CC BY 4.0", "Weather forecasts, only if you turn Weather on."],
         ["IANA time zone database", "IANA", "Public domain", "Linking a time zone to a city for weather and sunrise when no city is chosen."],
-        ["Inter", "The Inter Project Authors", "OFL-1.1", "The typeface of the launcher, bundled (Regular and Medium, subset to Latin). From 0.6.4."],
+        ["Inter", "The Inter Project Authors", "OFL-1.1", "The typeface of the launcher, bundled (Regular, Medium and SemiBold, subset to Latin). From 0.6.4; SemiBold from 0.8.4."],
         ["GeoNames", "GeoNames contributors, via the all-the-cities package (MIT)", "CC BY 4.0", "The built-in list of about 23,000 cities for Settings, City. Nothing is looked up online."],
         ["Roboto", "Google", "Apache 2.0", "Letters in the TV banner image."],
     ]) + """

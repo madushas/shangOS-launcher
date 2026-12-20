@@ -2,6 +2,7 @@ package dev.madusha.shangos;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -77,6 +78,62 @@ public class ContentItemTest {
         ContentItem later = show(20 * MIN, 48 * MIN, Resume.CONTINUE, "T");
         assertEquals(a.key, same.key);
         assertNotEquals(a.key, later.key);
+    }
+
+    @Test
+    public void aNowPlayingItemCarriesItsStateAndArtistCaption() {
+        ContentItem i =
+                ContentItem.nowPlaying(
+                        "com.spotify.tv.android",
+                        "Spotify",
+                        "Golden Hour",
+                        "Nova Lane",
+                        null,
+                        "b:1:300:Golden Hour",
+                        true,
+                        .25f,
+                        "0:38 / 2:30",
+                        true,
+                        false);
+        assertEquals(ContentItem.NOW_PLAYING, i.kind);
+        assertEquals("Spotify", i.source);
+        assertEquals("Golden Hour", i.title);
+        assertEquals("Nova Lane", i.meta);
+        assertEquals("Nova Lane", i.caption());
+        assertEquals("Pause", i.action);
+        assertTrue(i.playing);
+        assertTrue(i.canPrevious);
+        assertFalse(i.canNext);
+        assertTrue(i.featured());
+        ContentItem later =
+                ContentItem.nowPlaying(
+                        "com.spotify.tv.android",
+                        "Spotify",
+                        "Golden Hour",
+                        "Nova Lane",
+                        null,
+                        "b:1:300:Golden Hour",
+                        true,
+                        .3f,
+                        "0:45 / 2:30",
+                        true,
+                        false);
+        assertEquals(i.key, later.key); // progress ticks do not rebuild the row
+        ContentItem paused =
+                ContentItem.nowPlaying(
+                        "com.spotify.tv.android",
+                        "Spotify",
+                        "Golden Hour",
+                        "Nova Lane",
+                        null,
+                        "b:1:300:Golden Hour",
+                        false,
+                        0f,
+                        "",
+                        true,
+                        false);
+        assertNotEquals(i.key, paused.key);
+        assertEquals("Play", paused.action);
     }
 
     @Test

@@ -25,11 +25,11 @@ final class WallpaperParallax {
         this.host = host;
     }
 
-    /** Focus is on tile {@code index}: the picture and the light lean towards it. */
-    void follow(int index) {
+    /** Focus is on tile {@code index} of a row with {@code columns}: the picture leans to it. */
+    void follow(int index, int columns) {
         picture.animate().cancel();
         glowHolder.animate().cancel();
-        float position = Metrics.rowPosition(index);
+        float position = Metrics.rowPosition(index, columns);
         float arc = 1 - position * position;
         boolean rapid = pace.rapid(SystemClock.uptimeMillis());
         if (!host.motion()) rest();

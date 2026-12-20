@@ -64,17 +64,19 @@ public class ThemeTest {
     }
 
     @Test
-    public void theHeroPrimaryActionReadsOnBothKindsOfWallpaper() {
+    public void theHeroPrimaryActionReadsOnBothKindsOfWallpaperAndChangesOnFocus() {
         assertTrue(
                 contrast(
                                 Theme.primaryInk(true) & 0xFFFFFF,
-                                Theme.primaryFill(true) & 0xFFFFFF)
+                                over(Theme.primaryFill(true), 0))
                         >= 12);
         assertTrue(
                 contrast(
                                 Theme.primaryInk(false) & 0xFFFFFF,
                                 over(Theme.primaryFill(false), 0))
                         >= 12);
+        // On a pale wallpaper the focused fill is ink (dark block, white text), distinct from rest.
+        assertTrue(Theme.primaryFill(true) != Theme.focusFill(true));
     }
 
     @Test

@@ -2,22 +2,25 @@ package dev.madusha.shangos;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * The top of the Content first Home: the focused thing, large. Which app it is in (with a small
- * app badge), its title, the line under it (episode and time left, or when the app was last
- * opened), a short description and one solid primary button; with its picture fading in behind the
- * page, clear of the text ({@link Backdrop#wide}). {@link #show} cross-fades to a new item. The
- * text and the button keep their places whatever is shown, so the page does not jump while focus
- * moves.
+ * The top of the Content first Home: the focused thing, large. It has a small source badge, a
+ * bold title, a line, an optional two-line description and a solid primary action; a live media
+ * session also gets previous / next controls beside the play-pause button and a live progress bar.
+ * The picture behind the page is composed off the main thread at screen resolution and cross-faded
+ * from old to new, never blanking first ({@link Backdrop#wide}).
  */
 final class ContentHero {
     /** How long focus must rest before its picture is loaded: a held key skips the ones between. */
@@ -28,17 +31,22 @@ final class ContentHero {
     private final Prefs prefs;
     private final AppRepo repo;
     private final Feedback feedback;
+    private final NowPlayingSession session;
     private final boolean light;
+
     private FrameLayout view, texts, info;
+    private FrameLayout backdropBox;
+    private ImageView backA, backB, shown, hidden;
     private TextView source, title, meta, description, button, left;
     private AppArt sourceArt;
+    private FrameLayout prev, next;
     private View track, fill;
-    private ImageView backdrop;
     private ContentItem current;
     private String key = "", artLink;
-    private Runnable pending;
 
-    /** The last few pictures made, so going back and forth between two apps makes none. */
+    private Runnable pending, fallback;
+
+    /** The last few composed backdrops, so going back and forth makes none. */
     private final LinkedHashMap<String, Bitmap> composed =
             new LinkedHashMap<String, Bitmap>(4, .75f, true) {
                 @Override
@@ -53,16 +61,18 @@ final class ContentHero {
             Prefs prefs,
             AppRepo repo,
             Feedback feedback,
-            boolean light) {
+            boolean light,
+            NowPlayingSession session) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
         this.repo = repo;
         this.feedback = feedback;
         this.light = light;
+        this.session = session;
     }
 
-    /** The hero's text and button; the caller places it ({@link ContentLayout#heroY}). */
+    /** The hero's text and controls; the caller places it ({@link ContentLayout#heroY}). */
     FrameLayout build() {
         view =
                 new FrameLayout(activity) {
@@ -95,7 +105,7 @@ final class ContentHero {
                         ContentLayout.SOURCE_Y));
         title = ui.line("", Metrics.DISPLAY, Theme.ink(light, 0xFF), "sans-serif-medium");
         title.setLetterSpacing(-.035f);
-        title.getPaint().setFakeBoldText(true); // Inter Medium is the bundled weight; the hero needs more
+        title.setTypeface(ui.faceBold());
         ui.shadow(title, 10, light);
         texts.addView(
                 title,
@@ -123,65 +133,100 @@ final class ContentHero {
         button = ui.line("", Metrics.CAPTION, Theme.primaryInk(light), "sans-serif-medium");
         button.setGravity(Gravity.CENTER);
         ui.focus(button);
-        paint(false);
         button.setOnFocusChangeListener(
                 (v, focused) -> {
                     paint(focused);
-                    lift(focused);
+                    lift(button, focused, 1.07f);
                 });
-        view.addView(
-                button,
-                ui.pos(
-                        ContentLayout.BUTTON_W,
-                        ContentLayout.BUTTON_H,
-                        0,
-                        ContentLayout.actionsY()));
+        view.addView(button, ui.pos(ContentLayout.BUTTON_W, ContentLayout.BUTTON_H, 0, 0));
+        prev = transport("previous", "Previous track", true);
+        next = transport("next", "Next track", false);
+        view.addView(prev, ui.pos(ContentLayout.TRANSPORT, ContentLayout.TRANSPORT, 0, 0));
+        view.addView(next, ui.pos(ContentLayout.TRANSPORT, ContentLayout.TRANSPORT, 0, 0));
         info = new FrameLayout(activity);
         info.setClipChildren(false);
-        float x = ContentLayout.BUTTON_W + 16, y = ContentLayout.actionsY();
         track = new View(activity);
         track.setBackground(ui.shape(Theme.ink(light, 0x40), 1.5f));
-        info.addView(
-                track,
-                ui.pos(
-                        ContentLayout.TRACK_W,
-                        3,
-                        0,
-                        ContentLayout.BUTTON_H / 2f - 1.5f));
+        info.addView(track, ui.pos(ContentLayout.TRACK_W, 3, 0, ContentLayout.BUTTON_H / 2f - 1.5f));
         fill = new View(activity);
         fill.setBackground(ui.shape(Theme.ink(light, 0xF2), 1.5f));
-        info.addView(
-                fill,
-                ui.pos(
-                        ContentLayout.TRACK_W,
-                        3,
-                        0,
-                        ContentLayout.BUTTON_H / 2f - 1.5f));
+        info.addView(fill, ui.pos(ContentLayout.TRACK_W, 3, 0, ContentLayout.BUTTON_H / 2f - 1.5f));
         left = ui.line("", Metrics.CAPTION, Theme.ink(light, 0xCC), "sans-serif-medium");
         left.setGravity(Gravity.CENTER_VERTICAL);
         ui.shadow(left, 6, light);
-        info.addView(
-                left,
-                ui.pos(
-                        150,
-                        ContentLayout.BUTTON_H,
-                        ContentLayout.TRACK_W + 12,
-                        0));
-        view.addView(info, ui.pos(250, ContentLayout.BUTTON_H, x, y));
-        backdrop = new ImageView(activity);
-        backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
-        backdrop.setAlpha(0f);
+        info.addView(left, ui.pos(150, ContentLayout.BUTTON_H, ContentLayout.TRACK_W + 12, 0));
+        view.addView(info, ui.pos(250, ContentLayout.BUTTON_H, ContentLayout.BUTTON_W + 16, 0));
+        paint(false);
+        backdropBox = new FrameLayout(activity);
+        backA = new ImageView(activity);
+        backB = new ImageView(activity);
+        for (ImageView image : new ImageView[] {backA, backB}) {
+            image.setScaleType(ImageView.ScaleType.FIT_XY);
+            image.setAlpha(0f);
+            backdropBox.addView(image, new FrameLayout.LayoutParams(-1, -1));
+        }
+        shown = backA;
+        hidden = backB;
         return view;
     }
 
-    /** The picture behind the page: add it to the page before everything else, full screen. */
-    ImageView backdrop() {
-        return backdrop;
+    private FrameLayout transport(String glyphKind, String description, boolean previous) {
+        final FrameLayout b = new FrameLayout(activity);
+        final View disc = new View(activity);
+        b.addView(disc, new FrameLayout.LayoutParams(-1, -1));
+        final Glyph glyph = new Glyph(activity).kind(glyphKind);
+        float gs = ContentLayout.TRANSPORT * .46f;
+        b.addView(
+                glyph,
+                ui.pos(gs, gs, (ContentLayout.TRANSPORT - gs) / 2, (ContentLayout.TRANSPORT - gs) / 2));
+        disc.setBackground(ui.oval(Theme.restFill(light)));
+        glyph.color(Theme.ink(light, 0xF2));
+        ui.focus(b);
+        b.setContentDescription(description);
+        b.setPivotX(ui.px(ContentLayout.TRANSPORT / 2f));
+        b.setPivotY(ui.px(ContentLayout.TRANSPORT / 2f));
+        b.setOnFocusChangeListener(
+                (v, focused) -> {
+                    disc.setBackground(
+                            ui.oval(focused ? Theme.focusFill(light) : Theme.restFill(light)));
+                    glyph.color(focused ? Theme.focusInk(light) : Theme.ink(light, 0xF2));
+                    lift(b, focused, 1.12f);
+                });
+        b.setOnClickListener(
+                v -> {
+                    feedback.click();
+                    if (session == null) return;
+                    if (previous) session.previous();
+                    else session.next();
+                });
+        return b;
     }
 
-    /** The button: the page wires its keys. */
+    /** The picture behind the page: add it to the page before everything else, full screen. */
+    View backdrop() {
+        return backdropBox;
+    }
+
+    /** The primary button: the page wires its keys and click. */
     TextView button() {
         return button;
+    }
+
+    View previous() {
+        return prev;
+    }
+
+    View next() {
+        return next;
+    }
+
+    /** The visible controls in left-to-right order, for the page's d-pad handling. */
+    List<View> controls() {
+        ArrayList<View> out = new ArrayList<>();
+        out.add(button);
+        if (prev.getVisibility() == View.VISIBLE && prev.isFocusable()) out.add(prev);
+        if (next.getVisibility() == View.VISIBLE && next.isFocusable()) out.add(next);
+        return out;
     }
 
     /** What the hero shows now, or null. */
@@ -191,11 +236,17 @@ final class ContentHero {
 
     /** The page is about to be rebuilt: drop the views and what was waiting for them. */
     void clear() {
-        if (backdrop != null && pending != null) backdrop.removeCallbacks(pending);
+        if (backdropBox != null) {
+            if (pending != null) backdropBox.removeCallbacks(pending);
+            if (fallback != null) backdropBox.removeCallbacks(fallback);
+        }
         pending = null;
+        fallback = null;
         view = null;
         texts = null;
         info = null;
+        backdropBox = null;
+        backA = backB = shown = hidden = null;
         source = null;
         sourceArt = null;
         title = null;
@@ -203,9 +254,10 @@ final class ContentHero {
         description = null;
         button = null;
         left = null;
+        prev = null;
+        next = null;
         track = null;
         fill = null;
-        backdrop = null;
         current = null;
         key = "";
         artLink = null;
@@ -217,7 +269,7 @@ final class ContentHero {
         if (view == null || item.key.equals(key)) return;
         key = item.key;
         current = item;
-        setPicture(item.art);
+        setPicture(item);
         texts.animate().cancel();
         info.animate().cancel();
         if (!feedback.motion()) {
@@ -260,25 +312,79 @@ final class ContentHero {
     }
 
     private void fill(ContentItem item) {
+        boolean hasDescription =
+                ContentLayout.description()
+                        && description != null
+                        && !item.description.isEmpty();
+        applyActions(hasDescription, item.kind == ContentItem.NOW_PLAYING, item);
         App app = item.pkg == null ? null : repo.app(item.pkg);
-        boolean badge = item.kind == ContentItem.PROGRAMME && app != null;
+        boolean badge =
+                (item.kind == ContentItem.PROGRAMME || item.kind == ContentItem.NOW_PLAYING)
+                        && app != null;
         source.setText(item.source);
+        source.setVisibility(item.source.isEmpty() ? View.GONE : View.VISIBLE);
         sourceArt.setVisibility(badge ? View.VISIBLE : View.GONE);
         if (badge) sourceArt.rebind(app);
         title.setText(item.title);
         meta.setText(item.meta);
-        if (description != null) description.setText(item.description);
+        if (description != null) {
+            description.setText(item.description);
+            description.setVisibility(hasDescription ? View.VISIBLE : View.GONE);
+        }
         button.setText(item.action);
         button.setContentDescription(item.action + " " + item.title);
+        boolean nowPlaying = item.kind == ContentItem.NOW_PLAYING;
+        prev.setVisibility(nowPlaying && item.canPrevious ? View.VISIBLE : View.GONE);
+        next.setVisibility(nowPlaying && item.canNext ? View.VISIBLE : View.GONE);
         boolean bar = item.progress >= 0;
         track.setVisibility(bar ? View.VISIBLE : View.GONE);
         fill.setVisibility(bar ? View.VISIBLE : View.GONE);
         left.setVisibility(bar ? View.VISIBLE : View.GONE);
         if (bar) {
-            fill.getLayoutParams().width = ui.px(ContentLayout.TRACK_W * item.progress);
-            fill.requestLayout();
+            setFill(item.progress);
             left.setText(item.left);
         }
+    }
+
+    /** Places the action row at the current vertical position and shifts the progress info. */
+    private void applyActions(boolean hasDescription, boolean nowPlaying, ContentItem item) {
+        float y = ContentLayout.actionsY(hasDescription);
+        if (texts != null) {
+            FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) texts.getLayoutParams();
+            tp.height = ui.px(ContentLayout.actionsY(hasDescription));
+            texts.setLayoutParams(tp);
+        }
+        move(button, 0, y);
+        boolean showPrev = nowPlaying && item.canPrevious;
+        boolean showNext = nowPlaying && item.canNext;
+        prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
+        next.setVisibility(showNext ? View.VISIBLE : View.GONE);
+        float ty = y + (ContentLayout.BUTTON_H - ContentLayout.TRANSPORT) / 2f;
+        float px = ContentLayout.BUTTON_W + ContentLayout.TRANSPORT_GAP;
+        move(prev, px, ty);
+        if (showPrev) px += ContentLayout.TRANSPORT + ContentLayout.TRANSPORT_GAP;
+        move(next, px, ty);
+        if (showNext) px += ContentLayout.TRANSPORT + ContentLayout.TRANSPORT_GAP;
+        move(info, showPrev || showNext ? px + 4 : ContentLayout.BUTTON_W + 16, y);
+    }
+
+    private void move(View v, float x, float y) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+        lp.leftMargin = ui.px(x);
+        lp.topMargin = ui.px(y);
+        v.setLayoutParams(lp);
+    }
+
+    /** Updates the live now-playing progress in place (once per second while playing). */
+    void updateProgress(float progress, String text) {
+        if (view == null || current == null || current.kind != ContentItem.NOW_PLAYING) return;
+        setFill(progress);
+        if (text != null && !text.equals(left.getText().toString())) left.setText(text);
+    }
+
+    private void setFill(float progress) {
+        fill.getLayoutParams().width = ui.px(ContentLayout.TRACK_W * Math.max(0, Math.min(1, progress)));
+        fill.requestLayout();
     }
 
     // ---- the button ----
@@ -291,86 +397,217 @@ final class ContentHero {
         button.setTextColor(focused ? Theme.focusInk(light) : Theme.primaryInk(light));
     }
 
-    private void lift(boolean focused) {
-        button.animate().cancel();
-        button.setElevation(ui.px(focused ? 10 : 2));
-        float scale = focused ? 1.07f : 1f;
+    private void lift(View v, boolean focused, float scale) {
+        v.animate().cancel();
+        v.setElevation(ui.px(focused ? 10 : 2));
+        float s = focused ? scale : 1f;
         if (feedback.motion())
-            button.animate()
-                    .scaleX(scale)
-                    .scaleY(scale)
+            v.animate()
+                    .scaleX(s)
+                    .scaleY(s)
+                    .translationY(focused ? -ui.px(2) : 0)
                     .setDuration(focused ? 360 : 240)
                     .setInterpolator(Motion.EASE)
                     .start();
         else {
-            button.setScaleX(scale);
-            button.setScaleY(scale);
+            v.setScaleX(s);
+            v.setScaleY(s);
+            v.setTranslationY(focused ? -ui.px(2) : 0);
         }
     }
 
     // ---- the picture ----
 
-    private void setPicture(String link) {
-        final ImageView picture = backdrop;
-        if (picture == null || (link == null ? artLink == null : link.equals(artLink))) return;
-        artLink = link;
-        if (pending != null) picture.removeCallbacks(pending);
-        pending = null;
-        if (link == null) {
-            fade(picture, 0);
+    private void setPicture(ContentItem item) {
+        if (backdropBox == null || shown == null) return;
+        String desired = null;
+        if (item.kind == ContentItem.NOW_PLAYING && session != null) {
+            desired = "np:" + session.artKey();
+            Bitmap art = session.artBitmap();
+            if (art != null) {
+                composeBitmap(desired, art);
+                return;
+            }
+            String uri = session.artUri();
+            if (uri != null) {
+                composeLink(desired, uri);
+                return;
+            }
+            composeTint(desired, accentOf(item.pkg), item);
             return;
         }
-        Bitmap done = composed.get(link);
-        if (done != null) {
-            apply(picture, link, done);
+        if (item.kind == ContentItem.PROGRAMME && item.art != null) {
+            composeLink("poster:" + item.art, item.art);
             return;
         }
-        final int width = ui.px(480);
-        Bitmap cached = Posters.cached(link, width);
-        if (cached != null) {
-            compose(picture, link, cached);
+        if (item.kind == ContentItem.APP || item.kind == ContentItem.PROGRAMME) {
+            App app = item.pkg == null ? null : repo.app(item.pkg);
+            if (app != null && repo.hasBanner(app)) {
+                Bitmap banner = repo.banner(app, () -> repicture(item));
+                if (banner != null) {
+                    composeBitmap("app:" + item.pkg + ":banner:" + banner.getGenerationId(), banner);
+                    return;
+                }
+            }
+            int accent = accentOf(item.pkg);
+            composeTint("app:" + item.pkg + ":tint:" + Integer.toHexString(accent), accent, item);
             return;
         }
-        fade(picture, 0);
-        pending =
-                () ->
-                        Posters.load(
-                                activity,
-                                prefs,
-                                picture,
-                                link,
-                                width,
-                                bitmap -> {
-                                    if (backdrop == picture && link.equals(artLink))
-                                        compose(picture, link, bitmap);
-                                });
-        picture.postDelayed(pending, PICTURE_DELAY);
+        // The access card has no picture: leave the wallpaper alone rather than flash.
+        clearBackdrop();
     }
 
-    /** Makes the page's picture off the main thread (a bitmap and two masks), then shows it. */
-    private void compose(ImageView picture, String link, Bitmap poster) {
-        final int w = ui.px(480), h = ui.px(270);
+    private int accentOf(String pkg) {
+        App app = pkg == null ? null : repo.app(pkg);
+        return app == null ? Tint.NEUTRAL : repo.accent(app, () -> {
+            if (current != null && pkg.equals(current.pkg)) repicture(current);
+        });
+    }
+
+    /** A cached picture request failed or its metadata arrived: look again with the same item. */
+    private void repicture(ContentItem item) {
+        if (current == null || !item.key.equals(current.key) || backdropBox == null) return;
+        artLink = null;
+        setPicture(item);
+    }
+
+    private void composeBitmap(String link, final Bitmap bitmap) {
+        if (link.equals(artLink)) return;
+        artLink = link;
+        cancelPending();
+        composeInto(link, bitmap);
+    }
+
+    /** Composes {@code source} (already decoded) into the full-screen backdrop off the main thread. */
+    private void composeInto(final String link, final Bitmap source) {
+        if (fallback != null && backdropBox != null) backdropBox.removeCallbacks(fallback);
+        fallback = null;
+        Bitmap done = composed.get(link);
+        if (done != null) {
+            applyBitmap(done);
+            return;
+        }
+        final int w = backdropWidth(), h = backdropHeight();
+        final FrameLayout box = backdropBox;
         WidgetBoard.IO.execute(
                 () -> {
-                    Bitmap out = Backdrop.wide(poster, w, h);
-                    picture.post(
+                    Bitmap out = Backdrop.wide(source, w, h);
+                    box.post(
                             () -> {
+                                if (backdropBox == null || !link.equals(artLink)) return;
                                 composed.put(link, out);
-                                apply(picture, link, out);
+                                applyBitmap(out);
                             });
                 });
     }
 
-    private void apply(ImageView picture, String link, Bitmap bitmap) {
-        if (backdrop != picture || !link.equals(artLink)) return; // focus has moved on
-        picture.setImageBitmap(bitmap);
-        fade(picture, light ? .55f : 1f);
+    private void composeLink(String link, String uri) {
+        if (link.equals(artLink)) return;
+        artLink = link;
+        cancelPending();
+        Bitmap cached = Posters.cached(uri, backdropWidth());
+        if (cached != null) {
+            composeInto(link, cached);
+            return;
+        }
+        final FrameLayout box = backdropBox;
+        pending = () -> Posters.load(
+                activity,
+                prefs,
+                box,
+                uri,
+                backdropWidth(),
+                bitmap -> {
+                    if (link.equals(artLink)) {
+                        composed.remove(link);
+                        composeInto(link, bitmap);
+                    }
+                });
+        fallback = () -> {
+            if (link.equals(artLink)) clearBackdrop();
+        };
+        box.postDelayed(pending, PICTURE_DELAY);
+        box.postDelayed(fallback, PICTURE_DELAY + 1500);
     }
 
-    private void fade(ImageView picture, float alpha) {
-        picture.animate().cancel();
-        if (feedback.motion())
-            picture.animate().alpha(alpha).setDuration(320).setInterpolator(Motion.EASE).start();
-        else picture.setAlpha(alpha);
+    private void composeTint(String link, int accent, ContentItem item) {
+        if (link.equals(artLink)) return;
+        artLink = link;
+        cancelPending();
+        Bitmap done = composed.get(link);
+        if (done != null) {
+            applyBitmap(done);
+            return;
+        }
+        final int w = backdropWidth(), h = backdropHeight();
+        final FrameLayout box = backdropBox;
+        WidgetBoard.IO.execute(
+                () -> {
+                    Bitmap out = Backdrop.tint(accent, w, h, light);
+                    box.post(
+                            () -> {
+                                if (backdropBox == null || !link.equals(artLink)) return;
+                                composed.put(link, out);
+                                applyBitmap(out);
+                            });
+                });
+    }
+
+    private int backdropWidth() {
+        return Math.min(ui.px(960), 1600);
+    }
+
+    private int backdropHeight() {
+        return Math.max(1, Math.round(backdropWidth() * 9 / 16f));
+    }
+
+    private void applyBitmap(Bitmap bitmap) {
+        applyBitmapNow(bitmap);
+    }
+
+    private void applyBitmapNow(final Bitmap bitmap) {
+        final ImageView old = shown, next = hidden;
+        if (next == null || old == null) return;
+        next.setImageBitmap(bitmap);
+        next.animate().cancel();
+        next.setAlpha(0f);
+        float target = light ? .6f : 1f;
+        if (feedback.motion()) {
+            next.animate()
+                    .alpha(target)
+                    .setDuration(320)
+                    .setInterpolator(Motion.EASE)
+                    .withEndAction(
+                            () -> {
+                                if (old != shown) {
+                                    old.setImageDrawable(null);
+                                    old.setAlpha(0f);
+                                }
+                            })
+                    .start();
+        } else {
+            next.setAlpha(target);
+            old.setImageDrawable(null);
+            old.setAlpha(0f);
+        }
+        hidden = old;
+        shown = next;
+    }
+
+    private void clearBackdrop() {
+        cancelPending();
+        if (shown != null) {
+            shown.animate().cancel();
+            shown.animate().alpha(0f).setDuration(feedback.motion() ? 240 : 0).start();
+        }
+    }
+
+    private void cancelPending() {
+        if (backdropBox != null) {
+            if (pending != null) backdropBox.removeCallbacks(pending);
+            if (fallback != null) backdropBox.removeCallbacks(fallback);
+        }
+        pending = null;
+        fallback = null;
     }
 }

@@ -42,8 +42,8 @@ final class AppGrid implements GrabController.Grid {
         /** Focus left a tile (it may land on another one next). */
         void blurred();
 
-        /** Down on the last row: true if something below takes the focus. */
-        boolean below(int column);
+        /** Down on the last row at screen x: true if something below takes the focus. */
+        boolean below(int column, float x);
 
         /** Up from the first row, with the tile's centre at {@code x} (screen pixels). */
         void above(float x);
@@ -243,6 +243,11 @@ final class AppGrid implements GrabController.Grid {
         if (tile != null) tile.requestFocus();
     }
 
+    /** Focuses the tile in column {@code column} of the first row (clamped); false if none. */
+    boolean focusColumn(int column) {
+        return focusIndex(Math.max(0, Math.min(column, spec.columns - 1)));
+    }
+
     /** Focuses tile {@code i} (the last if fewer), grid at the top; false if there are none. */
     boolean focusIndex(int i) {
         if (tiles.count() == 0) return false;
@@ -383,7 +388,7 @@ final class AppGrid implements GrabController.Grid {
                     selection.pkg = app.pkg;
                     litPackage = app.pkg;
                     page.selected(app);
-                    stageFor(app);
+                    if (!spec.content) stageFor(app);
                 }
 
                 public boolean names() {
@@ -399,7 +404,7 @@ final class AppGrid implements GrabController.Grid {
 
                 public void follow(int index) {
                     tiles.setFocusRow(index / spec.columns);
-                    host.wallpaper().follow(index);
+                    host.wallpaper().follow(index, spec.columns);
                 }
 
                 public void reveal(AppTile t) {
@@ -436,8 +441,8 @@ final class AppGrid implements GrabController.Grid {
                     grabs.release();
                 }
 
-                public boolean below(int column) {
-                    return page.below(column);
+                public boolean below(int column, float x) {
+                    return page.below(column, x);
                 }
 
                 public void above(float x) {

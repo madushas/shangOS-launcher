@@ -32,8 +32,8 @@ final class AppTile extends FrameLayout {
         /** How many tiles this page has. */
         int count();
 
-        /** Down on the last row: true if something below Home takes the focus (see AllApps). */
-        boolean below(int column);
+        /** Down on the last row at screen x: true if something below Home takes the focus. */
+        boolean below(int column, float x);
 
         /** The tile after {@code from} whose app name starts with {@code initial}, or -1. */
         int find(char initial, int from);
@@ -98,7 +98,7 @@ final class AppTile extends FrameLayout {
     private final Ui ui;
     private final AppRepo repo;
     private final Host host;
-    private final GridSpec spec;
+    final GridSpec spec;
 
     AppTile(Context context, Ui ui, AppRepo repo, Host host, GridSpec spec) {
         super(context);
@@ -116,13 +116,13 @@ final class AppTile extends FrameLayout {
         face.setClipToOutline(Layers.clip());
         face.setElevation(Layers.elevation(ui.px(2)));
         face.setCameraDistance(ui.px(900));
-        art = new AppArt(context, ui, repo, spec.radius);
+        art = new AppArt(context, ui, repo, spec.radius, spec.content);
         face.addView(art, new FrameLayout.LayoutParams(-1, -1));
         shine = new Shine(context);
         shine.setAlpha(0);
         face.addView(shine, new FrameLayout.LayoutParams(-1, -1));
         rim = ui.shape(Color.TRANSPARENT, spec.radius);
-        rim.setStroke(ui.px(1.2f), Theme.white(0xF0));
+        rim.setStroke(ui.px(spec.content ? 1.8f : 1.2f), Theme.white(spec.content ? 0xFF : 0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);
         addView(face, ui.pos(spec.tileW, spec.tileH, 0, 0));
@@ -182,7 +182,7 @@ final class AppTile extends FrameLayout {
     private void onFocus(boolean f) {
         movement.focus(f);
         face.setElevation(Layers.elevation(ui.px(f ? 14 : 2)));
-        rim.setAlpha(f ? 210 : 0);
+        rim.setAlpha(f ? (spec.content ? 240 : 210) : 0);
         label.animate().cancel();
         boolean always = host.names();
         float alpha = Metrics.nameAlpha(always, f);
@@ -199,7 +199,7 @@ final class AppTile extends FrameLayout {
             host.blurred();
             return;
         }
-        tintShadow();
+        if (!spec.content) tintShadow();
         host.selected(app);
         host.follow(index);
         if (index < spec.columns) host.scrollToTop();
@@ -287,8 +287,11 @@ final class AppTile extends FrameLayout {
         }
         if (key == KeyEvent.KEYCODE_DPAD_DOWN
                 && index + spec.columns >= host.count()
-                && e.getRepeatCount() == 0
-                && host.below(index % spec.columns)) return true;
+                && e.getRepeatCount() == 0) {
+            int[] l = new int[2];
+            getLocationOnScreen(l);
+            if (host.below(index % spec.columns, l[0] + getWidth() / 2f)) return true;
+        }
         if (key == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns && e.getRepeatCount() > 0)
             return true; // holding Up at the top row stays in the grid; one press leaves it
         if (key == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns) {

@@ -20,6 +20,9 @@ final class GridSpec {
     /** Names are always shown under the tiles, whatever the setting. */
     final boolean names;
 
+    /** Content first's shelf: flat focus, tighter corners and calmer loading. */
+    final boolean content;
+
     final int columns;
     final float tileW, tileH, gap, radius, labelSize;
 
@@ -44,7 +47,8 @@ final class GridSpec {
                 Metrics.tileH,
                 Metrics.gap,
                 Metrics.RADIUS,
-                Metrics.labelSize());
+                Metrics.labelSize(),
+                false);
     }
 
     private GridSpec(
@@ -60,7 +64,8 @@ final class GridSpec {
             float tileH,
             float gap,
             float radius,
-            float labelSize) {
+            float labelSize,
+            boolean content) {
         this.all = all;
         this.maxRows = maxRows;
         this.y = y;
@@ -74,6 +79,7 @@ final class GridSpec {
         this.gap = gap;
         this.radius = radius;
         this.labelSize = labelSize;
+        this.content = content;
     }
 
     /** Home's row, or its {@code rows} rows when the panel below is switched off. */
@@ -97,13 +103,14 @@ final class GridSpec {
                 ContentLayout.appsH(),
                 ContentLayout.APPS_PAD,
                 false,
-                false,
+                true,
                 ContentLayout.appColumns(),
                 ContentLayout.appTileW(),
                 ContentLayout.appTileH(),
                 ContentLayout.appGap(),
                 Metrics.CONTENT_RADIUS,
-                ContentLayout.appLabelSize());
+                ContentLayout.appLabelSize(),
+                true);
     }
 
     /** The Apps tab. */
@@ -132,5 +139,16 @@ final class GridSpec {
         return maxRows != Integer.MAX_VALUE
                 ? maxRows
                 : Math.max(1, (int) (height / rowH()));
+    }
+
+    /** How far tile {@code index} is from the middle of its row, in tile steps. */
+    float fromRowCentre(int index) {
+        return index % columns - (columns - 1) / 2f;
+    }
+
+    /** {@link #fromRowCentre} scaled so the row's ends are -1 and +1 (0 for a one-tile row). */
+    float rowPosition(int index) {
+        float half = (columns - 1) / 2f;
+        return half == 0 ? 0 : fromRowCentre(index) / half;
     }
 }

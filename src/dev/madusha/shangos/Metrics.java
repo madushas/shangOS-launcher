@@ -157,13 +157,22 @@ final class Metrics {
      * follow the layout size through this, not a fixed row of six.
      */
     static float fromRowCentre(int index) {
-        return index % columns - (columns - 1) / 2f;
+        return fromRowCentre(index, columns);
+    }
+
+    static float fromRowCentre(int index, int rowColumns) {
+        return index % rowColumns - (rowColumns - 1) / 2f;
     }
 
     /** {@link #fromRowCentre} scaled so the row's ends are -1 and +1 (0 for a one-tile row). */
     static float rowPosition(int index) {
-        float half = (columns - 1) / 2f;
-        return half == 0 ? 0 : fromRowCentre(index) / half;
+        return rowPosition(index, columns);
+    }
+
+    /** Row position for an explicit column count (the Content first shelf has its own). */
+    static float rowPosition(int index, int rowColumns) {
+        float half = (rowColumns - 1) / 2f;
+        return half == 0 ? 0 : fromRowCentre(index, rowColumns) / half;
     }
 
     private static void set(int columns, float width, float spacing) {

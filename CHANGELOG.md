@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.8.4: a second Home, Content first
-Verified off-device: `test/run.sh` (262 tests), `tools/lint.sh`, `tools/audit.sh`,
+Verified off-device: `test/run.sh` (271 tests), `tools/lint.sh`, `tools/audit.sh`,
 `./build.sh debug release offline` (zero source warnings) and `python3 tools/build-site.py --check`.
 Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the debug and release
 builds: an update in place keeps Widgets first; the fresh-data guide's third step is "How should
@@ -85,6 +85,29 @@ host or library.
   `GridSpec.content` with its own tile style. `WatchNext` also reads the programme's short
   description. A new setup step id (11, shown third) and the settings row id `home-style`; every
   earlier id is unchanged.
+
+- **Content first: live Now Playing, real backdrops, calmer cards and a cleaner edge-to-edge shelf
+  (0.8.4 follow-up).** A live media session is now the first Content first card and a hero
+  takeover with Previous / Play-Pause / Next and a ticking progress line; it uses the same
+  `NowPlayingSession` reader (and `Playback` arithmetic) as the Now Playing widget, with
+  `NowPlayingWidget` refactored onto it and no new permission or service. `ContentHomePage` starts
+  focused on Continue watching / Now playing instead of an app tile; Down on the app shelf lands on
+  the nearest card; Down/Up between the All apps panel and the Content first shelf keeps its own
+  column count; shelf parallax and tile depth use the shelf's columns. A focused app with no
+  banner now gets a cross-faded banner/tint backdrop and collapses the empty description band; the
+  hero backdrop is composed at screen resolution off the main thread and cross-faded instead of
+  blanking and upscaling a small bitmap, and its primary action has a distinct light-wallpaper
+  focus fill. The app shelf uses cover-fitted banners with an icon placeholder, calm icon tints,
+  always-on names and flat focus (no tilt, sheen, accent glow or room light). Watch cards get
+  non-overlapping title/caption/bar geometry, a stronger bottom shade, an art zoom on focus, lift
+  on every performance tier and placeholder art for posterless programmes; the access prompt is
+  inline. The bundled Inter SemiBold face replaces fake-bold headings and the hero title. The
+  persistent top chrome is now two compact full-height pills anchored to the left (tabs) and right
+  (status, tabular clock and power) edges, responsive at every screen size and preview width, with
+  concentric pill radii (`ChromeLayout`). Off-device gates: `test/run.sh` (271 tests), `tools/lint.sh`,
+  `tools/audit.sh` and `./build.sh debug release offline` (zero source warnings) pass; this
+  follow-up has not yet been checked on a TV.
+  No new permission, host or library; the only new bundled asset is the subset Inter SemiBold font.
 
 ## 0.8.3: an idle Home is idle
 Measured on the TV the benchmark was measured on (an onn. Full HD Streaming Device: 1.4 GB, 32-bit,

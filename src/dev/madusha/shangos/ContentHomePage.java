@@ -3,6 +3,8 @@ package dev.madusha.shangos;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -14,11 +16,11 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * The Content first Home (Settings, Appearance, Home style): what you were watching fills the
- * screen ({@link ContentHero}), with your apps in one row under it and the Continue watching cards
- * under those ({@link WatchRail}). Focus on an app shows what it has to resume, or the app; focus
- * on a card shows that programme. With all apps below Home, Down on the cards slides to them, as on
- * the other style. The apps are the same {@link AppGrid} as everywhere else.
+ * The Content first Home (Settings, Appearance, Home style): what is playing or what you were
+ * watching fills the screen ({@link ContentHero}), with your apps in one row under it and the card
+ * row under those ({@link WatchRail}). Focus on an app shows what it has to resume, or the app;
+ * focus on a card shows that programme, app or live media session. With all apps below Home, Down
+ * on a card slides to them. The apps are the same {@link AppGrid} as everywhere else.
  */
 final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host {
     private final Activity activity;
@@ -28,6 +30,8 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
     private final Feedback feedback;
     private final Pages.Host host;
     private final Selection selection;
+    private final NowPlayingSession session;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     /** The newest programme of each app, from the last time the cards were read. */
     private final HashMap<String, ContentItem> programmes = new HashMap<>();
@@ -37,8 +41,22 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
     private ContentHero hero;
     private WatchRail rail;
     private FrameLayout heroView;
-    private boolean railFocused;
+    private boolean railFocused, autoFocusPending;
     private int stageLevel;
+
+    private final Runnable progressTick =
+            new Runnable() {
+                public void run() {
+                    if (rail == null || session == null || !session.active() || !session.playing())
+                        return;
+                    rail.updateNowPlayingProgress(session.progress());
+                    if (hero != null
+                            && hero.item() != null
+                            && hero.item().kind == ContentItem.NOW_PLAYING)
+                        hero.updateProgress(session.progress(), session.positionText());
+                    handler.postDelayed(this, 1000);
+                }
+            };
 
     ContentHomePage(
             Activity activity,
@@ -55,6 +73,8 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
         this.feedback = feedback;
         this.host = host;
         this.selection = selection;
+        session = new NowPlayingSession(activity);
+        session.setListener(this::onNowPlayingChanged);
     }
 
     // ---- building ----
@@ -69,7 +89,7 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
                             activity, ui, prefs, repo, feedback, host, host.light(), stageLevel);
             page = stage.attach(content);
         }
-        hero = new ContentHero(activity, ui, prefs, repo, feedback, host.light());
+        hero = new ContentHero(activity, ui, prefs, repo, feedback, host.light(), session);
         heroView = hero.build();
         page.addView(hero.backdrop(), ui.pos(960, 540, 0, 0));
         page.addView(
@@ -87,8 +107,7 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
                         ContentLayout.LABEL_H,
                         Metrics.INSET,
                         ContentLayout.appsLabelY(below)));
-        hero.button().setOnKeyListener(this::heroKey);
-        hero.button().setOnClickListener(v -> openCurrent());
+        wireHero();
         grid =
                 new AppGrid(
                         activity,
@@ -101,27 +120,42 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
                         GridSpec.content(below),
                         this);
         grid.build(page);
-        rail = new WatchRail(activity, ui, prefs, repo, feedback, host.light(), this);
+        rail = new WatchRail(activity, ui, prefs, repo, feedback, host.light(), session, this);
         page.addView(
                 rail.view(),
                 ui.pos(960, ContentLayout.railH(), 0, ContentLayout.cardsLabelY(below)));
         if (below) stage.finish(grid, selection.pkg);
         railFocused = false;
+        autoFocusPending = true;
         refreshHero();
+        session.start();
         rail.load();
+    }
+
+    private void wireHero() {
+        hero.button().setOnKeyListener(this::heroKey);
+        hero.button().setOnClickListener(v -> openCurrent());
+        hero.previous().setOnKeyListener(this::heroKey);
+        hero.next().setOnKeyListener(this::heroKey);
     }
 
     @Override
     public void clear() {
+        handler.removeCallbacks(progressTick);
+        rail = null;
+        hero = null;
+        heroView = null;
+        session.stop();
         if (stage != null) {
             stageLevel = stage.level();
             stage.clear();
             stage = null;
         }
         host.wallpaper().stageOff();
-        if (grid != null) grid.clear();
-        if (hero != null) hero.clear();
-        rail = null;
+        if (grid != null) {
+            grid.clear();
+            grid = null;
+        }
     }
 
     @Override
@@ -153,6 +187,11 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
     public void focusFirst() {
         if (stage != null && stage.level() == 1) {
             stage.focus();
+            return;
+        }
+        ContentItem first = rail == null ? null : rail.first();
+        if (first != null && first.featured() && rail.focus(0)) {
+            autoFocusPending = false;
             return;
         }
         if (grid != null) grid.focusSelected();
@@ -211,23 +250,60 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
 
     @Override
     public void resume() {
+        session.start();
         if (rail != null) rail.load();
+        scheduleTick();
     }
 
     @Override
     public void pause() {
+        handler.removeCallbacks(progressTick);
+        session.stop();
         if (grid != null) grid.pause();
         if (stage != null) stage.pause();
     }
 
     @Override
     public void refreshWidgets() {
+        session.refresh();
         if (rail != null) rail.load();
+    }
+
+    // ---- now playing ----
+
+    private void onNowPlayingChanged() {
+        if (rail == null) return;
+        rail.syncNowPlaying();
+        ContentItem np = rail.nowPlayingItem();
+        if (railFocused && hero != null) {
+            ContentItem current = hero.item();
+            if (np != null && (current == null || current.kind == ContentItem.NOW_PLAYING))
+                hero.show(np);
+        }
+        scheduleTick();
+    }
+
+    private void scheduleTick() {
+        handler.removeCallbacks(progressTick);
+        if (session.active() && session.has()) {
+            if (rail != null) rail.updateNowPlayingProgress(session.progress());
+            if (hero != null
+                    && hero.item() != null
+                    && hero.item().kind == ContentItem.NOW_PLAYING)
+                hero.updateProgress(session.progress(), session.positionText());
+        }
+        if (session.active() && session.has() && session.playing())
+            handler.postDelayed(progressTick, 1000);
     }
 
     // ---- the hero ----
 
     private void showApp(App app) {
+        ContentItem now = rail == null ? null : rail.nowPlayingItem();
+        if (now != null && app.pkg.equals(now.pkg)) {
+            hero.show(now);
+            return;
+        }
         ContentItem programme = programmes.get(app.pkg);
         hero.show(
                 programme != null
@@ -240,27 +316,36 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
                                         Recency.lastOpened(prefs.recent(), app.pkg))));
     }
 
-    /** Up leaves for the tab bar, Down for the apps; the button has nothing at its sides. */
+    /** Up leaves for the tab bar, Down for the apps, Left/Right move between hero controls. */
     private boolean heroKey(View v, int code, KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-        switch (code) {
-            case KeyEvent.KEYCODE_DPAD_UP:
-                host.pageTab().requestFocus();
-                return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-                if (grid != null) grid.focusSelected();
-                return true;
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-                return true;
-            default:
-                return false;
+        if (code == KeyEvent.KEYCODE_DPAD_UP) {
+            host.pageTab().requestFocus();
+            return true;
         }
+        if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (grid != null) grid.focusSelected();
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            List<View> controls = hero.controls();
+            int at = controls.indexOf(v);
+            int to = at + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+            if (at >= 0 && to >= 0 && to < controls.size()) controls.get(to).requestFocus();
+            return true;
+        }
+        return false;
     }
 
     private void openCurrent() {
         ContentItem item = hero == null ? null : hero.item();
-        if (item != null) open(item, hero.button());
+        if (item == null) return;
+        if (item.kind == ContentItem.NOW_PLAYING) {
+            feedback.click();
+            session.togglePlayPause();
+            return;
+        }
+        open(item, hero.button());
     }
 
     // ---- AppGrid.Page: focus moves in Home's row of apps ----
@@ -278,8 +363,9 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
     }
 
     @Override
-    public boolean below(int column) {
-        if (rail != null && rail.count() > 0) return rail.focus(column);
+    public boolean below(int column, float x) {
+        autoFocusPending = false;
+        if (rail != null && rail.count() > 0) return rail.focusNearest(x);
         return stage != null && stage.down(column);
     }
 
@@ -294,6 +380,7 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
     @Override
     public void focused(ContentItem item, int index) {
         railFocused = true;
+        autoFocusPending = false;
         if (stage != null) stage.hint(false);
         if (hero != null) hero.show(item);
     }
@@ -313,6 +400,11 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
         programmes.clear();
         for (ContentItem item : items)
             if (item.kind == ContentItem.PROGRAMME) programmes.putIfAbsent(item.pkg, item);
+        if (autoFocusPending && rail != null) {
+            autoFocusPending = false;
+            ContentItem first = rail.first();
+            if (first != null && first.featured()) rail.focus(0);
+        }
         refreshHero(); // the app in focus may have something to resume now
     }
 
@@ -320,6 +412,11 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
     public void open(ContentItem item, View origin) {
         if (item.kind == ContentItem.ALLOW) {
             askForListings();
+            return;
+        }
+        if (item.kind == ContentItem.NOW_PLAYING) {
+            App app = repo.app(item.pkg);
+            if (app != null) host.launch(app, origin);
             return;
         }
         if (item.kind == ContentItem.PROGRAMME && item.intentUri != null) {

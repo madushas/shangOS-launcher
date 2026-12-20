@@ -238,7 +238,7 @@ final class AllApps {
         feedback.moved(0, -1);
         apply(0, true);
         row.refresh();
-        row.focusIndex(column);
+        if (!row.focusColumn(column)) row.focusSelected();
     }
 
     /** Back: the grid scrolls to its top, else the stage comes down. Always true while it is up. */
@@ -280,7 +280,7 @@ final class AllApps {
 
                 public void blurred() {}
 
-                public boolean below(int column) {
+                public boolean below(int column, float x) {
                     return false;
                 }
 

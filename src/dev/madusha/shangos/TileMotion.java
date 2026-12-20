@@ -17,15 +17,19 @@ final class TileMotion {
         focused = value;
         pressed = false;
         boolean motion = host.motion();
-        if (value && motion) {
+        boolean flat = tile.spec.content;
+        if (value && motion && !flat) {
             tile.face.animate().cancel();
             tile.face.setRotationY(-host.directionX() * 4.5f);
             tile.face.setRotationX(host.directionY() * 3f);
         }
         start();
-        if (motion) {
+        if (motion && !flat) {
             tile.art.animate().cancel();
-            float depthX = focused ? ui.px(Metrics.fromRowCentre(tile.index) * .7f) : 0;
+            float depthX =
+                    focused
+                            ? ui.px(tile.spec.fromRowCentre(tile.index) * .7f)
+                            : 0;
             float depthY = focused ? -ui.px(1) : 0;
             if (focused) {
                 tile.art.setTranslationX(depthX - ui.px(host.directionX() * 4.5f));
@@ -68,7 +72,11 @@ final class TileMotion {
         tile.face.animate().cancel();
         tile.label.animate().cancel();
         tile.shine.animate().cancel();
-        float scale = (focused ? 1.11f : 1) + (grabbed ? .07f : 0) - (pressed ? .03f : 0);
+        boolean flat = tile.spec.content;
+        float scale =
+                (focused ? (flat ? 1.10f : 1.11f) : 1)
+                        + (grabbed ? .07f : 0)
+                        - (pressed ? .03f : 0);
         tile.face
                 .animate()
                 .scaleX(scale)
@@ -76,8 +84,8 @@ final class TileMotion {
                 .translationY(focused ? -ui.px(3) : 0)
                 .rotationX(0)
                 .rotationY(0)
-                .setDuration(pressed ? 65 : 420)
-                .setInterpolator(pressed ? Motion.EASE : Motion.TILE)
+                .setDuration(pressed ? 65 : (flat ? 360 : 420))
+                .setInterpolator(pressed || flat ? Motion.EASE : Motion.TILE)
                 .withLayer()
                 .start();
         tile.label
@@ -89,7 +97,7 @@ final class TileMotion {
                 .start();
         tile.shine
                 .animate()
-                .alpha(focused ? .6f : 0)
+                .alpha(focused && !flat ? .6f : 0)
                 .setDuration(200)
                 .setInterpolator(Motion.EASE)
                 .start();
@@ -112,7 +120,9 @@ final class TileMotion {
     void snap() {
         stop();
         pressed = false;
-        float scale = (focused ? 1.11f : 1) + (grabbed ? .07f : 0);
+        float scale =
+                (focused ? (tile.spec.content ? 1.10f : 1.11f) : 1)
+                        + (grabbed ? .07f : 0);
         tile.face.setScaleX(scale);
         tile.face.setScaleY(scale);
         tile.face.setTranslationY(focused ? -ui.px(3) : 0);
@@ -121,7 +131,7 @@ final class TileMotion {
         tile.art.setTranslationX(0);
         tile.art.setTranslationY(0);
         tile.shine.setTranslationX(0);
-        tile.shine.setAlpha(focused ? .6f : 0);
+        tile.shine.setAlpha(focused && !tile.spec.content ? .6f : 0);
         tile.label.setScaleX(focused ? 1.025f : 1);
         tile.label.setScaleY(focused ? 1.025f : 1);
     }

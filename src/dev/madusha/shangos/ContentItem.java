@@ -1,13 +1,13 @@
 package dev.madusha.shangos;
 
 /**
- * One thing the Content first Home can show in its hero and its Continue watching row: a programme
- * to resume or start (from Android TV's Watch Next list), an app (when there is nothing to resume),
- * or the card that asks for access to that list. Only words and numbers, so the wording is unit
+ * One thing the Content first Home can show in its hero and its card row: a programme to resume or
+ * start (from Android TV's Watch Next list), a live now-playing media session, an app, or the card
+ * that asks for access to the Watch Next list. Only words and numbers, so the wording is unit
  * tested; the views are {@link ContentHero} and {@link WatchRail}.
  */
 final class ContentItem {
-    static final int PROGRAMME = 0, APP = 1, ALLOW = 2;
+    static final int PROGRAMME = 0, APP = 1, ALLOW = 2, NOW_PLAYING = 3;
 
     final int kind;
 
@@ -26,16 +26,19 @@ final class ContentItem {
     /** The few sentences about it, or empty. */
     final String description;
 
-    /** The picture's link (a programme only), the intent that resumes it, or null. */
-    final String art, intentUri;
+    /** The picture's link, or null; {@link #artKey} names any session artwork. */
+    final String art, artKey, intentUri;
 
-    /** How far you got, 0 to 1, or -1; and the words for what is left. */
+    /** How far you got, 0 to 1, or -1; and the words for what is left / elapsed over duration. */
     final float progress;
 
     final String left;
 
     /** What the main button says. */
     final String action;
+
+    /** Live media-session state: playing, and which transport actions are available. */
+    final boolean playing, canPrevious, canNext;
 
     private ContentItem(
             int kind,
@@ -46,10 +49,14 @@ final class ContentItem {
             String meta,
             String description,
             String art,
+            String artKey,
             String intentUri,
             float progress,
             String left,
-            String action) {
+            String action,
+            boolean playing,
+            boolean canPrevious,
+            boolean canNext) {
         this.kind = kind;
         this.key = key;
         this.pkg = pkg;
@@ -58,10 +65,14 @@ final class ContentItem {
         this.meta = meta;
         this.description = description == null ? "" : description.trim();
         this.art = art;
+        this.artKey = artKey == null ? "" : artKey;
         this.intentUri = intentUri;
         this.progress = progress;
         this.left = left;
         this.action = action;
+        this.playing = playing;
+        this.canPrevious = canPrevious;
+        this.canNext = canNext;
     }
 
     /**
@@ -105,10 +116,65 @@ final class ContentItem {
                 meta,
                 description,
                 art,
+                "",
                 intentUri,
                 Resume.progress(position, duration),
                 left,
-                started || type == Resume.CONTINUE ? "Resume" : "Watch");
+                started || type == Resume.CONTINUE ? "Resume" : "Watch",
+                false,
+                false,
+                false);
+    }
+
+    /**
+     * A live now-playing session: {@code title} is the track, {@code artist} its line and
+     * {@code appLabel} the app it plays in. The key deliberately omits the ticking position text,
+     * so progress updates do not rebuild the row.
+     */
+    static ContentItem nowPlaying(
+            String pkg,
+            String appLabel,
+            String title,
+            String artist,
+            String artUri,
+            String artKey,
+            boolean playing,
+            float progress,
+            String left,
+            boolean canPrevious,
+            boolean canNext) {
+        String key =
+                "np:"
+                        + pkg
+                        + ":"
+                        + title
+                        + ":"
+                        + artist
+                        + ":"
+                        + artKey
+                        + ":"
+                        + playing
+                        + ":"
+                        + canPrevious
+                        + ":"
+                        + canNext;
+        return new ContentItem(
+                NOW_PLAYING,
+                key,
+                pkg,
+                title,
+                appLabel,
+                artist,
+                "",
+                artUri,
+                artKey,
+                null,
+                progress,
+                left,
+                playing ? "Pause" : "Play",
+                playing,
+                canPrevious,
+                canNext);
     }
 
     /** An app with nothing to resume: its name and when it was last opened ({@code opened}). */
@@ -122,10 +188,14 @@ final class ContentItem {
                 opened,
                 "",
                 null,
+                "",
                 null,
                 -1,
                 "",
-                "Open");
+                "Open",
+                false,
+                false,
+                false);
     }
 
     /** The card that asks to read the Continue watching list. */
@@ -140,14 +210,24 @@ final class ContentItem {
                 "Allow shangOS to read the Continue watching list that your apps share with"
                         + " Android TV.",
                 null,
+                "",
                 null,
                 -1,
                 "",
-                "Allow access");
+                "Allow access",
+                false,
+                false,
+                false);
     }
 
-    /** The words on a card under its title: how much is left, or the meta line. */
+    /** The words on a card under its title: how much is left, the meta line, or the artist. */
     String caption() {
+        if (kind == NOW_PLAYING) return meta;
         return left.isEmpty() ? meta : left;
+    }
+
+    /** True when this item is content that should be preferred on launch over an app tile. */
+    boolean featured() {
+        return kind == NOW_PLAYING || kind == PROGRAMME;
     }
 }

@@ -98,10 +98,20 @@ final class Ui {
     Typeface face(String family) {
         try {
             return context.getResources()
-                    .getFont(family.contains("medium") ? R.font.inter_medium : R.font.inter_regular);
+                    .getFont(
+                            family.contains("semibold")
+                                    ? R.font.inter_semibold
+                                    : family.contains("medium")
+                                            ? R.font.inter_medium
+                                            : R.font.inter_regular);
         } catch (RuntimeException e) {
             return Typeface.create(family, Typeface.NORMAL);
         }
+    }
+
+    /** The bundled Inter SemiBold face, for the Content first hero title. */
+    Typeface faceBold() {
+        return face("sans-serif-semibold");
     }
 
     /** Makes {@code v} a focusable, silent D-pad target (the launcher plays its own sounds). */

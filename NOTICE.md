@@ -7,7 +7,7 @@ notice is kept in `LICENSE`, as the licence requires. The upstream remote is kep
 
 Changes made here are listed in `CHANGELOG.md`.
 
-Typeface: Inter (Regular and Medium, subset to Latin with fontTools; the static instances were made from the variable font), Copyright
+Typeface: Inter (Regular, Medium and SemiBold, subset to Latin with fontTools; the static instances were made from the variable font), Copyright
 2020 The Inter Project Authors, licensed under the SIL Open Font License 1.1 (`res/raw/license_ofl.txt`). Not modified except by
 subsetting and instancing.
 

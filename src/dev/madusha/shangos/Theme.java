@@ -67,11 +67,11 @@ final class Theme {
      * picture), with focus adding lift and shadow rather than changing its fill.
      */
     static int primaryFill(boolean light) {
-        return light ? INK : 0xF2FFFFFF;
+        return light ? 0xE6FFFFFF : 0xF2FFFFFF;
     }
 
     static int primaryInk(boolean light) {
-        return light ? WHITE : INK;
+        return light ? INK : INK;
     }
 
     /**

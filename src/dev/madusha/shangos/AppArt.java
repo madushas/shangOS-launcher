@@ -20,6 +20,7 @@ final class AppArt extends View {
     private final Ui ui;
     private final AppRepo repo;
     private final float radius;
+    private final boolean calm;
     /** The app drawn; null while the tile is not bound to one. */
     private App app;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -29,24 +30,34 @@ final class AppArt extends View {
     private int tintedWith = Integer.MIN_VALUE;
 
     AppArt(Context context, Ui ui, AppRepo repo) {
-        this(context, ui, repo, Metrics.RADIUS);
+        this(context, ui, repo, Metrics.RADIUS, false);
     }
 
     /** A picture with its own corner radius (Content first's small source badge, for example). */
     AppArt(Context context, Ui ui, AppRepo repo, float radius) {
-        super(context);
-        this.ui = ui;
-        this.repo = repo;
-        this.radius = radius;
+        this(context, ui, repo, radius, false);
     }
 
     AppArt(Context context, Ui ui, AppRepo repo, App app) {
-        this(context, ui, repo);
+        this(context, ui, repo, Metrics.RADIUS, false);
         this.app = app;
     }
 
     AppArt(Context context, Ui ui, AppRepo repo, App app, float radius) {
-        this(context, ui, repo, radius);
+        this(context, ui, repo, radius, false);
+        this.app = app;
+    }
+
+    AppArt(Context context, Ui ui, AppRepo repo, float radius, boolean calm) {
+        super(context);
+        this.ui = ui;
+        this.repo = repo;
+        this.radius = radius;
+        this.calm = calm;
+    }
+
+    AppArt(Context context, Ui ui, AppRepo repo, App app, float radius, boolean calm) {
+        this(context, ui, repo, radius, calm);
         this.app = app;
     }
 
@@ -80,7 +91,7 @@ final class AppArt extends View {
         float w = getWidth(), h = getHeight(), r = ui.px(radius);
         int accent = repo.accent(app, redraw);
         if (accent != tintedWith) {
-            int[] colours = Tint.gradient(accent);
+            int[] colours = calm ? Tint.calmGradient(accent) : Tint.gradient(accent);
             tintShader =
                     new LinearGradient(0, 0, 0, h, colours[0], colours[1], Shader.TileMode.CLAMP);
             tintedWith = accent;
@@ -89,10 +100,19 @@ final class AppArt extends View {
         paint.setShader(tintShader);
         c.drawRoundRect(bounds, r, r, paint);
         if (repo.hasBanner(app)) {
-            // The banner is decoded on first use; until it arrives the tile shows only its tint (no
-            // icon that then jumps).
+            // Fill the card instead of letterboxing a non-16:9 banner; until it arrives show the
+            // icon on the tint rather than a blank slab.
             Bitmap banner = repo.banner(app, redraw);
-            if (banner != null) drawFitted(c, banner, w, h, 1f);
+            if (banner != null) drawCover(c, banner, w, h, 1f);
+            else {
+                paint.setShader(glow);
+                c.drawRoundRect(bounds, r, r, paint);
+                Bitmap icon = repo.icon(app, redraw);
+                if (icon != null) {
+                    float box = Math.min(ui.px(40), Math.min(w, h) * .62f);
+                    drawFitted(c, icon, box, box, .9f);
+                }
+            }
         } else {
             paint.setShader(glow);
             c.drawRoundRect(bounds, r, r, paint);
@@ -106,6 +126,21 @@ final class AppArt extends View {
         bounds.set(0, 0, w, h);
         c.drawRoundRect(bounds, r, r, paint);
         paint.setShader(null);
+    }
+
+    /** Fills the tile with {@code bitmap}, cropping the centre (no tinted letterbox bars). */
+    private void drawCover(Canvas c, Bitmap bitmap, float w, float h, float alpha) {
+        float ratio = Math.max(w / bitmap.getWidth(), h / bitmap.getHeight());
+        float bw = bitmap.getWidth() * ratio, bh = bitmap.getHeight() * ratio;
+        bounds.set(
+                (w - bw) / 2f,
+                (h - bh) / 2f,
+                (w + bw) / 2f,
+                (h + bh) / 2f);
+        paint.setShader(null);
+        paint.setAlpha(Math.round(255 * alpha));
+        c.drawBitmap(bitmap, null, bounds, paint);
+        paint.setAlpha(255);
     }
 
     /**

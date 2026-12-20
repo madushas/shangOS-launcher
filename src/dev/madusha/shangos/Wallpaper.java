@@ -355,8 +355,8 @@ final class Wallpaper extends FrameLayout {
     // ---- Movement and light: see WallpaperParallax and WallpaperEffects ----
 
     /** The picture and the light shift a little as focus moves along the row. */
-    void follow(int index) {
-        parallax.follow(index);
+    void follow(int index, int columns) {
+        parallax.follow(index, columns);
     }
 
     void rest() {

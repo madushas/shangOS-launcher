@@ -52,3 +52,32 @@ Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the 0.8.
 - Not exercised on this TV: a programme's poster picture, progress bar and catch-up Resume card, and multiple-card scrolling beyond the first row, were not seen on a TV (their words and geometry are unit-tested); the 90% amber bar and the timers after leaving Home were not watched this run.
 - Benchmark: `tools/bench.sh -s onntv.lan:5555` completed on the same TV for Google TV Home 1.0.1041211748, shangOS 0.8.4 and Luma TV 2.5; `docs/data/bench.json` and the website were regenerated from it. The TV's screen-off timeout, accessibility service and Home were restored afterwards.
 
+## Content first: Now Playing, backdrops, cards and the top chrome (follow-up to check on a TV)
+
+1. Copy the APK installed on the TV in place; no setting resets.
+2. Top chrome on Home, Apps and Settings: a compact pill of tabs at the top left and a matching
+   pill of status icons, time and power at the top right. Both sit the same distance from the top
+   and the side margins, neither overlaps the other at 720p, 1080p or 4K (debug Preview size), and
+   the selected-tab pill slides inside the bar without clipping its rounded ends. In Settings the
+   time shows tabular digits and the power button has a round focus state; Up from the first
+   Settings row focuses the Settings tab; Down from the Home tab reaches Home content.
+3. Content first with no media and no Watch Next programmes: Home starts focused on the recently
+   opened row / access card (not an app tile). Focus on an app tile shows its banner or calm tint
+   behind the hero, hides the empty description line, and the hero's action button is readable on
+   both a dark and a pale wallpaper; focus on it lifts and scales without changing contrast badly.
+4. Play music in Spotify (or any media app) and return to Content first: a Now playing card is
+   first in the row and focusing it fills the hero with the track, artist and artwork; Previous /
+   Play-Pause / Next work if the app offers them; the progress bar and "m:ss / m:ss" advance once
+   per second while playing and stop when paused; with no duration the bar is hidden. Widgets
+   first's Now Playing widget shows the same track and controls.
+5. With Watch Next programmes: Down from an app tile focuses the nearest card under the tile; Up
+   from a card returns to the app above its centre; cards scroll fully into view between the side
+   margins; a posterless programme shows the neutral placeholder, not the owning app's banner.
+6. With All apps below Home: Down from the card row slides to All apps, Up returns to the same
+   column in Content first's shelf (not the 5-column Widgets-first grid), and the all-apps handle
+   stays clear of the cards.
+7. Card overlays at Compact, Comfortable and Cozy: title, caption and progress bar never overlap
+   or clip; focused cards lift and zoom their art without leaving the screen edges; the last card
+   stays clear of the right margin.
+8. Light performance tier: cards and tiles still lift/scale on focus (no tilt, sheen or glow there);
+   idle Home at rest still draws 0 frames after a 25 s settle.

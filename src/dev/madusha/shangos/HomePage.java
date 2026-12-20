@@ -261,7 +261,7 @@ final class HomePage implements AppGrid.Page, HomeLayout {
     }
 
     @Override
-    public boolean below(int column) {
+    public boolean below(int column, float x) {
         return stage != null && stage.down(column);
     }
 

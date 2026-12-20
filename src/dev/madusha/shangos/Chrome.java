@@ -3,12 +3,11 @@ package dev.madusha.shangos;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Handler;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -20,8 +19,10 @@ import android.widget.TextView;
 import java.util.ArrayList;
 
 /**
- * The parts that stay while pages change: the tab bar with its sliding pill, the clock, and the
- * shade that darkens the wallpaper behind Settings.
+ * The parts that stay while pages change: the compact pill of tabs at the top left, the matching
+ * clock/status/power capsule at the top right, and the shade that darkens the wallpaper behind
+ * Settings. Both are anchored to the screen edges (never centred by a measured translation), so
+ * they stay responsive at every resolution and preview width; the radii are full pills.
  */
 final class Chrome {
     /** The pages, in tab order: Home and Settings only when all apps are below Home. */
@@ -103,32 +104,53 @@ final class Chrome {
         for (int i = 0; i < pages.length; i++) {
             TextView tab = newTab(i);
             tabs.add(tab);
-            navigation.addView(tab, new LinearLayout.LayoutParams(-2, ui.px(40)));
+            navigation.addView(
+                    tab, new LinearLayout.LayoutParams(-2, ui.px(ChromeLayout.TAB_H)));
         }
         bar = new FrameLayout(context);
         bar.setClipChildren(false);
-        indicatorShape = ui.shape(Theme.white(0x24), Metrics.MARKER);
+        indicatorShape = ui.shape(Theme.white(0x24), ChromeLayout.tabRadius());
         indicator = new View(context);
         indicator.setBackground(indicatorShape);
-        bar.addView(indicator, new FrameLayout.LayoutParams(0, ui.px(40), Gravity.CENTER_VERTICAL));
+        bar.addView(
+                indicator,
+                new FrameLayout.LayoutParams(0, ui.px(ChromeLayout.TAB_H), Gravity.CENTER_VERTICAL));
         bar.addView(navigation, new FrameLayout.LayoutParams(-2, -1));
-        bar.setPadding(ui.px(4), ui.px(2), ui.px(4), ui.px(2));
-        bar.setBackground(ui.glass(bar, false, Metrics.CARD));
+        int bpad = ui.px(ChromeLayout.BAR_PAD);
+        bar.setPadding(bpad, 0, bpad, 0);
+        bar.setBackground(ui.glass(bar, false, ChromeLayout.barRadius()));
         status = new StatusIcons(context, handler, Prefs.of(context));
         capsule = new LinearLayout(context);
         capsule.setOrientation(LinearLayout.HORIZONTAL);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(ui.px(12), 0, ui.px(8), 0);
+        capsule.setPadding(
+                ui.px(ChromeLayout.CAPSULE_PAD_L),
+                0,
+                ui.px(ChromeLayout.CAPSULE_PAD_R),
+                0);
         capsule.setClipChildren(false);
-        clock = ui.text("", 16, Theme.white(0xF2), "sans-serif-medium");
-        clock.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        clock.setLetterSpacing(.01f);
+        clock =
+                ui.text(
+                        "",
+                        ChromeLayout.CLOCK_TEXT,
+                        Theme.white(0xF2),
+                        "sans-serif-medium");
+        clock.setGravity(Gravity.CENTER_VERTICAL);
+        clock.setLetterSpacing(.02f);
+        clock.setFontFeatureSettings("tnum");
     }
 
     private TextView newTab(int index) {
-        TextView tab = ui.text(titles[index], 16, Theme.white(0xB3), "sans-serif-medium");
-        tab.setPadding(ui.px(20), ui.px(10), ui.px(20), ui.px(10));
+        TextView tab =
+                ui.text(
+                        titles[index],
+                        ChromeLayout.TAB_TEXT,
+                        Theme.white(0xB3),
+                        "sans-serif-medium");
+        tab.setPadding(ui.px(ChromeLayout.TAB_PAD_X), 0, ui.px(ChromeLayout.TAB_PAD_X), 0);
         tab.setGravity(Gravity.CENTER);
+        tab.setSingleLine(true);
+        tab.setFontFeatureSettings("tnum");
         ui.focus(tab);
         tab.setOnClickListener(
                 v -> {
@@ -192,43 +214,44 @@ final class Chrome {
         return tabs.get(pageTabIndex());
     }
 
-    /** Puts the tab bar (centred at the top) and the clock (top right) over {@code root}. */
+    /** Puts the tab bar (top left) and the clock/status capsule (top right) over {@code root}. */
     void addTo(FrameLayout root) {
-        root.addView(bar, ui.pos(-2, 48, 0, 24));
-        bar.post(
-                () -> {
-                    bar.setTranslationX(
-                            (Screen.width(context) - bar.getWidth())
-                                    / 2f);
-                    moveIndicator(false);
-                });
-        // The clock and its status icons share one glass capsule, the same height as the tab bar,
-        // at the top right: the icons sit just before the time.
+        FrameLayout.LayoutParams bp =
+                new FrameLayout.LayoutParams(-2, ui.px(ChromeLayout.BAR_H), Gravity.TOP | Gravity.START);
+        bp.leftMargin = ui.px(Metrics.INSET);
+        bp.topMargin = ui.px(ChromeLayout.TOP);
+        root.addView(bar, bp);
+        bar.post(() -> moveIndicator(false));
+        // The status icons, clock and power share one compact capsule, matching the tab bar.
         capsule.addView(status, new LinearLayout.LayoutParams(-2, -1));
         clock.setSingleLine(true);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -1);
-        cl.leftMargin = ui.px(6);
+        cl.leftMargin = ui.px(ChromeLayout.ICON_GAP);
         capsule.addView(clock, cl);
         power = new PowerButton(context);
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ui.px(28), ui.px(28));
-        pl.leftMargin = ui.px(10);
+        LinearLayout.LayoutParams pl =
+                new LinearLayout.LayoutParams(
+                        ui.px(ChromeLayout.POWER), ui.px(ChromeLayout.POWER));
+        pl.leftMargin = ui.px(ChromeLayout.ICON_GAP + 4);
         capsule.addView(power, pl);
         FrameLayout.LayoutParams fp =
-                new FrameLayout.LayoutParams(-2, ui.px(36), Gravity.TOP | Gravity.RIGHT);
-        fp.rightMargin = ui.px(48);
-        fp.topMargin = ui.px(30);
+                new FrameLayout.LayoutParams(
+                        -2, ui.px(ChromeLayout.CAPSULE_H), Gravity.TOP | Gravity.END);
+        fp.rightMargin = ui.px(Metrics.INSET);
+        fp.topMargin = ui.px(ChromeLayout.TOP);
         root.addView(capsule, fp);
     }
 
     /** Colours of the tab bar, clock and shade for the current wallpaper. */
     void paint() {
         boolean light = host.light();
-        bar.setBackground(ui.glass(bar, light, Metrics.CARD));
-        capsule.setBackground(ui.glass(capsule, light, Metrics.CARD));
+        bar.setBackground(ui.glass(bar, light, ChromeLayout.barRadius()));
+        capsule.setBackground(ui.glass(capsule, light, ChromeLayout.capsuleRadius()));
         clock.setTextColor(Theme.ink(light, 0xF2));
         status.setInk(Theme.ink(light, 0xE6));
         ui.shadow(clock, 6, light);
         shade.setBackgroundColor(light ? Theme.SHADE_LIGHT : Theme.SHADE);
+        if (power != null) power.invalidate();
     }
 
     /**
