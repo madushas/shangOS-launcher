@@ -2,7 +2,6 @@ package dev.madusha.shangos;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -39,36 +38,6 @@ final class TextPrompt {
         this.overlays = overlays;
     }
 
-    /** Limits input to at most {@code max} Unicode code points (pairs count as one). */
-    static InputFilter codePointLimit(final int max) {
-        return (source, start, end, dest, dstart, dend) -> {
-            int before = count(dest, 0, Math.min(dstart, dest.length()));
-            int after = count(dest, Math.min(dend, dest.length()), dest.length());
-            int room = max - before - after;
-            if (room <= 0) return "";
-            if (count(source, start, end) <= room) return null;
-            int cut = start;
-            int seen = 0;
-            while (cut < end && seen < room) {
-                int cp = Character.codePointAt(source, cut);
-                cut += Character.charCount(cp);
-                seen++;
-            }
-            return source.subSequence(start, cut);
-        };
-    }
-
-    private static int count(CharSequence text, int from, int to) {
-        if (text == null) return 0;
-        int n = 0;
-        for (int i = Math.max(0, from); i < Math.min(text.length(), to); ) {
-            int cp = Character.codePointAt(text, i);
-            i += Character.charCount(cp);
-            n++;
-        }
-        return n;
-    }
-
     private InputMethodManager keyboard() {
         return (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
     }
@@ -102,11 +71,14 @@ final class TextPrompt {
         field.setSelection(field.getText().length());
         field.setHint(hint);
         field.setHintTextColor(Theme.white(0x66));
-        field.setTextColor(Color.WHITE);
+        field.setTextColor(Theme.WHITE);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(Metrics.HEADING));
         field.setFilters(
                 new InputFilter[] {
-                    codePointLimit(maxCodePoints), new InputFilter.LengthFilter(128)
+                    (source, start, end, dest, dstart, dend) ->
+                            TextLimit.limit(
+                                    source, start, end, dest, dstart, dend, maxCodePoints),
+                    new InputFilter.LengthFilter(128)
                 });
         field.setPadding(ui.px(16), 0, ui.px(16), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -114,7 +86,7 @@ final class TextPrompt {
         Runnable ring =
                 () -> {
                     GradientDrawable bg = ui.shape(Theme.white(0x1F), Metrics.CONTROL);
-                    if (field.hasFocus()) bg.setStroke(ui.px(1.5f), Color.WHITE);
+                    if (field.hasFocus()) bg.setStroke(ui.px(1.5f), Theme.WHITE);
                     field.setBackground(bg);
                 };
         ring.run();

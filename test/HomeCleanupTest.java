@@ -1,11 +1,11 @@
 package dev.madusha.shangos;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 
@@ -47,17 +47,20 @@ public class HomeCleanupTest {
         assertEquals("bad", unchanged.folders);
         assertEquals("bogus", unchanged.homeLayout);
 
-        HomeCleanup.Result cleaned =
+        HomeCleanup.Result malformed =
                 HomeCleanup.clean(
                         "a|A\nbad line\nb|B",
                         "bad\nok|Ok|a",
                         "junk\na:a\na:b",
                         Collections.singletonList("a"),
                         Collections.emptySet(),
-                        Collections.emptyList());
-        assertTrue(cleaned.appNames.isEmpty());
-        assertTrue(cleaned.folders.isEmpty());
-        assertTrue(cleaned.homeLayout.isEmpty());
+                        Arrays.asList("a", "b"));
+        assertEquals("a|A\nb|B", malformed.appNames);
+        assertEquals(
+                Folders.serialize(
+                        Collections.singletonList(
+                                new Folders.Folder("ok", "Ok", Collections.singletonList("a")))),
+                malformed.folders);
         // Hidden apps stay out of Home; installed visible ones are appended in order.
         HomeCleanup.Result visible =
                 HomeCleanup.clean(
@@ -68,5 +71,32 @@ public class HomeCleanupTest {
                         new HashSet<>(Collections.singletonList("b")),
                         Arrays.asList("a", "b", "c"));
         assertEquals("a:a\na:c", visible.homeLayout);
+    }
+
+    @Test
+    public void emptyOrTransientInstalledListLeavesPersonalisationUntouched() {
+        String names = AppNames.set(AppNames.set("", "a", "Alpha"), "b", "Beta");
+        String folders =
+                Folders.serialize(
+                        Collections.singletonList(
+                                new Folders.Folder("fun", "Fun", Arrays.asList("a", "b"))));
+        String layout = "a:c\nf:fun\na:a";
+        for (Collection<String> installed :
+                Arrays.<Collection<String>>asList(
+                        Collections.emptyList(),
+                        Collections.singletonList((String) null),
+                        Arrays.asList((String) null, (String) null))) {
+            HomeCleanup.Result result =
+                    HomeCleanup.clean(
+                            names,
+                            folders,
+                            layout,
+                            Arrays.asList("a", "b", "c"),
+                            Collections.emptySet(),
+                            installed);
+            assertEquals(names, result.appNames);
+            assertEquals(folders, result.folders);
+            assertEquals(layout, result.homeLayout);
+        }
     }
 }

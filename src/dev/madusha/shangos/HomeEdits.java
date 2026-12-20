@@ -76,9 +76,10 @@ final class HomeEdits {
     }
 
     /**
-     * As {@link #moveToFolder(List, List, String, String, String)}, with {@code placeAtAppPosition}
-     * false (from the Apps tab or all apps panel) always appending a new folder at Home's end
-     * instead of taking the app's place.
+     * As {@link #moveToFolder(List, List, String, String, String)}. {@code placeAtAppPosition}
+     * controls a newly created folder only: false (from the Apps tab or all apps panel) appends it
+     * at Home's end even when the app has a top-level token. An existing folder always takes the
+     * app's top-level position when its token exists in {@code items}, else it is appended.
      */
     static Result moveToFolder(
             List<Folders.Folder> folders,
@@ -118,7 +119,8 @@ final class HomeEdits {
         if (oldDeleted) list = HomeLayout.removeFolder(list, oldId);
         HomeItem target = HomeItem.folder(targetId);
         if (!list.contains(target)) {
-            int at = placeAtAppPosition && appAt >= 0 ? Math.min(appAt, list.size()) : list.size();
+            boolean placeAtApp = targetFolderId != null || placeAtAppPosition;
+            int at = placeAtApp && appAt >= 0 ? Math.min(appAt, list.size()) : list.size();
             list.add(at, target);
         }
         return new Result(fs, list, GridItem.folderKey(targetId), false, false);

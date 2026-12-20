@@ -99,6 +99,33 @@ public class HomeEditsTest {
     }
 
     @Test
+    public void existingFolderFromAppsUsesTheAppsHomePositionWhileNewFolderAppends() {
+        List<Folders.Folder> folders =
+                Collections.singletonList(
+                        new Folders.Folder("fun", "Fun", Collections.singletonList("x")));
+        List<HomeItem> home = HomeLayout.parse("a:a\na:b\na:c");
+        // Existing folder chosen from the Apps tab: the app has a top-level Home token, so the
+        // absent folder takes its place even though placeAtAppPosition is false.
+        HomeEdits.Result existing = HomeEdits.moveToFolder(folders, home, "b", "fun", null, false);
+        assertEquals(Arrays.asList("a:a", "f:fun", "a:c"), keys(existing.items));
+        assertEquals("f:fun", existing.focusKey);
+        assertEquals(Arrays.asList("fun:x,b"), tags(existing.folders));
+        // Existing folder for an app not on Home appends.
+        HomeEdits.Result notOnHome =
+                HomeEdits.moveToFolder(
+                        folders, HomeLayout.parse("a:a\na:c"), "b", "fun", null, false);
+        assertEquals(Arrays.asList("a:a", "a:c", "f:fun"), keys(notOnHome.items));
+        // New folder created from the Apps tab always appends, even when the app has a Home token.
+        HomeEdits.Result newFromApps =
+                HomeEdits.moveToFolder(folders, home, "b", null, "New", false);
+        assertEquals(Arrays.asList("a:a", "a:c", "f:f1"), keys(newFromApps.items));
+        // New folder created from Home takes the app's top-level position.
+        HomeEdits.Result newFromHome =
+                HomeEdits.moveToFolder(folders, home, "b", null, "New", true);
+        assertEquals(Arrays.asList("a:a", "f:f1", "a:c"), keys(newFromHome.items));
+    }
+
+    @Test
     public void movingOutOfTheLastFolderDeletesItAndAppendsTheFolderWhenAbsent() {
         List<HomeItem> items = HomeLayout.parse("a:a\nf:old\na:c");
         List<Folders.Folder> folders =

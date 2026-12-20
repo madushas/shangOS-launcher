@@ -195,6 +195,10 @@ final class Hero {
 
     /** Focus arrived on a folder tile: show its name and how many apps it holds. */
     void showFolder(Folders.Folder folder, int count) {
+        if (hold) {
+            hold = false;
+            return;
+        }
         if (title == null || !home || folder == null) return;
         current = null;
         setPoster(null);

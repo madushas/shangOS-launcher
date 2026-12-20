@@ -6,7 +6,8 @@ import java.util.HashSet;
 /**
  * Reconciles and persists the saved Home layout, builds the mixed shelf items and cleans stale
  * settings up when the app list changes. Never touches saved data before {@link AppRepo#loaded()}
- * is true, so a transient empty list at start-up cannot wipe the keyboard order.
+ * and an authoritative (real non-empty query) list are available, so a transient empty or cached
+ * list at start-up cannot wipe the saved order, folders or custom names.
  */
 final class HomeData {
     private HomeData() {}
@@ -17,20 +18,34 @@ final class HomeData {
         return out;
     }
 
-    /** Reconciles {@code home_layout} with the installed apps, folders and hidden set. */
+    private static ArrayList<HomeItem> reconciled(Prefs prefs, AppRepo repo) {
+        return HomeLayout.reconcile(
+                HomeLayout.parse(prefs.homeLayout()),
+                AppOrder.order(repo, prefs),
+                prefs.hidden(),
+                Folders.parse(prefs.folders()),
+                installed(repo));
+    }
+
+    /**
+     * Reconciles {@code home_layout} with the installed apps, folders and hidden set. Only an
+     * authoritative installed list is ever persisted; with a cache-loaded or empty list the saved
+     * layout is returned unchanged so nothing destructive is written.
+     */
     static ArrayList<HomeItem> reconcile(Prefs prefs, AppRepo repo) {
-        if (!repo.loaded()) return HomeLayout.parse(prefs.homeLayout());
-        ArrayList<HomeItem> items =
-                HomeLayout.reconcile(
-                        HomeLayout.parse(prefs.homeLayout()),
-                        AppOrder.order(repo, prefs),
-                        prefs.hidden(),
-                        Folders.parse(prefs.folders()),
-                        installed(repo));
+        ArrayList<HomeItem> saved = HomeLayout.parse(prefs.homeLayout());
+        if (!repo.loaded() || !repo.authoritative()) return saved;
+        ArrayList<HomeItem> items = reconciled(prefs, repo);
         String next = HomeLayout.serialize(items);
-        String saved = prefs.homeLayout();
-        if (!next.equals(saved == null ? "" : saved)) prefs.setHomeLayout(next);
+        String raw = prefs.homeLayout();
+        if (!next.equals(raw == null ? "" : raw)) prefs.setHomeLayout(next);
         return items;
+    }
+
+    /** What the shelf shows now: reconciled for display, without persisting a non-authoritative list. */
+    private static ArrayList<HomeItem> displayItems(Prefs prefs, AppRepo repo) {
+        if (!repo.loaded()) return HomeLayout.parse(prefs.homeLayout());
+        return repo.authoritative() ? reconcile(prefs, repo) : reconciled(prefs, repo);
     }
 
     /** The Home shelf: reconciled items with custom labels and visible folder members. */
@@ -38,7 +53,7 @@ final class HomeData {
         ArrayList<GridItem> out = new ArrayList<>();
         if (!repo.loaded()) return out;
         ArrayList<Folders.Folder> folders = Folders.parse(prefs.folders());
-        for (HomeItem item : reconcile(prefs, repo)) {
+        for (HomeItem item : displayItems(prefs, repo)) {
             if (item.kind == HomeItem.APP) {
                 App app = repo.app(item.pkg);
                 if (app != null) out.add(GridItem.app(app, AppOrder.label(prefs, app)));
@@ -76,9 +91,9 @@ final class HomeData {
         return out;
     }
 
-    /** Drops uninstalled apps from names, folders and layout once the app list is loaded. */
+    /** Drops uninstalled apps from names, folders and layout once the app list is authoritative. */
     static void cleanup(Prefs prefs, AppRepo repo) {
-        if (!repo.loaded()) return;
+        if (!repo.loaded() || !repo.authoritative()) return;
         HomeCleanup.Result result =
                 HomeCleanup.clean(
                         prefs.appNames(),

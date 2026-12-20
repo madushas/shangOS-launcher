@@ -86,7 +86,7 @@ final class AppRepo {
     private final Map<String, List<Runnable>> waiting = new HashMap<>();
     private volatile List<App> apps = Collections.emptyList();
     private volatile Map<String, App> index = Collections.emptyMap();
-    private volatile boolean loaded, dirty = true, active, staleArt;
+    private volatile boolean loaded, authoritative, dirty = true, active, staleArt;
     private boolean registered;
     private final File cacheFile;
 
@@ -130,6 +130,15 @@ final class AppRepo {
 
     boolean loaded() {
         return loaded;
+    }
+
+    /**
+     * True once a real package query has produced a non-empty installed list. A list loaded from
+     * the previous launch's cache, or an empty query result, is not authoritative: destructive
+     * cleanup and saved Home layout rewrites wait for this.
+     */
+    boolean authoritative() {
+        return authoritative;
     }
 
     /** Listens for installs, removals and updates. Call {@link #stop} when the owner goes away. */
@@ -269,7 +278,9 @@ final class AppRepo {
     private void publish(List<App> found, boolean force) {
         List<String[]> rows = rows(found);
         boolean changed = !loaded || AppCache.differs(rows(apps), rows);
-        if (!changed && !force) return;
+        boolean wasAuthoritative = authoritative;
+        authoritative = !found.isEmpty();
+        if (!changed && !force && authoritative == wasAuthoritative) return;
         if (changed) {
             HashMap<String, App> byPackage = new HashMap<>();
             for (App a : found) byPackage.put(a.pkg, a);

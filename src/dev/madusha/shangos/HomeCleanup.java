@@ -10,7 +10,8 @@ import java.util.Set;
 /**
  * Pure cleanup when the installed app list changes: drops uninstalled packages from custom app
  * names, folder memberships (deleting folders that become empty) and saved Home layout, and keeps
- * the layout reconciled. Callers must only run this once the app list is loaded.
+ * the layout reconciled. Callers must only run this once a real package query produced a non-empty
+ * app list; an empty installed collection is treated as non-authoritative and changes nothing.
  */
 final class HomeCleanup {
     private HomeCleanup() {}
@@ -26,8 +27,8 @@ final class HomeCleanup {
     }
 
     /**
-     * {@code installed == null} leaves everything unchanged; an empty collection removes stale
-     * data.
+     * {@code installed == null} or an empty/all-null collection leaves everything unchanged; a
+     * non-empty installed collection removes stale data and reconciles the layout.
      */
     static Result clean(
             String appNames,
@@ -39,6 +40,7 @@ final class HomeCleanup {
         if (installed == null) return new Result(appNames, folders, homeLayout);
         Set<String> installedSet = new HashSet<>();
         for (String pkg : installed) if (pkg != null) installedSet.add(pkg);
+        if (installedSet.isEmpty()) return new Result(appNames, folders, homeLayout);
 
         LinkedHashMap<String, String> names = AppNames.parse(appNames);
         for (String pkg : new ArrayList<>(names.keySet()))
