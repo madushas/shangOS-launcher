@@ -43,15 +43,33 @@ final class Pages {
             Hero hero,
             Feedback feedback,
             Overlays overlays,
-            Host host) {
+            Host host,
+            NowPlayingSession session) {
         this.prefs = prefs;
         this.repo = repo;
         widgetsHome =
                 new HomePage(
-                        activity, ui, prefs, repo, hero, feedback, host, overlays, selection);
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        hero,
+                        feedback,
+                        host,
+                        overlays,
+                        selection,
+                        session);
         contentHome =
                 new ContentHomePage(
-                        activity, ui, prefs, repo, feedback, host, overlays, selection);
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        feedback,
+                        host,
+                        overlays,
+                        selection,
+                        session);
         home = widgetsHome;
         apps = new AppsPage(activity, ui, prefs, repo, hero, feedback, host, selection);
     }

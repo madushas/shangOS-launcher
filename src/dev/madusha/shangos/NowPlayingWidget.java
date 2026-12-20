@@ -2,13 +2,8 @@ package dev.madusha.shangos;
 
 import android.content.*;
 import android.graphics.*;
-import android.media.MediaMetadata;
-import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.view.*;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -38,6 +33,7 @@ final class NowPlayingWidget extends Widget {
     static final float PAD = 18, ART = 104, TX = 136, CTRL_Y = 130;
     final Handler handler = new Handler(Looper.getMainLooper());
     final NowPlayingSession session;
+    private final NowPlayingSession.Listener listener = this::render;
     final FrameLayout art;
     final ImageView artImage;
     final Glyph artGlyph, playGlyph;
@@ -55,9 +51,9 @@ final class NowPlayingWidget extends Widget {
                 }
             };
 
-    NowPlayingWidget(Context context, WidgetBoard.Host host) {
+    NowPlayingWidget(Context context, WidgetBoard.Host host, NowPlayingSession session) {
         super(context, host, WidgetBoard.width("music"));
-        session = new NowPlayingSession(context);
+        this.session = session;
         art = new FrameLayout(context);
         art.setClipToOutline(true);
         art.setBackground(round(light() ? Theme.black(0x14) : Theme.white(0x1A), 14));
@@ -142,7 +138,7 @@ final class NowPlayingWidget extends Widget {
         shortcuts.setClipChildren(false);
         shortcuts.setClipToPadding(false);
         addView(shortcuts, pos(tw + 10, 34, TX - 4, CTRL_Y + 4));
-        session.setListener(this::render);
+        session.addListener(listener);
         render();
     }
 
@@ -196,12 +192,8 @@ final class NowPlayingWidget extends Widget {
     void setActive(boolean value) {
         if (value == active) return;
         super.setActive(value);
-        if (value) {
-            session.start();
-        } else {
-            session.stop();
-            handler.removeCallbacks(tick);
-        }
+        if (value) session.refresh();
+        else handler.removeCallbacks(tick);
     }
 
     @Override
@@ -436,6 +428,7 @@ final class NowPlayingWidget extends Widget {
     @Override
     protected void onDetachedFromWindow() {
         setActive(false);
+        session.removeListener(listener);
         handler.removeCallbacksAndMessages(null);
         super.onDetachedFromWindow();
     }

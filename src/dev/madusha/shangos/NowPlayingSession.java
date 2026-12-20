@@ -10,13 +10,15 @@ import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The TV's active media session (Spotify, YouTube Music, SoundCloud…), shared by the Now Playing
- * widget and the Content first Home so both read the same session, metadata, artwork and transport
- * controls. Android hands sessions only to a notification listener: shangOS's empty
- * {@link MediaListener} is that hook and the user allows it once.
+ * The TV's active media session (Spotify, YouTube Music, SoundCloud…), created once by the
+ * launcher and shared by the Now Playing widget, the Content first Home and the top-bar Now
+ * Playing chip. Multiple observers register with {@link #addListener}/{@link #removeListener} and
+ * receive changes on the main thread. Android hands sessions only to a notification listener:
+ * shangOS's empty {@link MediaListener} is that hook and the user allows it once.
  */
 final class NowPlayingSession {
     /** Called on the main thread whenever the session, its metadata or playback state changes. */
@@ -28,8 +30,8 @@ final class NowPlayingSession {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final MediaSessionManager sessions;
     private final ComponentName listener;
+    private final ArrayList<Listener> listeners = new ArrayList<>();
     private MediaController controller;
-    private Listener callback;
     private boolean active, access = true;
 
     private final MediaSessionManager.OnActiveSessionsChangedListener changed = list -> pick(list);
@@ -62,8 +64,19 @@ final class NowPlayingSession {
         listener = new ComponentName(app, MediaListener.class);
     }
 
-    void setListener(Listener value) {
-        callback = value;
+    /** Adds an observer; adding or removing during a callback is safe. */
+    void addListener(Listener value) {
+        if (value == null) return;
+        synchronized (listeners) {
+            if (!listeners.contains(value)) listeners.add(value);
+        }
+    }
+
+    void removeListener(Listener value) {
+        if (value == null) return;
+        synchronized (listeners) {
+            listeners.remove(value);
+        }
     }
 
     void start() {
@@ -294,6 +307,11 @@ final class NowPlayingSession {
     }
 
     private void notifyChanged() {
-        if (callback != null) callback.onNowPlayingChanged();
+        Listener[] snapshot;
+        synchronized (listeners) {
+            if (listeners.isEmpty()) return;
+            snapshot = listeners.toArray(new Listener[0]);
+        }
+        for (Listener listener : snapshot) listener.onNowPlayingChanged();
     }
 }

@@ -17,6 +17,19 @@ final class ChromeLayout {
     /** Type sizes and controls inside the bar. */
     static final float TAB_TEXT = 14, CLOCK_TEXT = 13.5f, POWER = 26, ICON_GAP = 6;
 
+    /**
+     * The compact Now Playing chip inside the right capsule: height, type, glyphs, transport
+     * buttons, padding, gaps, width limit and the clear space it keeps from the tab bar.
+     */
+    static final float CHIP_H = 28,
+            CHIP_TEXT = 12.5f,
+            CHIP_GLYPH = 15,
+            CHIP_CONTROL = 24,
+            CHIP_PAD_X = 8,
+            CHIP_GAP = 4,
+            CHIP_MAX = 180,
+            CHIP_CLEARANCE = 16;
+
     /** Full pills: the bar, the selected tab and the status capsule all share the height/2 rule. */
     static float barRadius() {
         return BAR_H / 2f;
@@ -28,6 +41,21 @@ final class ChromeLayout {
 
     static float capsuleRadius() {
         return CAPSULE_H / 2f;
+    }
+
+    static float chipRadius() {
+        return CHIP_H / 2f;
+    }
+
+    /**
+     * The width the chip may take on the top row: what is left between the end of the tab bar and
+     * the rest of the capsule, keeping {@link #CHIP_CLEARANCE} clear, and never more than
+     * {@link #CHIP_MAX}. Zero when the row has no room for it.
+     */
+    static float chipMaxWidth(
+            float screenWidth, float tabBarEnd, float capsuleFixed, float rightInset) {
+        float room = screenWidth - tabBarEnd - capsuleFixed - rightInset - CHIP_CLEARANCE;
+        return Math.max(0, Math.min(CHIP_MAX, room));
     }
 
     /** Where the bar ends; pages keep their hero below this. */

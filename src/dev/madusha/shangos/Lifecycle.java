@@ -25,6 +25,7 @@ final class Lifecycle {
     private final Activity activity;
     private final FrameLayout root, content;
     private final Prefs prefs;
+    private final NowPlayingSession session;
     private boolean started, fullyDrawn, pausedWithOverlay;
     private long backGuardUntil;
     private long lastInteraction = SystemClock.uptimeMillis();
@@ -41,11 +42,17 @@ final class Lifecycle {
     private SetupGuide setup;
     private DaylightSync daylightSync;
 
-    Lifecycle(Activity activity, FrameLayout root, FrameLayout content, Prefs prefs) {
+    Lifecycle(
+            Activity activity,
+            FrameLayout root,
+            FrameLayout content,
+            Prefs prefs,
+            NowPlayingSession session) {
         this.activity = activity;
         this.root = root;
         this.content = content;
         this.prefs = prefs;
+        this.session = session;
     }
 
     void wire(
@@ -118,6 +125,7 @@ final class Lifecycle {
 
     void onResume() {
         started = true;
+        session.start();
         chrome.startClock();
         hero.start();
         calm.start();
@@ -168,6 +176,7 @@ final class Lifecycle {
         pausedWithOverlay = overlays.isOpen();
         repo.setActive(false);
         pages.pause();
+        session.stop();
         started = false;
         calm.stop();
         PhotoStore.onChanged = null;
@@ -202,5 +211,12 @@ final class Lifecycle {
         hero.reloadWatchNext();
         privacy.refresh();
         setup.refresh();
+    }
+
+    /** The Activity is going away: stop the shared media reader and drop the chrome's observer. */
+    void onDestroy() {
+        session.stop();
+        if (chrome != null) chrome.clear();
+        if (pages != null) pages.clear();
     }
 }

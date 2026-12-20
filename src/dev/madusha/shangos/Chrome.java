@@ -68,6 +68,8 @@ final class Chrome {
     private final StatusIcons status;
     private final LinearLayout capsule;
     private PowerButton power;
+    private NowPlayingChip chip;
+    private FrameLayout root;
     private final View shade;
     private ValueAnimator indicatorMove;
     private int indicatorColor = Theme.white(0x24);
@@ -83,7 +85,14 @@ final class Chrome {
                 }
             };
 
-    Chrome(Context context, Ui ui, Handler handler, Host host, boolean appsBelow) {
+    Chrome(
+            Context context,
+            Ui ui,
+            Handler handler,
+            Host host,
+            boolean appsBelow,
+            Prefs prefs,
+            NowPlayingSession session) {
         pages =
                 appsBelow
                         ? new String[] {"home", "settings"}
@@ -119,7 +128,7 @@ final class Chrome {
         int bpad = ui.px(ChromeLayout.BAR_PAD);
         bar.setPadding(bpad, 0, bpad, 0);
         bar.setBackground(ui.glass(bar, false, ChromeLayout.barRadius()));
-        status = new StatusIcons(context, handler, Prefs.of(context));
+        status = new StatusIcons(context, handler, prefs);
         capsule = new LinearLayout(context);
         capsule.setOrientation(LinearLayout.HORIZONTAL);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
@@ -138,6 +147,38 @@ final class Chrome {
         clock.setGravity(Gravity.CENTER_VERTICAL);
         clock.setLetterSpacing(.02f);
         clock.setFontFeatureSettings("tnum");
+        chip =
+                new NowPlayingChip(
+                        context,
+                        ui,
+                        prefs,
+                        session,
+                        new NowPlayingChip.Host() {
+                            @Override
+                            public void click() {
+                                host.click();
+                            }
+
+                            @Override
+                            public void focusLastTab() {
+                                tabs.get(pages.length - 1).requestFocus();
+                            }
+
+                            @Override
+                            public void focusPower() {
+                                if (power != null) power.requestFocus();
+                            }
+
+                            @Override
+                            public void leaveBarDown() {
+                                Chrome.this.leaveBarDown(pageTabIndex());
+                            }
+
+                            @Override
+                            public void chipChanged() {
+                                if (chip != null) chip.post(Chrome.this::constrainChip);
+                            }
+                        });
     }
 
     private TextView newTab(int index) {
@@ -174,7 +215,8 @@ final class Chrome {
                     // Like tabs: Left and Right show the neighbouring page at once, the focus stays
                     // on the bar; Down goes into the page.
                     if (key == KeyEvent.KEYCODE_DPAD_RIGHT && index == pages.length - 1) {
-                        power.requestFocus();
+                        if (chip != null && chip.visible()) chip.focusFirst();
+                        else if (power != null) power.requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -186,13 +228,18 @@ final class Chrome {
                         return true;
                     }
                     if (key != KeyEvent.KEYCODE_DPAD_DOWN) return false;
-                    View widget = index == 0 ? host.firstWidget() : null;
-                    if (!host.page().equals(pages[index])) host.showPage(pages[index], true);
-                    else if (widget != null) widget.requestFocus();
-                    else host.focusFirst();
+                    leaveBarDown(index);
                     return true;
                 });
         return tab;
+    }
+
+    /** Down from a tab or the chip: into the page's first widget or focused tile. */
+    private void leaveBarDown(int index) {
+        View widget = index == 0 ? host.firstWidget() : null;
+        if (!host.page().equals(pages[index])) host.showPage(pages[index], true);
+        else if (widget != null) widget.requestFocus();
+        else host.focusFirst();
     }
 
     /** The darkening layer that goes between the wallpaper and the page. */
@@ -216,13 +263,24 @@ final class Chrome {
 
     /** Puts the tab bar (top left) and the clock/status capsule (top right) over {@code root}. */
     void addTo(FrameLayout root) {
+        this.root = root;
         FrameLayout.LayoutParams bp =
                 new FrameLayout.LayoutParams(-2, ui.px(ChromeLayout.BAR_H), Gravity.TOP | Gravity.START);
         bp.leftMargin = ui.px(Metrics.INSET);
         bp.topMargin = ui.px(ChromeLayout.TOP);
         root.addView(bar, bp);
-        bar.post(() -> moveIndicator(false));
+        bar.post(
+                () -> {
+                    moveIndicator(false);
+                    constrainChip();
+                });
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> constrainChip());
         // The status icons, clock and power share one compact capsule, matching the tab bar.
+        LinearLayout.LayoutParams chipLp =
+                new LinearLayout.LayoutParams(-2, ui.px(ChromeLayout.CHIP_H));
+        chipLp.rightMargin = ui.px(ChromeLayout.ICON_GAP);
+        capsule.addView(chip, chipLp);
+        chip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> constrainChip());
         capsule.addView(status, new LinearLayout.LayoutParams(-2, -1));
         clock.setSingleLine(true);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -1);
@@ -252,6 +310,44 @@ final class Chrome {
         ui.shadow(clock, 6, light);
         shade.setBackgroundColor(light ? Theme.SHADE_LIGHT : Theme.SHADE);
         if (power != null) power.invalidate();
+        if (chip != null) chip.paint(light);
+    }
+
+    /** Keeps the chip inside the room between the tab bar and the rest of the capsule. */
+    private void constrainChip() {
+        if (root == null
+                || chip == null
+                || power == null
+                || bar.getWidth() == 0
+                || capsule.getWidth() == 0) return;
+        float unit = ui.unit;
+        int fixedPx = capsule.getPaddingLeft() + capsule.getPaddingRight();
+        for (int i = 0; i < capsule.getChildCount(); i++) {
+            View child = capsule.getChildAt(i);
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
+            if (child == chip || child.getVisibility() == View.GONE) {
+                if (child == chip) fixedPx += lp.leftMargin + lp.rightMargin;
+                continue;
+            }
+            fixedPx += child.getWidth() + lp.leftMargin + lp.rightMargin;
+        }
+        float max =
+                ChromeLayout.chipMaxWidth(
+                        root.getWidth() / unit,
+                        bar.getRight() / unit,
+                        fixedPx / unit,
+                        Metrics.INSET);
+        chip.setMaxWidth(ui.px(max));
+    }
+
+    /** The Now Playing chip setting changed in Settings: show or hide the chip now. */
+    void refreshNowPlayingChip() {
+        if (chip != null) chip.refresh();
+    }
+
+    /** The launcher is going away: drop the chip's session observer. */
+    void clear() {
+        if (chip != null) chip.clear();
     }
 
     /**
@@ -379,7 +475,8 @@ final class Chrome {
                     (v, key, e) -> {
                         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                         if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
-                            tabs.get(pages.length - 1).requestFocus();
+                            if (chip != null && chip.visible()) chip.focusLast();
+                            else tabs.get(pages.length - 1).requestFocus();
                             return true;
                         }
                         return key == KeyEvent.KEYCODE_DPAD_RIGHT;

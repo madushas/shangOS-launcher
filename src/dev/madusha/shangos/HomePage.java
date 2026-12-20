@@ -38,7 +38,8 @@ final class HomePage implements AppGrid.Page, HomePageView {
             Feedback feedback,
             Pages.Host host,
             Overlays overlays,
-            Selection selection) {
+            Selection selection,
+            NowPlayingSession session) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -57,6 +58,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
                         hero,
                         feedback,
                         host,
+                        session,
                         new BoardLink.Home() {
                             public View down(float x) {
                                 return grid == null ? null : grid.nearestTile(x);

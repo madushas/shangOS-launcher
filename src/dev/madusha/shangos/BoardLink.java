@@ -23,6 +23,7 @@ final class BoardLink implements WidgetBoard.Host {
     private final Hero hero;
     private final Feedback feedback;
     private final Pages.Host host;
+    private final NowPlayingSession session;
     private final Home home;
 
     BoardLink(
@@ -33,6 +34,7 @@ final class BoardLink implements WidgetBoard.Host {
             Hero hero,
             Feedback feedback,
             Pages.Host host,
+            NowPlayingSession session,
             Home home) {
         this.activity = activity;
         this.ui = ui;
@@ -41,6 +43,7 @@ final class BoardLink implements WidgetBoard.Host {
         this.hero = hero;
         this.feedback = feedback;
         this.host = host;
+        this.session = session;
         this.home = home;
     }
 
@@ -135,5 +138,10 @@ final class BoardLink implements WidgetBoard.Host {
     @Override
     public Activity activity() {
         return activity;
+    }
+
+    @Override
+    public NowPlayingSession session() {
+        return session;
     }
 }

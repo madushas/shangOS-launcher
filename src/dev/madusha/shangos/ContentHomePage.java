@@ -32,6 +32,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     private final Selection selection;
     private final FolderPanel folderPanel;
     private final NowPlayingSession session;
+    private final NowPlayingSession.Listener listener = this::onNowPlayingChanged;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     /** The newest programme of each app, from the last time the cards were read. */
@@ -67,7 +68,8 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
             Feedback feedback,
             Pages.Host host,
             Overlays overlays,
-            Selection selection) {
+            Selection selection,
+            NowPlayingSession session) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -75,9 +77,8 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
         this.feedback = feedback;
         this.host = host;
         this.selection = selection;
+        this.session = session;
         folderPanel = new FolderPanel(activity, ui, prefs, repo, feedback, host, overlays);
-        session = new NowPlayingSession(activity);
-        session.setListener(this::onNowPlayingChanged);
     }
 
     // ---- building ----
@@ -132,7 +133,8 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
         railFocused = false;
         autoFocusPending = true;
         refreshHero();
-        session.start();
+        session.addListener(listener);
+        onNowPlayingChanged();
         rail.load();
     }
 
@@ -146,10 +148,10 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     @Override
     public void clear() {
         handler.removeCallbacks(progressTick);
+        session.removeListener(listener);
         rail = null;
         hero = null;
         heroView = null;
-        session.stop();
         if (stage != null) {
             stageLevel = stage.level();
             stage.clear();
@@ -254,7 +256,6 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
 
     @Override
     public void resume() {
-        session.start();
         if (rail != null) rail.load();
         scheduleTick();
     }
@@ -262,7 +263,6 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     @Override
     public void pause() {
         handler.removeCallbacks(progressTick);
-        session.stop();
         if (grid != null) grid.pause();
         if (stage != null) stage.pause();
         folderPanel.pause();

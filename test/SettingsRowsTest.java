@@ -61,6 +61,7 @@ public class SettingsRowsTest {
                         "Wallpaper",
                         "Your name",
                         "Clock",
+                        "Now Playing chip",
                         "Home style",
                         "Layout size",
                         "Status icons",
@@ -76,6 +77,7 @@ public class SettingsRowsTest {
                         "Wallpaper",
                         "Your name",
                         "Clock",
+                        "Now Playing chip",
                         "Home style",
                         "Layout size",
                         "Status icons",
@@ -107,8 +109,8 @@ public class SettingsRowsTest {
     public void aDebugBuildEndsAppearanceWithThePreviewSize() {
         List<String> shown = titles(Section.APPEARANCE, false, true, true);
         assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
-        assertEquals(10, shown.size());
-        assertEquals(9, titles(Section.APPEARANCE, false, true, false).size());
+        assertEquals(11, shown.size());
+        assertEquals(10, titles(Section.APPEARANCE, false, true, false).size());
     }
 
     @Test
@@ -163,7 +165,14 @@ public class SettingsRowsTest {
         assertEquals(
                 new HashSet<>(
                         Arrays.asList(
-                                "clock", "motion", "living", "lighting", "glass", "calm", "sound")),
+                                "clock",
+                                "now-playing-chip",
+                                "motion",
+                                "living",
+                                "lighting",
+                                "glass",
+                                "calm",
+                                "sound")),
                 switches);
     }
 
@@ -177,7 +186,7 @@ public class SettingsRowsTest {
             assertTrue(s.title, titles.add(s.title));
             assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
         }
-        assertEquals(29, SettingsRows.all().size());
+        assertEquals(30, SettingsRows.all().size());
     }
 
     @Test
@@ -185,11 +194,11 @@ public class SettingsRowsTest {
         // Dialogs return to a row by id; renaming one breaks them. Never edit this list, extend it.
         assertEquals(
                 Arrays.asList(
-                        "wallpaper", "name", "clock", "home-style", "size", "status", "all-apps", "home-layout",
-                        "names", "preview-size", "motion", "living", "lighting", "glass",
-                        "glass-strength", "calm", "performance", "sound", "widgets", "city",
-                        "temperature", "home-screen", "apps-order", "hidden", "privacy", "setup",
-                        "screensaver", "device", "about"),
+                        "wallpaper", "name", "clock", "now-playing-chip", "home-style", "size",
+                        "status", "all-apps", "home-layout", "names", "preview-size", "motion",
+                        "living", "lighting", "glass", "glass-strength", "calm", "performance",
+                        "sound", "widgets", "city", "temperature", "home-screen", "apps-order",
+                        "hidden", "privacy", "setup", "screensaver", "device", "about"),
                 allIds());
     }
 
@@ -224,8 +233,9 @@ public class SettingsRowsTest {
     public void everyIdConstantNamesAListedRow() {
         for (String id :
                 new String[] {
-                    SettingsRows.WALLPAPER, SettingsRows.NAME, SettingsRows.SIZE,
-                    SettingsRows.STATUS, SettingsRows.HOME_LAYOUT, SettingsRows.NAMES,
+                    SettingsRows.WALLPAPER, SettingsRows.NAME, SettingsRows.NOW_PLAYING_CHIP,
+                    SettingsRows.SIZE, SettingsRows.STATUS, SettingsRows.HOME_LAYOUT,
+                    SettingsRows.NAMES,
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.CITY, SettingsRows.APPS_ORDER, SettingsRows.HIDDEN
                 }) assertNotNull(id, SettingsRows.of(id));

@@ -54,8 +54,10 @@ public final class MainActivity extends Activity {
         // Navigator and Lifecycle come first because the hosts below point back at them; they get
         // their parts in createShell (see their class comments).
         navigator = new Navigator(prefs, ui, feedback, performance, root, content);
-        lifecycle = new Lifecycle(this, root, content, prefs);
-        Chrome chrome = new Chrome(this, ui, handler, navigator, prefs.appsBelow());
+        NowPlayingSession session = new NowPlayingSession(this);
+        lifecycle = new Lifecycle(this, root, content, prefs, session);
+        Chrome chrome =
+                new Chrome(this, ui, handler, navigator, prefs.appsBelow(), prefs, session);
         OverlayLink overlayLink = new OverlayLink(root, content, chrome, feedback, this, navigator);
         Overlays overlays = new Overlays(overlayLink, ui);
         daylightSync =
@@ -167,7 +169,8 @@ public final class MainActivity extends Activity {
                         hero,
                         feedback,
                         overlays,
-                        new PagesLink(navigator, lifecycle, chrome, launcher));
+                        new PagesLink(navigator, lifecycle, chrome, launcher),
+                        session);
         // The previous launch's apps are already known: warm their pictures before the first frame.
         if (repo.loaded()) repo.prefetch(pages.visibleApps(false), Lifecycle.PREFETCH);
         createShell(prefs, ui, feedback, performance, chrome, overlays, hero, powerMenu, calm);
@@ -287,6 +290,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (lifecycle != null) lifecycle.onDestroy();
         if (repo != null) repo.stop();
         if (wallpaper != null) wallpaper.shutdown();
         super.onDestroy();

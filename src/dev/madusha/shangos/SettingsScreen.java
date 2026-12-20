@@ -38,6 +38,9 @@ final class SettingsScreen {
 
         void clockVisible(boolean visible);
 
+        /** The top-bar Now Playing chip was switched on or off. */
+        void nowPlayingChipChanged();
+
         /** The living wallpaper or the performance choice changed. */
         void ambientChanged();
 

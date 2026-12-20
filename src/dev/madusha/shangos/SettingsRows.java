@@ -117,6 +117,7 @@ final class SettingsRows {
     static final String WALLPAPER = "wallpaper";
     static final String NAME = "name";
     static final String CLOCK = "clock";
+    static final String NOW_PLAYING_CHIP = "now-playing-chip";
     static final String HOME_STYLE = "home-style";
     static final String SIZE = "size";
     static final String STATUS = "status";
@@ -178,6 +179,14 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 "Show or hide the clock.");
+        row(
+                Section.APPEARANCE,
+                NOW_PLAYING_CHIP,
+                "Now Playing chip",
+                Kind.SWITCH,
+                Rule.ALWAYS,
+                null,
+                null);
         row(
                 Section.APPEARANCE,
                 HOME_STYLE,

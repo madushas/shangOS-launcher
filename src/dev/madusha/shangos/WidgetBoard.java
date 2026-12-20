@@ -78,6 +78,9 @@ final class WidgetBoard extends FrameLayout {
         Prefs prefs();
 
         Activity activity();
+
+        /** The launcher's shared media session, which the Now Playing widget observes. */
+        NowPlayingSession session();
     }
 
     static String title(String id) {
@@ -232,7 +235,7 @@ final class WidgetBoard extends FrameLayout {
             case "weather":
                 return new WeatherWidget(c, host);
             case "music":
-                return new NowPlayingWidget(c, host);
+                return new NowPlayingWidget(c, host, host.session());
             case "control":
                 return new ControlWidget(c, host);
             case "inputs":

@@ -142,6 +142,17 @@ final class SettingsPages {
                                 "Clock",
                                 "Shows the time in the top-right corner of every page.")));
         add(
+                SettingsRow.toggle(
+                        NOW_PLAYING_CHIP,
+                        Prefs.NOW_PLAYING_CHIP,
+                        host::nowPlayingChipChanged,
+                        help(
+                                0,
+                                "Now Playing chip",
+                                "Shows the track or video playing on this TV in the top bar, with"
+                                        + " play, pause, previous and next controls. Needs"
+                                        + " notification access.")));
+        add(
                 SettingsRow.value(
                         HOME_STYLE,
                         display::styleLabel,

@@ -50,6 +50,11 @@ final class SettingsLink implements SettingsScreen.Host {
     }
 
     @Override
+    public void nowPlayingChipChanged() {
+        chrome.refreshNowPlayingChip();
+    }
+
+    @Override
     public void ambientChanged() {
         navigator.wallpaper().syncAmbient();
     }
