@@ -92,6 +92,9 @@ final class Metrics {
     /** Side margin of every shelf and row, and the height of the All apps header. */
     static final float INSET = 50, PEEK_H = 22;
 
+    /** Where the all apps handle's header sits at the bottom of Home (AllApps.PEEK_Y). */
+    static final float ALL_APPS_PEEK_Y = 516;
+
     /** Where the scrolling tile area starts on Home, and on the Apps tab. */
     static final float HOME_TILES_Y = 388, APPS_TILES_Y = 200;
 

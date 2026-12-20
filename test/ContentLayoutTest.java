@@ -30,7 +30,7 @@ public class ContentLayoutTest {
                     assertTrue(
                             at,
                             ContentLayout.cardsY(true) + ContentLayout.cardH()
-                                    <= Metrics.SCREEN_H - 32); // clear of AllApps.PEEK_Y (516)
+                                    <= Metrics.ALL_APPS_PEEK_Y - ContentLayout.HANDLE_CLEAR);
             }
     }
 
@@ -196,7 +196,13 @@ public class ContentLayoutTest {
     }
 
     private static final String[] ROW_COMBOS = {
-        "continue,apps", "recent,apps", "continue,recent,apps", "recent,continue,apps", "apps"
+        "continue,apps",
+        "recent,apps",
+        "continue,recent,apps",
+        "recent,continue,apps",
+        "apps",
+        null,
+        ""
     };
 
     @Test
@@ -247,9 +253,9 @@ public class ContentLayoutTest {
                             assertTrue(
                                     at,
                                     cardsBottom
-                                            <= Metrics.SCREEN_H
-                                                    - 32
-                                                    + .02f); // clear of AllApps.PEEK_Y (516)
+                                            <= Metrics.ALL_APPS_PEEK_Y
+                                                    - ContentLayout.HANDLE_CLEAR
+                                                    + .02f);
                         assertTrue(
                                 at,
                                 ContentLayout.appsLabelY(below, expanded)

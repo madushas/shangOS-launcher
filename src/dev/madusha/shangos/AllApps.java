@@ -25,7 +25,7 @@ import android.widget.TextView;
  */
 final class AllApps {
     /** Where the second panel's header sits on Home, and where it sits once the stage is up. */
-    static final float PEEK_Y = 516, TOP_Y = 100;
+    static final float PEEK_Y = Metrics.ALL_APPS_PEEK_Y, TOP_Y = 100;
 
     /** How far the stage slides. */
     static final float SLIDE = PEEK_Y - TOP_Y;

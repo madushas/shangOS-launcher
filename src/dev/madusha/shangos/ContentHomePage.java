@@ -26,7 +26,7 @@ import java.util.List;
  * returning up to the app shelf or hero restores expanded. Left/Right in a rail keeps the state,
  * preserving the 0.8.4 launch and row browsing. Empty rails take no focus or heading.
  */
-final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Host {
+final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.Host {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -42,13 +42,12 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     /** The newest programme of each app, from the last time the Continue row was read. */
     private final HashMap<String, ContentItem> programmes = new HashMap<>();
 
-    private final ArrayList<WatchRail> rails = new ArrayList<>();
     private AppGrid grid;
     private AllApps stage;
     private ContentHero hero;
     private FrameLayout heroView;
     private TextView appsHeading;
-    private WatchRail activeRail, displayRail;
+    private ContentRails rails;
     private boolean below, heroExpanded = true;
     private boolean railFocused, autoFocusPending;
     private int stageLevel;
@@ -88,10 +87,10 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
 
     @Override
     public void build(FrameLayout content) {
+        programmes.clear();
         below = prefs.appsBelow();
         heroExpanded = true;
-        rails.clear();
-        activeRail = displayRail = null;
+        rails = null;
         FrameLayout page = content;
         if (below) {
             stage =
@@ -131,36 +130,26 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
                         new HomeGridSource(prefs, repo),
                         this);
         grid.build(page);
-        String rows = prefs.homeRows();
-        boolean hasRecent = HomeRows.hasRecent(rows);
-        for (String row : HomeRows.railRows(rows)) {
-            boolean cont = HomeRows.CONTINUE.equals(row);
-            WatchRail rail =
-                    new WatchRail(
-                            activity,
-                            ui,
-                            prefs,
-                            repo,
-                            feedback,
-                            host.light(),
-                            session,
-                            row,
-                            cont && !hasRecent,
-                            this);
-            rails.add(rail);
-            View view = rail.view();
-            view.setVisibility(View.GONE);
-            page.addView(
-                    view,
-                    ui.pos(960, ContentLayout.railH(), 0, ContentLayout.cardsLabelY(below, true)));
-        }
+        rails =
+                new ContentRails(
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        feedback,
+                        host.light(),
+                        session,
+                        page,
+                        prefs.homeRows(),
+                        ContentLayout.cardsLabelY(below, true),
+                        this);
         if (below) stage.finish(grid, selection.pkg());
         railFocused = false;
-        autoFocusPending = true;
+        autoFocusPending = rails.hasContinue();
         refreshHero();
         session.addListener(listener);
         onNowPlayingChanged();
-        for (WatchRail rail : rails) rail.load();
+        rails.loadAll();
     }
 
     private void wireHero() {
@@ -174,14 +163,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     public void clear() {
         handler.removeCallbacks(progressTick);
         session.removeListener(listener);
-        rails.clear();
-        activeRail = displayRail = null;
+        rails = null;
+        programmes.clear();
         hero = null;
         heroView = null;
         appsHeading = null;
         below = false;
         heroExpanded = true;
         railFocused = false;
+        autoFocusPending = false;
         if (stage != null) {
             stageLevel = stage.level();
             stage.clear();
@@ -206,9 +196,14 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     @Override
     public boolean rise() {
         if (grid == null || !grid.rise(heroView, null)) return false;
-        ArrayList<View> views = new ArrayList<>();
-        for (WatchRail rail : rails) views.add(rail.view());
-        if (!views.isEmpty()) Rise.play(ui, views, null);
+        if (rails != null) {
+            List<WatchRail> rows = rails.all();
+            if (!rows.isEmpty()) {
+                ArrayList<View> views = new ArrayList<>();
+                for (WatchRail rail : rows) views.add(rail.view());
+                Rise.play(ui, views, null);
+            }
+        }
         return true;
     }
 
@@ -216,25 +211,21 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     public void entering(List<View> out) {
         if (grid != null) grid.entering(out);
         if (heroView != null) out.add(heroView);
-        for (WatchRail rail : rails) out.add(rail.view());
+        if (rails != null) for (WatchRail rail : rails.all()) out.add(rail.view());
     }
 
     // ---- focus and Back ----
+
     @Override
     public void focusFirst() {
         if (stage != null && stage.level() == 1) {
             stage.focus();
             return;
         }
-        WatchRail featured = featuredRail();
-        if (featured != null) {
-            showRail(featured, 0, false);
-            if (featured.focus(0)) {
-                activeRail = featured;
-                autoFocusPending = false;
-                setHeroExpanded(true);
-                return;
-            }
+        if (rails != null && rails.focusFeatured()) {
+            autoFocusPending = false;
+            setHeroExpanded(true);
+            return;
         }
         if (grid != null) grid.focusSelected();
         setHeroExpanded(true);
@@ -293,7 +284,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
 
     @Override
     public void resume() {
-        for (WatchRail rail : rails) rail.load();
+        if (rails != null) rails.loadAll();
         scheduleTick();
     }
 
@@ -308,14 +299,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     @Override
     public void refreshWidgets() {
         session.refresh();
-        for (WatchRail rail : rails) rail.load();
+        if (rails != null) rails.loadAll();
     }
 
     // ---- now playing ----
+
     private void onNowPlayingChanged() {
-        if (rails.isEmpty()) return;
-        for (WatchRail rail : rails) rail.syncNowPlaying();
-        WatchRail cont = continueRail();
+        if (rails == null) return;
+        rails.syncAllNowPlaying();
+        WatchRail cont = rails.continueRail();
         ContentItem np = cont == null ? null : cont.nowPlayingItem();
         if (railFocused && hero != null) {
             ContentItem current = hero.item();
@@ -326,15 +318,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     }
 
     private boolean needsTick() {
-        if (hero != null && hero.item() != null && hero.item().kind == ContentItem.NOW_PLAYING)
-            return true;
-        for (WatchRail rail : rails) if (rail.count() > 0) return true;
-        return false;
+        boolean heroNowPlaying =
+                hero != null && hero.item() != null && hero.item().kind == ContentItem.NOW_PLAYING;
+        boolean railNowPlaying = rails != null && rails.displayedHasNowPlaying();
+        return ContentRows.needsProgressTick(heroNowPlaying, railNowPlaying);
     }
 
     private void syncProgress() {
         float progress = session.progress();
-        if (displayRail != null) displayRail.updateNowPlayingProgress(progress);
+        if (rails != null) rails.updateProgress(progress);
         if (hero != null && hero.item() != null && hero.item().kind == ContentItem.NOW_PLAYING)
             hero.updateProgress(progress, session.positionText());
     }
@@ -347,14 +339,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     }
 
     // ---- the hero ----
+
     private void showApp(App app) {
-        WatchRail cont = continueRail();
+        WatchRail cont = rails == null ? null : rails.continueRail();
         ContentItem now = cont == null ? null : cont.nowPlayingItem();
         if (now != null && app.pkg.equals(now.pkg)) {
             hero.show(now);
             return;
         }
-        ContentItem programme = programmes.get(app.pkg);
+        ContentItem programme = cont != null && cont.loadDone() ? programmes.get(app.pkg) : null;
         hero.show(
                 programme != null
                         ? programme
@@ -383,12 +376,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
             appsHeading.setLayoutParams(lp);
         }
         if (grid != null) grid.placeWindow(ContentLayout.appsY(below, expanded));
-        for (WatchRail rail : rails) {
-            View view = rail.view();
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-            lp.topMargin = ui.px(ContentLayout.cardsLabelY(below, expanded));
-            view.setLayoutParams(lp);
-        }
+        if (rails != null) rails.moveTo(ContentLayout.cardsLabelY(below, expanded));
     }
 
     /** Up leaves for the tab bar, Down for the apps, Left/Right move between hero controls. */
@@ -429,6 +417,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     }
 
     // ---- AppGrid.Page: focus moves in Home's row of items ----
+
     @Override
     public void selected(GridItem item) {
         railFocused = false;
@@ -467,13 +456,9 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     @Override
     public boolean below(int column, float x) {
         autoFocusPending = false;
-        WatchRail target =
-                activeRail != null && activeRail.count() > 0 ? activeRail : firstNonEmptyRail();
-        if (target != null) {
-            showRail(target, 1, true);
-            activeRail = target;
+        if (rails != null && rails.focusFromShelf(x)) {
             setHeroExpanded(false);
-            if (target.focusNearest(x)) return true;
+            return true;
         }
         return stage != null && stage.down(column);
     }
@@ -485,13 +470,12 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
         else host.pageTab().requestFocus();
     }
 
-    // ---- WatchRail.Host: focus moves among and between the card rows ----
+    // ---- ContentRails.Host: focus moves among and between the card rows ----
+
     @Override
-    public void focused(WatchRail rail, ContentItem item, int index) {
+    public void railFocused(WatchRail rail, ContentItem item, int index) {
         railFocused = true;
         autoFocusPending = false;
-        activeRail = rail;
-        if (displayRail != rail) showRail(rail, 0, false);
         if (stage != null) stage.hint(false);
         if (hero == null) return;
         hero.show(item);
@@ -499,155 +483,52 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
             rail.updateNowPlayingProgress(session.progress());
             hero.updateProgress(session.progress(), session.positionText());
         }
+        scheduleTick();
     }
 
     @Override
-    public boolean up(WatchRail rail, float x) {
-        int at = rails.indexOf(rail);
-        WatchRail previous = null;
-        for (int i = at - 1; i >= 0; i--)
-            if (rails.get(i).count() > 0) {
-                previous = rails.get(i);
-                break;
-            }
-        if (previous != null) {
-            showRail(previous, -1, true);
-            activeRail = previous;
-            return previous.focusNearest(x);
-        }
-        if (grid != null) {
-            AppTile tile = grid.nearestTile(x);
-            if (tile != null) {
-                setHeroExpanded(true);
-                tile.requestFocus();
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @Override
-    public boolean down(WatchRail rail, int index) {
-        int at = rails.indexOf(rail);
-        WatchRail next = null;
-        for (int i = at + 1; i < rails.size(); i++)
-            if (rails.get(i).count() > 0) {
-                next = rails.get(i);
-                break;
-            }
-        if (next != null) {
-            showRail(next, 1, true);
-            activeRail = next;
-            setHeroExpanded(false);
-            return next.focus(index);
-        }
-        return stage != null && stage.down(index);
-    }
-
-    @Override
-    public void loaded(WatchRail rail, List<ContentItem> items) {
+    public void railLoaded(WatchRail rail, List<ContentItem> items) {
         if (rail.isContinueRow()) {
             programmes.clear();
             for (ContentItem item : items)
                 if (item.kind == ContentItem.PROGRAMME) programmes.putIfAbsent(item.pkg, item);
         }
         if (autoFocusPending) {
-            WatchRail featured = featuredRail();
-            if (featured != null) {
-                showRail(featured, 0, false);
-                if (featured.focus(0)) {
-                    activeRail = featured;
-                    autoFocusPending = false;
-                    setHeroExpanded(true);
-                }
-            } else if (allRailsLoaded()) {
+            if (rails != null && rails.focusFeatured()) {
+                autoFocusPending = false;
+                setHeroExpanded(true);
+            } else if (rails == null || rails.continueLoaded()) {
                 autoFocusPending = false;
             }
         }
-        updateRailDisplay(false, 0);
         refreshHero(); // the app in focus may have something to resume now
+        scheduleTick();
     }
 
     @Override
-    public void focusLost(WatchRail rail) {
-        if (activeRail == rail) activeRail = null;
+    public void railFocusLost(WatchRail rail) {
         railFocused = false;
-        updateRailDisplay(false, 0);
         setHeroExpanded(true);
         if (grid != null) grid.focusSelected();
     }
 
-    private WatchRail continueRail() {
-        for (WatchRail rail : rails) if (rail.isContinueRow()) return rail;
-        return null;
-    }
-
-    private WatchRail featuredRail() {
-        for (WatchRail rail : rails) {
-            ContentItem first = rail.first();
-            if (first != null && first.featured()) return rail;
-        }
-        return null;
-    }
-
-    private WatchRail firstNonEmptyRail() {
-        for (WatchRail rail : rails) if (rail.count() > 0) return rail;
-        return null;
-    }
-
-    private WatchRail firstEmptyStateRail() {
-        for (WatchRail rail : rails) if (rail.showsEmpty()) return rail;
-        return null;
-    }
-
-    private boolean allRailsLoaded() {
-        for (WatchRail rail : rails) if (!rail.loadDone()) return false;
+    @Override
+    public boolean railUp(float x) {
+        if (grid == null) return false;
+        AppTile tile = grid.nearestTile(x);
+        if (tile == null || !tile.requestFocus()) return false;
+        setHeroExpanded(true);
         return true;
     }
 
-    /** Shows the active or first non-empty row; falls back to the Continue empty state. */
-    private void updateRailDisplay(boolean animate, int direction) {
-        if (activeRail != null && activeRail.count() == 0) activeRail = null;
-        WatchRail target = activeRail != null ? activeRail : firstNonEmptyRail();
-        if (target == null) target = firstEmptyStateRail();
-        showRail(target, direction, animate);
+    @Override
+    public boolean railDown(int index) {
+        return stage != null && stage.down(index);
     }
 
-    /** Shows one rail window (fade/slide with motion, instant otherwise); null hides all. */
-    private void showRail(WatchRail target, int direction, boolean animate) {
-        if (target == displayRail) {
-            if (target != null && target.view().getVisibility() != View.VISIBLE)
-                target.view().setVisibility(View.VISIBLE);
-            return;
-        }
-        WatchRail old = displayRail;
-        displayRail = target;
-        if (old != null) {
-            View view = old.view();
-            view.animate().cancel();
-            view.setVisibility(View.GONE);
-            view.setAlpha(1f);
-            view.setTranslationY(0);
-        }
-        if (target == null) return;
-        View view = target.view();
-        view.animate().cancel();
-        view.setVisibility(View.VISIBLE);
-        if (session != null && session.active() && session.has())
-            target.updateNowPlayingProgress(session.progress());
-        if (animate && feedback.motion()) {
-            view.setAlpha(0f);
-            view.setTranslationY(ui.px(direction < 0 ? -12 : 12));
-            view.animate()
-                    .alpha(1f)
-                    .translationY(0)
-                    .setDuration(220)
-                    .setInterpolator(Motion.EASE)
-                    .start();
-        } else {
-            view.setAlpha(1f);
-            view.setTranslationY(0);
-        }
+    @Override
+    public void railDisplayChanged() {
+        scheduleTick();
     }
 
     @Override

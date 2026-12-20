@@ -26,9 +26,13 @@ final class HomeRowSettings {
 
     String about() {
         return "Which rows Content first Home shows and in which order. Your apps always show."
-                + " Continue watching holds Now Playing, programmes and the access card; Recently"
-                + " opened is a separate row for apps you used recently (when it is off, those apps"
-                + " appear at the end of Continue watching). With both rails on, Down and Up page"
+                + " Continue watching holds Now Playing and Watch Next programmes, plus the"
+                + " Allow access card when Watch Next listings are not granted (on TVs that"
+                + " offer that permission). Recently opened is a"
+                + " separate row for apps you used recently. When Recently opened is off, recent"
+                + " apps appear at the end of Continue watching (after programmes, before the"
+                + " access card, within the row limits) only if Continue watching is on; with"
+                + " both rails off no card row is shown. With both rails on, Down and Up page"
                 + " between them in the saved order.";
     }
 

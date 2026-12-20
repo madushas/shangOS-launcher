@@ -118,5 +118,8 @@ public class HomeRowsTest {
         assertEquals("Recently + Continue + Apps", HomeRows.summary("recent,continue,apps"));
         assertEquals("Apps", HomeRows.summary("apps"));
         assertEquals("Continue + Apps", HomeRows.summary(null));
+        assertEquals("Continue + Apps", HomeRows.summary(""));
+        assertEquals("Continue + Apps", HomeRows.summary("   "));
+        assertEquals("Apps + Continue + Recently", HomeRows.summary("apps,continue,recent,apps"));
     }
 }

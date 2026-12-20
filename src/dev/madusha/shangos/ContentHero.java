@@ -358,23 +358,25 @@ final class ContentHero {
 
     /** Applies the visible chrome for {@code item} in the current expanded/compact state. */
     private void applyChrome(ContentItem item) {
-        boolean hasDescription =
-                ContentLayout.description()
-                        && description != null
-                        && !item.description.isEmpty();
+        boolean hasDescription = !item.description.isEmpty();
         if (description != null)
-            description.setVisibility(expanded && hasDescription ? View.VISIBLE : View.GONE);
-        button.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        focusable(button, expanded);
+            description.setVisibility(
+                    ContentHeroState.descriptionVisible(
+                                    expanded, ContentLayout.description(), hasDescription)
+                            ? View.VISIBLE
+                            : View.GONE);
+        button.setVisibility(ContentHeroState.buttonVisible(expanded) ? View.VISIBLE : View.GONE);
+        focusable(button, ContentHeroState.controlFocusable(expanded));
         boolean nowPlaying = item.kind == ContentItem.NOW_PLAYING;
-        boolean showPrev = expanded && nowPlaying && item.canPrevious;
-        boolean showNext = expanded && nowPlaying && item.canNext;
+        boolean showPrev =
+                ContentHeroState.showPrevious(expanded, nowPlaying, item.canPrevious);
+        boolean showNext = ContentHeroState.showNext(expanded, nowPlaying, item.canNext);
         prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
-        focusable(prev, expanded);
-        focusable(next, expanded);
-        info.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        boolean bar = item.progress >= 0;
+        focusable(prev, ContentHeroState.controlFocusable(expanded));
+        focusable(next, ContentHeroState.controlFocusable(expanded));
+        info.setVisibility(ContentHeroState.infoVisible(expanded) ? View.VISIBLE : View.GONE);
+        boolean bar = ContentHeroState.progressVisible(expanded, item.progress >= 0);
         track.setVisibility(bar ? View.VISIBLE : View.GONE);
         fill.setVisibility(bar ? View.VISIBLE : View.GONE);
         left.setVisibility(bar ? View.VISIBLE : View.GONE);
@@ -390,13 +392,13 @@ final class ContentHero {
     /** Visual state before the first item is shown (compact hides every action). */
     private void applyEmptyChrome() {
         if (description != null) description.setVisibility(View.GONE);
-        button.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        focusable(button, expanded);
+        button.setVisibility(ContentHeroState.buttonVisible(expanded) ? View.VISIBLE : View.GONE);
+        focusable(button, ContentHeroState.controlFocusable(expanded));
         prev.setVisibility(View.GONE);
         next.setVisibility(View.GONE);
-        focusable(prev, expanded);
-        focusable(next, expanded);
-        info.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        focusable(prev, ContentHeroState.controlFocusable(expanded));
+        focusable(next, ContentHeroState.controlFocusable(expanded));
+        info.setVisibility(ContentHeroState.infoVisible(expanded) ? View.VISIBLE : View.GONE);
         track.setVisibility(View.GONE);
         fill.setVisibility(View.GONE);
         left.setVisibility(View.GONE);
@@ -421,8 +423,9 @@ final class ContentHero {
             texts.setLayoutParams(tp);
         }
         move(button, 0, y);
-        boolean showPrev = expanded && nowPlaying && item.canPrevious;
-        boolean showNext = expanded && nowPlaying && item.canNext;
+        boolean showPrev =
+                ContentHeroState.showPrevious(expanded, nowPlaying, item.canPrevious);
+        boolean showNext = ContentHeroState.showNext(expanded, nowPlaying, item.canNext);
         prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
         float ty = y + (ContentLayout.BUTTON_H - ContentLayout.TRANSPORT) / 2f;

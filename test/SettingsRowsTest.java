@@ -102,6 +102,7 @@ public class SettingsRowsTest {
         for (SettingsRows.Spec s : SettingsRows.visible(Section.HOME, content)) home.add(s.id);
         assertFalse(home.contains("widgets"));
         assertTrue(home.contains("home-rows"));
+        assertNull(SettingsRows.of("home-rows").siteText);
         // Home rows follows Content first everywhere else (below/tab, any tier/debug combination).
         for (boolean below : new boolean[] {false, true})
             for (boolean animates : new boolean[] {false, true})

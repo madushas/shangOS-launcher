@@ -41,8 +41,11 @@ final class WatchRail {
         /** Down on card {@code index}: true if something below takes the focus. */
         boolean down(WatchRail row, int index);
 
-        /** The list changed; {@code items} is what {@code row} shows now. */
+        /** The list changed (or Continue finished loading); {@code items} is what the row shows. */
         void loaded(WatchRail row, List<ContentItem> items);
+
+        /** True when {@code row} is the currently displayed rail window. */
+        boolean displayed(WatchRail row);
 
         /** The focused card disappeared because the row became empty. */
         void focusLost(WatchRail row);
@@ -182,7 +185,7 @@ final class WatchRail {
                 base.clear();
                 base.addAll(list);
                 loadDone = true;
-                syncNowPlaying();
+                syncNowPlaying(true);
             });
         });
     }
@@ -193,6 +196,10 @@ final class WatchRail {
 
     /** Rebuilds the row after a session change (metadata, play state, transport availability). */
     void syncNowPlaying() {
+        syncNowPlaying(false);
+    }
+
+    private void syncNowPlaying(boolean loadFinished) {
         if (window == null || !window.isAttachedToWindow()) return;
         ArrayList<ContentItem> list = new ArrayList<>();
         if (continueRow) {
@@ -200,8 +207,11 @@ final class WatchRail {
             if (nowPlaying != null) list.add(nowPlaying);
         }
         list.addAll(base);
-        show(list);
-        host.loaded(this, items);
+        boolean changed = show(list);
+        // Continue always reports its finished load so programmes/auto-focus stay valid; other rows
+        // notify only when their content changed or when they are the displayed row.
+        if (changed || host.displayed(this) || (continueRow && loadFinished))
+            host.loaded(this, items);
     }
 
     private ArrayList<ContentItem> collect(Context context) {
@@ -220,12 +230,15 @@ final class WatchRail {
 
     // ---- the cards ----
 
-    /** Builds the cards again, only when the list changed, keeping focus on the same place. */
-    private void show(ArrayList<ContentItem> list) {
-        if (!window.isAttachedToWindow()) return;
+    /**
+     * Builds the cards again, only when the list changed, keeping focus on the same place. Returns
+     * true when the row was rebuilt.
+     */
+    private boolean show(ArrayList<ContentItem> list) {
+        if (!window.isAttachedToWindow()) return false;
         StringBuilder id = new StringBuilder();
         for (ContentItem i : list) id.append(i.key).append(';');
-        if (id.toString().equals(shown)) return;
+        if (id.toString().equals(shown)) return false;
         shown = id.toString();
         int focused = -1;
         for (int i = 0; i < cells.size(); i++) if (cells.get(i).hasFocus()) focused = i;
@@ -270,6 +283,7 @@ final class WatchRail {
             if (!cells.isEmpty()) cells.get(Math.min(focused, cells.size() - 1)).requestFocus();
             else host.focusLost(this);
         }
+        return true;
     }
 
     private View card(ContentItem item, int index) {
@@ -471,10 +485,10 @@ final class WatchRail {
             case KeyEvent.KEYCODE_DPAD_UP:
                 int[] at = new int[2];
                 card.getLocationOnScreen(at);
-                host.up(this, at[0] + card.getWidth() / 2f);
+                if (!host.up(this, at[0] + card.getWidth() / 2f)) card.requestFocus();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                host.down(this, index);
+                if (!host.down(this, index)) card.requestFocus();
                 return true;
             default:
                 return false;
