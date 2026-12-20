@@ -100,6 +100,8 @@ final class Lifecycle {
         if (repo.authoritative()) {
             HomeData.cleanup(prefs, repo);
             TileArtStore.prune(activity, HomeData.installed(repo));
+        } else if (repo.loaded()) {
+            TileArtStore.warm(activity, HomeData.installed(repo));
         }
         repo.prefetch(pages.visibleApps(false), PREFETCH);
         navigator.showPage(navigator.page(), true);

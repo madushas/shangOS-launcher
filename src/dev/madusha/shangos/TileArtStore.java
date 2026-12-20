@@ -46,8 +46,8 @@ import java.util.concurrent.Executors;
  * final commit of an import share one lock; imports recheck their captured generation before
  * atomically replacing a file, so a stale decode or superseded import can never repopulate cache
  * or presence after a remove/invalidate. {@link #cached}, {@link #has}, {@link #remove}, {@link
- * #clearCache}, {@link #invalidate} and {@link #probe} touch memory only on the calling thread;
- * {@link #prune}, {@link #probe}, {@link #importUri} and {@link #request} do their I/O off main.
+ * #clearCache} and {@link #invalidate} touch memory only on the calling thread; {@link #prune},
+ * {@link #warm}, {@link #importUri} and {@link #request} do their I/O off main.
  */
 final class TileArtStore {
     private TileArtStore() {}
@@ -92,9 +92,9 @@ final class TileArtStore {
     }
 
     /**
-     * True when custom art is known to exist for {@code pkg}. Reads only the in-memory index filled
-     * by background probes, imports, removes and pruning; never touches disk on the calling thread.
-     * Call {@link #probe} before gating a menu item that must know the current file state.
+     * True when custom art is known to exist for {@code pkg}. Reads only the in-memory index warmed
+     * off-main for installed packages and kept by imports, removes and pruning; never touches disk
+     * on the calling thread.
      */
     static boolean has(Context context, String pkg) {
         if (context == null || !TileArtFiles.validPackage(pkg)) return false;
@@ -113,52 +113,54 @@ final class TileArtStore {
     }
 
     /**
-     * Checks off the main thread whether {@code pkg} has a stored art file, updating the presence
-     * index before running {@code onDone} on the main thread. Invalid packages or missing context
-     * still call back without touching disk.
+     * Resolves stored-file presence for {@code installed} off the main thread, so synchronous menu
+     * checks of {@link #has} see accurate Reset visibility without touching disk on main. A null or
+     * empty collection does nothing; invalid package names are skipped. Runs on the tile-art IO
+     * queue alongside imports/removes/prunes.
      */
-    static void probe(Context context, String pkg, @Nullable Runnable onDone) {
-        if (context == null || !TileArtFiles.validPackage(pkg)) {
-            post(onDone);
-            return;
+    static void warm(Context context, @Nullable Collection<String> installed) {
+        if (context == null || installed == null) return;
+        final HashSet<String> seen = new HashSet<>();
+        final ArrayList<String> pkgs = new ArrayList<>();
+        for (String pkg : installed) {
+            if (TileArtFiles.validPackage(pkg) && seen.add(pkg)) pkgs.add(pkg);
         }
+        if (pkgs.isEmpty()) return;
         final Context app = context.getApplicationContext();
-        final int version;
-        synchronized (LOCK) {
-            version = versionLocked(pkg);
-        }
         try {
-            IO.execute(
-                    () -> {
-                        boolean exists = false;
-                        try {
-                            File dir = dirFor(app);
-                            File target = TileArtFiles.child(dir, pkg);
-                            exists =
-                                    target != null
-                                            && target.isFile()
-                                            && TileArtFiles.isInside(dir, target);
-                        } catch (RuntimeException | OutOfMemoryError e) {
-                            Dbg.d("tile_art", "probe failed: " + e.getClass().getSimpleName());
-                        }
-                        synchronized (LOCK) {
-                            if (versionLocked(pkg) == version) {
-                                if (exists) {
-                                    PRESENT.add(pkg);
-                                    ABSENT.remove(pkg);
-                                } else {
-                                    PRESENT.remove(pkg);
-                                    ABSENT.add(pkg);
-                                    BROKEN.remove(pkg);
-                                    CACHE.remove(pkg);
-                                }
-                            }
-                        }
-                        post(onDone);
-                    });
+            IO.execute(() -> warmNow(app, pkgs));
         } catch (RuntimeException e) {
-            Dbg.d("tile_art", "probe failed: " + e.getClass().getSimpleName());
-            post(onDone);
+            Dbg.d("tile_art", "warm failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    @WorkerThread
+    private static void warmNow(Context app, List<String> pkgs) {
+        try {
+            File dir = dirFor(app);
+            HashMap<String, Boolean> exists = new HashMap<>();
+            for (String pkg : pkgs) {
+                File target = TileArtFiles.child(dir, pkg);
+                exists.put(
+                        pkg,
+                        target != null && target.isFile() && TileArtFiles.isInside(dir, target));
+            }
+            synchronized (LOCK) {
+                for (String pkg : pkgs) {
+                    if (Boolean.TRUE.equals(exists.get(pkg))) {
+                        PRESENT.add(pkg);
+                        ABSENT.remove(pkg);
+                    } else {
+                        boolean had = PRESENT.remove(pkg);
+                        if (CACHE.remove(pkg) != null) had = true;
+                        ABSENT.add(pkg);
+                        BROKEN.remove(pkg);
+                        if (had) bumpLocked(pkg);
+                    }
+                }
+            }
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Dbg.d("tile_art", "warm failed: " + e.getClass().getSimpleName());
         }
     }
 
@@ -173,21 +175,33 @@ final class TileArtStore {
         final Context app = context.getApplicationContext();
         final int width =
                 Math.max(1, Math.min(TileArtFiles.MAX_WIDTH, Math.max(1, targetWidth)));
+        final boolean cachedHit;
         final int version;
         final String key;
         synchronized (LOCK) {
-            if (CACHE.get(pkg) != null) return;
-            if (ABSENT.contains(pkg) || BROKEN.contains(pkg)) return;
-            version = versionLocked(pkg);
-            key = pkg + "@" + version;
-            List<Runnable> list = WAITING.get(key);
-            if (list != null) {
-                if (onLoaded != null) list.add(onLoaded);
+            if (CACHE.get(pkg) != null) {
+                cachedHit = true;
+                version = 0;
+                key = null;
+            } else if (ABSENT.contains(pkg) || BROKEN.contains(pkg)) {
                 return;
+            } else {
+                cachedHit = false;
+                version = versionLocked(pkg);
+                key = pkg + "@" + version;
+                List<Runnable> list = WAITING.get(key);
+                if (list != null) {
+                    if (onLoaded != null) list.add(onLoaded);
+                    return;
+                }
+                list = new ArrayList<>();
+                if (onLoaded != null) list.add(onLoaded);
+                WAITING.put(key, list);
             }
-            list = new ArrayList<>();
-            if (onLoaded != null) list.add(onLoaded);
-            WAITING.put(key, list);
+        }
+        if (cachedHit) {
+            post(onLoaded);
+            return;
         }
         try {
             IO.execute(() -> load(app, pkg, width, version, key));

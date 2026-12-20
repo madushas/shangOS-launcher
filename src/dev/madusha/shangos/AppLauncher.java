@@ -64,6 +64,7 @@ final class AppLauncher {
         this.changedKey = changedKey;
         this.openFolder = openFolder;
         this.order = order;
+        TileArtStore.warm(activity, HomeData.installed(repo));
     }
 
     void launch(App app) {
@@ -109,17 +110,6 @@ final class AppLauncher {
     }
 
     private void appMenu(App app, String label, Runnable move, String place, String folderId) {
-        TileArtStore.probe(
-                activity,
-                app.pkg,
-                () -> {
-                    if (activity.isDestroyed() || activity.isFinishing()) return;
-                    if (repo.app(app.pkg) == null) return; // uninstalled while probing
-                    showAppMenu(app, label, move, place, folderId);
-                });
-    }
-
-    private void showAppMenu(App app, String label, Runnable move, String place, String folderId) {
         boolean inFolder = GridSource.FOLDER.equals(place) && folderId != null;
         boolean onHome = GridSource.HOME.equals(place);
         boolean hidden = prefs.hidden().contains(app.pkg);
