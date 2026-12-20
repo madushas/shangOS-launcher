@@ -312,6 +312,11 @@ final class NowPlayingSession {
             if (listeners.isEmpty()) return;
             snapshot = listeners.toArray(new Listener[0]);
         }
-        for (Listener listener : snapshot) listener.onNowPlayingChanged();
+        for (Listener listener : snapshot) {
+            synchronized (listeners) {
+                if (!listeners.contains(listener)) continue;
+            }
+            listener.onNowPlayingChanged();
+        }
     }
 }

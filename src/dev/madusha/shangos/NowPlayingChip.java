@@ -211,17 +211,22 @@ final class NowPlayingChip extends LinearLayout {
         if (value == maxWidthPx) return;
         maxWidthPx = value;
         applyMaxWidth();
+        refresh();
     }
 
     /** Re-reads the shared session and setting: shows, hides or updates the controls in place. */
     void refresh() {
         String value = session.title();
+        boolean prevAvailable = session.canPrevious(), nextAvailable = session.canNext();
+        boolean room =
+                maxWidthPx >= ui.px(ChromeLayout.chipMinWidth(prevAvailable, nextAvailable));
         boolean show =
                 prefs.nowPlayingChip()
                         && session.active()
                         && session.has()
                         && value != null
-                        && !value.trim().isEmpty();
+                        && !value.trim().isEmpty()
+                        && room;
         if (!show) {
             boolean hadFocus = hasFocus();
             if (getVisibility() != GONE) setVisibility(GONE);
@@ -241,7 +246,6 @@ final class NowPlayingChip extends LinearLayout {
         }
         main.setContentDescription(
                 "Now playing: " + value + ". OK: " + (playing ? "pause" : "play"));
-        boolean prevAvailable = session.canPrevious(), nextAvailable = session.canNext();
         if (prevAvailable != prevShown) {
             prevShown = prevAvailable;
             previous.setVisibility(prevAvailable ? VISIBLE : GONE);

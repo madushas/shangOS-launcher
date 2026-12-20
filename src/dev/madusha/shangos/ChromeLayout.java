@@ -27,6 +27,7 @@ final class ChromeLayout {
             CHIP_CONTROL = 24,
             CHIP_PAD_X = 8,
             CHIP_GAP = 4,
+            CHIP_TITLE_MIN = 36,
             CHIP_MAX = 180,
             CHIP_CLEARANCE = 16;
 
@@ -56,6 +57,22 @@ final class ChromeLayout {
             float screenWidth, float tabBarEnd, float capsuleFixed, float rightInset) {
         float room = screenWidth - tabBarEnd - capsuleFixed - rightInset - CHIP_CLEARANCE;
         return Math.max(0, Math.min(CHIP_MAX, room));
+    }
+
+    /**
+     * The narrowest the chip may be with a readable title stub and whichever transports are shown:
+     * the padding, glyph, gap and title minimum, plus each transport control and its gap.
+     */
+    static float chipMinWidth(boolean previous, boolean next) {
+        float width = CHIP_PAD_X * 2 + CHIP_GLYPH + CHIP_GAP + CHIP_TITLE_MIN;
+        if (previous) width += CHIP_CONTROL + CHIP_GAP;
+        if (next) width += CHIP_CONTROL + CHIP_GAP;
+        return width;
+    }
+
+    /** True when the width left for the chip meets {@link #chipMinWidth} for its controls. */
+    static boolean chipFits(float maxWidth, boolean previous, boolean next) {
+        return maxWidth >= chipMinWidth(previous, next);
     }
 
     /** Where the bar ends; pages keep their hero below this. */

@@ -109,6 +109,9 @@ abstract class Widget extends FrameLayout {
     /** Home came back from an app: re-read anything that may have changed meanwhile. */
     void refresh() {}
 
+    /** The board is being torn down: drop anything the widget registered outside its views. */
+    void clear() {}
+
     boolean light() {
         return host.light();
     }

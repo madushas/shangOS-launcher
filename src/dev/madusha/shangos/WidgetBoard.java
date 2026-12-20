@@ -270,6 +270,15 @@ final class WidgetBoard extends FrameLayout {
         for (Widget w : widgets.get(index)) w.refresh();
     }
 
+    /** Tear down every widget's outside work before the board is replaced. */
+    void clear() {
+        for (ArrayList<Widget> list : widgets)
+            for (Widget w : list) {
+                w.setActive(false);
+                w.clear();
+            }
+    }
+
     @Override
     protected void onDetachedFromWindow() {
         for (ArrayList<Widget> list : widgets) for (Widget w : list) w.setActive(false);

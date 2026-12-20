@@ -213,10 +213,10 @@ final class Lifecycle {
         setup.refresh();
     }
 
-    /** The Activity is going away: stop the shared media reader and drop the chrome's observer. */
+    /** The Activity is going away: drop observers before stopping the shared media reader. */
     void onDestroy() {
-        session.stop();
         if (chrome != null) chrome.clear();
         if (pages != null) pages.clear();
+        session.stop();
     }
 }

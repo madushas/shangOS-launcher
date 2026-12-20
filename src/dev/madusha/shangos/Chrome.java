@@ -69,6 +69,7 @@ final class Chrome {
     private final LinearLayout capsule;
     private PowerButton power;
     private NowPlayingChip chip;
+    private int chipMaxPx = -1;
     private FrameLayout root;
     private final View shade;
     private ValueAnimator indicatorMove;
@@ -281,6 +282,10 @@ final class Chrome {
         chipLp.rightMargin = ui.px(ChromeLayout.ICON_GAP);
         capsule.addView(chip, chipLp);
         chip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> constrainChip());
+        capsule.addOnLayoutChangeListener(
+                (v, l, t, r, b, ol, ot, or, ob) -> {
+                    if (r - l != or - ol) constrainChip();
+                });
         capsule.addView(status, new LinearLayout.LayoutParams(-2, -1));
         clock.setSingleLine(true);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -1);
@@ -337,7 +342,10 @@ final class Chrome {
                         bar.getRight() / unit,
                         fixedPx / unit,
                         Metrics.INSET);
-        chip.setMaxWidth(ui.px(max));
+        int maxPx = ui.px(max);
+        if (maxPx == chipMaxPx) return;
+        chipMaxPx = maxPx;
+        chip.setMaxWidth(maxPx);
     }
 
     /** The Now Playing chip setting changed in Settings: show or hide the chip now. */
@@ -373,6 +381,7 @@ final class Chrome {
 
     void setClockVisible(boolean visible) {
         clock.setVisibility(visible ? View.VISIBLE : View.GONE);
+        clock.post(this::constrainChip);
     }
 
     /** Shows the time now and every 15 seconds until {@link #stopClock}. */

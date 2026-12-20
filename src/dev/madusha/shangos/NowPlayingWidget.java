@@ -34,6 +34,7 @@ final class NowPlayingWidget extends Widget {
     final Handler handler = new Handler(Looper.getMainLooper());
     final NowPlayingSession session;
     private final NowPlayingSession.Listener listener = this::render;
+    private boolean observing, cleared;
     final FrameLayout art;
     final ImageView artImage;
     final Glyph artGlyph, playGlyph;
@@ -138,8 +139,20 @@ final class NowPlayingWidget extends Widget {
         shortcuts.setClipChildren(false);
         shortcuts.setClipToPadding(false);
         addView(shortcuts, pos(tw + 10, 34, TX - 4, CTRL_Y + 4));
-        session.addListener(listener);
+        observe();
         render();
+    }
+
+    private void observe() {
+        if (cleared || observing) return;
+        session.addListener(listener);
+        observing = true;
+    }
+
+    private void unobserve() {
+        if (!observing) return;
+        session.removeListener(listener);
+        observing = false;
     }
 
     private FrameLayout button(
@@ -192,8 +205,9 @@ final class NowPlayingWidget extends Widget {
     void setActive(boolean value) {
         if (value == active) return;
         super.setActive(value);
-        if (value) session.refresh();
-        else handler.removeCallbacks(tick);
+        if (value) {
+            if (!cleared) session.refresh();
+        } else handler.removeCallbacks(tick);
     }
 
     @Override
@@ -426,10 +440,25 @@ final class NowPlayingWidget extends Widget {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        observe();
+    }
+
+    @Override
     protected void onDetachedFromWindow() {
         setActive(false);
-        session.removeListener(listener);
+        unobserve();
         handler.removeCallbacksAndMessages(null);
         super.onDetachedFromWindow();
+    }
+
+    /** Idempotent teardown: remove the shared session observer and pending callbacks. */
+    @Override
+    void clear() {
+        cleared = true;
+        setActive(false);
+        unobserve();
+        handler.removeCallbacksAndMessages(null);
     }
 }

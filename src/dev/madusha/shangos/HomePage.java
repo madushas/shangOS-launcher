@@ -127,7 +127,10 @@ final class HomePage implements AppGrid.Page, HomePageView {
         }
         host.wallpaper().stageOff();
         if (grid != null) grid.clear();
-        if (board != null) widgetPage = board.index;
+        if (board != null) {
+            widgetPage = board.index;
+            board.clear();
+        }
         board = null;
     }
 

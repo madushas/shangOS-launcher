@@ -34,6 +34,25 @@ public class ChromeLayoutTest {
     }
 
     @Test
+    public void theChipNeedsAMinimumWidthForItsTitleAndTransports() {
+        float bare = ChromeLayout.chipMinWidth(false, false);
+        float previous = ChromeLayout.chipMinWidth(true, false);
+        float both = ChromeLayout.chipMinWidth(true, true);
+        assertTrue(bare > 0);
+        assertTrue(previous > bare);
+        assertTrue(both > previous);
+        assertTrue(ChromeLayout.chipFits(ChromeLayout.CHIP_MAX, true, true));
+        assertTrue(ChromeLayout.chipFits(both, true, true));
+        assertTrue(!ChromeLayout.chipFits(both - 1f, true, true));
+        assertTrue(ChromeLayout.chipFits(both - 1f, true, false));
+        assertTrue(!ChromeLayout.chipFits(bare - 1f, false, false));
+        assertTrue(!ChromeLayout.chipFits(0, false, false));
+        assertTrue(
+                !ChromeLayout.chipFits(
+                        ChromeLayout.chipMaxWidth(500, 300, 210, 50), true, true));
+    }
+
+    @Test
     public void aNarrowerScreenShrinksTheChipAndNoRoomGivesZero() {
         float tabBarEnd = Metrics.INSET + 250, capsuleFixed = 210, rightInset = Metrics.INSET;
         float wide = ChromeLayout.chipMaxWidth(1280, tabBarEnd, capsuleFixed, rightInset);
