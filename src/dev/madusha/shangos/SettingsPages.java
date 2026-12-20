@@ -33,6 +33,7 @@ final class SettingsPages {
     private final ScreenSaverSettings screenSaver;
     private final AppsSettings apps;
     private final DisplaySettings display;
+    private final HomeRowSettings homeRows;
     private final HashMap<String, SettingsRow> byId = new HashMap<>();
 
     SettingsPages(
@@ -68,6 +69,7 @@ final class SettingsPages {
         this.screenSaver = screenSaver;
         this.apps = apps;
         this.display = display;
+        homeRows = new HomeRowSettings(prefs, overlays, host::reload);
         appearance();
         motion();
         home();
@@ -319,6 +321,12 @@ final class SettingsPages {
                         this::widgetSummary,
                         this::widgetEditor,
                         () -> new SettingsRow.Preview(0, "Home widgets", widgetsAbout())));
+        add(
+                SettingsRow.value(
+                        HOME_ROWS,
+                        homeRows::label,
+                        () -> homeRows.menu(HOME_ROWS),
+                        () -> new SettingsRow.Preview(0, "Home rows", homeRows.about())));
         add(
                 SettingsRow.value(
                         CITY,

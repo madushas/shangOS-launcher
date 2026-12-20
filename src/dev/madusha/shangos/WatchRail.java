@@ -2,7 +2,6 @@ package dev.madusha.shangos;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -14,36 +13,40 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
 /**
- * The Content first card row: live Now Playing (when a media session is playing or paused), Watch
- * Next programmes, recently opened apps, and the access prompt when listings are not granted.
- * Cards are 16:9 with their artwork, a strong bottom shade, title, caption and progress bar; the
- * row scrolls sideways as focus moves and the page around it answers through {@link Host}.
+ * One Content first card row: cards are 16:9 with their artwork, a strong bottom shade, title,
+ * caption and progress bar; the row scrolls sideways as focus moves and the page around it answers
+ * through {@link Host}. A row is configured by its id from {@link HomeRows}: {@code continue} shows
+ * live Now Playing first, then Watch Next programmes, the inline access prompt and (when no
+ * separate recently-opened row exists) mixed recent apps; {@code recent} shows only recently opened
+ * apps. Collection is split into {@link NowPlayingSource}, {@link WatchNextSource} and {@link
+ * RecentSource}; the rendering, focus and scrolling are shared here.
  */
 final class WatchRail {
     /** What the row asks of the page around it. */
     interface Host {
-        /** Card {@code index} (showing {@code item}) has focus. */
-        void focused(ContentItem item, int index);
+        /** Card {@code index} (showing {@code item}) of {@code row} has focus. */
+        void focused(WatchRail row, ContentItem item, int index);
 
         /** OK on a card; {@code origin} is the card its window grows out of. */
         void open(ContentItem item, View origin);
 
-        /** The view above a card whose middle is at screen pixel {@code x}, or null. */
-        View up(float x);
+        /** Up on a card whose middle is at screen pixel {@code x}; true if handled. */
+        boolean up(WatchRail row, float x);
 
-        /** Down on a card: true if something below takes the focus. */
-        boolean down(int index);
+        /** Down on card {@code index}: true if something below takes the focus. */
+        boolean down(WatchRail row, int index);
 
-        /** The list was read again; {@code items} is what the row shows now. */
-        void loaded(List<ContentItem> items);
+        /** The list changed; {@code items} is what {@code row} shows now. */
+        void loaded(WatchRail row, List<ContentItem> items);
+
+        /** The focused card disappeared because the row became empty. */
+        void focusLost(WatchRail row);
     }
-
-    private static final int MAX = 10;
-    private static final int RECENT = 6;
 
     private final Activity activity;
     private final Ui ui;
@@ -52,6 +55,7 @@ final class WatchRail {
     private final Feedback feedback;
     private final NowPlayingSession session;
     private final boolean light;
+    private final boolean continueRow, mixedRecent;
     private final Host host;
     private final FrameLayout window, track;
     private final TextView heading;
@@ -62,6 +66,7 @@ final class WatchRail {
     private String shown;
     private float scroll;
     private View nowPlayingFill;
+    private boolean loadDone;
 
     WatchRail(
             Activity activity,
@@ -71,6 +76,8 @@ final class WatchRail {
             Feedback feedback,
             boolean light,
             NowPlayingSession session,
+            String row,
+            boolean mixedRecent,
             Host host) {
         this.activity = activity;
         this.ui = ui;
@@ -79,17 +86,19 @@ final class WatchRail {
         this.feedback = feedback;
         this.light = light;
         this.session = session;
+        this.continueRow = HomeRows.CONTINUE.equals(row);
+        this.mixedRecent = mixedRecent;
         this.host = host;
         window = new FrameLayout(activity);
         window.setClipChildren(false);
         window.setClipToPadding(false);
         heading = ContentHeading.make(ui, light, "Continue watching");
+        heading.setVisibility(View.GONE);
         window.addView(heading, ui.pos(400, ContentLayout.LABEL_H, Metrics.INSET, 0));
         track = new FrameLayout(activity);
         track.setClipChildren(false);
         window.addView(
-                track,
-                ui.pos(960, ContentLayout.cardH() + 24, 0, ContentLayout.railTrackY()));
+                track, ui.pos(960, ContentLayout.cardH() + 24, 0, ContentLayout.railTrackY()));
         empty =
                 ui.text(
                         "Shows and videos you start will appear here.",
@@ -113,6 +122,16 @@ final class WatchRail {
 
     int count() {
         return cells.size();
+    }
+
+    /** True for the Continue watching row (Now Playing, programmes, access card). */
+    boolean isContinueRow() {
+        return continueRow;
+    }
+
+    /** True when this row shows the empty-state sentence instead of being omitted. */
+    boolean showsEmpty() {
+        return continueRow && cells.isEmpty();
     }
 
     ContentItem item(int index) {
@@ -154,101 +173,49 @@ final class WatchRail {
 
     // ---- reading the list ----
 
-    /** Reads Watch Next again off the main thread and shows what changed. */
+    /** Reads this row's sources again off the main thread and shows what changed. */
     void load() {
         final Context app = activity.getApplicationContext();
-        WidgetBoard.IO.execute(
-                () -> {
-                    ArrayList<ContentItem> list = collect(app);
-                    window.post(
-                            () -> {
-                                base.clear();
-                                base.addAll(list);
-                                syncNowPlaying();
-                            });
-                });
+        WidgetBoard.IO.execute(() -> {
+            ArrayList<ContentItem> list = collect(app);
+            window.post(() -> {
+                base.clear();
+                base.addAll(list);
+                loadDone = true;
+                syncNowPlaying();
+            });
+        });
+    }
+
+    boolean loadDone() {
+        return loadDone;
     }
 
     /** Rebuilds the row after a session change (metadata, play state, transport availability). */
     void syncNowPlaying() {
-        if (window == null) return;
+        if (window == null || !window.isAttachedToWindow()) return;
         ArrayList<ContentItem> list = new ArrayList<>();
-        if (session != null && session.active() && session.has()) {
-            String pkg = session.appPackage();
-            App app = pkg == null ? null : repo.app(pkg);
-            String label = app == null ? "" : AppOrder.label(prefs, app);
-            boolean timed = session.duration() > 0;
-            list.add(
-                    ContentItem.nowPlaying(
-                            pkg,
-                            label,
-                            session.title(),
-                            session.artist(),
-                            session.artUri(),
-                            session.artKey(),
-                            session.playing(),
-                            timed ? session.progress() : -1f,
-                            timed ? session.positionText() : "",
-                            session.canPrevious(),
-                            session.canNext()));
+        if (continueRow) {
+            ContentItem nowPlaying = NowPlayingSource.item(session, prefs, repo);
+            if (nowPlaying != null) list.add(nowPlaying);
         }
         list.addAll(base);
         show(list);
+        host.loaded(this, items);
     }
 
     private ArrayList<ContentItem> collect(Context context) {
         ArrayList<ContentItem> out = new ArrayList<>();
-        boolean listings =
-                context.checkSelfPermission(WatchNext.LISTINGS)
-                        == PackageManager.PERMISSION_GRANTED;
-        boolean exists = true;
-        try {
-            context.getPackageManager().getPermissionInfo(WatchNext.LISTINGS, 0);
-        } catch (PackageManager.NameNotFoundException e) {
-            exists = false; // not a TV: there is no Watch Next to ask for
+        if (!continueRow) {
+            RecentSource.add(context, prefs, repo, out, Collections.emptySet());
+            return out;
         }
+        boolean listings = WatchNextSource.listings(context);
         HashSet<String> withPrograms = new HashSet<>();
-        if (listings)
-            for (WatchNext.Program p : WatchNext.query(context)) {
-                App app = repo.app(p.pkg);
-                if (app == null) continue;
-                out.add(
-                        ContentItem.programme(
-                                String.valueOf(p.id),
-                                p.pkg,
-                                AppOrder.label(prefs, app),
-                                p.title,
-                                p.season,
-                                p.episode,
-                                p.episodeTitle,
-                                p.description,
-                                p.art(),
-                                p.intentUri,
-                                p.position,
-                                p.duration,
-                                p.type));
-                withPrograms.add(p.pkg);
-                if (out.size() >= MAX) break;
-            }
-        recent(context, out, withPrograms);
-        if (!listings && exists) out.add(ContentItem.allow());
+        if (listings) WatchNextSource.add(context, prefs, repo, out, withPrograms);
+        if (mixedRecent) RecentSource.add(context, prefs, repo, out, withPrograms);
+        if (!listings && WatchNextSource.exists(context)) out.add(ContentItem.allow());
         return out;
-    }
-
-    /** After the programmes: the apps used most recently, newest first, without repeating an app. */
-    private void recent(
-            Context context, ArrayList<ContentItem> out, HashSet<String> withPrograms) {
-        long now = System.currentTimeMillis();
-        int added = 0;
-        for (RecentApps.Entry entry : RecentApps.list(context, prefs)) {
-            if (out.size() >= MAX || added >= RECENT) break;
-            if (withPrograms.contains(entry.pkg)) continue;
-            App app = repo.app(entry.pkg);
-            if (app == null) continue;
-            String opened = entry.at > 0 ? Recency.describe(now, entry.at) : "Recently used";
-            out.add(ContentItem.app(app.pkg, AppOrder.label(prefs, app), opened));
-            added++;
-        }
     }
 
     // ---- the cards ----
@@ -273,13 +240,18 @@ final class WatchRail {
             if (i.kind == ContentItem.APP) apps = true;
         }
         boolean nowPlaying = !list.isEmpty() && list.get(0).kind == ContentItem.NOW_PLAYING;
-        String title =
-                content
-                        ? "Continue watching"
-                        : nowPlaying ? "Now playing" : apps ? "Recently opened" : "Continue watching";
+        String title;
+        if (!continueRow) title = "Recently opened";
+        else
+            title =
+                    content
+                            ? "Continue watching"
+                            : nowPlaying
+                                    ? "Now playing"
+                                    : apps ? "Recently opened" : "Continue watching";
         heading.setText(title);
         heading.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
-        empty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+        empty.setVisibility(list.isEmpty() && continueRow ? View.VISIBLE : View.GONE);
         float step = ContentLayout.cardW() + ContentLayout.CARD_GAP;
         for (int i = 0; i < list.size(); i++) {
             View cell = card(list.get(i), i);
@@ -294,9 +266,10 @@ final class WatchRail {
         }
         scroll = ContentLayout.scrollFor(Math.max(0, focused), cells.size(), scroll);
         track.setTranslationX(-ui.px(scroll));
-        if (focused >= 0 && !cells.isEmpty())
-            cells.get(Math.min(focused, cells.size() - 1)).requestFocus();
-        host.loaded(items);
+        if (focused >= 0) {
+            if (!cells.isEmpty()) cells.get(Math.min(focused, cells.size() - 1)).requestFocus();
+            else host.focusLost(this);
+        }
     }
 
     private View card(ContentItem item, int index) {
@@ -321,11 +294,7 @@ final class WatchRail {
             t.setGravity(Gravity.CENTER);
             face.addView(t, ui.pos(w, 16, 0, h / 2 + 4));
             TextView hint =
-                    ui.line(
-                            "Read Watch Next",
-                            Metrics.MICRO,
-                            Theme.ink(light, 0x99),
-                            "sans-serif");
+                    ui.line("Read Watch Next", Metrics.MICRO, Theme.ink(light, 0x99), "sans-serif");
             hint.setGravity(Gravity.CENTER);
             face.addView(hint, ui.pos(w, 14, 0, h / 2 + 20));
         } else {
@@ -364,9 +333,7 @@ final class WatchRail {
             shade.setBackground(
                     new GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[] {
-                                Theme.black(0x00), Theme.black(0x66), Theme.black(0xE6)
-                            }));
+                            new int[] {Theme.black(0x00), Theme.black(0x66), Theme.black(0xE6)}));
             face.addView(shade, new FrameLayout.LayoutParams(-1, -1));
             TextView title =
                     ui.line(
@@ -397,7 +364,9 @@ final class WatchRail {
             if (item.progress >= 0) {
                 View bar = new View(activity);
                 bar.setBackground(ui.shape(Theme.white(0x59), 1.5f));
-                face.addView(bar, ui.pos(w - 20, ContentLayout.CARD_BAR_H, 10, ContentLayout.cardBarY()));
+                face.addView(
+                        bar,
+                        ui.pos(w - 20, ContentLayout.CARD_BAR_H, 10, ContentLayout.cardBarY()));
                 View done = new View(activity);
                 done.setBackground(ui.shape(Color.WHITE, 1.5f));
                 face.addView(
@@ -476,7 +445,7 @@ final class WatchRail {
         if (!focused) return;
         feedback.step(index);
         reveal(index);
-        host.focused(item, index);
+        host.focused(this, item, index);
     }
 
     /** Updates the live now-playing progress in place without rebuilding the row. */
@@ -502,11 +471,10 @@ final class WatchRail {
             case KeyEvent.KEYCODE_DPAD_UP:
                 int[] at = new int[2];
                 card.getLocationOnScreen(at);
-                View above = host.up(at[0] + card.getWidth() / 2f);
-                if (above != null) above.requestFocus();
+                host.up(this, at[0] + card.getWidth() / 2f);
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                host.down(index);
+                host.down(this, index);
                 return true;
             default:
                 return false;
@@ -545,10 +513,7 @@ final class WatchRail {
                 result -> {
                     view.setImageBitmap(result);
                     view.setAlpha(0f);
-                    view.animate()
-                            .alpha(1)
-                            .setDuration(feedback.motion() ? 320 : 0)
-                            .start();
+                    view.animate().alpha(1).setDuration(feedback.motion() ? 320 : 0).start();
                 });
     }
 }

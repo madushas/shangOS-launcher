@@ -28,9 +28,12 @@ public class SettingsRowsTest {
     }
 
     private static List<String> ids(Section section, boolean below, boolean animates, boolean debug) {
+        return ids(section, new Context(below, animates, debug));
+    }
+
+    private static List<String> ids(Section section, Context context) {
         ArrayList<String> out = new ArrayList<>();
-        for (SettingsRows.Spec s : SettingsRows.visible(section, new Context(below, animates, debug)))
-            out.add(s.id);
+        for (SettingsRows.Spec s : SettingsRows.visible(section, context)) out.add(s.id);
         return out;
     }
 
@@ -95,11 +98,23 @@ public class SettingsRowsTest {
             appearance.add(s.id);
         assertTrue(appearance.contains("home-style"));
         assertFalse(appearance.contains("home-layout"));
-        for (SettingsRows.Spec s : SettingsRows.visible(Section.HOME, content))
-            assertFalse(s.id, s.id.equals("widgets"));
-        // The original style, and the three-argument context, keep both.
+        ArrayList<String> home = new ArrayList<>();
+        for (SettingsRows.Spec s : SettingsRows.visible(Section.HOME, content)) home.add(s.id);
+        assertFalse(home.contains("widgets"));
+        assertTrue(home.contains("home-rows"));
+        // Home rows follows Content first everywhere else (below/tab, any tier/debug combination).
+        for (boolean below : new boolean[] {false, true})
+            for (boolean animates : new boolean[] {false, true})
+                for (boolean debug : new boolean[] {false, true}) {
+                    Context c = new Context(below, animates, debug, true);
+                    assertTrue(ids(Section.HOME, c).contains("home-rows"));
+                    assertFalse(ids(Section.HOME, c).contains("widgets"));
+                }
+        // The original style, and the three-argument context, keep both and hide Home rows.
         Context widgets = new Context(false, true, false, false);
         assertTrue(SettingsRows.visible(Section.HOME, widgets).contains(SettingsRows.of("widgets")));
+        assertFalse(
+                ids(Section.HOME, widgets).contains("home-rows"));
         assertTrue(
                 SettingsRows.visible(Section.APPEARANCE, widgets)
                         .contains(SettingsRows.of("home-layout")));
@@ -186,7 +201,7 @@ public class SettingsRowsTest {
             assertTrue(s.title, titles.add(s.title));
             assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
         }
-        assertEquals(30, SettingsRows.all().size());
+        assertEquals(31, SettingsRows.all().size());
     }
 
     @Test
@@ -197,8 +212,9 @@ public class SettingsRowsTest {
                         "wallpaper", "name", "clock", "now-playing-chip", "home-style", "size",
                         "status", "all-apps", "home-layout", "names", "preview-size", "motion",
                         "living", "lighting", "glass", "glass-strength", "calm", "performance",
-                        "sound", "widgets", "city", "temperature", "home-screen", "apps-order",
-                        "hidden", "privacy", "setup", "screensaver", "device", "about"),
+                        "sound", "widgets", "home-rows", "city", "temperature", "home-screen",
+                        "apps-order", "hidden", "privacy", "setup", "screensaver", "device",
+                        "about"),
                 allIds());
     }
 
@@ -237,7 +253,8 @@ public class SettingsRowsTest {
                     SettingsRows.SIZE, SettingsRows.STATUS, SettingsRows.HOME_LAYOUT,
                     SettingsRows.NAMES,
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
-                    SettingsRows.CITY, SettingsRows.APPS_ORDER, SettingsRows.HIDDEN
+                    SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,
+                    SettingsRows.HIDDEN
                 }) assertNotNull(id, SettingsRows.of(id));
     }
 

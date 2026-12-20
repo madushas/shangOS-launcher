@@ -65,4 +65,58 @@ public class HomeRowsTest {
         rows.clear();
         assertEquals(2, HomeRows.parse("recent,apps").size());
     }
+
+    @Test
+    public void railRowsKeepOnlyCardRowsInSavedOrder() {
+        assertEquals(Collections.singletonList("continue"), HomeRows.railRows("continue,apps"));
+        assertEquals(Collections.singletonList("recent"), HomeRows.railRows("recent,apps"));
+        assertEquals(
+                Arrays.asList("recent", "continue"), HomeRows.railRows("apps,recent,continue"));
+        assertEquals(
+                Arrays.asList("continue", "recent"), HomeRows.railRows("continue,apps,recent"));
+        assertEquals(Collections.emptyList(), HomeRows.railRows("apps"));
+        assertTrue(HomeRows.hasContinue("continue,apps"));
+        assertTrue(HomeRows.hasContinue("recent,continue,apps"));
+        assertFalse(HomeRows.hasContinue("recent,apps"));
+    }
+
+    @Test
+    public void enablingInsertsBeforeAppsAndDisablingRemovesOnlyThatRail() {
+        assertEquals("continue,recent,apps", HomeRows.enabled("continue,apps", "recent", true));
+        assertEquals("recent,apps", HomeRows.enabled("apps", "recent", true));
+        assertEquals("recent,continue,apps", HomeRows.enabled("recent,apps", "continue", true));
+        // Already enabled keeps its place.
+        assertEquals(
+                "recent,continue,apps", HomeRows.enabled("recent,continue,apps", "recent", true));
+        // Disabling removes the token; apps stays required and can never be removed.
+        assertEquals("continue,apps", HomeRows.enabled("continue,recent,apps", "recent", false));
+        assertEquals("recent,apps", HomeRows.enabled("continue,recent,apps", "continue", false));
+        assertEquals("apps", HomeRows.enabled("continue,apps", "continue", false));
+        assertEquals("continue,apps", HomeRows.enabled("continue,apps", "apps", false));
+        assertEquals("continue,apps", HomeRows.enabled("continue,apps", "bogus", true));
+    }
+
+    @Test
+    public void railsSwapOnlyWhenBothAreEnabledAndResetReturnsTheDefault() {
+        assertTrue(HomeRows.canSwap("continue,recent,apps"));
+        assertTrue(HomeRows.canSwap("recent,apps,continue"));
+        assertFalse(HomeRows.canSwap("continue,apps"));
+        assertFalse(HomeRows.canSwap("recent,apps"));
+        assertEquals("recent,continue,apps", HomeRows.swapRails("continue,recent,apps"));
+        assertEquals("continue,recent,apps", HomeRows.swapRails("recent,continue,apps"));
+        assertEquals("recent,apps,continue", HomeRows.swapRails("continue,apps,recent"));
+        assertEquals("continue,apps", HomeRows.swapRails("continue,apps"));
+        assertEquals("recent,apps", HomeRows.swapRails("recent,apps"));
+        assertEquals("continue,apps", HomeRows.reset());
+    }
+
+    @Test
+    public void summaryListsEnabledRowsInOrder() {
+        assertEquals("Continue + Apps", HomeRows.summary("continue,apps"));
+        assertEquals("Continue + Recently + Apps", HomeRows.summary("continue,recent,apps"));
+        assertEquals("Recently + Apps", HomeRows.summary("recent,apps"));
+        assertEquals("Recently + Continue + Apps", HomeRows.summary("recent,continue,apps"));
+        assertEquals("Apps", HomeRows.summary("apps"));
+        assertEquals("Continue + Apps", HomeRows.summary(null));
+    }
 }

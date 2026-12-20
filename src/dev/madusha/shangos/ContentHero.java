@@ -43,6 +43,7 @@ final class ContentHero {
     private View track, fill;
     private ContentItem current;
     private String key = "", artLink;
+    private boolean expanded = true;
 
     private Runnable pending, fallback;
 
@@ -223,10 +224,32 @@ final class ContentHero {
     /** The visible controls in left-to-right order, for the page's d-pad handling. */
     List<View> controls() {
         ArrayList<View> out = new ArrayList<>();
-        out.add(button);
-        if (prev.getVisibility() == View.VISIBLE && prev.isFocusable()) out.add(prev);
-        if (next.getVisibility() == View.VISIBLE && next.isFocusable()) out.add(next);
+        if (button != null && button.getVisibility() == View.VISIBLE && button.isFocusable())
+            out.add(button);
+        if (prev != null && prev.getVisibility() == View.VISIBLE && prev.isFocusable())
+            out.add(prev);
+        if (next != null && next.getVisibility() == View.VISIBLE && next.isFocusable())
+            out.add(next);
         return out;
+    }
+
+    /**
+     * Shows the full hero or the compact title band (source badge, title and meta; no description,
+     * primary action, transports or progress). Idempotent: changes visibility and focusability in
+     * place without rebuilding views. The page positions the hero at
+     * {@link ContentLayout#heroY(boolean, boolean)} and sizes it to
+     * {@link ContentLayout#heroH(boolean)}.
+     */
+    void setExpanded(boolean value) {
+        if (expanded == value) return;
+        expanded = value;
+        if (view == null) return;
+        if (expanded) {
+            if (texts != null) texts.setAlpha(1f);
+            if (info != null) info.setAlpha(1f);
+        }
+        if (current != null) applyChrome(current);
+        else applyEmptyChrome();
     }
 
     /** What the hero shows now, or null. */
@@ -261,6 +284,7 @@ final class ContentHero {
         current = null;
         key = "";
         artLink = null;
+        expanded = true;
         composed.clear();
     }
 
@@ -312,11 +336,6 @@ final class ContentHero {
     }
 
     private void fill(ContentItem item) {
-        boolean hasDescription =
-                ContentLayout.description()
-                        && description != null
-                        && !item.description.isEmpty();
-        applyActions(hasDescription, item.kind == ContentItem.NOW_PLAYING, item);
         App app = item.pkg == null ? null : repo.app(item.pkg);
         boolean badge =
                 (item.kind == ContentItem.PROGRAMME || item.kind == ContentItem.NOW_PLAYING)
@@ -327,23 +346,70 @@ final class ContentHero {
         if (badge) sourceArt.rebind(app);
         title.setText(item.title);
         meta.setText(item.meta);
-        if (description != null) {
-            description.setText(item.description);
-            description.setVisibility(hasDescription ? View.VISIBLE : View.GONE);
-        }
+        if (description != null) description.setText(item.description);
         button.setText(item.action);
         button.setContentDescription(item.action + " " + item.title);
+        applyChrome(item);
+        if (item.progress >= 0) {
+            setFill(item.progress);
+            left.setText(item.left);
+        }
+    }
+
+    /** Applies the visible chrome for {@code item} in the current expanded/compact state. */
+    private void applyChrome(ContentItem item) {
+        boolean hasDescription =
+                ContentLayout.description()
+                        && description != null
+                        && !item.description.isEmpty();
+        if (description != null)
+            description.setVisibility(expanded && hasDescription ? View.VISIBLE : View.GONE);
+        button.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        focusable(button, expanded);
         boolean nowPlaying = item.kind == ContentItem.NOW_PLAYING;
-        prev.setVisibility(nowPlaying && item.canPrevious ? View.VISIBLE : View.GONE);
-        next.setVisibility(nowPlaying && item.canNext ? View.VISIBLE : View.GONE);
+        boolean showPrev = expanded && nowPlaying && item.canPrevious;
+        boolean showNext = expanded && nowPlaying && item.canNext;
+        prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
+        next.setVisibility(showNext ? View.VISIBLE : View.GONE);
+        focusable(prev, expanded);
+        focusable(next, expanded);
+        info.setVisibility(expanded ? View.VISIBLE : View.GONE);
         boolean bar = item.progress >= 0;
         track.setVisibility(bar ? View.VISIBLE : View.GONE);
         fill.setVisibility(bar ? View.VISIBLE : View.GONE);
         left.setVisibility(bar ? View.VISIBLE : View.GONE);
-        if (bar) {
-            setFill(item.progress);
-            left.setText(item.left);
+        if (expanded) {
+            applyActions(hasDescription, nowPlaying, item);
+        } else if (texts != null) {
+            FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) texts.getLayoutParams();
+            tp.height = ui.px(ContentLayout.compactHeroH());
+            texts.setLayoutParams(tp);
         }
+    }
+
+    /** Visual state before the first item is shown (compact hides every action). */
+    private void applyEmptyChrome() {
+        if (description != null) description.setVisibility(View.GONE);
+        button.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        focusable(button, expanded);
+        prev.setVisibility(View.GONE);
+        next.setVisibility(View.GONE);
+        focusable(prev, expanded);
+        focusable(next, expanded);
+        info.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        track.setVisibility(View.GONE);
+        fill.setVisibility(View.GONE);
+        left.setVisibility(View.GONE);
+        if (!expanded && texts != null) {
+            FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) texts.getLayoutParams();
+            tp.height = ui.px(ContentLayout.compactHeroH());
+            texts.setLayoutParams(tp);
+        }
+    }
+
+    private static void focusable(View v, boolean on) {
+        v.setFocusable(on);
+        v.setFocusableInTouchMode(on);
     }
 
     /** Places the action row at the current vertical position and shifts the progress info. */
@@ -355,8 +421,8 @@ final class ContentHero {
             texts.setLayoutParams(tp);
         }
         move(button, 0, y);
-        boolean showPrev = nowPlaying && item.canPrevious;
-        boolean showNext = nowPlaying && item.canNext;
+        boolean showPrev = expanded && nowPlaying && item.canPrevious;
+        boolean showNext = expanded && nowPlaying && item.canNext;
         prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
         float ty = y + (ContentLayout.BUTTON_H - ContentLayout.TRANSPORT) / 2f;

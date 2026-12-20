@@ -5,8 +5,16 @@ package dev.madusha.shangos;
  * from the bottom up, so the cards keep the safe margin whatever the layout size is: the cards,
  * their title, Home's row of apps with its title, then the hero text above them. The most it may
  * reach up is {@link #HERO_TOP_MIN}, just under the chrome; a layout size whose tiles are too tall
- * for the description (Cozy) leaves the description out instead of reaching further. Pure (it reads
- * {@link Metrics}), so the numbers are unit tested for every layout size.
+ * for the description (Cozy) leaves the description out instead of reaching further.
+ *
+ * <p>The rail rows (Continue watching and/or Recently opened, at most two) share one paged slot:
+ * only one is on screen at a time and Down/Up pages between them, so {@link #railSlots(int)} is 1
+ * for any positive rail count and the expanded/compact geometry is the same for every enabled-row
+ * combination. In the compact state the hero is just its title band ({@link #compactHeroH()}), its
+ * top stays below the chrome, and the app shelf and rail slot move up by the height the hero gave
+ * back, keeping every title and focused lift clear and the bottom inside the safe margin.
+ *
+ * <p>Pure (it reads {@link Metrics}), so the numbers are unit tested for every layout size.
  */
 final class ContentLayout {
     private ContentLayout() {}
@@ -18,6 +26,7 @@ final class ContentLayout {
 
     /** Card overlay metrics, so title, caption and the progress bar never collide. */
     static final float CARD_PAD = 10, CARD_TITLE_TEXT = 12.5f, CARD_CAPTION_TEXT = 10.5f;
+
     static final float CARD_TITLE_H = 16, CARD_CAPTION_H = 13, CARD_BAR_H = 3;
 
     /** Space above Home's tiles inside their window, and between the two rows. */
@@ -34,6 +43,7 @@ final class ContentLayout {
 
     /** Inside the hero: where each line starts, and the size of the text block. */
     static final float SOURCE_Y = 0, SOURCE_H = 18, SOURCE_ICON_W = 32, SOURCE_ICON_H = 18;
+
     static final float SOURCE_X = 40;
     static final float TITLE_Y = 18, TITLE_H = 38;
     static final float META_Y = 57, META_H = 14;
@@ -127,8 +137,25 @@ final class ContentLayout {
         return actionsY(true);
     }
 
+    /**
+     * Height of the title band alone: source row, title and meta, with no actions or description.
+     */
+    static float compactHeroH() {
+        return META_Y + META_H;
+    }
+
+    /** The hero's full height in the expanded or compact title-band state. */
+    static float heroH(boolean expanded) {
+        return expanded ? actionsY(true) + BUTTON_H : compactHeroH();
+    }
+
     static float heroH() {
-        return actionsY(true) + BUTTON_H;
+        return heroH(true);
+    }
+
+    /** How far the rows move up when the hero is in its compact title-band state. */
+    static float collapse(boolean expanded) {
+        return expanded ? 0 : heroH(true) - compactHeroH();
     }
 
     /**
@@ -140,11 +167,24 @@ final class ContentLayout {
         return Metrics.SCREEN_H - Metrics.SAFE - (allBelow ? Metrics.PEEK_H - HANDLE_CLEAR : 0);
     }
 
+    /** Rail rows share one vertical slot, so any number of enabled rails (up to two) needs one. */
+    static int railSlots(int enabledRailRows) {
+        return enabledRailRows <= 0 ? 0 : 1;
+    }
+
+    static float cardsY(boolean allBelow, boolean expanded) {
+        return cardsY(allBelow) - collapse(expanded);
+    }
+
     static float cardsY(boolean allBelow) {
         return bottom(allBelow) - cardH();
     }
 
     /** The title of the cards row; clear of a focused card's lift. */
+    static float cardsLabelY(boolean allBelow, boolean expanded) {
+        return cardsLabelY(allBelow) - collapse(expanded);
+    }
+
     static float cardsLabelY(boolean allBelow) {
         return cardsY(allBelow) - cardFocusOverflow() - SECTION_GAP - LABEL_H;
     }
@@ -154,25 +194,41 @@ final class ContentLayout {
         return appTileH() + 36 + APPS_PAD;
     }
 
+    static float appsY(boolean allBelow, boolean expanded) {
+        return appsY(allBelow) - collapse(expanded);
+    }
+
     static float appsY(boolean allBelow) {
         return cardsLabelY(allBelow) - ROW_GAP - appsH();
     }
 
     /** The title of the apps row sits above the tiles, clear of a focused tile's lift. */
+    static float appsLabelY(boolean allBelow, boolean expanded) {
+        return appsLabelY(allBelow) - collapse(expanded);
+    }
+
     static float appsLabelY(boolean allBelow) {
         return appsY(allBelow) + APPS_PAD - appFocusOverflow() - SECTION_GAP - LABEL_H;
+    }
+
+    /**
+     * The hero's top edge: anchored below the chrome and fixed across the compact state (the title
+     * band keeps the same top, and the rows below move up instead).
+     */
+    static float heroY(boolean allBelow, boolean expanded) {
+        return heroY(allBelow);
     }
 
     static float heroY(boolean allBelow) {
         return appsLabelY(allBelow) - HERO_GAP - heroH();
     }
 
-    /** Height of the Continue watching row inside its window (title, gap and cards). */
+    /** Height of one card row inside its window (title, gap and cards). */
     static float railH() {
         return LABEL_H + cardFocusOverflow() + SECTION_GAP + cardH() + 24;
     }
 
-    /** Where the card track starts inside the Continue watching window. */
+    /** Where the card track starts inside the card-row window. */
     static float railTrackY() {
         return LABEL_H + cardFocusOverflow() + SECTION_GAP;
     }

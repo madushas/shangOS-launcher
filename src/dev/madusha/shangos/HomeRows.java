@@ -2,6 +2,7 @@ package dev.madusha.shangos;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -33,11 +34,11 @@ final class HomeRows {
     }
 
     /** Canonical comma-separated form; null/empty means the default rows. */
-    static String serialize(java.util.List<String> rows) {
+    static String serialize(List<String> rows) {
         return String.join(",", normalizeList(rows));
     }
 
-    private static ArrayList<String> normalizeList(java.util.List<String> rows) {
+    private static ArrayList<String> normalizeList(List<String> rows) {
         if (rows == null || rows.isEmpty()) return defaultRows();
         ArrayList<String> out = new ArrayList<>();
         for (String raw : rows) {
@@ -59,9 +60,77 @@ final class HomeRows {
         return parse(saved);
     }
 
+    /** The enabled card-rail rows in saved order ({@link #CONTINUE} / {@link #RECENT}). */
+    static ArrayList<String> railRows(String saved) {
+        ArrayList<String> out = new ArrayList<>();
+        for (String row : parse(saved))
+            if (CONTINUE.equals(row) || RECENT.equals(row)) out.add(row);
+        return out;
+    }
+
+    /** True when the Continue watching row is enabled. */
+    static boolean hasContinue(String saved) {
+        return parse(saved).contains(CONTINUE);
+    }
+
     /** True when the separate recently-opened-apps row is enabled. */
     static boolean hasRecent(String saved) {
         return parse(saved).contains(RECENT);
+    }
+
+    /** True when both card rails exist, so their vertical order can be swapped. */
+    static boolean canSwap(String saved) {
+        ArrayList<String> rows = parse(saved);
+        return rows.contains(CONTINUE) && rows.contains(RECENT);
+    }
+
+    /**
+     * Returns {@code saved} with rail {@code row} enabled or disabled. Disabling removes its token
+     * ({@code apps} can never be removed). Enabling inserts it right before {@code apps}, which
+     * keeps the existing order and makes {@code continue,apps} plus recently become {@code
+     * continue,recent,apps}; an already-enabled row keeps its place.
+     */
+    static String enabled(String saved, String row, boolean on) {
+        if (!CONTINUE.equals(row) && !RECENT.equals(row)) return normalize(saved);
+        ArrayList<String> rows = parse(saved);
+        if (on) {
+            if (rows.contains(row)) return serialize(rows);
+            int at = rows.indexOf(APPS);
+            rows.add(at < 0 ? rows.size() : at, row);
+            return serialize(rows);
+        }
+        rows.remove(row);
+        return serialize(rows);
+    }
+
+    /** Swaps the positions of {@link #CONTINUE} and {@link #RECENT} when both are enabled. */
+    static String swapRails(String saved) {
+        ArrayList<String> rows = parse(saved);
+        int a = rows.indexOf(CONTINUE), b = rows.indexOf(RECENT);
+        if (a >= 0 && b >= 0) {
+            rows.set(a, RECENT);
+            rows.set(b, CONTINUE);
+        }
+        return serialize(rows);
+    }
+
+    /** The default rows ({@code continue,apps}) as their canonical saved string. */
+    static String reset() {
+        return serialize(defaultRows());
+    }
+
+    /**
+     * Human summary of the enabled rows in order, e.g. "Continue + Apps" or "Continue + Recently +
+     * Apps" (Settings, Home rows).
+     */
+    static String summary(String saved) {
+        StringBuilder out = new StringBuilder();
+        for (String row : parse(saved)) {
+            if (out.length() > 0) out.append(" + ");
+            out.append(
+                    CONTINUE.equals(row) ? "Continue" : RECENT.equals(row) ? "Recently" : "Apps");
+        }
+        return out.toString();
     }
 
     private static boolean known(String row) {

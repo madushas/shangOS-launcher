@@ -234,6 +234,14 @@ final class AppGrid implements GrabController.Grid {
         return scroll != null ? scroll.getScrollY() : 0;
     }
 
+    /** Moves the grid window's top edge to design-unit {@code y} (Content first's compact hero). */
+    void placeWindow(float y) {
+        if (scroll == null) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) scroll.getLayoutParams();
+        lp.topMargin = ui.px(y);
+        scroll.setLayoutParams(lp);
+    }
+
     boolean grabActive() {
         return grabs.active();
     }

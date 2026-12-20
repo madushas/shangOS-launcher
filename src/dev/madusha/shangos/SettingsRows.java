@@ -49,6 +49,8 @@ final class SettingsRows {
         ALL_APPS_ON_TAB,
         /** Widgets and Home's two rows belong to the Widgets first Home only. */
         WIDGETS_STYLE,
+        /** Content first's row choices belong to the Content first Home only. */
+        CONTENT_STYLE,
         /** Wallpaper effects need a TV that can spare the GPU: on Light they are not offered. */
         ANIMATING_TIER,
         /** Debug builds only. */
@@ -102,6 +104,8 @@ final class SettingsRows {
                     return !c.panelBelow && !c.contentHome;
                 case WIDGETS_STYLE:
                     return !c.contentHome;
+                case CONTENT_STYLE:
+                    return c.contentHome;
                 case ANIMATING_TIER:
                     return c.animates;
                 case DEBUG_BUILD:
@@ -134,6 +138,7 @@ final class SettingsRows {
     static final String PERFORMANCE = "performance";
     static final String SOUND = "sound";
     static final String WIDGETS = "widgets";
+    static final String HOME_ROWS = "home-rows";
     static final String CITY = "city";
     static final String TEMPERATURE = "temperature";
     static final String HOME_SCREEN = "home-screen";
@@ -324,6 +329,14 @@ final class SettingsRows {
                 Rule.WIDGETS_STYLE,
                 null,
                 "The live widget editor.");
+        row(
+                Section.HOME,
+                HOME_ROWS,
+                "Home rows",
+                Kind.VALUE,
+                Rule.CONTENT_STYLE,
+                null,
+                null);
         row(
                 Section.HOME,
                 CITY,

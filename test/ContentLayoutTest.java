@@ -59,9 +59,7 @@ public class ContentLayoutTest {
         for (String size : SIZES) {
             Metrics.apply(size);
             assertEquals(
-                    Math.round(ContentLayout.appTileW() * 9 / 16f),
-                    ContentLayout.appTileH(),
-                    .01f);
+                    Math.round(ContentLayout.appTileW() * 9 / 16f), ContentLayout.appTileH(), .01f);
             float rowWidth =
                     ContentLayout.appColumns() * ContentLayout.appTileW()
                             + (ContentLayout.appColumns() - 1) * ContentLayout.appGap();
@@ -171,9 +169,7 @@ public class ContentLayoutTest {
         for (String size : SIZES)
             for (boolean below : new boolean[] {false, true}) {
                 Metrics.apply(size);
-                assertTrue(
-                        size,
-                        ContentLayout.actionsY(false) <= ContentLayout.actionsY(true));
+                assertTrue(size, ContentLayout.actionsY(false) <= ContentLayout.actionsY(true));
                 assertTrue(
                         ContentLayout.heroY(below) + ContentLayout.actionsY(false)
                                 < ContentLayout.heroY(below) + ContentLayout.heroH());
@@ -197,5 +193,135 @@ public class ContentLayoutTest {
         Metrics.apply(Metrics.COMFORTABLE);
         for (int i = 0; i < 3; i++) assertEquals(0, ContentLayout.scrollFor(i, 3, 0), 0);
         assertEquals(0, ContentLayout.railWidth(0), 0);
+    }
+
+    private static final String[] ROW_COMBOS = {
+        "continue,apps", "recent,apps", "continue,recent,apps", "recent,continue,apps", "apps"
+    };
+
+    @Test
+    public void everyRowCombinationAndHeroStateFitsWithoutOverlap() {
+        for (String size : SIZES)
+            for (boolean below : new boolean[] {false, true})
+                for (String rows : ROW_COMBOS)
+                    for (boolean expanded : new boolean[] {true, false}) {
+                        Metrics.apply(size);
+                        String at =
+                                size
+                                        + " below="
+                                        + below
+                                        + " rows="
+                                        + rows
+                                        + " expanded="
+                                        + expanded;
+                        int railRows = HomeRows.railRows(rows).size();
+                        assertEquals(at, railRows == 0 ? 0 : 1, ContentLayout.railSlots(railRows));
+                        float heroTop = ContentLayout.heroY(below, expanded);
+                        float heroBottom = heroTop + ContentLayout.heroH(expanded);
+                        assertTrue(at, heroTop >= ContentLayout.HERO_TOP_MIN);
+                        assertTrue(at, heroTop > ChromeLayout.bottom());
+                        assertTrue(
+                                at, heroBottom <= ContentLayout.appsLabelY(below, expanded) + .02f);
+                        assertTrue(
+                                at,
+                                heroBottom
+                                        <= ContentLayout.appsLabelY(below, expanded)
+                                                - ContentLayout.HERO_GAP
+                                                + .05f);
+                        assertTrue(
+                                at,
+                                ContentLayout.appsLabelY(below, expanded)
+                                        < ContentLayout.appsY(below, expanded));
+                        assertTrue(
+                                at,
+                                ContentLayout.appsY(below, expanded) + ContentLayout.appsH()
+                                        <= ContentLayout.cardsLabelY(below, expanded) + .02f);
+                        assertTrue(
+                                at,
+                                ContentLayout.cardsLabelY(below, expanded)
+                                        < ContentLayout.cardsY(below, expanded));
+                        float cardsBottom =
+                                ContentLayout.cardsY(below, expanded) + ContentLayout.cardH();
+                        assertTrue(at, cardsBottom <= Metrics.SCREEN_H - Metrics.SAFE + .02f);
+                        if (below)
+                            assertTrue(
+                                    at,
+                                    cardsBottom
+                                            <= Metrics.SCREEN_H
+                                                    - 32
+                                                    + .02f); // clear of AllApps.PEEK_Y (516)
+                        assertTrue(
+                                at,
+                                ContentLayout.appsLabelY(below, expanded)
+                                                + ContentLayout.LABEL_H
+                                                + ContentLayout.SECTION_GAP
+                                        <= ContentLayout.appsY(below, expanded)
+                                                + ContentLayout.APPS_PAD
+                                                - ContentLayout.appFocusOverflow()
+                                                + .02f);
+                        assertTrue(
+                                at,
+                                ContentLayout.cardsLabelY(below, expanded)
+                                                + ContentLayout.LABEL_H
+                                                + ContentLayout.SECTION_GAP
+                                        <= ContentLayout.cardsY(below, expanded)
+                                                - ContentLayout.cardFocusOverflow()
+                                                + .02f);
+                    }
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @Test
+    public void railSlotsShareOnePagedRowForBothRails() {
+        assertEquals(0, ContentLayout.railSlots(0));
+        assertEquals(1, ContentLayout.railSlots(1));
+        assertEquals(1, ContentLayout.railSlots(2));
+    }
+
+    @Test
+    public void compactHeroIsATitleBandAndLiftsTheRowsClearOfChrome() {
+        for (String size : SIZES)
+            for (boolean below : new boolean[] {false, true}) {
+                Metrics.apply(size);
+                String at = size + " below=" + below;
+                assertEquals(at, ContentLayout.compactHeroH(), ContentLayout.heroH(false), 0f);
+                assertTrue(at, ContentLayout.heroH(false) < ContentLayout.heroH(true));
+                assertEquals(
+                        at,
+                        ContentLayout.heroY(below, true),
+                        ContentLayout.heroY(below, false),
+                        0f);
+                assertTrue(
+                        at,
+                        ContentLayout.heroY(below, false) + ContentLayout.compactHeroH()
+                                < ContentLayout.appsLabelY(below, false));
+                assertEquals(
+                        at,
+                        ContentLayout.heroY(below, false)
+                                + ContentLayout.compactHeroH()
+                                + ContentLayout.HERO_GAP,
+                        ContentLayout.appsLabelY(below, false),
+                        .05f);
+                assertTrue(
+                        at, ContentLayout.appsY(below, false) < ContentLayout.appsY(below, true));
+                assertTrue(
+                        at, ContentLayout.cardsY(below, false) < ContentLayout.cardsY(below, true));
+                assertTrue(
+                        at,
+                        ContentLayout.heroY(below, false) + ContentLayout.compactHeroH()
+                                <= ContentLayout.appsLabelY(below, false));
+            }
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @Test
+    public void defaultExpandedGeometryIsUnchanged() {
+        Metrics.apply(Metrics.COMFORTABLE);
+        assertEquals(143f, ContentLayout.heroH(true), .01f);
+        assertEquals(86.6f, ContentLayout.heroY(false, true), .01f);
+        assertEquals(249.6f, ContentLayout.appsLabelY(false, true), .01f);
+        assertEquals(271.75f, ContentLayout.appsY(false, true), .01f);
+        assertEquals(386.75f, ContentLayout.cardsLabelY(false, true), .01f);
+        assertEquals(418f, ContentLayout.cardsY(false, true), .01f);
     }
 }
