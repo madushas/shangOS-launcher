@@ -41,8 +41,8 @@ final class AppTile extends FrameLayout {
         /** How many rows of tiles are on screen at once: Page Up and Page Down move this many. */
         int pageRows();
 
-        /** Focus arrived on {@code app}: the hero and the remembered selection follow it. */
-        void selected(App app);
+        /** Focus arrived on {@code item}: the hero and the remembered selection follow it. */
+        void selected(GridItem item);
 
         /** The wallpaper's light follows the focused column. */
         void follow(int index);
@@ -50,20 +50,20 @@ final class AppTile extends FrameLayout {
         /** The first row was focused: scroll the grid back to its top. */
         void scrollToTop();
 
-        /** OK: open {@code app}; its window grows out of {@code origin}, the card. */
-        void launch(App app, View origin);
+        /** OK: open {@code item} (launch its app or open its folder); {@code origin} is the card. */
+        void open(GridItem item, View origin);
 
         /** Scrolls the page smoothly until {@code tile} (with room for its glow) is in view. */
         void reveal(AppTile tile);
 
-        /** The Menu key: the app's menu (open, first position, hide, App info, Uninstall). */
-        void menu(App app);
+        /** The Menu key: the item's menu (open, move, rename, folder options, App info...). */
+        void menu(GridItem item);
 
         /** Hold OK: pick the tile up to move it (and, if it is put down unmoved, its menu). */
-        void hold(App app);
+        void hold(GridItem item);
 
-        /** True while {@code app}'s tile is picked up. */
-        boolean grabbed(App app);
+        /** True while {@code key}'s tile is picked up. */
+        boolean grabbed(String key);
 
         /** While picked up, the d-pad moved it by {@code step} places (a row is a row of tiles). */
         void nudge(int step);
@@ -84,12 +84,16 @@ final class AppTile extends FrameLayout {
         void moveTo(int next, int directionX, int directionY);
     }
 
-    /** The app shown and its place in the grid; null and -1 until {@link #bind}. */
+    /** The item shown and its place in the grid; null and -1 until {@link #bind}. */
+    GridItem item;
+
     App app;
+    String key;
 
     int index = -1;
 
     final AppArt art;
+    final FolderTile folderArt;
     final FrameLayout face;
     final Shine shine;
     final GradientDrawable rim;
@@ -118,6 +122,9 @@ final class AppTile extends FrameLayout {
         face.setCameraDistance(ui.px(900));
         art = new AppArt(context, ui, repo, spec.radius, spec.content);
         face.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        folderArt = new FolderTile(context, ui, repo, spec.radius);
+        folderArt.setVisibility(GONE);
+        face.addView(folderArt, new FrameLayout.LayoutParams(-1, -1));
         shine = new Shine(context);
         shine.setAlpha(0);
         face.addView(shine, new FrameLayout.LayoutParams(-1, -1));
@@ -139,38 +146,54 @@ final class AppTile extends FrameLayout {
         addView(label, ui.pos(spec.tileW + 28, 22, -14, spec.tileH + 12));
         movement = new TileMotion(this, ui, host);
         setOnFocusChangeListener((v, focused) -> onFocus(focused));
-        setOnClickListener(v -> host.launch(app, face));
+        setOnClickListener(v -> host.open(item, face));
         setOnLongClickListener(
                 v -> {
-                    host.hold(app);
+                    host.hold(item);
                     return true;
                 });
         setOnKeyListener((v, key, e) -> onKey(key, e));
     }
 
     /**
-     * The tile shows {@code item}, number {@code number} in the grid: its picture, name and
+     * The tile shows {@code entry}, number {@code number} in the grid: its picture, name and
      * description, and none of what it showed before (focus, lift, press, a name fading).
      */
-    void bind(App item, int number) {
-        boolean held = isFocused(); // focus stays on this view: the app on it changed
-        app = item;
+    void bind(GridItem entry, int number) {
+        boolean held = isFocused(); // focus stays on this view: the item on it changed
+        item = entry;
+        app = entry.app;
+        key = entry.key;
         index = number;
         animate().cancel();
         setAlpha(1);
         setTranslationX(0);
         setTranslationY(0);
         movement.reset();
-        art.rebind(item);
+        if (entry.isFolder()) {
+            art.setVisibility(GONE);
+            folderArt.setVisibility(VISIBLE);
+            folderArt.bind(entry.members);
+        } else {
+            folderArt.setVisibility(GONE);
+            art.setVisibility(VISIBLE);
+            art.rebind(app);
+        }
         label.animate().cancel();
-        label.setText(item.label);
+        label.setText(entry.label);
         label.setTranslationY(0);
         label.setAlpha(Metrics.nameAlpha(host.names(), false));
         rim.setAlpha(0);
         setTranslationZ(0);
         face.setElevation(Layers.elevation(ui.px(2)));
-        setContentDescription(item.label + ". OK: open. Hold OK: organize app.");
-        if (held) onFocus(true); // the hero, the stage and the scroll follow the new app
+        setContentDescription(
+                entry.isFolder()
+                        ? entry.label
+                                + ", folder, "
+                                + entry.members.size()
+                                + " apps. OK: open. Menu: folder options."
+                        : entry.label + ". OK: open. Hold OK: organize app.");
+        if (held) onFocus(true); // the hero, the stage and the scroll follow the new item
     }
 
     /** Debug builds: puts the tile's clipping and shadow back after {@link Layers} changed them. */
@@ -200,7 +223,7 @@ final class AppTile extends FrameLayout {
             return;
         }
         if (!spec.content) tintShadow();
-        host.selected(app);
+        host.selected(item);
         host.follow(index);
         if (index < spec.columns) host.scrollToTop();
         else host.reveal(this);
@@ -211,6 +234,10 @@ final class AppTile extends FrameLayout {
      * The colour is known once the icon has been read (then this runs again).
      */
     private void tintShadow() {
+        if (app == null) {
+            face.setOutlineSpotShadowColor(Theme.black(0xFF));
+            return;
+        }
         int accent =
                 repo.accent(
                         app,
@@ -224,7 +251,7 @@ final class AppTile extends FrameLayout {
     /** Picks the tile up or puts it down: bigger, with what to do next in the label. */
     void setGrabbed(boolean value) {
         movement.grab(value);
-        label.setText(value ? "Move · OK to place" : app.label);
+        label.setText(value ? "Move · OK to place" : item == null ? "" : item.label);
     }
 
     /** Keys while the tile is picked up: the d-pad moves it, OK puts it down. */
@@ -247,20 +274,20 @@ final class AppTile extends FrameLayout {
         return true;
     }
 
-    private boolean onKey(int key, KeyEvent e) {
-        if (app == null) return false;
-        if (host.grabbed(app)) return onGrabKey(key, e);
-        if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
+    private boolean onKey(int keyCode, KeyEvent e) {
+        if (item == null) return false;
+        if (host.grabbed(key)) return onGrabKey(keyCode, e);
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             movement.press(e.getAction() == KeyEvent.ACTION_DOWN);
             return false;
         }
         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-        if (key == KeyEvent.KEYCODE_MENU) {
-            if (e.getRepeatCount() == 0) host.menu(app);
+        if (keyCode == KeyEvent.KEYCODE_MENU) {
+            if (e.getRepeatCount() == 0) host.menu(item);
             return true;
         }
-        if (key == KeyEvent.KEYCODE_MOVE_HOME || key == KeyEvent.KEYCODE_MOVE_END) {
-            int to = key == KeyEvent.KEYCODE_MOVE_HOME ? 0 : host.count() - 1;
+        if (keyCode == KeyEvent.KEYCODE_MOVE_HOME || keyCode == KeyEvent.KEYCODE_MOVE_END) {
+            int to = keyCode == KeyEvent.KEYCODE_MOVE_HOME ? 0 : host.count() - 1;
             if (to != index) host.moveTo(to, 0, Integer.compare(to, index));
             return true;
         }
@@ -272,11 +299,13 @@ final class AppTile extends FrameLayout {
                 host.moveTo(to, 0, Integer.compare(to / spec.columns, index / spec.columns));
             return true;
         }
-        if (key == KeyEvent.KEYCODE_PAGE_UP
-                || key == KeyEvent.KEYCODE_PAGE_DOWN
-                || key == KeyEvent.KEYCODE_CHANNEL_UP
-                || key == KeyEvent.KEYCODE_CHANNEL_DOWN) {
-            boolean up = key == KeyEvent.KEYCODE_PAGE_UP || key == KeyEvent.KEYCODE_CHANNEL_UP;
+        if (keyCode == KeyEvent.KEYCODE_PAGE_UP
+                || keyCode == KeyEvent.KEYCODE_PAGE_DOWN
+                || keyCode == KeyEvent.KEYCODE_CHANNEL_UP
+                || keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN) {
+            boolean up =
+                    keyCode == KeyEvent.KEYCODE_PAGE_UP
+                            || keyCode == KeyEvent.KEYCODE_CHANNEL_UP;
             int rows = (up ? -1 : 1) * host.pageRows();
             int page = GridJump.next(index, spec.columns, host.count(), rows);
             if (page >= 0 && page != index && e.getRepeatCount() % 3 == 0) {
@@ -285,30 +314,32 @@ final class AppTile extends FrameLayout {
             }
             return true;
         }
-        if (key == KeyEvent.KEYCODE_DPAD_DOWN
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN
                 && index + spec.columns >= host.count()
                 && e.getRepeatCount() == 0) {
             int[] l = new int[2];
             getLocationOnScreen(l);
             if (host.below(index % spec.columns, l[0] + getWidth() / 2f)) return true;
         }
-        if (key == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns && e.getRepeatCount() > 0)
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP
+                && index < spec.columns
+                && e.getRepeatCount() > 0)
             return true; // holding Up at the top row stays in the grid; one press leaves it
-        if (key == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns) {
             int[] l = new int[2];
             getLocationOnScreen(l);
             host.above(l[0] + getWidth() / 2f);
             return true;
         }
         int next = -1;
-        if (key == KeyEvent.KEYCODE_DPAD_LEFT && index % spec.columns > 0) next = index - 1;
-        if (key == KeyEvent.KEYCODE_DPAD_RIGHT
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && index % spec.columns > 0) next = index - 1;
+        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
                 && index % spec.columns < spec.columns - 1
                 && index + 1 < host.count()) next = index + 1;
         int rows = GridJump.rowsFor(e.getRepeatCount());
-        if (key == KeyEvent.KEYCODE_DPAD_DOWN && index + spec.columns < host.count())
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && index + spec.columns < host.count())
             next = GridJump.next(index, spec.columns, host.count(), rows);
-        if (key == KeyEvent.KEYCODE_DPAD_UP && index >= spec.columns)
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP && index >= spec.columns)
             next = GridJump.next(index, spec.columns, host.count(), -rows);
         if (next >= 0) {
             if (e.getRepeatCount() == 0 || e.getRepeatCount() % 2 == 0)
@@ -318,9 +349,9 @@ final class AppTile extends FrameLayout {
                         Integer.compare(next / spec.columns, index / spec.columns));
             return true;
         }
-        return key == KeyEvent.KEYCODE_DPAD_LEFT
-                || key == KeyEvent.KEYCODE_DPAD_RIGHT
-                || key == KeyEvent.KEYCODE_DPAD_DOWN;
+        return keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_DOWN;
     }
 
     @Override

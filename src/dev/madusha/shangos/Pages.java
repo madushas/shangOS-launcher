@@ -42,11 +42,16 @@ final class Pages {
             AppRepo repo,
             Hero hero,
             Feedback feedback,
+            Overlays overlays,
             Host host) {
         this.prefs = prefs;
         this.repo = repo;
-        widgetsHome = new HomePage(activity, ui, prefs, repo, hero, feedback, host, selection);
-        contentHome = new ContentHomePage(activity, ui, prefs, repo, feedback, host, selection);
+        widgetsHome =
+                new HomePage(
+                        activity, ui, prefs, repo, hero, feedback, host, overlays, selection);
+        contentHome =
+                new ContentHomePage(
+                        activity, ui, prefs, repo, feedback, host, overlays, selection);
         home = widgetsHome;
         apps = new AppsPage(activity, ui, prefs, repo, hero, feedback, host, selection);
     }
@@ -60,7 +65,17 @@ final class Pages {
 
     /** The app whose tile gets focus when a page is shown. */
     void select(String pkg) {
-        selection.pkg = pkg;
+        selection.key = pkg;
+    }
+
+    /** The Home tile (app package or {@code f:id} folder key) that gets focus. */
+    void selectKey(String key) {
+        selection.key = key;
+    }
+
+    /** Opens the folder panel for {@code folderId} when Home is showing. */
+    void openFolder(String folderId) {
+        if (onHome) home.openFolder(folderId);
     }
 
     /** Home starts on the first pinned app, its first widget page and without the panel. */

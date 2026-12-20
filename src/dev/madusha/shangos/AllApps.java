@@ -174,6 +174,7 @@ final class AllApps {
                         host,
                         new Selection(selected),
                         GridSpec.panel(GRID_Y, GRID_H),
+                        new AppsGridSource(prefs, repo, true),
                         panelPage);
         grid.build(panel);
         gridView = panel.getChildAt(panel.getChildCount() - 1); // the grid's window
@@ -274,8 +275,8 @@ final class AllApps {
     /** The panel's grid has no greeting and no handle to brighten: only Up leaves it. */
     private final AppGrid.Page panelPage =
             new AppGrid.Page() {
-                public void selected(App app) {
-                    showTitle(app);
+                public void selected(GridItem item) {
+                    if (item.app != null) showTitle(item);
                 }
 
                 public void blurred() {}
@@ -287,20 +288,22 @@ final class AllApps {
                 public void above(float x) {
                     up();
                 }
+
+                public void openFolder(Folders.Folder folder) {}
             };
 
     /**
      * "37 of 142 \u00B7 Name" above the grid. Only a changed position is written (a held key repeats
      * faster than it moves), into one reused builder; the one string TextView keeps is all it makes.
      */
-    private void showTitle(App app) {
+    private void showTitle(GridItem item) {
         if (title == null || grid == null) return;
         int at = grid.focusedIndex();
         if (!GridTitle.valid(at, grid.size())) return;
-        if (at == titleAt && app.pkg.equals(titlePkg)) return;
+        if (at == titleAt && item.key.equals(titlePkg)) return;
         titleAt = at;
-        titlePkg = app.pkg;
-        title.setText(GridTitle.write(titleText, at, grid.size(), app.label));
+        titlePkg = item.key;
+        title.setText(GridTitle.write(titleText, at, grid.size(), item.label));
     }
 
     private void apply(int to, boolean animate) {

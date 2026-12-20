@@ -7,15 +7,18 @@ package dev.madusha.shangos;
  * tested; the views are {@link ContentHero} and {@link WatchRail}.
  */
 final class ContentItem {
-    static final int PROGRAMME = 0, APP = 1, ALLOW = 2, NOW_PLAYING = 3;
+    static final int PROGRAMME = 0, APP = 1, ALLOW = 2, NOW_PLAYING = 3, FOLDER = 4;
 
     final int kind;
 
     /** A key that changes when the item or what it says changes: the hero fades only then. */
     final String key;
 
-    /** The app it belongs to ({@code null} for the access card). */
+    /** The app it belongs to ({@code null} for the access card or a folder). */
     final String pkg;
+
+    /** The folder shown by a {@link #FOLDER} item, else null. */
+    final String folderId;
 
     /** What it is called, the app it is in (empty when the title is the app's own name). */
     final String title, source;
@@ -56,10 +59,12 @@ final class ContentItem {
             String action,
             boolean playing,
             boolean canPrevious,
-            boolean canNext) {
+            boolean canNext,
+            String folderId) {
         this.kind = kind;
         this.key = key;
         this.pkg = pkg;
+        this.folderId = folderId;
         this.title = title;
         this.source = source;
         this.meta = meta;
@@ -123,7 +128,8 @@ final class ContentItem {
                 started || type == Resume.CONTINUE ? "Resume" : "Watch",
                 false,
                 false,
-                false);
+                false,
+                null);
     }
 
     /**
@@ -174,7 +180,8 @@ final class ContentItem {
                 playing ? "Pause" : "Play",
                 playing,
                 canPrevious,
-                canNext);
+                canNext,
+                null);
     }
 
     /** An app with nothing to resume: its name and when it was last opened ({@code opened}). */
@@ -195,7 +202,30 @@ final class ContentItem {
                 "Open",
                 false,
                 false,
-                false);
+                false,
+                null);
+    }
+
+    /** A folder tile with focus on Content first: its name, app count and Open action. */
+    static ContentItem folder(String folderId, String label, int count) {
+        return new ContentItem(
+                FOLDER,
+                "folder:" + folderId + ":" + count,
+                null,
+                label,
+                "",
+                count == 1 ? "1 app" : count + " apps",
+                "",
+                null,
+                "",
+                null,
+                -1,
+                "",
+                "Open",
+                false,
+                false,
+                false,
+                folderId);
     }
 
     /** The card that asks to read the Continue watching list. */
@@ -217,7 +247,8 @@ final class ContentItem {
                 "Allow access",
                 false,
                 false,
-                false);
+                false,
+                null);
     }
 
     /** The words on a card under its title: how much is left, the meta line, or the artist. */

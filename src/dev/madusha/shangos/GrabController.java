@@ -16,10 +16,10 @@ final class GrabController {
         /** How many tiles there are. */
         int size();
 
-        /** The index of {@code pkg}'s tile, -1 if it has none. */
-        int indexOf(String pkg);
+        /** The index of the item with {@code key}, -1 if it has none. */
+        int indexOf(String key);
 
-        App appAt(int index);
+        GridItem itemAt(int index);
 
         /** Tiles per row. */
         int columns();
@@ -28,21 +28,21 @@ final class GrabController {
         boolean reorderable();
 
         /** Shows the tile picked up (or put down). */
-        void lift(String pkg, boolean on);
+        void lift(String key, boolean on);
 
         /** Moves the app at {@code from} to {@code to}, the ones between shifting by one place. */
         void move(int from, int to);
 
-        void focus(String pkg);
+        void focus(String key);
 
-        /** Runs {@code r} once {@code pkg}'s tile is ready for it (the next frame). */
-        void post(String pkg, Runnable r);
+        /** Runs {@code r} once {@code key}'s tile is ready for it (the next frame). */
+        void post(String key, Runnable r);
     }
 
     /** What happens around the grid. */
     interface Host {
-        /** The app's menu, with Move when {@code move} is not null. */
-        void menu(App app, Runnable move);
+        /** The item's menu, with Move when {@code move} is not null. */
+        void menu(GridItem item, Runnable move);
 
         void click();
 
@@ -57,18 +57,18 @@ final class GrabController {
     }
 
     /**
-     * Saves the order with {@code pkg} just before (or, {@code after}, just after) {@code over}.
-     * Called once per tile picked up, when it is put down, not at every step.
+     * Saves the order with the picked-up item's key just before (or, {@code after}, just after)
+     * {@code over}'s key. Called once per tile picked up, when it is put down, not at every step.
      */
     interface Order {
-        void moveOver(String pkg, String over, boolean after);
+        void moveOver(String key, String over, boolean after);
     }
 
     private final Grid grid;
     private final Host host;
     private final Order order;
 
-    /** The app whose tile is picked up, null when none is. */
+    /** The key of the item whose tile is picked up, null when none is. */
     private String grabbed;
 
     private boolean moved;
@@ -89,9 +89,9 @@ final class GrabController {
         return grabbed != null;
     }
 
-    /** True while {@code pkg}'s tile is picked up. Asked on every key press: no allocation. */
-    boolean isGrabbed(String pkg) {
-        return pkg.equals(grabbed);
+    /** True while {@code key}'s tile is picked up. Asked on every key press: no allocation. */
+    boolean isGrabbed(String key) {
+        return key != null && key.equals(grabbed);
     }
 
     /**
@@ -103,39 +103,39 @@ final class GrabController {
         grabbed = null;
     }
 
-    /** Hold OK on {@code app}'s tile: picked up, or its menu when the list cannot be rearranged. */
-    void hold(App app) {
-        if (grid.indexOf(app.pkg) < 0) return;
+    /** Hold OK on {@code item}'s tile: picked up, or its menu when the list cannot be rearranged. */
+    void hold(GridItem item) {
+        if (grid.indexOf(item.key) < 0) return;
         if (!grid.reorderable()) {
-            showMenu(app);
+            showMenu(item);
             return;
         }
-        pickUp(app.pkg, true);
+        pickUp(item.key, true);
     }
 
-    /** The app's menu, with Move when the list can be rearranged. */
-    void showMenu(App app) {
-        host.menu(app, grid.reorderable() ? () -> moveFromMenu(app) : null);
+    /** The item's menu, with Move when the list can be rearranged. */
+    void showMenu(GridItem item) {
+        host.menu(item, grid.reorderable() ? () -> moveFromMenu(item) : null);
     }
 
     /** Move, chosen in the menu: picked up once the menu has closed and given the focus back. */
-    private void moveFromMenu(App app) {
-        if (grid.indexOf(app.pkg) < 0) return;
+    private void moveFromMenu(GridItem item) {
+        if (grid.indexOf(item.key) < 0) return;
         grid.post(
-                app.pkg,
+                item.key,
                 () -> {
-                    grid.focus(app.pkg);
-                    pickUp(app.pkg, false);
+                    grid.focus(item.key);
+                    pickUp(item.key, false);
                     host.instruct();
                 });
     }
 
     /** {@code pressPending}: the OK press that picked it up is still down; ignore its release. */
-    private void pickUp(String pkg, boolean pressPending) {
-        grabbed = pkg;
+    private void pickUp(String key, boolean pressPending) {
+        grabbed = key;
         moved = false;
         ignoreRelease = pressPending;
-        grid.lift(pkg, true);
+        grid.lift(key, true);
         host.click();
     }
 
@@ -183,7 +183,7 @@ final class GrabController {
         int at = grid.indexOf(grabbed);
         int beside = forward ? at - 1 : at + 1;
         if (at < 0 || beside < 0 || beside >= grid.size()) return;
-        order.moveOver(grabbed, grid.appAt(beside).pkg, forward);
+        order.moveOver(grabbed, grid.itemAt(beside).key, forward);
     }
 
     private void finish(boolean menuIfUnmoved) {
@@ -193,7 +193,7 @@ final class GrabController {
         int at = pkg == null ? -1 : grid.indexOf(pkg);
         if (at < 0) return;
         grid.lift(pkg, false);
-        if (!moved && menuIfUnmoved) showMenu(grid.appAt(at));
+        if (!moved && menuIfUnmoved) showMenu(grid.itemAt(at));
         else host.click();
     }
 }

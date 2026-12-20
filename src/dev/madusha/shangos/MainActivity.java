@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         // Navigator and Lifecycle come first because the hosts below point back at them; they get
         // their parts in createShell (see their class comments).
         navigator = new Navigator(prefs, ui, feedback, performance, root, content);
-        lifecycle = new Lifecycle(this, root, content);
+        lifecycle = new Lifecycle(this, root, content, prefs);
         Chrome chrome = new Chrome(this, ui, handler, navigator, prefs.appsBelow());
         OverlayLink overlayLink = new OverlayLink(root, content, chrome, feedback, this, navigator);
         Overlays overlays = new Overlays(overlayLink, ui);
@@ -149,12 +149,14 @@ public final class MainActivity extends Activity {
         AppLauncher launcher =
                 new AppLauncher(
                         this,
+                        ui,
                         prefs,
                         repo,
                         overlays,
                         feedback,
                         navigator::opened,
-                        navigator::changed,
+                        navigator::changedKey,
+                        navigator::openFolder,
                         () -> AppOrder.order(repo, prefs));
         pages =
                 new Pages(
@@ -164,6 +166,7 @@ public final class MainActivity extends Activity {
                         repo,
                         hero,
                         feedback,
+                        overlays,
                         new PagesLink(navigator, lifecycle, chrome, launcher));
         // The previous launch's apps are already known: warm their pictures before the first frame.
         if (repo.loaded()) repo.prefetch(pages.visibleApps(false), Lifecycle.PREFETCH);

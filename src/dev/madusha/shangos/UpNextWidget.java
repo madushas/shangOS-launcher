@@ -100,7 +100,7 @@ final class UpNextWidget extends Widget {
             i.app = true;
             i.pkg = pkg;
             i.key = "app:" + pkg;
-            i.title = a.label;
+            i.title = AppOrder.label(host.prefs(), a);
             long at = recent.at;
             i.line = at > 0 ? ago(at) : "Recently used";
             i.detail =
@@ -136,7 +136,8 @@ final class UpNextWidget extends Widget {
             Item i = new Item();
             i.pkg = p.pkg;
             i.key = "tv:" + p.id;
-            i.title = p.title == null ? app.label : p.title;
+            i.title =
+                    p.title == null ? AppOrder.label(host.prefs(), app) : p.title;
             i.art = p.art();
             try {
                 if (p.intentUri != null)
@@ -153,11 +154,12 @@ final class UpNextWidget extends Widget {
                                     : p.type == Resume.NEW
                                             ? "New"
                                             : p.type == Resume.WATCHLIST ? "Watchlist" : "";
-            i.line = join(episode.isEmpty() ? state : episode, app.label);
+            String appLabel = AppOrder.label(host.prefs(), app);
+            i.line = join(episode.isEmpty() ? state : episode, appLabel);
             i.detail =
                     join(
                             join(episode, p.episodeTitle == null ? "" : p.episodeTitle),
-                            join(state, "in " + app.label));
+                            join(state, "in " + appLabel));
             out.add(i);
         }
         return out;

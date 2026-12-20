@@ -216,7 +216,7 @@ final class NowPlayingWidget extends Widget {
 
     private String appName(String pkg) {
         App a = pkg == null ? null : host.app(pkg);
-        return a == null ? "" : a.label;
+        return a == null ? "" : AppOrder.label(host.prefs(), a);
     }
 
     /** Updates the widget in place; focus moves to a visible control if its control disappears. */

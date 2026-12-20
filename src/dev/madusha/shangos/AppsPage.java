@@ -53,6 +53,7 @@ final class AppsPage implements AppGrid.Page {
                         host,
                         selection,
                         GridSpec.apps(),
+                        new AppsGridSource(prefs, repo, true),
                         this);
         grid.build(content);
     }
@@ -103,8 +104,8 @@ final class AppsPage implements AppGrid.Page {
     // ---- AppGrid.Page ----
 
     @Override
-    public void selected(App app) {
-        hero.select(app);
+    public void selected(GridItem item) {
+        if (item.app != null) hero.select(item.app);
     }
 
     @Override
@@ -119,4 +120,7 @@ final class AppsPage implements AppGrid.Page {
     public void above(float x) {
         host.pageTab().requestFocus();
     }
+
+    @Override
+    public void openFolder(Folders.Folder folder) {}
 }

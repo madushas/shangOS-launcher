@@ -17,38 +17,48 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Opening an app, and the menu behind a long press on its tile. {@code opened}: an app was opened
- * from here (Home keeps it selected for the way back); {@code changed}: the order or visibility
- * changed (rebuild the page); {@code order}: the saved order of every app.
+ * Opening an app, and the menus behind a tile's Menu key or long press: apps can be opened, moved,
+ * put first, moved into a folder, renamed, hidden, inspected or uninstalled; folder tiles can be
+ * opened, moved, put first, renamed or deleted. {@code opened}: an app was opened from here (Home
+ * keeps it selected for the way back); {@code changedKey}: the saved order or visibility changed
+ * (rebuild the page focusing that app package or {@code f:id} folder key); {@code order}: the saved
+ * order of every app.
  */
 final class AppLauncher {
     /** How many recently opened apps are remembered. */
     private static final int RECENT = 12;
 
     private final Activity activity;
+    private final Ui ui;
     private final Prefs prefs;
     private final AppRepo repo;
     private final Overlays overlays;
     private final Feedback feedback;
-    private final Consumer<App> opened, changed;
+    private final Consumer<App> opened;
+    private final Consumer<String> changedKey;
+    private final Consumer<String> openFolder;
     private final Supplier<ArrayList<String>> order;
 
     AppLauncher(
             Activity activity,
+            Ui ui,
             Prefs prefs,
             AppRepo repo,
             Overlays overlays,
             Feedback feedback,
             Consumer<App> opened,
-            Consumer<App> changed,
+            Consumer<String> changedKey,
+            Consumer<String> openFolder,
             Supplier<ArrayList<String>> order) {
         this.activity = activity;
+        this.ui = ui;
         this.prefs = prefs;
         this.repo = repo;
         this.overlays = overlays;
         this.feedback = feedback;
         this.opened = opened;
-        this.changed = changed;
+        this.changedKey = changedKey;
+        this.openFolder = openFolder;
         this.order = order;
     }
 
@@ -87,19 +97,35 @@ final class AppLauncher {
         }
     }
 
-    /** The menu of an app: open it, move it, put it first, hide it, its system page, remove it. */
-    void menu(App app, Runnable move) {
+    /** The menu of an app or folder tile ({@code place}: Home, Apps or a folder panel). */
+    void menuItem(GridItem item, Runnable move, String place, String folderId) {
         feedback.click();
-        Set<String> hidden = prefs.hidden();
+        if (item.isFolder()) folderMenu(item.folder, move);
+        else appMenu(item.app, item.label, move, place, folderId);
+    }
+
+    private void appMenu(App app, String label, Runnable move, String place, String folderId) {
+        boolean inFolder = GridSource.FOLDER.equals(place) && folderId != null;
+        boolean onHome = GridSource.HOME.equals(place);
+        boolean hidden = prefs.hidden().contains(app.pkg);
+        String title = label == null ? AppOrder.label(prefs, app) : label;
         LinkedHashMap<String, Runnable> choices = new LinkedHashMap<>();
         choices.put("Open", () -> launch(app));
-        if (move != null) choices.put("Move", move);
+        if (!inFolder) {
+            if (move != null) choices.put("Move", move);
+            choices.put(
+                    "Move to first position",
+                    () -> {
+                        if (onHome) moveFirstHome(app.pkg);
+                        else reorder(app, AppList.moveFirst(order.get(), prefs.hidden(), app.pkg));
+                    });
+        }
+        if (!hidden) choices.put("Move to folder", () -> chooseFolder(app, place));
+        if (inFolder) choices.put("Remove from folder", () -> removeFromFolder(app));
+        choices.put("Rename app", () -> renameApp(app, place, folderId));
         choices.put(
-                "Move to first position",
-                () -> reorder(app, AppList.moveFirst(order.get(), hidden, app.pkg)));
-        choices.put(
-                hidden.contains(app.pkg) ? "Show on Home" : "Hide from Home",
-                () -> reorder(app, AppList.toggleHidden(order.get(), hidden, app.pkg)));
+                hidden ? "Show on Home" : "Hide from Home",
+                () -> toggleHide(app, place, folderId));
         choices.put(
                 "App info",
                 () ->
@@ -110,15 +136,222 @@ final class AppLauncher {
         if (removable(app.pkg)) choices.put("Uninstall", () -> uninstall(app));
         ArrayList<Runnable> actions = new ArrayList<>(choices.values());
         overlays.menu(
-                app.label,
+                title,
                 choices.keySet().toArray(new String[0]),
                 -1,
                 index -> actions.get(index).run());
     }
 
+    private void folderMenu(Folders.Folder folder, Runnable move) {
+        LinkedHashMap<String, Runnable> choices = new LinkedHashMap<>();
+        choices.put("Open", () -> openFolder.accept(folder.id));
+        if (move != null) choices.put("Move", move);
+        choices.put("Move to first position", () -> moveFirstHome(GridItem.folderKey(folder.id)));
+        choices.put("Rename folder", () -> renameFolder(folder));
+        choices.put("Delete folder", () -> confirmDeleteFolder(folder));
+        ArrayList<Runnable> actions = new ArrayList<>(choices.values());
+        overlays.menu(
+                folder.name,
+                choices.keySet().toArray(new String[0]),
+                -1,
+                index -> actions.get(index).run());
+    }
+
+    // ---- folders ----
+
+    private void chooseFolder(App app, String place) {
+        final ArrayList<Folders.Folder> folders = Folders.parse(prefs.folders());
+        ArrayList<String> options = new ArrayList<>();
+        for (Folders.Folder folder : folders) options.add(folder.name);
+        options.add("New folder\u2026");
+        overlays.menu(
+                "Move to folder",
+                options.toArray(new String[0]),
+                -1,
+                choice -> {
+                    if (choice >= 0 && choice < folders.size())
+                        applyMoveToFolder(app, folders.get(choice).id, null, place);
+                    else newFolderPrompt(app, place);
+                });
+    }
+
+    private void newFolderPrompt(App app, String place) {
+        if (HomeEdits.nextFolderId(Folders.parse(prefs.folders())) == null) {
+            folderLimit();
+            return;
+        }
+        String label = AppOrder.label(prefs, app);
+        new TextPrompt(activity, ui, overlays)
+                .show(
+                        "New folder",
+                        "Name a folder for " + label + ".",
+                        "Folder name",
+                        "",
+                        Folders.MAX_NAME,
+                        "Create",
+                        text ->
+                                Folders.cleanName(text) == null
+                                        ? "Enter a folder name of 1 to 24 characters."
+                                        : null,
+                        text -> applyMoveToFolder(app, null, text, place));
+    }
+
+    private void folderLimit() {
+        overlays.notice(
+                "Folder limit",
+                "You can have up to " + Folders.MAX_FOLDERS + " folders. Delete one to make room.");
+    }
+
+    private void applyMoveToFolder(App app, String targetFolderId, String newName, String place) {
+        HomeEdits.Result result =
+                HomeEdits.moveToFolder(
+                        Folders.parse(prefs.folders()),
+                        HomeData.reconcile(prefs, repo),
+                        app.pkg,
+                        targetFolderId,
+                        newName,
+                        GridSource.HOME.equals(place));
+        if (result.folderFull) {
+            folderLimit();
+            return;
+        }
+        if (result.invalidName) {
+            overlays.notice("Folder name", "Enter a folder name of 1 to 24 characters.");
+            return;
+        }
+        prefs.setFolders(Folders.serialize(result.folders));
+        prefs.setHomeLayout(HomeLayout.serialize(result.items));
+        boolean home = GridSource.HOME.equals(place) || GridSource.FOLDER.equals(place);
+        changedKey.accept(home && result.focusKey != null ? result.focusKey : app.pkg);
+    }
+
+    private void removeFromFolder(App app) {
+        HomeEdits.Result result =
+                HomeEdits.removeFromFolder(
+                        Folders.parse(prefs.folders()),
+                        HomeData.reconcile(prefs, repo),
+                        app.pkg);
+        prefs.setFolders(Folders.serialize(result.folders));
+        prefs.setHomeLayout(HomeLayout.serialize(result.items));
+        changedKey.accept(app.pkg);
+    }
+
+    private void renameFolder(Folders.Folder folder) {
+        new TextPrompt(activity, ui, overlays)
+                .show(
+                        "Rename folder",
+                        "Choose a short name for this folder.",
+                        "Folder name",
+                        folder.name,
+                        Folders.MAX_NAME,
+                        "Save",
+                        text ->
+                                Folders.cleanName(text) == null
+                                        ? "Enter a folder name of 1 to 24 characters."
+                                        : null,
+                        text -> {
+                            ArrayList<Folders.Folder> next =
+                                    Folders.rename(Folders.parse(prefs.folders()), folder.id, text);
+                            prefs.setFolders(Folders.serialize(next));
+                            changedKey.accept(GridItem.folderKey(folder.id));
+                        });
+    }
+
+    private void confirmDeleteFolder(Folders.Folder folder) {
+        Folders.Folder current = Folders.find(Folders.parse(prefs.folders()), folder.id);
+        int count = current == null ? 0 : HomeData.visibleMembers(current, prefs, repo).size();
+        String question =
+                "Delete folder? "
+                        + (count == 1
+                                ? "1 app returns to Home"
+                                : count + " apps return to Home");
+        overlays.menu(
+                question,
+                new String[] {"Delete", "Cancel"},
+                -1,
+                choice -> {
+                    if (choice != 0) return;
+                    HomeEdits.Result result =
+                            HomeEdits.deleteFolder(
+                                    Folders.parse(prefs.folders()),
+                                    HomeData.reconcile(prefs, repo),
+                                    folder.id,
+                                    prefs.hidden(),
+                                    HomeData.installed(repo));
+                    prefs.setFolders(Folders.serialize(result.folders));
+                    prefs.setHomeLayout(HomeLayout.serialize(result.items));
+                    changedKey.accept(result.focusKey);
+                });
+    }
+
+    // ---- app edits ----
+
+    private void renameApp(App app, String place, String folderId) {
+        String current = AppNames.label(prefs.appNames(), app.pkg, app.label);
+        new TextPrompt(activity, ui, overlays)
+                .show(
+                        "Rename app",
+                        "Leave it empty to use the app's own name.",
+                        "App name",
+                        current,
+                        AppNames.MAX_NAME,
+                        "Save",
+                        text -> {
+                            String trimmed = text.trim();
+                            if (trimmed.isEmpty()) return null;
+                            if (trimmed.codePointCount(0, trimmed.length()) > AppNames.MAX_NAME)
+                                return "Enter up to 40 characters.";
+                            for (int i = 0; i < trimmed.length(); ) {
+                                int cp = trimmed.codePointAt(i);
+                                if (Character.isISOControl(cp))
+                                    return "App names cannot contain control characters.";
+                                i += Character.charCount(cp);
+                            }
+                            return null;
+                        },
+                        text -> {
+                            prefs.setAppNames(AppNames.set(prefs.appNames(), app.pkg, text));
+                            String focus = app.pkg;
+                            if (GridSource.FOLDER.equals(place) && folderId != null) {
+                                String still =
+                                        Folders.folderOf(Folders.parse(prefs.folders()), app.pkg);
+                                if (still != null) focus = GridItem.folderKey(still);
+                            }
+                            changedKey.accept(focus);
+                        });
+    }
+
+    private void toggleHide(App app, String place, String folderId) {
+        ArrayList<HomeItem> items = HomeData.reconcile(prefs, repo);
+        ArrayList<Folders.Folder> folders = Folders.parse(prefs.folders());
+        AppList.Edit edit = AppList.toggleHidden(order.get(), prefs.hidden(), app.pkg);
+        prefs.setOrderAndHidden(edit.orderCsv(), edit.hidden);
+        boolean hiding = edit.hidden.contains(app.pkg);
+        HomeEdits.Result result =
+                hiding
+                        ? HomeEdits.hideApp(folders, items, app.pkg)
+                        : HomeEdits.showApp(folders, items, app.pkg);
+        prefs.setFolders(Folders.serialize(result.folders));
+        prefs.setHomeLayout(HomeLayout.serialize(result.items));
+        HomeData.reconcile(prefs, repo);
+        String focus = app.pkg;
+        if (hiding
+                && GridSource.FOLDER.equals(place)
+                && folderId != null
+                && Folders.find(result.folders, folderId) != null)
+            focus = GridItem.folderKey(folderId);
+        changedKey.accept(focus);
+    }
+
+    private void moveFirstHome(String key) {
+        ArrayList<HomeItem> items = HomeEdits.moveFirst(HomeData.reconcile(prefs, repo), key);
+        prefs.setHomeLayout(HomeLayout.serialize(items));
+        changedKey.accept(key);
+    }
+
     private void reorder(App app, AppList.Edit edit) {
         prefs.setOrderAndHidden(edit.orderCsv(), edit.hidden);
-        changed.accept(app);
+        changedKey.accept(app.pkg);
     }
 
     /** Apps the user installed can be removed; the system's own cannot. */

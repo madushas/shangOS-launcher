@@ -29,8 +29,11 @@ interface HomePageView {
     /** The views that slide in with the page. */
     void entering(List<View> out);
 
-    /** Focuses the selected app's tile, else the first one. */
+    /** Focuses the selected app's or folder's tile, else the first one. */
     void focusFirst();
+
+    /** Opens the folder panel for folder {@code folderId} (from a folder tile's menu). */
+    void openFolder(String folderId);
 
     /** The hero shows the selected app again: it may have been opened since. */
     void refreshHero();

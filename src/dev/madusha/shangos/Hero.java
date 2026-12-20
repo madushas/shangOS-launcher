@@ -189,8 +189,16 @@ final class Hero {
                                 System.currentTimeMillis(),
                                 Recency.lastOpened(prefs.recent(), app.pkg))
                         : resume;
-        show(app.pkg, app.label, detail);
+        show(app.pkg, AppOrder.label(prefs, app), detail);
         setPoster(resume.isEmpty() ? null : p.art());
+    }
+
+    /** Focus arrived on a folder tile: show its name and how many apps it holds. */
+    void showFolder(Folders.Folder folder, int count) {
+        if (title == null || !home || folder == null) return;
+        current = null;
+        setPoster(null);
+        show("folder:" + folder.id, folder.name, count == 1 ? "1 app" : count + " apps");
     }
 
     /** The soft artwork behind the hero (Home only): add it to the page before the hero. */

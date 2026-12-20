@@ -24,6 +24,7 @@ final class Lifecycle {
 
     private final Activity activity;
     private final FrameLayout root, content;
+    private final Prefs prefs;
     private boolean started, fullyDrawn, pausedWithOverlay;
     private long backGuardUntil;
     private long lastInteraction = SystemClock.uptimeMillis();
@@ -40,10 +41,11 @@ final class Lifecycle {
     private SetupGuide setup;
     private DaylightSync daylightSync;
 
-    Lifecycle(Activity activity, FrameLayout root, FrameLayout content) {
+    Lifecycle(Activity activity, FrameLayout root, FrameLayout content, Prefs prefs) {
         this.activity = activity;
         this.root = root;
         this.content = content;
+        this.prefs = prefs;
     }
 
     void wire(
@@ -85,9 +87,10 @@ final class Lifecycle {
         return SystemClock.uptimeMillis() < backGuardUntil;
     }
 
-    /** The list of apps was read: rebuild the page around it. */
+    /** The list of apps was read: clean stale Home settings, then rebuild the page around it. */
     void appsLoaded() {
         if (activity.isDestroyed()) return;
+        if (repo.loaded()) HomeData.cleanup(prefs, repo);
         repo.prefetch(pages.visibleApps(false), PREFETCH);
         navigator.showPage(navigator.page(), true);
         afterFirstLoad();

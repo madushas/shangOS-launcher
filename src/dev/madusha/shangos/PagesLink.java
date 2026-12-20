@@ -47,7 +47,7 @@ final class PagesLink implements Pages.Host {
     }
 
     @Override
-    public void menu(App app, Runnable move) {
-        launcher.menu(app, move);
+    public void menu(GridItem item, Runnable move, String place, String folderId) {
+        launcher.menuItem(item, move, place, folderId);
     }
 }

@@ -17,6 +17,16 @@ final class AppOrder {
 
     private AppOrder() {}
 
+    /** The user-visible name of {@code app}: its custom name, else the package manager's label. */
+    static String label(Prefs prefs, App app) {
+        return app == null ? "" : AppNames.label(prefs.appNames(), app.pkg, app.label);
+    }
+
+    /** The user-visible label for {@code pkg}, with {@code fallback} when no custom name is set. */
+    static String label(Prefs prefs, String pkg, String fallback) {
+        return AppNames.label(prefs.appNames(), pkg, fallback);
+    }
+
     /** The saved order of every app, installed or not. */
     static ArrayList<String> order(AppRepo repo, Prefs prefs) {
         ArrayList<String> installed = new ArrayList<>();
@@ -36,7 +46,10 @@ final class AppOrder {
                     AppList.sorted(
                             prefs.appsSort(),
                             shown,
-                            pkg -> repo.app(pkg) == null ? pkg : repo.app(pkg).label,
+                            pkg -> {
+                                App app = repo.app(pkg);
+                                return app == null ? pkg : label(prefs, app);
+                            },
                             pkg -> Recency.lastOpened(prefs.recent(), pkg));
         for (String pkg : shown) {
             App app = repo.app(pkg); // the index can be replaced between the two reads

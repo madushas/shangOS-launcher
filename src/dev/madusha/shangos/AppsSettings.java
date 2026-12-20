@@ -35,7 +35,10 @@ final class AppsSettings {
             App app = repo.app(pkg);
             if (app != null) out.add(app);
         }
-        out.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
+        out.sort(
+                (a, b) ->
+                        AppOrder.label(prefs, a)
+                                .compareToIgnoreCase(AppOrder.label(prefs, b)));
         return out;
     }
 
@@ -55,8 +58,8 @@ final class AppsSettings {
 
     String sortAbout() {
         return "The order of all apps (the Apps tab, or the panel below Home). Manual is your own"
-                + " order, shared with the Home row (hold OK on a tile to move it). The others"
-                + " sort the list of all apps only.";
+                + " order (hold OK on a tile to move it). The others sort the list of all apps"
+                + " only.";
     }
 
     void sortMenu(String row) {
@@ -93,7 +96,7 @@ final class AppsSettings {
             return;
         }
         String[] names = new String[apps.size()];
-        for (int i = 0; i < names.length; i++) names[i] = apps.get(i).label;
+        for (int i = 0; i < names.length; i++) names[i] = AppOrder.label(prefs, apps.get(i));
         overlays.menu(
                 "Show on Home again",
                 names,

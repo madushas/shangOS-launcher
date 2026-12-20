@@ -173,11 +173,16 @@ final class SetupChoices {
     /** A list of every app, A to Z; choosing one adds it to Home (or takes it off) and opens again. */
     private void picker(int focus, Runnable again) {
         List<App> apps = new ArrayList<>(repo.apps());
-        apps.sort((a, b) -> a.label.compareToIgnoreCase(b.label));
+        apps.sort(
+                (a, b) ->
+                        AppOrder.label(prefs, a)
+                                .compareToIgnoreCase(AppOrder.label(prefs, b)));
         String[] items = new String[apps.size() + 1];
         items[0] = "Done (" + pick.count() + " chosen)";
         for (int i = 0; i < apps.size(); i++)
-            items[i + 1] = (pick.has(apps.get(i).pkg) ? "✓  " : "      ") + apps.get(i).label;
+            items[i + 1] =
+                    (pick.has(apps.get(i).pkg) ? "✓  " : "      ")
+                            + AppOrder.label(prefs, apps.get(i));
         overlays.menu(
                 "Choose the apps for Home",
                 items,
@@ -203,6 +208,9 @@ final class SetupChoices {
         for (App app : repo.apps()) installed.add(app.pkg);
         AppList.Edit edit = pick.apply(baseOrder, baseHidden, installed, hideRest);
         prefs.setOrderAndHidden(edit.orderCsv(), edit.hidden);
+        ArrayList<HomeItem> layout =
+                HomeLayout.fromOrder(edit.order, edit.hidden, Folders.parse(prefs.folders()));
+        prefs.setHomeLayout(HomeLayout.serialize(layout));
         dirty = true;
     }
 

@@ -30,14 +30,14 @@ final class AppGrid implements GrabController.Grid {
         /** Opens {@code app}; {@code origin} (may be null) is the card its window grows out of. */
         void launch(App app, View origin);
 
-        /** The menu to open, move (if {@code move} is not null), hide or inspect the app. */
-        void menu(App app, Runnable move);
+        /** The menu to open, move (if {@code move} is not null), hide or inspect the item. */
+        void menu(GridItem item, Runnable move, String place, String folderId);
     }
 
     /** What the page around the grid does when focus moves in it. */
     interface Page {
-        /** Focus arrived on {@code app}. */
-        void selected(App app);
+        /** Focus arrived on {@code item} (its app is non-null, or it is a folder). */
+        void selected(GridItem item);
 
         /** Focus left a tile (it may land on another one next). */
         void blurred();
@@ -47,6 +47,9 @@ final class AppGrid implements GrabController.Grid {
 
         /** Up from the first row, with the tile's centre at {@code x} (screen pixels). */
         void above(float x);
+
+        /** OK on a folder tile: open its panel. */
+        void openFolder(Folders.Folder folder);
     }
 
     private final Activity activity;
@@ -57,6 +60,7 @@ final class AppGrid implements GrabController.Grid {
     private final Host host;
     private final Selection selection;
     private final GridSpec spec;
+    private final GridSource source;
     private final Page page;
     private final GrabController grabs;
     private TileGrid tiles;
@@ -76,6 +80,7 @@ final class AppGrid implements GrabController.Grid {
             Host host,
             Selection selection,
             GridSpec spec,
+            GridSource source,
             Page page) {
         this.activity = activity;
         this.ui = ui;
@@ -85,13 +90,14 @@ final class AppGrid implements GrabController.Grid {
         this.host = host;
         this.selection = selection;
         this.spec = spec;
+        this.source = source;
         this.page = page;
         grabs =
                 new GrabController(
                         this,
                         new GrabController.Host() {
-                            public void menu(App app, Runnable move) {
-                                host.menu(app, move);
+                            public void menu(GridItem item, Runnable move) {
+                                host.menu(item, move, source.place(), source.folderId());
                             }
 
                             public void click() {
@@ -114,7 +120,7 @@ final class AppGrid implements GrabController.Grid {
                                         .show();
                             }
                         },
-                        (pkg, over, after) -> AppOrder.moveOver(repo, prefs, pkg, over, after));
+                        (key, overKey, after) -> source.moveOver(key, overKey, after));
     }
 
     // ---- building ----
@@ -163,22 +169,20 @@ final class AppGrid implements GrabController.Grid {
         if (tiles != null) tiles.snapMotion();
     }
 
-    /** (Re)reads the apps and shows them, or the message in their place, in the rows. */
+    /** (Re)reads the items and shows them, or the message in their place, in the rows. */
     void refresh() {
         boolean light = host.light();
         rows.removeAllViews();
-        ArrayList<App> list = AppOrder.visible(repo, prefs, spec.all);
+        ArrayList<GridItem> list = source.items();
         int count = 0;
-        if (!repo.loaded()) {
+        if (!source.loaded()) {
             rows.addView(
                     AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
                     new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
         } else if (list.isEmpty()) {
             rows.addView(
                     ui.text(
-                            prefs.appsBelow()
-                                    ? "Your home is empty. Press Down for all apps."
-                                    : "Your home is empty. Find your apps in the Apps tab.",
+                            source.emptyMessage(),
                             15,
                             Theme.ink(light, 0xBB),
                             "sans-serif"));
@@ -215,10 +219,15 @@ final class AppGrid implements GrabController.Grid {
         return true;
     }
 
-    /** The selected app, null when it is not in this grid. */
+    /** The selected app, null when it is not in this grid or a folder is selected. */
     App selectedApp() {
-        int at = tiles.indexOf(selection.pkg);
-        return at < 0 ? null : tiles.app(at);
+        GridItem item = selectedItem();
+        return item == null ? null : item.app;
+    }
+
+    private GridItem selectedItem() {
+        int at = tiles.indexOf(selection.key);
+        return at < 0 ? null : tiles.item(at);
     }
 
     int scrollY() {
@@ -236,9 +245,9 @@ final class AppGrid implements GrabController.Grid {
 
     // ---- focus ----
 
-    /** Focuses the selected app's tile, else the first one. */
+    /** Focuses the selected item's tile (app or folder), else the first one. */
     void focusSelected() {
-        int at = Math.max(0, tiles.indexOf(selection.pkg));
+        int at = Math.max(0, tiles.indexOf(selection.key));
         AppTile tile = tiles.ensure(at);
         if (tile != null) tile.requestFocus();
     }
@@ -307,13 +316,13 @@ final class AppGrid implements GrabController.Grid {
     }
 
     @Override
-    public int indexOf(String pkg) {
-        return tiles.indexOf(pkg);
+    public int indexOf(String key) {
+        return tiles.indexOf(key);
     }
 
     @Override
-    public App appAt(int index) {
-        return tiles.app(index);
+    public GridItem itemAt(int index) {
+        return tiles.item(index);
     }
 
     @Override
@@ -321,15 +330,15 @@ final class AppGrid implements GrabController.Grid {
         return spec.columns;
     }
 
-    /** A sorted list of all apps cannot be rearranged by hand. */
+    /** A sorted list of all apps cannot be rearranged by hand; Home and folders say for themselves. */
     @Override
     public boolean reorderable() {
-        return !spec.all || AppList.MANUAL.equals(prefs.appsSort());
+        return source.reorderable();
     }
 
     @Override
-    public void lift(String pkg, boolean on) {
-        AppTile t = tiles.tileAt(tiles.indexOf(pkg));
+    public void lift(String key, boolean on) {
+        AppTile t = tiles.tileAt(tiles.indexOf(key));
         if (t != null) t.setGrabbed(on);
     }
 
@@ -339,14 +348,14 @@ final class AppGrid implements GrabController.Grid {
     }
 
     @Override
-    public void focus(String pkg) {
-        AppTile t = tiles.ensure(tiles.indexOf(pkg));
+    public void focus(String key) {
+        AppTile t = tiles.ensure(tiles.indexOf(key));
         if (t != null) t.requestFocus();
     }
 
     @Override
-    public void post(String pkg, Runnable r) {
-        AppTile t = tiles.ensure(tiles.indexOf(pkg));
+    public void post(String key, Runnable r) {
+        AppTile t = tiles.ensure(tiles.indexOf(key));
         if (t != null) t.post(r);
     }
 
@@ -376,7 +385,7 @@ final class AppGrid implements GrabController.Grid {
 
                 public int find(char initial, int from) {
                     ArrayList<String> names = new ArrayList<>();
-                    for (int i = 0; i < tiles.count(); i++) names.add(tiles.app(i).label);
+                    for (int i = 0; i < tiles.count(); i++) names.add(tiles.item(i).label);
                     return GridJump.nextWithInitial(names, from, initial);
                 }
 
@@ -384,11 +393,14 @@ final class AppGrid implements GrabController.Grid {
                     return spec.pageRows();
                 }
 
-                public void selected(App app) {
-                    selection.pkg = app.pkg;
-                    litPackage = app.pkg;
-                    page.selected(app);
-                    if (!spec.content) stageFor(app);
+                public void selected(GridItem item) {
+                    selection.key = item.key;
+                    litPackage = item.app == null ? null : item.app.pkg;
+                    page.selected(item);
+                    if (!spec.content) {
+                        if (item.app != null) stageFor(item.app);
+                        else host.wallpaper().stageOff();
+                    }
                 }
 
                 public boolean names() {
@@ -417,20 +429,21 @@ final class AppGrid implements GrabController.Grid {
                     glide.to(0);
                 }
 
-                public void launch(App app, View origin) {
-                    host.launch(app, origin);
+                public void open(GridItem item, View origin) {
+                    if (item.isFolder()) page.openFolder(item.folder);
+                    else host.launch(item.app, origin);
                 }
 
-                public void menu(App app) {
-                    grabs.showMenu(app);
+                public void menu(GridItem item) {
+                    grabs.showMenu(item);
                 }
 
-                public void hold(App app) {
-                    grabs.hold(app);
+                public void hold(GridItem item) {
+                    grabs.hold(item);
                 }
 
-                public boolean grabbed(App app) {
-                    return grabs.isGrabbed(app.pkg);
+                public boolean grabbed(String key) {
+                    return grabs.isGrabbed(key);
                 }
 
                 public void nudge(int step) {

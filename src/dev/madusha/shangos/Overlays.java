@@ -53,7 +53,7 @@ final class Overlays {
     private final Host host;
     private final Ui ui;
     private FrameLayout overlay;
-    private View returnTo;
+    private View returnTo, pendingReturn;
     private Runnable onCancel;
     private Runnable fallbackCancel;
     private View lastFocus;
@@ -111,14 +111,26 @@ final class Overlays {
             host.root().postDelayed(() -> host.root().removeView(o), 200);
         } else host.root().removeView(o);
         if (returnTo != null) {
-            View r = returnTo;
+            final View r = returnTo;
             returnTo = null;
-            host.root().post(r::requestFocus);
+            pendingReturn = r;
+            host.root()
+                    .post(
+                            () -> {
+                                if (pendingReturn != r) return;
+                                pendingReturn = null;
+                                if (r.isAttachedToWindow()) r.requestFocus();
+                            });
         }
         // Last, so that an action which opens the next overlay (a wizard's "previous step") finds
         // this one
         // fully closed and its focus trap released, instead of having that trap undone right after.
         if (cancelled && cancel != null) cancel.run();
+    }
+
+    /** Runs {@code action} on the root view's next turn (used to focus a new overlay's content). */
+    void post(Runnable action) {
+        host.root().post(action);
     }
 
     /** True if {@code view} is inside the open overlay. */
@@ -157,8 +169,18 @@ final class Overlays {
     /** Opens an empty overlay with the given scrim colour and returns it to fill. */
     FrameLayout open(int scrim) {
         // One overlay replacing another (About, then Privacy) keeps the original place to return
-        // to.
-        View back = overlay != null ? returnTo : host.currentFocus();
+        // to. An overlay opened straight after a menu closes uses the menu's return target while
+        // that focus restore is still posted, so Back still lands on the tile that opened it.
+        View back;
+        if (overlay != null) {
+            back = returnTo;
+        } else {
+            View current = host.currentFocus();
+            if (pendingReturn != null && pendingReturn.isAttachedToWindow())
+                back = pendingReturn;
+            else back = current != null && current.isAttachedToWindow() ? current : null;
+        }
+        if (back != null && back == pendingReturn) pendingReturn = null;
         returnTo = null;
         close(false);
         returnTo = back;

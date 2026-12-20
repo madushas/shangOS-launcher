@@ -30,6 +30,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
     private final Feedback feedback;
     private final Pages.Host host;
     private final Selection selection;
+    private final FolderPanel folderPanel;
     private final NowPlayingSession session;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -65,6 +66,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
             AppRepo repo,
             Feedback feedback,
             Pages.Host host,
+            Overlays overlays,
             Selection selection) {
         this.activity = activity;
         this.ui = ui;
@@ -73,6 +75,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
         this.feedback = feedback;
         this.host = host;
         this.selection = selection;
+        folderPanel = new FolderPanel(activity, ui, prefs, repo, feedback, host, overlays);
         session = new NowPlayingSession(activity);
         session.setListener(this::onNowPlayingChanged);
     }
@@ -118,13 +121,14 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
                         host,
                         selection,
                         GridSpec.content(below),
+                        new HomeGridSource(prefs, repo),
                         this);
         grid.build(page);
         rail = new WatchRail(activity, ui, prefs, repo, feedback, host.light(), session, this);
         page.addView(
                 rail.view(),
                 ui.pos(960, ContentLayout.railH(), 0, ContentLayout.cardsLabelY(below)));
-        if (below) stage.finish(grid, selection.pkg);
+        if (below) stage.finish(grid, selection.pkg());
         railFocused = false;
         autoFocusPending = true;
         refreshHero();
@@ -261,6 +265,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
         session.stop();
         if (grid != null) grid.pause();
         if (stage != null) stage.pause();
+        folderPanel.pause();
     }
 
     @Override
@@ -310,7 +315,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
                         ? programme
                         : ContentItem.app(
                                 app.pkg,
-                                app.label,
+                                AppOrder.label(prefs, app),
                                 Recency.describe(
                                         System.currentTimeMillis(),
                                         Recency.lastOpened(prefs.recent(), app.pkg))));
@@ -345,21 +350,47 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
             session.togglePlayPause();
             return;
         }
+        if (item.kind == ContentItem.FOLDER) {
+            openFolderById(item.folderId);
+            return;
+        }
         open(item, hero.button());
     }
 
-    // ---- AppGrid.Page: focus moves in Home's row of apps ----
+    // ---- AppGrid.Page: focus moves in Home's row of items ----
 
     @Override
-    public void selected(App app) {
+    public void selected(GridItem item) {
         railFocused = false;
         if (stage != null) stage.hint(true);
-        if (hero != null) showApp(app);
+        if (hero == null) return;
+        if (item.isFolder()) showFolder(item.folder, item.members.size());
+        else showApp(item.app);
     }
 
     @Override
     public void blurred() {
         if (stage != null) stage.hint(false);
+    }
+
+    @Override
+    public void openFolder(Folders.Folder folder) {
+        folderPanel.open(folder);
+    }
+
+    @Override
+    public void openFolder(String folderId) {
+        openFolderById(folderId);
+    }
+
+    private void openFolderById(String folderId) {
+        if (folderId == null) return;
+        Folders.Folder folder = Folders.find(Folders.parse(prefs.folders()), folderId);
+        if (folder != null) folderPanel.open(folder);
+    }
+
+    private void showFolder(Folders.Folder folder, int count) {
+        if (hero != null) hero.show(ContentItem.folder(folder.id, folder.name, count));
     }
 
     @Override
@@ -410,6 +441,10 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, WatchRail.Hos
 
     @Override
     public void open(ContentItem item, View origin) {
+        if (item.kind == ContentItem.FOLDER) {
+            openFolderById(item.folderId);
+            return;
+        }
         if (item.kind == ContentItem.ALLOW) {
             askForListings();
             return;

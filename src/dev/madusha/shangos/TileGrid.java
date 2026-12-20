@@ -36,7 +36,7 @@ final class TileGrid extends FrameLayout {
     private final java.util.ArrayList<AppTile> slotTiles = new java.util.ArrayList<>();
     private int[] slotRow = new int[0];
     private TileSlots slots = new TileSlots(0, 1, 1, 1);
-    private List<App> apps = new java.util.ArrayList<>();
+    private List<GridItem> items = new java.util.ArrayList<>();
     private int focusRow = -1, shownFirst = -1, shownLast = -1;
 
     TileGrid(
@@ -65,8 +65,8 @@ final class TileGrid extends FrameLayout {
     }
 
     /** Shows the first {@code count} of {@code list} (kept, and reordered in place by {@link #move}). */
-    void show(List<App> list, int count) {
-        apps = list;
+    void show(List<GridItem> list, int count) {
+        items = list;
         removeAllViews();
         slotRows.clear();
         slotTiles.clear();
@@ -101,12 +101,13 @@ final class TileGrid extends FrameLayout {
         return slots.count;
     }
 
-    App app(int index) {
-        return apps.get(index);
+    GridItem item(int index) {
+        return items.get(index);
     }
 
-    int indexOf(String pkg) {
-        for (int i = 0; i < slots.count; i++) if (apps.get(i).pkg.equals(pkg)) return i;
+    int indexOf(String key) {
+        if (key == null) return -1;
+        for (int i = 0; i < slots.count; i++) if (key.equals(items.get(i).key)) return i;
         return -1;
     }
 
@@ -151,7 +152,7 @@ final class TileGrid extends FrameLayout {
             AppTile tile = slotTiles.get(s * slots.columns + c);
             int index = r * slots.columns + c;
             if (index < slots.count) {
-                tile.bind(apps.get(index), index);
+                tile.bind(items.get(index), index);
                 tile.setVisibility(VISIBLE);
             } else {
                 tile.setVisibility(GONE);
@@ -212,12 +213,12 @@ final class TileGrid extends FrameLayout {
         return -1;
     }
 
-    /** Moves the app at {@code from} to {@code to}: only the tiles between them are bound again. */
+    /** Moves the item at {@code from} to {@code to}: only the tiles between them are bound again. */
     void move(int from, int to) {
-        TileSlots.rotate(apps, from, to);
+        TileSlots.rotate(items, from, to);
         for (int i = Math.min(from, to); i <= Math.max(from, to); i++) {
             AppTile t = tileAt(i);
-            if (t != null) t.bind(apps.get(i), i);
+            if (t != null) t.bind(items.get(i), i);
         }
     }
 

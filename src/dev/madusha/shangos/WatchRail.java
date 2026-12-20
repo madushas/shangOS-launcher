@@ -176,7 +176,7 @@ final class WatchRail {
         if (session != null && session.active() && session.has()) {
             String pkg = session.appPackage();
             App app = pkg == null ? null : repo.app(pkg);
-            String label = app == null ? "" : app.label;
+            String label = app == null ? "" : AppOrder.label(prefs, app);
             boolean timed = session.duration() > 0;
             list.add(
                     ContentItem.nowPlaying(
@@ -216,7 +216,7 @@ final class WatchRail {
                         ContentItem.programme(
                                 String.valueOf(p.id),
                                 p.pkg,
-                                app.label,
+                                AppOrder.label(prefs, app),
                                 p.title,
                                 p.season,
                                 p.episode,
@@ -246,7 +246,7 @@ final class WatchRail {
             App app = repo.app(entry.pkg);
             if (app == null) continue;
             String opened = entry.at > 0 ? Recency.describe(now, entry.at) : "Recently used";
-            out.add(ContentItem.app(app.pkg, app.label, opened));
+            out.add(ContentItem.app(app.pkg, AppOrder.label(prefs, app), opened));
             added++;
         }
     }

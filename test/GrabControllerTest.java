@@ -22,7 +22,7 @@ public class GrabControllerTest {
     private boolean reorderable = true;
     private boolean tileVanishes;
     private int saved;
-    private App lastMenuApp;
+    private GridItem lastMenuItem;
     private boolean lastMenuHadMove;
     private GrabController grabs;
 
@@ -36,8 +36,8 @@ public class GrabControllerTest {
                     return tileVanishes ? -1 : tiles.indexOf(pkg);
                 }
 
-                public App appAt(int index) {
-                    return app(tiles.get(index));
+                public GridItem itemAt(int index) {
+                    return item(tiles.get(index));
                 }
 
                 public int columns() {
@@ -68,10 +68,10 @@ public class GrabControllerTest {
 
     private final GrabController.Host host =
             new GrabController.Host() {
-                public void menu(App app, Runnable move) {
-                    lastMenuApp = app;
+                public void menu(GridItem item, Runnable move) {
+                    lastMenuItem = item;
                     lastMenuHadMove = move != null;
-                    log.add("menu " + app.pkg);
+                    log.add("menu " + item.key);
                     if (move != null) posted.add(move);
                 }
 
@@ -96,6 +96,12 @@ public class GrabControllerTest {
         return new App(pkg, pkg, null);
     }
 
+    private static GridItem item(String key) {
+        if (key.startsWith("f:"))
+            return GridItem.folder(new Folders.Folder(key.substring(2), "Folder", null), null);
+        return GridItem.app(app(key), key);
+    }
+
     @Before
     public void make() {
         grabs =
@@ -118,7 +124,7 @@ public class GrabControllerTest {
 
     @Test
     public void holdingOkPicksTheTileUpWhenTheListCanBeRearranged() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         assertTrue(grabs.active());
         assertTrue(grabs.isGrabbed("c"));
         assertFalse(grabs.isGrabbed("b"));
@@ -128,23 +134,23 @@ public class GrabControllerTest {
     @Test
     public void holdingOkOnASortedListOpensTheMenuWithoutMove() {
         reorderable = false;
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         assertFalse(grabs.active());
-        assertEquals("c", lastMenuApp.pkg);
+        assertEquals("c", lastMenuItem.key);
         assertFalse(lastMenuHadMove);
     }
 
     @Test
     public void holdingOkOnATileThatIsGoneDoesNothing() {
         tileVanishes = true;
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         assertFalse(grabs.active());
         assertTrue(log.isEmpty());
     }
 
     @Test
     public void theReleaseOfThePressThatPickedItUpIsIgnored() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         grabs.release();
         assertTrue(grabs.active());
         assertEquals(Arrays.asList("lift c", "click"), log);
@@ -152,7 +158,7 @@ public class GrabControllerTest {
 
     @Test
     public void okAfterThatPutsItDownWhereItWasAndOpensTheMenu() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         grabs.release(); // the pending release
         log.clear();
         grabs.release();
@@ -165,16 +171,16 @@ public class GrabControllerTest {
 
     @Test
     public void theMenusMoveIsOfferedOnlyWhenTheListCanBeRearranged() {
-        grabs.showMenu(app("b"));
+        grabs.showMenu(item("b"));
         assertTrue(lastMenuHadMove);
         reorderable = false;
-        grabs.showMenu(app("b"));
+        grabs.showMenu(item("b"));
         assertFalse(lastMenuHadMove);
     }
 
     @Test
     public void moveFromTheMenuPicksUpOnlyAfterTheMenuHasClosed() {
-        grabs.showMenu(app("b"));
+        grabs.showMenu(item("b"));
         log.clear();
         Runnable move = posted.remove(0);
         move.run(); // chosen in the menu
@@ -187,7 +193,7 @@ public class GrabControllerTest {
 
     @Test
     public void aTileMovedFromTheMenuDoesNotIgnoreTheFirstRelease() {
-        grabs.showMenu(app("b"));
+        grabs.showMenu(item("b"));
         posted.remove(0).run();
         flush();
         log.clear();
@@ -200,7 +206,7 @@ public class GrabControllerTest {
 
     @Test
     public void rightMovesItOnePlaceInPlaceAndSavesNothingYet() {
-        grabs.hold(app("b"));
+        grabs.hold(item("b"));
         log.clear();
         grabs.nudge(1);
         assertEquals(
@@ -211,7 +217,7 @@ public class GrabControllerTest {
 
     @Test
     public void manyStepsAreSavedOnceWhenTheTileIsPutDown() {
-        grabs.hold(app("a"));
+        grabs.hold(item("a"));
         grabs.nudge(1);
         grabs.nudge(1);
         grabs.nudge(3);
@@ -224,7 +230,7 @@ public class GrabControllerTest {
 
     @Test
     public void theSaveIsRelativeToTheNeighbourItEndedBesideOnTheSideItCameFrom() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         grabs.nudge(1); // a b d c e ...
         grabs.nudge(-1); // back where it was, but last moved towards the start
         grabs.cancel();
@@ -234,7 +240,7 @@ public class GrabControllerTest {
 
     @Test
     public void leftMovesItBeforeItsNeighbour() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         log.clear();
         grabs.nudge(-1);
         assertEquals("move 2>1", log.get(0));
@@ -245,7 +251,7 @@ public class GrabControllerTest {
 
     @Test
     public void downMovesItARowAndReportsTheVerticalDirection() {
-        grabs.hold(app("a"));
+        grabs.hold(item("a"));
         log.clear();
         grabs.nudge(3);
         assertEquals("move 0>3", log.get(0));
@@ -258,7 +264,7 @@ public class GrabControllerTest {
 
     @Test
     public void upMovesItARowTheOtherWay() {
-        grabs.hold(app("e"));
+        grabs.hold(item("e"));
         log.clear();
         grabs.nudge(-3);
         assertEquals("move 4>1", log.get(0));
@@ -269,14 +275,14 @@ public class GrabControllerTest {
 
     @Test
     public void movesPastTheEndsAreIgnored() {
-        grabs.hold(app("a"));
+        grabs.hold(item("a"));
         log.clear();
         grabs.nudge(-1);
         grabs.nudge(-3);
         assertTrue(log.isEmpty());
         assertEquals(0, saved);
         grabs.cancel();
-        grabs.hold(app("g"));
+        grabs.hold(item("g"));
         log.clear();
         grabs.nudge(1);
         grabs.nudge(3);
@@ -285,18 +291,18 @@ public class GrabControllerTest {
 
     @Test
     public void aTileThatHasBeenMovedIsPutDownWithoutItsMenu() {
-        grabs.hold(app("b"));
+        grabs.hold(item("b"));
         grabs.release(); // the pending release
         grabs.nudge(1);
         log.clear();
         grabs.release();
         assertEquals(Arrays.asList("save b after c", "drop b", "click"), log);
-        assertNull(lastMenuApp);
+        assertNull(lastMenuItem);
     }
 
     @Test
     public void theTileKeepsFollowingItsAppAfterEveryMove() {
-        grabs.hold(app("a"));
+        grabs.hold(item("a"));
         grabs.nudge(1);
         grabs.nudge(1);
         grabs.nudge(3);
@@ -322,17 +328,17 @@ public class GrabControllerTest {
 
     @Test
     public void backPutsTheTileDownWhereItIsWithoutTheMenu() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         log.clear();
         assertTrue(grabs.cancel());
         assertFalse(grabs.active());
         assertEquals(Arrays.asList("drop c", "click"), log);
-        assertNull(lastMenuApp);
+        assertNull(lastMenuItem);
     }
 
     @Test
     public void resetForgetsThePickedUpTileWithoutTouchingTheGrid() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         log.clear();
         grabs.reset();
         assertFalse(grabs.active());
@@ -342,7 +348,7 @@ public class GrabControllerTest {
 
     @Test
     public void resetSavesAMoveThatHasNotBeenSavedYet() {
-        grabs.hold(app("b"));
+        grabs.hold(item("b"));
         grabs.nudge(1);
         grabs.reset(); // the launcher goes behind another app
         assertEquals(1, saved);
@@ -353,8 +359,22 @@ public class GrabControllerTest {
     }
 
     @Test
+    public void aFolderTileIsPickedUpMovedAndSavedByItsHomeKey() {
+        tiles.clear();
+        tiles.addAll(Arrays.asList("a", "f:fun", "b"));
+        grabs.hold(item("f:fun"));
+        grabs.release(); // the pending release
+        grabs.nudge(1);
+        log.clear();
+        grabs.release();
+        assertFalse(grabs.active());
+        assertEquals(Arrays.asList("a", "b", "f:fun"), tiles);
+        assertTrue(log.contains("save f:fun after b"));
+    }
+
+    @Test
     public void aTileThatVanishedWhilePickedUpIsForgottenQuietly() {
-        grabs.hold(app("c"));
+        grabs.hold(item("c"));
         tileVanishes = true;
         log.clear();
         grabs.release(); // the pending release

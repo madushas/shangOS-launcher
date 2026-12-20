@@ -1,0 +1,56 @@
+package dev.madusha.shangos;
+
+import java.util.ArrayList;
+
+/** The flat app list of the Apps tab and the all apps panel below Home. */
+final class AppsGridSource implements GridSource {
+    private final Prefs prefs;
+    private final AppRepo repo;
+    private final boolean all;
+
+    AppsGridSource(Prefs prefs, AppRepo repo, boolean all) {
+        this.prefs = prefs;
+        this.repo = repo;
+        this.all = all;
+    }
+
+    @Override
+    public ArrayList<GridItem> items() {
+        ArrayList<GridItem> out = new ArrayList<>();
+        for (App app : AppOrder.visible(repo, prefs, all))
+            out.add(GridItem.app(app, AppOrder.label(prefs, app)));
+        return out;
+    }
+
+    @Override
+    public boolean loaded() {
+        return repo.loaded();
+    }
+
+    @Override
+    public String emptyMessage() {
+        return prefs.appsBelow()
+                ? "Your home is empty. Press Down for all apps."
+                : "Your home is empty. Find your apps in the Apps tab.";
+    }
+
+    @Override
+    public boolean reorderable() {
+        return !all || AppList.MANUAL.equals(prefs.appsSort());
+    }
+
+    @Override
+    public void moveOver(String key, String overKey, boolean after) {
+        AppOrder.moveOver(repo, prefs, key, overKey, after);
+    }
+
+    @Override
+    public String place() {
+        return APPS;
+    }
+
+    @Override
+    public String folderId() {
+        return null;
+    }
+}

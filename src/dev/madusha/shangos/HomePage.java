@@ -21,6 +21,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
     private final Feedback feedback;
     private final Pages.Host host;
     private final Selection selection;
+    private final FolderPanel folderPanel;
     private final WidgetBoard.Host boardHost;
     private AppGrid grid;
     private AllApps stage;
@@ -36,6 +37,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
             Hero hero,
             Feedback feedback,
             Pages.Host host,
+            Overlays overlays,
             Selection selection) {
         this.activity = activity;
         this.ui = ui;
@@ -45,6 +47,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
         this.feedback = feedback;
         this.host = host;
         this.selection = selection;
+        folderPanel = new FolderPanel(activity, ui, prefs, repo, feedback, host, overlays);
         boardHost =
                 new BoardLink(
                         activity,
@@ -106,9 +109,10 @@ final class HomePage implements AppGrid.Page, HomePageView {
                         host,
                         selection,
                         GridSpec.home(rows),
+                        new HomeGridSource(prefs, repo),
                         this);
         grid.build(page);
-        if (below) stage.finish(grid, selection.pkg);
+        if (below) stage.finish(grid, selection.pkg());
     }
 
     /** The page is about to be rebuilt: stop the tiles and remember what Home was showing. */
@@ -238,6 +242,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
     public void pause() {
         if (grid != null) grid.pause();
         if (stage != null) stage.pause();
+        folderPanel.pause();
         if (board != null) board.setActive(false);
     }
 
@@ -250,14 +255,26 @@ final class HomePage implements AppGrid.Page, HomePageView {
     // ---- AppGrid.Page: what Home does when focus moves in its row ----
 
     @Override
-    public void selected(App app) {
+    public void selected(GridItem item) {
         if (stage != null) stage.hint(true);
-        hero.select(app);
+        if (item.isFolder()) hero.showFolder(item.folder, item.members.size());
+        else hero.select(item.app);
     }
 
     @Override
     public void blurred() {
         if (stage != null) stage.hint(false);
+    }
+
+    @Override
+    public void openFolder(Folders.Folder folder) {
+        folderPanel.open(folder);
+    }
+
+    @Override
+    public void openFolder(String folderId) {
+        Folders.Folder folder = Folders.find(Folders.parse(prefs.folders()), folderId);
+        if (folder != null) folderPanel.open(folder);
     }
 
     @Override

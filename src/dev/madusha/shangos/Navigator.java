@@ -113,8 +113,18 @@ final class Navigator implements Chrome.Host {
 
     /** The order or visibility of {@code app} changed (its menu): rebuild the page around it. */
     void changed(App app) {
-        pages.select(app.pkg);
+        changedKey(app.pkg);
+    }
+
+    /** A Home item (app package or folder key) changed: rebuild the page focusing it. */
+    void changedKey(String key) {
+        pages.selectKey(key);
         showPage(page, true);
+    }
+
+    /** Opens the folder panel for {@code folderId} when Home is showing. */
+    void openFolder(String folderId) {
+        if (page.equals("home")) pages.openFolder(folderId);
     }
 
     /** Home's apps or names were chosen elsewhere (the first-run guide): build the page again. */

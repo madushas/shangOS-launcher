@@ -130,6 +130,18 @@ final class GridSpec {
         return new GridSpec(true, Integer.MAX_VALUE, y, height, 10, true, true);
     }
 
+    /** The folder panel's full grid of its member apps, in the app tile style. */
+    static GridSpec folder() {
+        return new GridSpec(
+                false,
+                Integer.MAX_VALUE,
+                112,
+                Metrics.SCREEN_H - 112 - Metrics.SAFE,
+                10,
+                false,
+                true);
+    }
+
     /** Height of one row: the tile and the space for the name under it. */
     float rowH() {
         return tileH + 36;
