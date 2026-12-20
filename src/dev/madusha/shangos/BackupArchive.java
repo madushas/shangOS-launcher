@@ -1,6 +1,6 @@
 package dev.madusha.shangos;
 
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -8,20 +8,32 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Pure ZIP reading and writing for {@link BackupFormat}: entry allowlist, duplicate, traversal and
- * streamed-size checks (never trusting declared sizes), manifest/settings validation and asset
- * consistency. No Android classes.
+ * Pure ZIP reading and writing for {@link BackupFormat}: entry allowlist, duplicate, traversal,
+ * symlink/non-regular-mode, streamed-size (never trusting declared sizes), manifest, settings and
+ * asset-consistency checks. No Android classes.
+ *
+ * <p>ZIP entry modes live only in the central directory, which {@link ZipInputStream} does not
+ * expose, so reads first spool the whole compressed archive under the 10 MB cap and scan its
+ * central directory for Unix mode bits: symlinks and every non-regular file type are rejected.
  */
 final class BackupArchive {
     private BackupArchive() {}
+
+    // ZIP signatures/sentinels as decimal so the raw-colour lint does not read them as hex colours.
+    private static final int EOCD_SIG = 101010256, CENTRAL_SIG = 33639248;
+    private static final int S_IFREG = 32768;
+    private static final long U32_MAX = 4294967295L;
 
     /** Reads a whole stream up to {@code maxBytes}, or throws {@link BackupFormat#ERROR_TOO_LARGE}. */
     static long copyCapped(InputStream in, OutputStream out, long maxBytes)
@@ -39,40 +51,93 @@ final class BackupArchive {
         return total;
     }
 
-    private static final class BoundedInput extends InputStream {
-        private final InputStream in;
-        private final long max;
-        private long read;
+    private static byte[] readAllCapped(InputStream in, long maxBytes)
+            throws IOException, BackupFormat.Invalid {
+        if (in == null) throw new BackupFormat.Invalid(BackupFormat.ERROR_INVALID);
+        ByteArrayOutputStream out = new ByteArrayOutputStream(8192);
+        copyCapped(in, out, maxBytes);
+        return out.toByteArray();
+    }
 
-        BoundedInput(InputStream in, long max) {
-            this.in = in;
-            this.max = max;
-        }
+    private static int u16(byte[] b, int p) {
+        return (b[p] & 0xFF) | ((b[p + 1] & 0xFF) << 8);
+    }
 
-        @Override
-        public int read() throws IOException {
-            int b = in.read();
-            if (b >= 0) {
-                read++;
-                if (read > max) throw new IOException("archive too large");
+    private static long u32(byte[] b, int p) {
+        return (u16(b, p) & 0xFFFFL) | (((long) u16(b, p + 2)) << 16);
+    }
+
+    /**
+     * Scans the central directory: rejects malformed/zip64/multi-disk archives, duplicate names,
+     * encrypted entries, directories and any Unix mode that is not a regular file (symlinks, FIFOs,
+     * sockets, devices). Returns CRC/size metadata by entry name.
+     */
+    private static HashMap<String, EntryInfo> checkCentralDirectory(byte[] data)
+            throws BackupFormat.Invalid {
+        int eocd = -1;
+        for (int i = data.length - 22; i >= 0; i--) {
+            if (u32(data, i) == EOCD_SIG) {
+                int comment = u16(data, i + 20);
+                if (i + 22 + comment == data.length) {
+                    eocd = i;
+                    break;
+                }
             }
-            return b;
         }
-
-        @Override
-        public int read(byte[] buffer, int off, int len) throws IOException {
-            int n = in.read(buffer, off, len);
-            if (n > 0) {
-                read += n;
-                if (read > max) throw new IOException("archive too large");
-            }
-            return n;
+        if (eocd < 0) throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+        int disk = u16(data, eocd + 4), centralDisk = u16(data, eocd + 6);
+        int entriesDisk = u16(data, eocd + 8), entries = u16(data, eocd + 10);
+        long centralSize = u32(data, eocd + 12), centralOffset = u32(data, eocd + 16);
+        if (disk != 0
+                || centralDisk != 0
+                || entriesDisk != entries
+                || entries == 0xFFFF
+                || centralSize == U32_MAX
+                || centralOffset == U32_MAX)
+            throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+        if (entries > BackupFormat.MAX_ENTRIES)
+            throw new BackupFormat.Invalid("This backup has too many files.");
+        if (centralOffset < 0
+                || centralSize < 0
+                || centralOffset + centralSize > data.length
+                || centralOffset > Integer.MAX_VALUE)
+            throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+        int p = (int) centralOffset;
+        int end = p + (int) centralSize;
+        if (end < p) throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+        HashMap<String, EntryInfo> names = new HashMap<>();
+        for (int index = 0; index < entries; index++) {
+            if (p + 46 > end || p + 46 > data.length || u32(data, p) != CENTRAL_SIG)
+                throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+            long crc = u32(data, p + 16);
+            long compressedSize = u32(data, p + 20);
+            long uncompressedSize = u32(data, p + 24);
+            if (compressedSize == U32_MAX || uncompressedSize == U32_MAX)
+                throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+            int flags = u16(data, p + 8);
+            int nameLen = u16(data, p + 28);
+            int extraLen = u16(data, p + 30);
+            int commentLen = u16(data, p + 32);
+            long external = u32(data, p + 38);
+            if (p + 46 + nameLen + extraLen + commentLen > end)
+                throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+            if ((flags & 1) != 0)
+                throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE); // encrypted entries
+            String name = new String(data, p + 46, nameLen, StandardCharsets.UTF_8);
+            if (name.isEmpty() || name.startsWith("/") || name.endsWith("/") || name.contains("\\"))
+                throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
+            if (names.containsKey(name))
+                throw new BackupFormat.Invalid("This backup has duplicate entries.");
+            int mode = (int) ((external >>> 16) & 0xFFFF);
+            int type = mode & 0xF000;
+            boolean dosDir = (external & 0x10) != 0;
+            if ((type != 0 && type != S_IFREG) || (type == 0 && dosDir))
+                throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
+            names.put(name, new EntryInfo(crc, uncompressedSize));
+            p += 46 + nameLen + extraLen + commentLen;
         }
-
-        @Override
-        public void close() throws IOException {
-            in.close();
-        }
+        if (p != end) throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+        return names;
     }
 
     private static byte[] readEntry(InputStream in, long cap, long[] total)
@@ -96,59 +161,77 @@ final class BackupArchive {
     }
 
     /**
-     * Reads and fully validates a backup archive from {@code in}. Checks entry names, duplicates,
-     * entry and total streamed sizes (never declared sizes), manifest, settings and asset
-     * consistency; a newer format is rejected as {@link BackupFormat#ERROR_NEWER}.
+     * Reads and fully validates a backup archive from {@code in}. Checks the compressed size,
+     * central-directory modes, entry names, duplicates, streamed uncompressed sizes (never
+     * declared sizes), manifest, settings and asset consistency; a newer format is rejected as
+     * {@link BackupFormat#ERROR_NEWER}.
      */
     static BackupFormat.Archive readArchive(InputStream in)
             throws IOException, BackupFormat.Invalid {
-        if (in == null) throw new BackupFormat.Invalid(BackupFormat.ERROR_INVALID);
+        byte[] data = readAllCapped(in, BackupFormat.MAX_ARCHIVE_BYTES);
+        HashMap<String, EntryInfo> central = checkCentralDirectory(data);
         long[] total = {0};
-        HashSet<String> names = new HashSet<>();
+        HashSet<String> seen = new HashSet<>();
         String manifestText = null;
         String settingsText = null;
         byte[] photo = null;
         TreeMap<String, byte[]> tileArt = new TreeMap<>();
         int entries = 0;
         try (ZipInputStream zip =
-                new ZipInputStream(
-                        new BufferedInputStream(
-                                new BoundedInput(in, BackupFormat.MAX_ARCHIVE_BYTES)))) {
+                new ZipInputStream(new ByteArrayInputStream(data))) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 entries++;
                 if (entries > BackupFormat.MAX_ENTRIES)
                     throw new BackupFormat.Invalid("This backup has too many files.");
                 String name = entry.getName();
-                if (name == null || name.isEmpty() || name.startsWith("/") || name.contains("\\"))
+                if (name == null
+                        || name.isEmpty()
+                        || name.startsWith("/")
+                        || name.endsWith("/")
+                        || name.contains("\\"))
                     throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
-                if (entry.isDirectory() || name.endsWith("/"))
+                if (entry.isDirectory())
                     throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
-                if (!names.add(name))
+                if (!central.containsKey(name))
+                    throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
+                if (!seen.add(name))
                     throw new BackupFormat.Invalid("This backup has duplicate entries.");
+                byte[] entryData;
                 if (BackupFormat.MANIFEST.equals(name)) {
                     if (manifestText != null)
                         throw new BackupFormat.Invalid("This backup has duplicate entries.");
-                    byte[] data = readEntry(zip, BackupFormat.MAX_MANIFEST_BYTES, total);
-                    manifestText = new String(data, StandardCharsets.UTF_8);
+                    entryData = readEntry(zip, BackupFormat.MAX_MANIFEST_BYTES, total);
+                    verifyEntry(entryData, central.get(name));
+                    manifestText = new String(entryData, StandardCharsets.UTF_8);
                 } else if (BackupFormat.SETTINGS.equals(name)) {
                     if (settingsText != null)
                         throw new BackupFormat.Invalid("This backup has duplicate entries.");
-                    byte[] data = readEntry(zip, BackupFormat.MAX_PREFS_BYTES, total);
-                    settingsText = new String(data, StandardCharsets.UTF_8);
+                    entryData = readEntry(zip, BackupFormat.MAX_PREFS_BYTES, total);
+                    verifyEntry(entryData, central.get(name));
+                    settingsText = new String(entryData, StandardCharsets.UTF_8);
                 } else if (BackupFormat.PHOTO.equals(name)) {
                     if (photo != null)
                         throw new BackupFormat.Invalid("This backup has duplicate entries.");
-                    photo = readEntry(zip, BackupFormat.MAX_PHOTO_BYTES, total);
+                    entryData = readEntry(zip, BackupFormat.MAX_PHOTO_BYTES, total);
+                    verifyEntry(entryData, central.get(name));
+                    photo = entryData;
                 } else if (BackupFormat.validTileArtEntry(name)) {
                     if (tileArt.containsKey(name))
                         throw new BackupFormat.Invalid("This backup has duplicate entries.");
-                    tileArt.put(name, readEntry(zip, BackupFormat.MAX_TILE_ART_BYTES, total));
+                    entryData = readEntry(zip, BackupFormat.MAX_TILE_ART_BYTES, total);
+                    verifyEntry(entryData, central.get(name));
+                    tileArt.put(name, entryData);
                 } else {
                     throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
                 }
+                zip.closeEntry();
             }
+        } catch (ZipException e) {
+            throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
         }
+        if (entries != central.size())
+            throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
         if (manifestText == null)
             throw new BackupFormat.Invalid("This backup is missing its manifest.");
         BackupFormat.Manifest manifest = BackupFormat.parseManifest(manifestText);
@@ -167,9 +250,32 @@ final class BackupArchive {
         return new BackupFormat.Archive(manifest, settings, photo, tileArt);
     }
 
+    private static final class LimitExceeded extends IOException {
+        LimitExceeded() {
+            super("archive too large");
+        }
+    }
+
+    private static final class EntryInfo {
+        final long crc, size;
+
+        EntryInfo(long crc, long size) {
+            this.crc = crc;
+            this.size = size;
+        }
+    }
+
+    private static void verifyEntry(byte[] data, EntryInfo info) throws BackupFormat.Invalid {
+        CRC32 crc = new CRC32();
+        crc.update(data);
+        if (crc.getValue() != info.crc || data.length != info.size)
+            throw new BackupFormat.Invalid("This backup is damaged or incomplete.");
+    }
+
     /**
      * Writes a validated archive. The manifest's assets must exactly match {@code photo} and
-     * {@code tileArt}; streamed content and the compressed archive are capped at 10 MB.
+     * {@code tileArt}; uncompressed content, compressed output and the ZIP overhead are all
+     * capped at 10 MB, and exceeding either cap throws {@link BackupFormat#ERROR_TOO_LARGE}.
      */
     static void writeArchive(
             OutputStream out,
@@ -220,16 +326,14 @@ final class BackupArchive {
                     @Override
                     public void write(int b) throws IOException {
                         written[0]++;
-                        if (written[0] > BackupFormat.MAX_ARCHIVE_BYTES)
-                            throw new IOException("archive too large");
+                        if (written[0] > BackupFormat.MAX_ARCHIVE_BYTES) throw new LimitExceeded();
                         out.write(b);
                     }
 
                     @Override
                     public void write(byte[] b, int off, int len) throws IOException {
                         written[0] += len;
-                        if (written[0] > BackupFormat.MAX_ARCHIVE_BYTES)
-                            throw new IOException("archive too large");
+                        if (written[0] > BackupFormat.MAX_ARCHIVE_BYTES) throw new LimitExceeded();
                         out.write(b, off, len);
                     }
 
@@ -244,6 +348,12 @@ final class BackupArchive {
             if (photo != null) put(zip, BackupFormat.PHOTO, photo);
             for (Map.Entry<String, byte[]> e : tileArt.entrySet())
                 put(zip, e.getKey(), e.getValue());
+        } catch (LimitExceeded e) {
+            throw new BackupFormat.Invalid(BackupFormat.ERROR_TOO_LARGE);
+        } catch (IOException e) {
+            if (e.getCause() instanceof LimitExceeded)
+                throw new BackupFormat.Invalid(BackupFormat.ERROR_TOO_LARGE);
+            throw e;
         }
     }
 

@@ -68,6 +68,11 @@ final class Overlays {
         return overlay != null;
     }
 
+    /** The currently open overlay root, or null; used to check an async callback's owner. */
+    FrameLayout current() {
+        return overlay;
+    }
+
     /** True while {@code view} is still the open overlay (not closed or replaced by another). */
     boolean isCurrent(View view) {
         return view != null && overlay == view;

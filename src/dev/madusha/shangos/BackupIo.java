@@ -14,14 +14,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
@@ -29,11 +24,13 @@ import java.util.concurrent.Executors;
 
 /**
  * The file work behind backup and restore, always off the main thread. Exports write the validated
- * ZIP to a private temp file and copy it to the SAF document the user chose. Restores copy the
- * chosen document to a private temp file with a streaming 10 MB cap, validate and stage everything
- * in a private directory, and only then (after confirmation) swap assets transactionally and apply
- * the validated settings in one SharedPreferences edit. Any failure before that swap leaves the
- * live settings and assets untouched.
+ * ZIP to a uniquely named private temp file and copy it to the SAF document the user chose.
+ * Restores copy the chosen document to a unique private temp file with a streaming 10 MB cap,
+ * validate and stage everything in a unique private directory, and only then (after confirmation)
+ * run the marker-based transaction in {@link RestoreTxn} under the shared {@link AssetGate}: old
+ * assets are copied to a rollback directory, live assets swapped, prefs committed in one editor
+ * with the transaction key, and rollback/stage/marker removed only after durable success. Startup
+ * recovery is safe and idempotent if the process died at any step.
  */
 final class BackupIo {
     private BackupIo() {}
@@ -52,12 +49,19 @@ final class BackupIo {
 
     /** Validated, staged restore waiting for the user's confirmation. */
     static final class Staged {
+        final String txn;
         final File dir;
         final Map<String, Object> settings;
         final boolean hasPhoto;
         final int tileArtCount;
 
-        Staged(File dir, Map<String, Object> settings, boolean hasPhoto, int tileArtCount) {
+        Staged(
+                String txn,
+                File dir,
+                Map<String, Object> settings,
+                boolean hasPhoto,
+                int tileArtCount) {
+            this.txn = txn;
             this.dir = dir;
             this.settings = settings;
             this.hasPhoto = hasPhoto;
@@ -65,9 +69,11 @@ final class BackupIo {
         }
     }
 
-    private static final String TEMP = "backup.tmp";
-    private static final String STAGE = "backup_stage";
-    private static final String ROLLBACK = "backup_old";
+    private static final String MSG_UNCHANGED =
+            "Could not restore the backup. Your settings and pictures were left unchanged.";
+    private static final String MSG_RESTART =
+            "Could not restore the backup. Restart shangOS to finish restoring your previous"
+                    + " settings and pictures.";
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -82,6 +88,54 @@ final class BackupIo {
 
     private static void post(Runnable action) {
         MAIN.post(action);
+    }
+
+    /** Runs startup recovery on the backup queue before any other backup/restore task. */
+    static void recover(Context context, Prefs prefs) {
+        if (context == null || prefs == null) return;
+        final Context app = context.getApplicationContext();
+        try {
+            IO.execute(() -> recoverNow(app, prefs));
+        } catch (RuntimeException e) {
+            Dbg.d("backup", "recovery start failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static void recoverNow(Context app, Prefs prefs) {
+        final boolean restoredOld;
+        final boolean committed;
+        AssetGate.acquireExclusive();
+        try {
+            TileArtStore.invalidateAll();
+            RestoreTxn.RecoverResult result =
+                    RestoreTxn.recover(
+                            app.getFilesDir(),
+                            prefs.restoreTransaction(),
+                            prefs::clearRestoreTransaction);
+            AssetGate.bumpExclusive();
+            TileArtStore.invalidateAll();
+            restoredOld = result.restoredOld;
+            committed = result.committed;
+            if (result.needsRecovery)
+                Dbg.d("backup", "recovery still pending; keeping marker and rollback");
+        } catch (IOException | RuntimeException e) {
+            Dbg.d("backup", "recovery failed: " + e.getClass().getSimpleName());
+            return;
+        } finally {
+            try {
+                AssetGate.bumpExclusive();
+                TileArtStore.invalidateAll();
+            } catch (RuntimeException ignored) {
+            }
+            AssetGate.releaseExclusive();
+        }
+        if (restoredOld || committed) {
+            try {
+                Runnable changed = PhotoStore.onChanged;
+                if (changed != null) changed.run();
+            } catch (RuntimeException | OutOfMemoryError ignored) {
+            }
+        }
     }
 
     /** Writes a backup of the whitelisted settings and valid assets to the SAF document {@code uri}. */
@@ -114,8 +168,9 @@ final class BackupIo {
         }
     }
 
-    /** Copies the SAF document to private temp with the 10 MB cap, validates and stages it. */
-    static void prepareRestore(Context context, Uri uri, PrepareCallback callback) {
+    /** Copies the SAF document to a unique private temp with the 10 MB cap, validates, stages. */
+    static void prepareRestore(
+            Context context, Uri uri, Prefs prefs, PrepareCallback callback) {
         final Context app = context.getApplicationContext();
         try {
             IO.execute(
@@ -123,12 +178,18 @@ final class BackupIo {
                         Staged staged = null;
                         String error = null;
                         try {
+                            // Recover any unfinished earlier transaction before creating a new
+                            // stage (no new stage exists yet, so orphan sweep cannot touch it).
+                            if (RestoreTxn.markerFile(app.getFilesDir()).exists())
+                                recoverNow(app, prefs);
                             staged = prepareNow(app, uri);
                         } catch (BackupFormat.Invalid e) {
                             error = e.getMessage();
                         } catch (IOException e) {
                             Dbg.d("backup", "restore read failed: " + e.getClass().getSimpleName());
-                            error = "Could not read the backup file. It may be damaged or incomplete.";
+                            error =
+                                    "Could not prepare the backup file. It may be damaged,"
+                                            + " incomplete or too large.";
                         } catch (RuntimeException | OutOfMemoryError e) {
                             Dbg.d(
                                     "backup",
@@ -162,7 +223,7 @@ final class BackupIo {
                             error = applyNow(app, prefs, staged, packages);
                         } catch (RuntimeException | IOException | OutOfMemoryError e) {
                             Dbg.d("backup", "restore apply failed: " + e.getClass().getSimpleName());
-                            error = "Could not restore the backup. Your settings were left unchanged.";
+                            error = MSG_RESTART;
                         }
                         final String message = error;
                         post(() -> callback.done(message == null, message));
@@ -172,12 +233,13 @@ final class BackupIo {
         }
     }
 
-    /** Deletes a staged restore the user cancelled (off the main thread). */
+    /** Deletes only this exact cancelled staged directory unless a marker owns its txn. */
     static void discard(Context context, Staged staged) {
-        if (context == null || staged == null || staged.dir == null) return;
-        final File dir = staged.dir;
+        if (context == null || staged == null || staged.txn == null) return;
+        final Context app = context.getApplicationContext();
+        final String txn = staged.txn;
         try {
-            IO.execute(() -> deleteTree(dir));
+            IO.execute(() -> RestoreTxn.discardStage(app.getFilesDir(), txn));
         } catch (RuntimeException ignored) {
         }
     }
@@ -187,8 +249,8 @@ final class BackupIo {
     private static String exportNow(
             Context app, Uri uri, Prefs prefs, Collection<String> installed, String appVersion) {
         File base = app.getFilesDir();
-        File temp = new File(base, TEMP);
-        cleanWork(base);
+        File temp = RestoreTxn.tempFile(base, RestoreTxn.newTxn());
+        if (temp == null) return "Could not back up your settings. Nothing was changed.";
         try {
             Map<String, Object> settings = BackupFormat.collect(prefs.backupMap());
             File photoFile = PhotoStore.file(app);
@@ -248,7 +310,7 @@ final class BackupIo {
                 return e.getMessage();
             }
             if (!temp.isFile() || temp.length() <= 0 || temp.length() > BackupFormat.MAX_ARCHIVE_BYTES)
-                return "The backup is too large.";
+                return BackupFormat.ERROR_TOO_LARGE;
             try (InputStream in = new BufferedInputStream(new FileInputStream(temp));
                     OutputStream out = app.getContentResolver().openOutputStream(uri)) {
                 if (out == null) return "This TV could not open the file for writing.";
@@ -264,17 +326,19 @@ final class BackupIo {
             Dbg.d("backup", "export io failed: " + e.getClass().getSimpleName());
             return "Could not write the backup file. Check the storage and try again.";
         } finally {
-            deleteTree(temp);
+            RestoreTxn.deleteTree(temp);
         }
     }
 
     // ---- restore validate and stage ----
 
-    private static Staged prepareNow(Context app, Uri uri) throws IOException, BackupFormat.Invalid {
+    private static Staged prepareNow(Context app, Uri uri)
+            throws IOException, BackupFormat.Invalid {
         File base = app.getFilesDir();
-        File temp = new File(base, TEMP);
-        File stage = new File(base, STAGE);
-        cleanWork(base);
+        String txn = RestoreTxn.newTxn();
+        File temp = RestoreTxn.tempFile(base, txn);
+        File stage = RestoreTxn.stageDir(base, txn);
+        if (temp == null || stage == null) throw new IOException("bad txn");
         boolean ok = false;
         try {
             try (InputStream in = app.getContentResolver().openInputStream(uri);
@@ -288,8 +352,7 @@ final class BackupIo {
             try (InputStream in = new BufferedInputStream(new FileInputStream(temp))) {
                 archive = BackupFormat.readArchive(in);
             }
-            if (archive.manifest.schema > Prefs.SCHEMA)
-                throw new BackupFormat.Invalid(BackupFormat.ERROR_NEWER, true);
+            BackupFormat.checkSchema(archive.manifest, Prefs.SCHEMA);
             if (archive.photo != null) validatePhoto(archive.photo);
             for (Map.Entry<String, byte[]> e : archive.tileArt.entrySet())
                 validateTileArt(e.getValue());
@@ -316,12 +379,12 @@ final class BackupIo {
                 }
             }
             Staged staged =
-                    new Staged(stage, archive.settings, archive.photo != null, archive.tileArt.size());
+                    new Staged(txn, stage, archive.settings, archive.photo != null, archive.tileArt.size());
             ok = true;
             return staged;
         } finally {
-            deleteTree(temp);
-            if (!ok) deleteTree(stage);
+            RestoreTxn.deleteTree(temp);
+            if (!ok) RestoreTxn.deleteTree(stage);
         }
     }
 
@@ -370,76 +433,80 @@ final class BackupIo {
     private static String applyNow(
             Context app, Prefs prefs, Staged staged, Collection<String> installed)
             throws IOException {
-        if (staged == null || staged.dir == null)
+        if (staged == null || staged.txn == null)
             return "The backup is no longer available. Choose it again.";
         File base = app.getFilesDir();
-        File stage = staged.dir;
-        if (!stage.isDirectory() || !TileArtFiles.isInside(base, stage))
+        File expectedStage = RestoreTxn.stageDir(base, staged.txn);
+        if (staged.dir == null
+                || expectedStage == null
+                || !expectedStage.equals(staged.dir)
+                || !expectedStage.isDirectory()
+                || !TileArtFiles.isInside(base, expectedStage))
             return "The backup is no longer available. Choose it again.";
-        File livePhoto = PhotoStore.file(app);
-        File liveTile = new File(base, TileArtFiles.DIR);
-        if ((livePhoto.exists() && !TileArtFiles.isInside(base, livePhoto))
-                || (liveTile.exists() && !TileArtFiles.isInside(base, liveTile)))
-            return "Could not restore the backup. Your settings were left unchanged.";
+        if (RestoreTxn.markerFile(base).exists())
+            return "A previous restore needs shangOS to restart first.";
+        final Map<String, Object> oldSettings = BackupFormat.collect(prefs.backupMap());
 
-        File rollback = new File(base, ROLLBACK);
-        deleteTree(rollback);
-        if (!rollback.mkdirs() && !rollback.isDirectory())
-            return "Could not restore the backup. Your settings were left unchanged.";
-        boolean tileMoved = false, photoMoved = false, newTile = false, newPhoto = false;
+        RestoreTxn.ApplyResult result;
+        boolean reverted = true;
+        AssetGate.acquireExclusive();
         try {
-            if (liveTile.exists()) {
-                move(liveTile, new File(rollback, TileArtFiles.DIR));
-                tileMoved = true;
+            TileArtStore.invalidateAll();
+            AssetGate.bumpExclusive();
+            TileArtStore.invalidateAll();
+            RestoreTxn.Hooks hooks =
+                    new RestoreTxn.Hooks() {
+                        @Override
+                        public void beforeLiveSwap() {
+                            AssetGate.bumpExclusive();
+                            TileArtStore.invalidateAll();
+                        }
+
+                        @Override
+                        public void afterLiveSwap() {
+                            AssetGate.bumpExclusive();
+                            TileArtStore.invalidateAll();
+                        }
+                    };
+            result =
+                    RestoreTxn.apply(
+                            base,
+                            staged.txn,
+                            expectedStage,
+                            () -> prefs.commitRestore(staged.settings, staged.txn),
+                            hooks);
+            if (result.ok) {
+                if (result.markerCleared) prefs.clearRestoreTransaction();
+            } else if (result.commitFailed && !result.needsRecovery) {
+                try {
+                    reverted = prefs.revertRestore(oldSettings);
+                } catch (RuntimeException e) {
+                    reverted = false;
+                }
             }
-            if (livePhoto.exists()) {
-                move(livePhoto, new File(rollback, BackupFormat.PHOTO));
-                photoMoved = true;
-            }
-            File stagedTiles = new File(stage, TileArtFiles.DIR);
-            if (stagedTiles.isDirectory()) {
-                if (!TileArtFiles.isInside(stage, stagedTiles)) throw new IOException("unsafe");
-                move(stagedTiles, liveTile);
-                newTile = true;
-            }
-            File stagedPhoto = new File(stage, BackupFormat.PHOTO);
-            if (stagedPhoto.isFile()) {
-                if (!TileArtFiles.isInside(stage, stagedPhoto)) throw new IOException("unsafe");
-                move(stagedPhoto, livePhoto);
-                newPhoto = true;
-            }
-            prefs.restoreSettings(staged.settings);
-            deleteTree(rollback);
-            deleteTree(stage);
+        } finally {
             try {
+                AssetGate.bumpExclusive();
                 TileArtStore.invalidateAll();
+            } catch (RuntimeException ignored) {
+            }
+            AssetGate.releaseExclusive();
+        }
+        if (result.ok) {
+            try {
                 TileArtStore.warm(app, installed);
                 Runnable changed = PhotoStore.onChanged;
                 if (changed != null) changed.run();
             } catch (RuntimeException | OutOfMemoryError ignored) {
-                // The files and settings are restored; only memory cache warming failed.
+                // Files and settings are restored; only cache warming/repaint failed.
             }
             return null;
-        } catch (IOException | RuntimeException e) {
-            Dbg.d("backup", "restore rollback: " + e.getClass().getSimpleName());
-            boolean rolledBack = false;
-            try {
-                if (newPhoto) deleteTree(livePhoto);
-                if (newTile) deleteTree(liveTile);
-                File oldPhoto = new File(rollback, BackupFormat.PHOTO);
-                if (photoMoved && oldPhoto.exists()) move(oldPhoto, livePhoto);
-                File oldTile = new File(rollback, TileArtFiles.DIR);
-                if (tileMoved && oldTile.exists()) move(oldTile, liveTile);
-                rolledBack = true;
-            } catch (IOException | RuntimeException ignored) {
-                // Best effort; if this fails the original assets stay in backup_old.
-            }
-            if (rolledBack) {
-                deleteTree(rollback);
-                deleteTree(stage);
-            }
-            return "Could not restore the backup. Your settings were left unchanged.";
         }
+        if (result.needsRecovery) return MSG_RESTART;
+        if (result.commitFailed && !reverted)
+            return "Could not restore the backup. Some settings may not have been restored;"
+                    + " restart shangOS to finish.";
+        return MSG_UNCHANGED;
     }
 
     // ---- file helpers ----
@@ -450,38 +517,6 @@ final class BackupIo {
             return data != null && data.length > 0 ? data : null;
         } catch (IOException | RuntimeException e) {
             return null;
-        }
-    }
-
-    private static void move(File from, File to) throws IOException {
-        try {
-            Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(from.toPath(), to.toPath());
-        }
-    }
-
-    private static void cleanWork(File base) {
-        deleteTree(new File(base, TEMP));
-        deleteTree(new File(base, STAGE));
-        deleteTree(new File(base, ROLLBACK));
-    }
-
-    private static void deleteTree(File file) {
-        if (file == null) return;
-        try {
-            if (Files.isSymbolicLink(file.toPath())) {
-                //noinspection ResultOfMethodCallIgnored
-                file.delete();
-                return;
-            }
-            if (file.isDirectory()) {
-                File[] children = file.listFiles();
-                if (children != null) for (File child : children) deleteTree(child);
-            }
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
-        } catch (RuntimeException ignored) {
         }
     }
 }

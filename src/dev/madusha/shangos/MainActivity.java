@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
             return;
         }
         Prefs prefs = Prefs.of(this);
+        BackupIo.recover(this, prefs); // finish any interrupted restore before UI/asset use
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
         Ui ui = new Ui(this, Screen.designWidth(this), new Frost(prefs::glassStrength));

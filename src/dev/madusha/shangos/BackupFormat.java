@@ -43,8 +43,9 @@ import java.util.TreeSet;
  * newline separated. Values are UTF-8 percent-encoded (uppercase hex; unreserved characters
  * {@code A-Za-z0-9._-~} literal), so newlines, {@code =}, {@code %} and Unicode are safe. A string
  * set is {@code S:<count>:<element>,...} with elements sorted and each element percent-encoded
- * (commas therefore cannot occur inside an element). The text is capped at 64 KB; duplicate keys,
- * unknown keys, the wrong type, malformed escapes and non-canonical encodings are rejected.
+ * (commas therefore cannot occur inside an element). The text is capped at 64 KB; non-empty text
+ * must end with one newline and keys must be in ascending order. Duplicate keys, unknown keys, the
+ * wrong type, malformed escapes and non-canonical encodings are rejected.
  */
 final class BackupFormat {
     private BackupFormat() {}
@@ -149,7 +150,7 @@ final class BackupFormat {
     }
 
     static Kind kindOf(String key) {
-        return ALLOWED.get(key);
+        return key == null ? null : ALLOWED.get(key);
     }
 
     private static boolean matches(Kind kind, Object value) {
@@ -326,12 +327,16 @@ final class BackupFormat {
     /** Encodes a valid whitelisted settings map as canonical text (<= 64 KB). */
     static String encodeSettings(Map<String, ?> settings) throws Invalid {
         if (settings == null) throw new Invalid(ERROR_INVALID);
+        for (Map.Entry<String, ?> e : settings.entrySet()) {
+            String key = e.getKey();
+            Kind kind = kindOf(key);
+            if (kind == null || !matches(kind, e.getValue()))
+                throw new Invalid(ERROR_INVALID);
+        }
         StringBuilder out = new StringBuilder();
         for (Map.Entry<String, Object> e : new TreeMap<String, Object>(settings).entrySet()) {
             String key = e.getKey();
             Kind kind = ALLOWED.get(key);
-            if (kind == null || !matches(kind, e.getValue()))
-                throw new Invalid(ERROR_INVALID);
             out.append(key).append('=').append(encodeValue(kind, e.getValue())).append('\n');
             if (out.length() > MAX_PREFS_BYTES) throw new Invalid(ERROR_TOO_LARGE);
         }
@@ -345,18 +350,22 @@ final class BackupFormat {
             if (text.charAt(i) >= 128) throw new Invalid(ERROR_INVALID);
         TreeMap<String, Object> out = new TreeMap<>();
         if (text.isEmpty()) return out;
+        if (!text.endsWith("\n")) throw new Invalid(ERROR_INVALID);
+        String previousKey = null;
         int start = 0;
         while (start < text.length()) {
             int end = text.indexOf('\n', start);
-            boolean last = end < 0;
-            String line = last ? text.substring(start) : text.substring(start, end);
+            if (end < 0) throw new Invalid(ERROR_INVALID);
+            String line = text.substring(start, end);
             if (line.isEmpty()) throw new Invalid(ERROR_INVALID);
             int eq = line.indexOf('=');
             if (eq <= 0) throw new Invalid(ERROR_INVALID);
             String key = line.substring(0, eq);
             Kind kind = ALLOWED.get(key);
             if (kind == null) throw new Invalid(ERROR_INVALID);
-            if (out.containsKey(key)) throw new Invalid(ERROR_INVALID);
+            if (previousKey != null && key.compareTo(previousKey) <= 0)
+                throw new Invalid(ERROR_INVALID);
+            previousKey = key;
             String value = line.substring(eq + 1);
             if (value.length() < 2 || value.charAt(1) != ':' || value.charAt(0) != typeTag(kind).charAt(0))
                 throw new Invalid(ERROR_INVALID);
@@ -411,9 +420,7 @@ final class BackupFormat {
                     throw new Invalid(ERROR_INVALID);
             }
             out.put(key, parsed);
-            if (last) break;
             start = end + 1;
-            if (start == text.length()) break; // one trailing newline is canonical
         }
         return out;
     }
@@ -441,59 +448,76 @@ final class BackupFormat {
         }
     }
 
-    /** Parses and validates a manifest; a newer format is rejected with {@link #ERROR_NEWER}. */
+    /**
+     * Parses and strictly validates a canonical manifest: one trailing newline, lines in the order
+     * format, app, schema, then sorted asset entries. A newer format is rejected with
+     * {@link #ERROR_NEWER}.
+     */
     static Manifest parseManifest(String text) throws Invalid {
         if (text == null || text.isEmpty() || text.length() > MAX_MANIFEST_BYTES)
             throw new Invalid(ERROR_INVALID);
         for (int i = 0; i < text.length(); i++)
             if (text.charAt(i) >= 128) throw new Invalid(ERROR_INVALID);
-        int format = -1, schema = -1;
-        String app = null;
+        if (!text.endsWith("\n")) throw new Invalid(ERROR_INVALID);
+        int format = -1, schema = -1, expected = 0; // 0 format, 1 app, 2 schema, 3 asset
+        String app = null, previousAsset = null;
         TreeSet<String> assets = new TreeSet<>();
         int start = 0;
         while (start < text.length()) {
             int end = text.indexOf('\n', start);
-            boolean last = end < 0;
-            String line = last ? text.substring(start) : text.substring(start, end);
+            if (end < 0) throw new Invalid(ERROR_INVALID);
+            String line = text.substring(start, end);
             if (line.isEmpty()) throw new Invalid(ERROR_INVALID);
             int eq = line.indexOf('=');
             if (eq <= 0) throw new Invalid(ERROR_INVALID);
             String key = line.substring(0, eq), value = line.substring(eq + 1);
             switch (key) {
                 case "format":
-                    if (format != -1) throw new Invalid(ERROR_INVALID);
+                    if (expected != 0) throw new Invalid(ERROR_INVALID);
                     format = parseNonNegative(value);
                     if (!Integer.toString(format).equals(value))
                         throw new Invalid(ERROR_INVALID);
                     if (format > FORMAT) throw new Invalid(ERROR_NEWER, true);
                     if (format != FORMAT) throw new Invalid(ERROR_INVALID);
+                    expected = 1;
                     break;
                 case "app":
-                    if (app != null) throw new Invalid(ERROR_INVALID);
+                    if (expected != 1) throw new Invalid(ERROR_INVALID);
                     app = decode(value);
+                    expected = 2;
                     break;
                 case "schema":
-                    if (schema != -1) throw new Invalid(ERROR_INVALID);
+                    if (expected != 2) throw new Invalid(ERROR_INVALID);
                     schema = parseNonNegative(value);
                     if (schema <= 0 || !Integer.toString(schema).equals(value))
                         throw new Invalid(ERROR_INVALID);
+                    expected = 3;
                     break;
                 case "asset":
-                    if (!validAssetName(value) || !assets.add(value))
-                        throw new Invalid(ERROR_UNSAFE);
+                    if (expected < 3) throw new Invalid(ERROR_INVALID);
+                    if (!validAssetName(value)) throw new Invalid(ERROR_UNSAFE);
+                    if (previousAsset != null && value.compareTo(previousAsset) <= 0)
+                        throw new Invalid(ERROR_INVALID);
+                    if (!assets.add(value)) throw new Invalid(ERROR_INVALID);
+                    expected = 4;
+                    previousAsset = value;
                     break;
                 default:
                     throw new Invalid(ERROR_INVALID);
             }
-            if (last) break;
             start = end + 1;
-            if (start == text.length()) break; // one trailing newline is canonical
         }
         if (format != FORMAT || app == null || schema <= 0)
             throw new Invalid(ERROR_INVALID);
         if (assets.size() > MAX_ENTRIES - 2) throw new Invalid(ERROR_INVALID);
         ArrayList<String> list = new ArrayList<>(assets);
         return new Manifest(FORMAT, app, schema, list);
+    }
+
+    /** Rejects a backup written with a newer settings schema than this build understands. */
+    static void checkSchema(Manifest manifest, int currentSchema) throws Invalid {
+        if (manifest == null) throw new Invalid(ERROR_INVALID);
+        if (manifest.schema > currentSchema) throw new Invalid(ERROR_NEWER, true);
     }
 
     static final class Manifest {

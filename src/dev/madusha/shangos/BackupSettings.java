@@ -145,6 +145,7 @@ final class BackupSettings {
         BackupIo.prepareRestore(
                 activity,
                 uri,
+                prefs,
                 (result, message) -> {
                     working = false;
                     if (activity.isDestroyed() || activity.isFinishing()) {

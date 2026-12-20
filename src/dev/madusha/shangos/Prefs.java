@@ -35,11 +35,42 @@ final class Prefs {
     /** The strengths of the frosted glass (Settings, Glass strength); see {@link Frost}. */
     static final int GLASS_SOFT = 0, GLASS_MEDIUM = 1, GLASS_DEEP = 2;
 
+    /**
+     * Set on a genuinely fresh install (empty preference file before this launch) so later
+     * {@link Prefs} instances in the same launch (CrashGuard creates one first) still know it is
+     * fresh. An existing install from an older version has other keys and no marker.
+     */
+    private static final String FRESH_INSTALL = "fresh_install";
+
     private final SharedPreferences sp;
+    private final boolean priorState;
 
     Prefs(SharedPreferences sp) {
         this.sp = sp;
+        this.priorState = detectPriorState(sp);
         migrate(sp);
+    }
+
+    /**
+     * True when this launch found saved state from a previous install/launch before any defaults,
+     * marker or migration wrote keys. A fresh install has an empty preference file. Existing
+     * installs upgrading from a version without {@code last_seen_version} are prior state, so What's
+     * new is shown once instead of being silently suppressed. Must be called before this launch's
+     * first writes; the constructor captures and keeps the answer.
+     */
+    boolean hasPriorState() {
+        return priorState;
+    }
+
+    private static boolean detectPriorState(SharedPreferences sp) {
+        Map<String, ?> all = sp.getAll();
+        if (all == null || all.isEmpty()) {
+            // Remember this is fresh before migrate stamps v/legacy cleanup, so a second Prefs
+            // instance created later in this launch (CrashGuard) still reports fresh.
+            sp.edit().putBoolean(FRESH_INSTALL, true).apply();
+            return false;
+        }
+        return !all.containsKey(FRESH_INSTALL);
     }
 
     static Prefs of(Context context) {
@@ -474,9 +505,14 @@ final class Prefs {
      * before any edit is made, so a rejected map leaves the existing settings untouched.
      */
     void restoreSettings(Map<String, Object> values) {
+        restoreEditor(values).apply();
+    }
+
+    private SharedPreferences.Editor restoreEditor(Map<String, Object> values) {
         if (values == null) throw new IllegalArgumentException("missing settings");
         for (Map.Entry<String, Object> e : values.entrySet()) {
             String key = e.getKey();
+            if (key == null) throw new IllegalArgumentException("missing setting key");
             Object value = e.getValue();
             BackupFormat.Kind kind = BackupFormat.kindOf(key);
             if (kind == null) throw new IllegalArgumentException("not a backup setting: " + key);
@@ -526,12 +562,42 @@ final class Prefs {
             }
         }
         e.putInt("v", SCHEMA);
-        e.apply();
+        return e;
     }
 
     /**
-     * The installed version the user last saw release notes for ("" on a fresh install, or before
-     * the current version has been seen).
+     * Commits restored settings and the transaction id in ONE editor off the main thread; returns
+     * {@link SharedPreferences.Editor#commit()} so the caller only deletes its rollback marker
+     * after durable success. The transaction key is excluded from backups and never restored.
+     */
+    boolean commitRestore(Map<String, Object> values, String txnId) {
+        if (txnId == null || txnId.isEmpty())
+            throw new IllegalArgumentException("missing restore transaction");
+        return restoreEditor(values).putString("restore_txn", txnId).commit();
+    }
+
+    /**
+     * Best-effort restore of the previous whitelisted settings after a failed commit; removes the
+     * transaction key. Returns the commit result.
+     */
+    boolean revertRestore(Map<String, Object> oldValues) {
+        return restoreEditor(oldValues).remove("restore_txn").commit();
+    }
+
+    /** Transaction id of an in-progress or recovered restore; empty when none. */
+    String restoreTransaction() {
+        return sp.getString("restore_txn", "");
+    }
+
+    /** Clears the transaction id after its marker is gone (obsolete/stale ids are harmless). */
+    void clearRestoreTransaction() {
+        sp.edit().remove("restore_txn").commit();
+    }
+
+    /**
+     * The installed version the user last saw release notes for ("" on a fresh install, or on an
+     * existing install upgrading from a version before this key existed; {@link #hasPriorState()}
+     * tells those apart).
      */
     String lastSeenVersion() {
         return sp.getString("last_seen_version", "");

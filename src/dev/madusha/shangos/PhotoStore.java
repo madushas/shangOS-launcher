@@ -72,31 +72,49 @@ final class PhotoStore {
      * wallpaper if it is a picture of a sensible size, else throws it away and keeps the old one.
      */
     static boolean accept(Context context) {
+        return accept(context, AssetGate.snapshot());
+    }
+
+    /**
+     * Accepts an incoming photo only if the asset epoch captured before the push is still current
+     * (no backup restore happened in the meantime); otherwise discards the incoming file so a
+     * pre-restore photo can never replace the restored one.
+     */
+    static boolean accept(Context context, long expectedEpoch) {
         File part = incoming(context);
-        try {
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(part.getPath(), bounds);
-            boolean ok =
-                    part.length() > 0
-                            && part.length() <= MAX_BYTES
-                            && bounds.outWidth > 0
-                            && bounds.outHeight > 0
-                            && (long) bounds.outWidth * bounds.outHeight <= Images.MAX_PIXELS;
-            if (!ok || !part.renameTo(file(context))) {
-                // Not a picture, too big, or could not be kept: the old photo (if any) stays.
-                //noinspection ResultOfMethodCallIgnored
-                part.delete();
-                return false;
-            }
-        } catch (RuntimeException e) {
+        if (!AssetGate.enterShared(expectedEpoch)) {
             //noinspection ResultOfMethodCallIgnored
             part.delete();
             return false;
         }
-        Prefs prefs = Prefs.of(context);
-        prefs.setHasPhoto(true);
-        prefs.setWallpaper(Wallpaper.PHOTO);
+        try {
+            try {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(part.getPath(), bounds);
+                boolean ok =
+                        part.length() > 0
+                                && part.length() <= MAX_BYTES
+                                && bounds.outWidth > 0
+                                && bounds.outHeight > 0
+                                && (long) bounds.outWidth * bounds.outHeight <= Images.MAX_PIXELS;
+                if (!ok || !part.renameTo(file(context))) {
+                    // Not a picture, too big, or could not be kept: the old photo (if any) stays.
+                    //noinspection ResultOfMethodCallIgnored
+                    part.delete();
+                    return false;
+                }
+            } catch (RuntimeException e) {
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+                return false;
+            }
+            Prefs prefs = Prefs.of(context);
+            prefs.setHasPhoto(true);
+            prefs.setWallpaper(Wallpaper.PHOTO);
+        } finally {
+            AssetGate.exitShared();
+        }
         notifyChanged();
         return true;
     }
@@ -108,6 +126,8 @@ final class PhotoStore {
      */
     @WorkerThread
     static boolean importFrom(@NonNull Context context, @NonNull Uri uri) {
+        final long expectedEpoch = AssetGate.snapshot();
+        if (expectedEpoch < 0) return false;
         File dest = incoming(context);
         boolean tooBig = false;
         try (InputStream in = context.getContentResolver().openInputStream(uri);
@@ -135,16 +155,22 @@ final class PhotoStore {
             dest.delete();
             return false;
         }
-        return accept(context);
+        return accept(context, expectedEpoch);
     }
 
     /** Deletes the photo; if it was the wallpaper, the default look comes back. */
     static void remove(Context context) {
-        //noinspection ResultOfMethodCallIgnored
-        file(context).delete();
-        Prefs prefs = Prefs.of(context);
-        prefs.setHasPhoto(false);
-        if (prefs.wallpaper() == Wallpaper.PHOTO) prefs.setWallpaper(Prefs.DEFAULT_WALLPAPER);
+        final long expectedEpoch = AssetGate.snapshot();
+        if (!AssetGate.enterShared(expectedEpoch)) return;
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            file(context).delete();
+            Prefs prefs = Prefs.of(context);
+            prefs.setHasPhoto(false);
+            if (prefs.wallpaper() == Wallpaper.PHOTO) prefs.setWallpaper(Prefs.DEFAULT_WALLPAPER);
+        } finally {
+            AssetGate.exitShared();
+        }
         notifyChanged();
     }
 

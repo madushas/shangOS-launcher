@@ -85,6 +85,63 @@ public class ReleaseNotesTest {
     }
 
     @Test
+    public void autoActionDistinguishesFreshExistingSameAndDifferent() {
+        // Fresh install (no prior prefs): record silently even while guide/overlay would show.
+        assertEquals(
+                ReleaseNotes.AUTO_RECORD,
+                ReleaseNotes.autoAction("", "0.8.4", false, true, true, false));
+        assertEquals(
+                ReleaseNotes.AUTO_RECORD,
+                ReleaseNotes.autoAction("", "0.8.4", false, false, false, false));
+        // Existing install upgrading from a version with no last_seen_version: show once.
+        assertEquals(
+                ReleaseNotes.AUTO_SHOW,
+                ReleaseNotes.autoAction("", "0.8.4", true, false, true, false));
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("", "0.8.4", true, true, true, false));
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("", "0.8.4", true, false, false, false));
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("", "0.8.4", true, false, true, true));
+        // Already seen this version: never show.
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("0.8.4", "0.8.4", true, false, true, false));
+        // Seen an older version: show under the same conditions.
+        assertEquals(
+                ReleaseNotes.AUTO_SHOW,
+                ReleaseNotes.autoAction("0.8.3", "0.8.4", true, false, true, false));
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("0.8.3", "0.8.4", true, false, false, false));
+        // Missing/blank current version does nothing.
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("", "", false, false, true, false));
+        assertEquals(
+                ReleaseNotes.AUTO_NONE,
+                ReleaseNotes.autoAction("", null, false, false, true, false));
+    }
+
+    @Test
+    public void noticeGateDropsStaleOwnersAndChangedContexts() {
+        assertTrue(NoticeGate.allowFromSettings(false, true));
+        assertFalse(NoticeGate.allowFromSettings(false, false));
+        assertFalse(NoticeGate.allowFromSettings(true, true));
+        assertTrue(NoticeGate.allowAutomatic(false, true, false, false));
+        assertFalse(NoticeGate.allowAutomatic(true, true, false, false));
+        assertFalse(NoticeGate.allowAutomatic(false, false, false, false));
+        assertFalse(NoticeGate.allowAutomatic(false, true, true, false));
+        assertFalse(NoticeGate.allowAutomatic(false, true, false, true));
+        assertTrue(NoticeGate.allowAutomaticNow(false, true));
+        assertFalse(NoticeGate.allowAutomaticNow(false, false));
+        assertFalse(NoticeGate.allowAutomaticNow(true, true));
+    }
+
+    @Test
     public void realChangelogParsesCurrentVersion() throws Exception {
         String changelog =
                 new String(Files.readAllBytes(Paths.get("CHANGELOG.md")), StandardCharsets.UTF_8);

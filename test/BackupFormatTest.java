@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.Random;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.Test;
@@ -140,7 +141,8 @@ public class BackupFormatTest {
                 new String[] {
                     "v", "silver_default", "scene_app_packages", "crashes", "recent",
                     "weather_json", "weather_key", "weather_at", "place_pinned", "asked_listings",
-                    "last_seen_version", "pin_hash", "pin", "signing_key"
+                    "last_seen_version", "pin_hash", "pin", "signing_key", "restore_txn",
+                    "fresh_install"
                 })
             assertFalse(key, BackupFormat.allowedKey(key));
 
@@ -155,6 +157,8 @@ public class BackupFormatTest {
         all.put("last_seen_version", "0.8.3");
         all.put("pin_hash", "deadbeef");
         all.put("signing_key", "secret-key");
+        all.put("restore_txn", "active-txn");
+        all.put("fresh_install", true);
         Map<String, Object> collected = BackupFormat.collect(all);
         assertEquals(BackupFormat.allowedKeys(), collected.keySet());
         for (String forbidden : all.keySet())
@@ -214,6 +218,8 @@ public class BackupFormatTest {
             "perf=i:01\n",
             "\nname=s:a\n",
             "name=s:a\n\n",
+            "name=s:a",
+            "name=s:a\nclock=b:true\n",
             "name=s:a\r\n",
             "hidden=S:2:a\n",
             "hidden=S:2:b,a\n",
@@ -267,6 +273,30 @@ public class BackupFormatTest {
             fail("wrong type should fail");
         } catch (BackupFormat.Invalid expected) {
         }
+        HashMap<String, Object> nullKey = new HashMap<>();
+        nullKey.put(null, "x");
+        try {
+            BackupFormat.encodeSettings(nullKey);
+            fail("null key should fail");
+        } catch (BackupFormat.Invalid expected) {
+        }
+        assertNull(BackupFormat.kindOf(null));
+    }
+
+    @Test
+    public void schemaNewerThanCurrentIsRejectedAsNewerVersion() throws Exception {
+        BackupFormat.Manifest equal =
+                BackupFormat.manifest("0.8.4", Prefs.SCHEMA, Collections.emptyList());
+        BackupFormat.checkSchema(equal, Prefs.SCHEMA);
+        BackupFormat.Manifest newer =
+                BackupFormat.manifest("0.9.1", Prefs.SCHEMA + 1, Collections.emptyList());
+        try {
+            BackupFormat.checkSchema(newer, Prefs.SCHEMA);
+            fail("newer schema should fail");
+        } catch (BackupFormat.Invalid e) {
+            assertTrue(e.newer);
+            assertTrue(e.getMessage().contains("newer version"));
+        }
     }
 
     // ---- manifest ----
@@ -303,6 +333,15 @@ public class BackupFormatTest {
             "format=1\napp=1.0.0\nschema=3\nasset=photo.jpg\nasset=photo.jpg\n",
             "format=1\napp=s:%FF\nschema=3\n",
             "format=1\napp=1.0.0\nschema=3\n\n",
+            "format=1\napp=1.0.0\nschema=3",
+            "format=1\nschema=3\napp=1.0.0\n",
+            "app=1.0.0\nformat=1\nschema=3\n",
+            "format=1\napp=1.0.0\nschema=3\nasset=photo.jpg\nasset=evil.jpg\n",
+            "format=1\napp=1.0.0\nschema=3\nasset=tile_art/"
+                    + String.format(Locale.ROOT, "%064x", 2L)
+                    + ".img\nasset=tile_art/"
+                    + String.format(Locale.ROOT, "%064x", 1L)
+                    + ".img\n",
             "format=1\napp=1.0.0\nschema=3\r\n"
         };
         for (String textBad : bad) {
@@ -606,6 +645,144 @@ public class BackupFormatTest {
         assertEquals(100, BackupFormat.copyCapped(new ByteArrayInputStream(new byte[100]), sink, 100));
     }
 
+    @Test
+    public void compressedInputOverCapIsTypedTooLarge() throws Exception {
+        byte[] huge = new byte[(int) BackupFormat.MAX_ARCHIVE_BYTES + 1];
+        try {
+            BackupFormat.readArchive(new ByteArrayInputStream(huge));
+            fail("compressed input over cap should fail");
+        } catch (BackupFormat.Invalid e) {
+            assertTrue(e.getMessage().contains("too large"));
+        }
+    }
+
+    @Test
+    public void compressedOutputOverheadOverCapIsTypedTooLarge() throws Exception {
+        byte[] photo = new byte[(int) BackupFormat.MAX_ARCHIVE_BYTES - 100];
+        new Random(7).nextBytes(photo);
+        BackupFormat.Manifest manifest =
+                BackupFormat.manifest("0.8.4", Prefs.SCHEMA, Arrays.asList(BackupFormat.PHOTO));
+        try {
+            BackupFormat.writeArchive(
+                    new ByteArrayOutputStream(),
+                    manifest,
+                    "photo=b:true\n",
+                    photo,
+                    new TreeMap<>());
+            fail("ZIP overhead pushing the archive over the cap should fail");
+        } catch (BackupFormat.Invalid e) {
+            assertTrue(e.getMessage().contains("too large"));
+        }
+    }
+
+    @Test
+    public void crcCorruptionIsRejected() throws Exception {
+        byte[] good = validArchive("name=s:x\n", null, new TreeMap<>());
+        int eocd = -1;
+        for (int i = good.length - 22; i >= 0; i--) {
+            if (le32(good, i) == 0x06054b50) {
+                eocd = i;
+                break;
+            }
+        }
+        assertTrue(eocd >= 0);
+        int central = (int) le32(good, eocd + 16);
+        assertEquals(0x02014b50L, le32(good, central));
+        byte[] corrupt = good.clone();
+        corrupt[central + 16] ^= 0x01; // central directory CRC of the first entry
+        try {
+            BackupFormat.readArchive(new ByteArrayInputStream(corrupt));
+            fail("CRC corruption should be rejected");
+        } catch (BackupFormat.Invalid e) {
+            assertTrue(e.getMessage().contains("damaged") || e.getMessage().contains("invalid"));
+        }
+        // Corrupting actual compressed payload bytes is rejected too (inflate failure or CRC).
+        int nameLen = le16(good, 26), extraLen = le16(good, 28);
+        byte[] corruptData = good.clone();
+        corruptData[30 + nameLen + extraLen + 2] ^= 0x7F;
+        try {
+            BackupFormat.readArchive(new ByteArrayInputStream(corruptData));
+            fail("corrupt entry data should be rejected");
+        } catch (BackupFormat.Invalid | IOException e) {
+        }
+    }
+
+    @Test
+    public void symlinkAndNonRegularZipModesAreRejected() throws Exception {
+        String settings = BackupFormat.encodeSettings(sampleSettings());
+        String manifest = "format=1\napp=0.8.4\nschema=3\nasset=photo.jpg\n";
+        for (int mode : new int[] {0120777, 0010644, 0040755}) {
+            byte[] archive =
+                    rawZipWithModes(
+                            new String[] {
+                                BackupFormat.MANIFEST, BackupFormat.SETTINGS, BackupFormat.PHOTO
+                            },
+                            new byte[][] {
+                                manifest.getBytes(StandardCharsets.UTF_8),
+                                settings.getBytes(StandardCharsets.UTF_8),
+                                new byte[] {1, 2, 3}
+                            },
+                            new int[] {-1, -1, mode});
+            BackupFormat.Invalid error = assertInvalid(archive);
+            assertTrue(
+                    "mode " + Integer.toOctalString(mode),
+                    error.getMessage().contains("unsafe"));
+        }
+        // A regular-file Unix mode is accepted.
+        byte[] regular =
+                rawZipWithModes(
+                        new String[] {BackupFormat.MANIFEST, BackupFormat.SETTINGS},
+                        new byte[][] {
+                            "format=1\napp=0.8.4\nschema=3\n".getBytes(StandardCharsets.UTF_8),
+                            "name=s:x\n".getBytes(StandardCharsets.UTF_8)
+                        },
+                        new int[] {0100644, 0100644});
+        assertEquals(
+                "0.8.4",
+                BackupFormat.readArchive(new ByteArrayInputStream(regular)).manifest.app);
+    }
+
+    private static int le16(byte[] b, int p) {
+        return (b[p] & 0xFF) | ((b[p + 1] & 0xFF) << 8);
+    }
+
+    private static long le32(byte[] b, int p) {
+        return (le16(b, p) & 0xFFFFL) | (((long) le16(b, p + 2)) << 16);
+    }
+
+    /** Builds a normal ZIP, then patches each named entry's central-directory Unix mode. */
+    private static byte[] rawZipWithModes(String[] names, byte[][] values, int[] modes)
+            throws IOException {
+        byte[] data = rawZip(Arrays.asList(names), Arrays.asList(values));
+        int eocd = -1;
+        for (int i = data.length - 22; i >= 0; i--) {
+            if (le32(data, i) == 0x06054b50) {
+                eocd = i;
+                break;
+            }
+        }
+        assertTrue(eocd >= 0);
+        int count = le16(data, eocd + 10);
+        int p = (int) le32(data, eocd + 20 - 4); // central directory offset
+        for (int index = 0; index < count; index++) {
+            assertEquals(0x02014b50L, le32(data, p));
+            int nameLen = le16(data, p + 28), extraLen = le16(data, p + 30),
+                    commentLen = le16(data, p + 32);
+            String name = new String(data, p + 46, nameLen, StandardCharsets.UTF_8);
+            for (int i = 0; i < names.length; i++) {
+                if (!names[i].equals(name) || modes[i] < 0) continue;
+                data[p + 5] = 3; // versionMadeBy high byte: Unix
+                int mode = modes[i];
+                data[p + 38] = 0;
+                data[p + 39] = 0;
+                data[p + 40] = (byte) (mode & 0xFF);
+                data[p + 41] = (byte) ((mode >>> 8) & 0xFF);
+            }
+            p += 46 + nameLen + extraLen + commentLen;
+        }
+        return data;
+    }
+
     // ---- restore is atomic and preserves excluded data ----
 
     @Test
@@ -627,6 +804,7 @@ public class BackupFormatTest {
         f.data.put("place_pinned", "{\"city\":\"Colombo\"}");
         f.data.put("asked_listings", true);
         f.data.put("last_seen_version", "0.8.3");
+        f.data.put("restore_txn", "old-txn");
         Prefs p = new Prefs(f);
         Map<String, Object> backup = new TreeMap<>();
         backup.put("name", "New");
@@ -648,6 +826,7 @@ public class BackupFormatTest {
         assertEquals("pinned city cache kept", "{\"city\":\"Colombo\"}", f.getString("place_pinned", ""));
         assertTrue(f.getBoolean("asked_listings", false));
         assertEquals("last seen kept", "0.8.3", f.getString("last_seen_version", ""));
+        assertEquals("restore transaction kept by generic restore", "old-txn", f.getString("restore_txn", ""));
         assertEquals("schema kept current", Prefs.SCHEMA, f.getInt("v", 0));
         assertEquals("New", p.name());
     }

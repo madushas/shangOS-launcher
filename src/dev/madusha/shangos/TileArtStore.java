@@ -127,23 +127,24 @@ final class TileArtStore {
         }
         if (pkgs.isEmpty()) return;
         final Context app = context.getApplicationContext();
+        final long expectedEpoch = AssetGate.snapshot();
         try {
-            IO.execute(() -> warmNow(app, pkgs));
+            IO.execute(() -> warmNow(app, pkgs, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "warm failed: " + e.getClass().getSimpleName());
         }
     }
 
     @WorkerThread
-    private static void warmNow(Context app, List<String> pkgs) {
+    private static void warmNow(Context app, List<String> pkgs, long expectedEpoch) {
+        // A restore ran first: wait for it and read the restored files (presence only).
+        if (!AssetGate.enterShared(expectedEpoch)) AssetGate.enterSharedFresh();
         try {
             File dir = dirFor(app);
             HashMap<String, Boolean> exists = new HashMap<>();
             for (String pkg : pkgs) {
                 File target = TileArtFiles.child(dir, pkg);
-                exists.put(
-                        pkg,
-                        target != null && target.isFile() && TileArtFiles.isInside(dir, target));
+                exists.put(pkg, target != null && target.isFile() && TileArtFiles.isInside(dir, target));
             }
             synchronized (LOCK) {
                 for (String pkg : pkgs) {
@@ -161,6 +162,8 @@ final class TileArtStore {
             }
         } catch (RuntimeException | OutOfMemoryError e) {
             Dbg.d("tile_art", "warm failed: " + e.getClass().getSimpleName());
+        } finally {
+            AssetGate.exitShared();
         }
     }
 
@@ -178,6 +181,7 @@ final class TileArtStore {
         final boolean cachedHit;
         final int version;
         final String key;
+        final long expectedEpoch = AssetGate.snapshot();
         synchronized (LOCK) {
             if (CACHE.get(pkg) != null) {
                 cachedHit = true;
@@ -204,7 +208,7 @@ final class TileArtStore {
             return;
         }
         try {
-            IO.execute(() -> load(app, pkg, width, version, key));
+            IO.execute(() -> load(app, pkg, width, version, key, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "request failed: " + e.getClass().getSimpleName());
             List<Runnable> done;
@@ -216,47 +220,52 @@ final class TileArtStore {
     }
 
     private static void load(
-            Context app, String pkg, int targetWidth, int version, String key) {
-        Bitmap bitmap = null;
-        boolean exists = false;
+            Context app,
+            String pkg,
+            int targetWidth,
+            int version,
+            String key,
+            long expectedEpoch) {
+        if (!AssetGate.enterShared(expectedEpoch)) {
+            List<Runnable> done;
+            synchronized (LOCK) {
+                done = WAITING.remove(key);
+            }
+            postAll(done);
+            return;
+        }
         try {
-            File dir = dirFor(app);
-            File file = TileArtFiles.child(dir, pkg);
-            exists = file != null && file.isFile() && TileArtFiles.isInside(dir, file);
-            if (exists && withinImportCap(file.length())) bitmap = decodeStored(file, targetWidth);
-        } catch (RuntimeException | OutOfMemoryError e) {
-            Dbg.d("tile_art", "load failed: " + e.getClass().getSimpleName());
-            if (bitmap != null) {
-                bitmap.recycle();
-                bitmap = null;
+            Bitmap bitmap = null;
+            boolean exists = false;
+            try {
+                File dir = dirFor(app);
+                File file = TileArtFiles.child(dir, pkg);
+                exists = file != null && file.isFile() && TileArtFiles.isInside(dir, file);
+                if (exists && withinImportCap(file.length())) bitmap = decodeStored(file, targetWidth);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                Dbg.d("tile_art", "load failed: " + e.getClass().getSimpleName());
+                if (bitmap != null) { bitmap.recycle(); bitmap = null; }
             }
-        }
-        List<Runnable> done;
-        synchronized (LOCK) {
-            if (versionLocked(pkg) == version) {
-                if (!exists) {
-                    PRESENT.remove(pkg);
-                    ABSENT.add(pkg);
-                    BROKEN.remove(pkg);
-                    CACHE.remove(pkg);
-                } else {
-                    PRESENT.add(pkg);
-                    ABSENT.remove(pkg);
-                    if (bitmap != null) {
-                        BROKEN.remove(pkg);
-                        CACHE.put(pkg, bitmap);
+            List<Runnable> done;
+            synchronized (LOCK) {
+                if (versionLocked(pkg) == version) {
+                    if (!exists) {
+                        PRESENT.remove(pkg); ABSENT.add(pkg); BROKEN.remove(pkg); CACHE.remove(pkg);
                     } else {
-                        BROKEN.add(pkg);
-                        CACHE.remove(pkg);
+                        PRESENT.add(pkg); ABSENT.remove(pkg);
+                        if (bitmap != null) { BROKEN.remove(pkg); CACHE.put(pkg, bitmap); }
+                        else { BROKEN.add(pkg); CACHE.remove(pkg); }
                     }
+                } else if (bitmap != null) {
+                    // A remove/invalidate/import superseded this decode: drop it, never repopulate.
+                    bitmap.recycle();
                 }
-            } else if (bitmap != null) {
-                // A remove/invalidate/import superseded this decode: drop it, never repopulate.
-                bitmap.recycle();
+                done = WAITING.remove(key);
             }
-            done = WAITING.remove(key);
+            postAll(done);
+        } finally {
+            AssetGate.exitShared();
         }
-        postAll(done);
     }
 
     /**
@@ -272,22 +281,23 @@ final class TileArtStore {
             return;
         }
         final Context app = context.getApplicationContext();
+        final long expectedEpoch = AssetGate.snapshot();
         final int expected;
         synchronized (LOCK) {
-            expected = versionLocked(pkg);
+            // Register in VERSIONS (a bump also supersedes older loads/imports), so invalidateAll
+            // always bumps this in-flight import's generation.
+            expected = bumpLocked(pkg);
         }
         try {
-            IO.execute(
-                    () -> {
-                        boolean ok;
-                        try {
-                            ok = importNow(app, pkg, uri, expected);
-                        } catch (RuntimeException | OutOfMemoryError e) {
-                            Dbg.d("tile_art", "import failed: " + e.getClass().getSimpleName());
-                            ok = false;
-                        }
-                        notifyImport(callback, ok);
-                    });
+            IO.execute(() -> {
+                boolean ok;
+                try { ok = importNow(app, pkg, uri, expected, expectedEpoch); }
+                catch (RuntimeException | OutOfMemoryError e) {
+                    Dbg.d("tile_art", "import failed: " + e.getClass().getSimpleName());
+                    ok = false;
+                }
+                notifyImport(callback, ok);
+            });
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "import failed: " + e.getClass().getSimpleName());
             notifyImport(callback, false);
@@ -295,7 +305,18 @@ final class TileArtStore {
     }
 
     @WorkerThread
-    private static boolean importNow(Context app, String pkg, Uri uri, int expected) {
+    private static boolean importNow(
+            Context app, String pkg, Uri uri, int expected, long expectedEpoch) {
+        if (!AssetGate.enterShared(expectedEpoch)) return false;
+        try {
+            return importNowLocked(app, pkg, uri, expected);
+        } finally {
+            AssetGate.exitShared();
+        }
+    }
+
+    @WorkerThread
+    private static boolean importNowLocked(Context app, String pkg, Uri uri, int expected) {
         File dir = null;
         File temp = null;
         Bitmap tile = null;
@@ -305,9 +326,7 @@ final class TileArtStore {
             if (!dir.isDirectory() && !dir.mkdirs()) return false;
             File target = TileArtFiles.child(dir, pkg);
             temp = TileArtFiles.tempChild(dir, pkg);
-            if (target == null
-                    || temp == null
-                    || !TileArtFiles.isInside(dir, target)
+            if (target == null || temp == null || !TileArtFiles.isInside(dir, target)
                     || !TileArtFiles.isInside(dir, temp)) return false;
             byte[] data;
             try (InputStream in = app.getContentResolver().openInputStream(uri)) {
@@ -421,11 +440,8 @@ final class TileArtStore {
     @WorkerThread
     private static void moveOver(File temp, File target) throws IOException {
         try {
-            Files.move(
-                    temp.toPath(),
-                    target.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING,
-                    StandardCopyOption.ATOMIC_MOVE);
+            Files.move(temp.toPath(), target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
@@ -439,40 +455,36 @@ final class TileArtStore {
     static void remove(Context context, String pkg) {
         if (context == null || !TileArtFiles.validPackage(pkg)) return;
         final Context app = context.getApplicationContext();
+        final long expectedEpoch = AssetGate.snapshot();
         final int version;
         synchronized (LOCK) {
             version = bumpLocked(pkg);
             CACHE.remove(pkg);
         }
         try {
-            IO.execute(() -> deleteFor(app, pkg, version));
+            IO.execute(() -> deleteFor(app, pkg, version, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "remove failed: " + e.getClass().getSimpleName());
         }
     }
 
-    private static void deleteFor(Context app, String pkg, int version) {
+    private static void deleteFor(Context app, String pkg, int version, long expectedEpoch) {
+        if (!AssetGate.enterShared(expectedEpoch)) return;
         try {
             File dir = dirFor(app);
             File target = TileArtFiles.child(dir, pkg);
             deleteQuietly(dir, target);
             deleteQuietly(dir, TileArtFiles.tempChild(dir, pkg));
-            boolean exists =
-                    target != null && target.isFile() && TileArtFiles.isInside(dir, target);
+            boolean exists = target != null && target.isFile() && TileArtFiles.isInside(dir, target);
             synchronized (LOCK) {
                 if (versionLocked(pkg) != version) return;
-                if (exists) {
-                    PRESENT.add(pkg);
-                    ABSENT.remove(pkg);
-                } else {
-                    PRESENT.remove(pkg);
-                    ABSENT.add(pkg);
-                    BROKEN.remove(pkg);
-                    CACHE.remove(pkg);
-                }
+                if (exists) { PRESENT.add(pkg); ABSENT.remove(pkg); }
+                else { PRESENT.remove(pkg); ABSENT.add(pkg); BROKEN.remove(pkg); CACHE.remove(pkg); }
             }
         } catch (RuntimeException | OutOfMemoryError e) {
             Dbg.d("tile_art", "remove failed: " + e.getClass().getSimpleName());
+        } finally {
+            AssetGate.exitShared();
         }
     }
 
@@ -533,15 +545,17 @@ final class TileArtStore {
         for (String pkg : installed) if (TileArtFiles.validPackage(pkg)) keep.add(pkg);
         if (keep.isEmpty()) return;
         final Context app = context.getApplicationContext();
+        final long expectedEpoch = AssetGate.snapshot();
         try {
-            IO.execute(() -> pruneNow(app, keep));
+            IO.execute(() -> pruneNow(app, keep, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "prune failed: " + e.getClass().getSimpleName());
         }
     }
 
     @WorkerThread
-    private static void pruneNow(Context app, Set<String> keep) {
+    private static void pruneNow(Context app, Set<String> keep, long expectedEpoch) {
+        if (!AssetGate.enterShared(expectedEpoch)) return;
         try {
             File dir = dirFor(app);
             HashSet<String> keepNames = new HashSet<>();
@@ -551,61 +565,43 @@ final class TileArtStore {
             }
             if (dir.isDirectory()) {
                 File[] files = dir.listFiles();
-                if (files != null) {
-                    for (File f : files) {
-                        if (!f.isFile() || !TileArtFiles.isInside(dir, f)) continue;
-                        if (keepNames.contains(f.getName())) continue;
+                if (files != null) for (File f : files) {
+                    if (f.isFile() && TileArtFiles.isInside(dir, f) && !keepNames.contains(f.getName()))
                         //noinspection ResultOfMethodCallIgnored
                         f.delete();
-                    }
                 }
             }
             HashMap<String, Boolean> exists = new HashMap<>();
             for (String pkg : keep) {
                 File target = TileArtFiles.child(dir, pkg);
-                exists.put(
-                        pkg,
-                        target != null && target.isFile() && TileArtFiles.isInside(dir, target));
+                exists.put(pkg, target != null && target.isFile() && TileArtFiles.isInside(dir, target));
             }
             synchronized (LOCK) {
                 for (String pkg : keep) {
-                    if (Boolean.TRUE.equals(exists.get(pkg))) {
-                        PRESENT.add(pkg);
-                        ABSENT.remove(pkg);
-                    } else {
+                    if (Boolean.TRUE.equals(exists.get(pkg))) { PRESENT.add(pkg); ABSENT.remove(pkg); }
+                    else {
                         boolean had = PRESENT.remove(pkg);
                         if (CACHE.remove(pkg) != null) had = true;
-                        ABSENT.add(pkg);
-                        BROKEN.remove(pkg);
+                        ABSENT.add(pkg); BROKEN.remove(pkg);
                         if (had) bumpLocked(pkg);
                     }
                 }
                 for (String pkg : new ArrayList<>(PRESENT)) {
                     if (keep.contains(pkg)) continue;
-                    bumpLocked(pkg);
-                    CACHE.remove(pkg);
-                    PRESENT.remove(pkg);
-                    ABSENT.remove(pkg);
-                    BROKEN.remove(pkg);
+                    bumpLocked(pkg); CACHE.remove(pkg);
+                    PRESENT.remove(pkg); ABSENT.remove(pkg); BROKEN.remove(pkg);
                 }
-                for (String pkg : new ArrayList<>(ABSENT)) {
-                    if (!keep.contains(pkg)) ABSENT.remove(pkg);
-                }
-                for (String pkg : new ArrayList<>(BROKEN)) {
-                    if (!keep.contains(pkg)) BROKEN.remove(pkg);
-                }
+                for (String pkg : new ArrayList<>(ABSENT)) if (!keep.contains(pkg)) ABSENT.remove(pkg);
+                for (String pkg : new ArrayList<>(BROKEN)) if (!keep.contains(pkg)) BROKEN.remove(pkg);
                 Map<String, Bitmap> cached = CACHE.snapshot();
-                if (cached != null) {
-                    for (String pkg : new ArrayList<>(cached.keySet())) {
-                        if (!keep.contains(pkg)) {
-                            bumpLocked(pkg);
-                            CACHE.remove(pkg);
-                        }
-                    }
+                if (cached != null) for (String pkg : new ArrayList<>(cached.keySet())) {
+                    if (!keep.contains(pkg)) { bumpLocked(pkg); CACHE.remove(pkg); }
                 }
             }
         } catch (RuntimeException | OutOfMemoryError e) {
             Dbg.d("tile_art", "prune failed: " + e.getClass().getSimpleName());
+        } finally {
+            AssetGate.exitShared();
         }
     }
 

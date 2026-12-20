@@ -279,4 +279,72 @@ public class PrefsTest {
         p.setLastSeenVersion(null);
         assertEquals("", p.lastSeenVersion());
     }
+
+    @Test
+    public void priorStateDistinguishesFreshFromExistingInstall() {
+        FakePrefs fresh = new FakePrefs();
+        Prefs first = new Prefs(fresh);
+        assertFalse("empty prefs file is a fresh install", first.hasPriorState());
+        assertTrue(fresh.contains("fresh_install"));
+        assertEquals("", first.lastSeenVersion());
+        // CrashGuard creates a Prefs first, MainActivity a second: both see fresh.
+        Prefs second = new Prefs(fresh);
+        assertFalse("same-launch second Prefs is still fresh", second.hasPriorState());
+
+        FakePrefs existing = new FakePrefs();
+        existing.data.put("v", Prefs.SCHEMA);
+        existing.data.put("setup_done", true);
+        Prefs upgraded = new Prefs(existing);
+        assertTrue("existing install with no last_seen_version is prior state", upgraded.hasPriorState());
+        assertFalse(existing.contains("fresh_install"));
+        assertEquals("", upgraded.lastSeenVersion());
+
+        FakePrefs legacy = new FakePrefs();
+        legacy.data.put("silver_default", true);
+        assertTrue(new Prefs(legacy).hasPriorState());
+    }
+
+    @Test
+    public void restoreTransactionIsExcludedAndCommittedCleared() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        assertEquals("", p.restoreTransaction());
+        Map<String, Object> values = new HashMap<>();
+        values.put("name", "Ada");
+        assertTrue(p.commitRestore(values, "txn-123"));
+        assertEquals("txn-123", p.restoreTransaction());
+        assertEquals("Ada", p.name());
+        assertFalse("restore_txn never appears in backup collection", BackupFormat.collect(p.backupMap()).containsKey("restore_txn"));
+        // Generic restoreSettings does not touch the excluded transaction key.
+        p.restoreSettings(new HashMap<>());
+        assertEquals("txn-123", p.restoreTransaction());
+        p.clearRestoreTransaction();
+        assertEquals("", p.restoreTransaction());
+        assertTrue(p.commitRestore(values, "txn-456"));
+        Map<String, Object> old = new HashMap<>();
+        old.put("name", "Old");
+        assertTrue(p.revertRestore(old));
+        assertEquals("", p.restoreTransaction());
+        assertEquals("Old", p.name());
+        try {
+            p.commitRestore(values, "");
+            fail("empty transaction id should fail");
+        } catch (IllegalArgumentException expected) {
+        }
+    }
+
+    @Test
+    public void restoreSettingsRejectsNullKey() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        Map<String, Object> values = new HashMap<>();
+        values.put(null, "x");
+        HashMap<String, Object> before = new HashMap<>(f.data);
+        try {
+            p.restoreSettings(values);
+            fail("null key should be rejected");
+        } catch (IllegalArgumentException expected) {
+        }
+        assertEquals(before, f.data);
+    }
 }

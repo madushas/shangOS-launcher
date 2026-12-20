@@ -132,15 +132,26 @@ final class Lifecycle {
                     if (setupShowing) setup.show(setup.resumeStep());
                     String current = AboutScreen.version(activity);
                     if (current.isEmpty()) return;
-                    String seen = prefs.lastSeenVersion();
-                    if (seen.isEmpty()) {
-                        // Fresh install: remember this version silently.
+                    boolean onHome = navigator.page().equals("home");
+                    int action =
+                            ReleaseNotes.autoAction(
+                                    prefs.lastSeenVersion(),
+                                    current,
+                                    prefs.hasPriorState(),
+                                    setupShowing,
+                                    onHome,
+                                    overlays.isOpen());
+                    if (action == ReleaseNotes.AUTO_RECORD) {
+                        // Truly fresh install: remember this version silently.
                         prefs.setLastSeenVersion(current);
-                    } else if (!setupShowing
-                            && navigator.page().equals("home")
-                            && !overlays.isOpen()
-                            && ReleaseNotes.shouldShow(seen, current)) {
-                        whatsNew.showAfterUpdate(current, null);
+                    } else if (action == ReleaseNotes.AUTO_SHOW) {
+                        whatsNew.showAfterUpdate(
+                                current,
+                                null,
+                                () ->
+                                        navigator.page().equals("home")
+                                                && !setup.shouldAutoShow()
+                                                && !overlays.isOpen());
                     }
                 });
     }

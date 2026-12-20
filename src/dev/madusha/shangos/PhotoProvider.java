@@ -31,6 +31,7 @@ public final class PhotoProvider extends ContentProvider {
             throw new FileNotFoundException("write only");
         Context context = getContext();
         if (context == null) throw new FileNotFoundException();
+        final long epoch = AssetGate.snapshot();
         try {
             return ParcelFileDescriptor.open(
                     PhotoStore.incoming(context),
@@ -38,7 +39,7 @@ public final class PhotoProvider extends ContentProvider {
                             | ParcelFileDescriptor.MODE_CREATE
                             | ParcelFileDescriptor.MODE_TRUNCATE,
                     new Handler(Looper.getMainLooper()),
-                    e -> WidgetBoard.IO.execute(() -> PhotoStore.accept(context)));
+                    e -> WidgetBoard.IO.execute(() -> PhotoStore.accept(context, epoch)));
         } catch (IOException e) {
             throw new FileNotFoundException("could not open");
         }

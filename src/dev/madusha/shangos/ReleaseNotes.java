@@ -66,13 +66,44 @@ final class ReleaseNotes {
     }
 
     /**
-     * True when the launcher should show What's new: a fresh install (empty {@code lastSeen}) and
-     * an unchanged version are false; a different non-empty version is true.
+     * True when a known previous version differs from the current one: empty {@code lastSeen} and
+     * an unchanged version are false; a different non-empty pair is true.
      */
     static boolean shouldShow(String lastSeen, String current) {
         if (lastSeen == null || current == null) return false;
         String seen = lastSeen.trim(), now = current.trim();
         return !seen.isEmpty() && !now.isEmpty() && !seen.equals(now);
+    }
+
+    static final int AUTO_NONE = 0, AUTO_RECORD = 1, AUTO_SHOW = 2;
+
+    /**
+     * Pure startup decision for What's new:
+     * <ul>
+     *   <li>No current version: nothing.
+     *   <li>Empty {@code lastSeen} on a genuinely fresh install (no prior prefs state): record the
+     *       current version silently, never show.
+     *   <li>Empty {@code lastSeen} on an existing install (a version without the key upgrading): show
+     *       once when Home is showing, setup is not auto-showing and no overlay is open.
+     *   <li>Known {@code lastSeen}: show only when it differs from the current version and the same
+     *       Home/setup/overlay conditions hold; otherwise nothing.
+     * </ul>
+     */
+    static int autoAction(
+            String lastSeen,
+            String current,
+            boolean hadPriorState,
+            boolean setupShowing,
+            boolean onHome,
+            boolean overlayOpen) {
+        if (current == null || current.trim().isEmpty()) return AUTO_NONE;
+        String seen = lastSeen == null ? "" : lastSeen.trim();
+        if (seen.isEmpty()) {
+            if (!hadPriorState) return AUTO_RECORD;
+        } else if (!shouldShow(seen, current)) {
+            return AUTO_NONE;
+        }
+        return !setupShowing && onHome && !overlayOpen ? AUTO_SHOW : AUTO_NONE;
     }
 
     private static boolean isHeading(String line) {

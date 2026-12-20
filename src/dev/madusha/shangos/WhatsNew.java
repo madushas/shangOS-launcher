@@ -41,6 +41,7 @@ final class WhatsNew {
                     });
 
     private static volatile String cached;
+    private int requestSeq;
 
     WhatsNew(Activity activity, Ui ui, Overlays overlays, Prefs prefs, ScreenHost host) {
         this.activity = activity;
@@ -52,20 +53,38 @@ final class WhatsNew {
 
     /** About → What's new: current version's notes on demand, with an honest fallback. */
     void show() {
-        showFor(AboutScreen.version(activity), true, null);
+        FrameLayout owner = overlays.current();
+        showFor(AboutScreen.version(activity), true, owner, null, null);
     }
 
-    /** One-time notice after an update; the callback runs when the notice is closed. */
-    void showAfterUpdate(String version, Runnable onClosed) {
-        showFor(version, false, onClosed);
+    /**
+     * One-time notice after an update; {@code eligible} is rechecked at show time (Home still
+     * showing, setup not auto-showing, no overlay opened meanwhile). The callback runs on close.
+     */
+    void showAfterUpdate(
+            String version, Runnable onClosed, java.util.function.BooleanSupplier eligible) {
+        showFor(version, false, null, onClosed, eligible);
     }
 
-    private void showFor(String version, boolean fromSettings, Runnable extraOnClosed) {
+    private void showFor(
+            String version,
+            boolean fromSettings,
+            FrameLayout owner,
+            Runnable extraOnClosed,
+            java.util.function.BooleanSupplier eligible) {
         final String target = version == null ? "" : version;
+        final int token = ++requestSeq;
         load(
                 changelog -> {
-                    if (activity.isDestroyed() || activity.isFinishing()) return;
-                    if (!fromSettings && overlays.isOpen()) return;
+                    if (token != requestSeq) return; // a newer request superseded this one
+                    boolean alive = !activity.isDestroyed() && !activity.isFinishing();
+                    if (fromSettings) {
+                        if (!NoticeGate.allowFromSettings(
+                                !alive, owner != null && overlays.isCurrent(owner))) return;
+                    } else if (!NoticeGate.allowAutomaticNow(
+                            !alive, eligible != null && eligible.getAsBoolean())) {
+                        return;
+                    }
                     String notes = ReleaseNotes.notesFor(changelog, target);
                     String fallback =
                             changelog == null
@@ -75,7 +94,8 @@ final class WhatsNew {
                                             : "There are no release notes for version "
                                                     + target
                                                     + ".";
-                    showOverlay(target, notes.isEmpty() ? fallback : notes, fromSettings, extraOnClosed);
+                    showOverlay(
+                            target, notes.isEmpty() ? fallback : notes, fromSettings, extraOnClosed);
                 });
     }
 
