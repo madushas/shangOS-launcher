@@ -44,6 +44,13 @@ public class ContentRowsTest {
     }
 
     @Test
+    public void pagingUpExpandsOnlyOnTheTopRail() {
+        assertTrue(ContentRows.railUpExpands(0));
+        assertFalse(ContentRows.railUpExpands(1));
+        assertFalse(ContentRows.railUpExpands(2));
+    }
+
+    @Test
     public void progressTickOnlyWhenSomethingVisibleUsesNowPlaying() {
         assertFalse(ContentRows.needsProgressTick(false, false));
         assertTrue(ContentRows.needsProgressTick(true, false));

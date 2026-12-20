@@ -30,6 +30,12 @@ final class ContentRails implements WatchRail.Host {
         /** Down from the last rail: true if the page focused something below (all apps). */
         boolean railDown(int index);
 
+        /** Focus successfully paged down to the next rail: the hero switches to compact. */
+        void railPagedDown();
+
+        /** Focus successfully paged up to another rail; {@code expand} on the top rail. */
+        void railPagedUp(boolean expand);
+
         void railDisplayChanged();
 
         void open(ContentItem item, View origin);
@@ -179,7 +185,11 @@ final class ContentRails implements WatchRail.Host {
     public boolean up(WatchRail row, float x) {
         int at = rails.indexOf(row);
         int previous = ContentRows.previousWithCards(at, cards());
-        if (previous >= 0) return focusRail(rails.get(previous), 0, x, true, -1, true);
+        if (previous >= 0) {
+            boolean focused = focusRail(rails.get(previous), 0, x, true, -1, true);
+            if (focused) host.railPagedUp(ContentRows.railUpExpands(previous));
+            return focused;
+        }
         return host.railUp(x);
     }
 
@@ -187,7 +197,11 @@ final class ContentRails implements WatchRail.Host {
     public boolean down(WatchRail row, int index) {
         int at = rails.indexOf(row);
         int next = ContentRows.nextWithCards(at, cards());
-        if (next >= 0) return focusRail(rails.get(next), index, 0, false, 1, true);
+        if (next >= 0) {
+            boolean focused = focusRail(rails.get(next), index, 0, false, 1, true);
+            if (focused) host.railPagedDown();
+            return focused;
+        }
         return host.railDown(index);
     }
 

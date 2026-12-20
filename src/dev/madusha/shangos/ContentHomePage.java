@@ -345,6 +345,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         ContentItem now = cont == null ? null : cont.nowPlayingItem();
         if (now != null && app.pkg.equals(now.pkg)) {
             hero.show(now);
+            scheduleTick();
             return;
         }
         ContentItem programme = cont != null && cont.loadDone() ? programmes.get(app.pkg) : null;
@@ -357,6 +358,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
                                 Recency.describe(
                                         System.currentTimeMillis(),
                                         Recency.lastOpened(prefs.recent(), app.pkg))));
+        scheduleTick();
     }
 
     /** Switches the hero and lays the rows out with {@link ContentLayout} (idempotent). */
@@ -451,6 +453,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
 
     private void showFolder(Folders.Folder folder, int count) {
         if (hero != null) hero.show(ContentItem.folder(folder.id, folder.name, count));
+        scheduleTick();
     }
 
     @Override
@@ -518,12 +521,23 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         AppTile tile = grid.nearestTile(x);
         if (tile == null || !tile.requestFocus()) return false;
         setHeroExpanded(true);
+        scheduleTick();
         return true;
     }
 
     @Override
     public boolean railDown(int index) {
         return stage != null && stage.down(index);
+    }
+
+    @Override
+    public void railPagedDown() {
+        setHeroExpanded(false);
+    }
+
+    @Override
+    public void railPagedUp(boolean expand) {
+        setHeroExpanded(expand);
     }
 
     @Override

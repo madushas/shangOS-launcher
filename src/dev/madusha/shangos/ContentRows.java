@@ -44,4 +44,12 @@ final class ContentRows {
     static boolean needsProgressTick(boolean heroNowPlaying, boolean displayedRailHasNowPlaying) {
         return heroNowPlaying || displayedRailHasNowPlaying;
     }
+
+    /**
+     * Hero state after Up pages to rail {@code targetRail}: the first/top rail restores the
+     * expanded hero, while moving between any lower rails stays compact.
+     */
+    static boolean railUpExpands(int targetRail) {
+        return targetRail == 0;
+    }
 }
