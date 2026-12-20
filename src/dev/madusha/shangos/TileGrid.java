@@ -97,6 +97,25 @@ final class TileGrid extends FrameLayout {
         sync();
     }
 
+    /**
+     * Replaces the items in place, keeping the tile views alive; grows the pool with {@link #show}
+     * only if the new count needs more rows than were built.
+     */
+    void update(List<GridItem> list, int count) {
+        items = list;
+        int need = new TileSlots(count, spec.columns, ui.px(spec.rowH()), viewportH).pool;
+        if (slotRows.isEmpty() || need > slotRows.size()) {
+            show(list, count);
+            return;
+        }
+        slots = new TileSlots(count, spec.columns, ui.px(spec.rowH()), viewportH, slotRows.size());
+        focusRow = -1;
+        shownFirst = shownLast = -1;
+        for (int s = 0; s < slotRow.length; s++) slotRow[s] = -1;
+        for (LinearLayout row : slotRows) row.setVisibility(GONE);
+        sync();
+    }
+
     int count() {
         return slots.count;
     }

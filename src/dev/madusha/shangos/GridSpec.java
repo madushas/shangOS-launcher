@@ -142,6 +142,18 @@ final class GridSpec {
                 true);
     }
 
+    /** The search overlay's full grid below its field, in the app tile style with names. */
+    static GridSpec search() {
+        return new GridSpec(
+                false,
+                Integer.MAX_VALUE,
+                144,
+                Metrics.SCREEN_H - 144 - Metrics.SAFE,
+                10,
+                false,
+                true);
+    }
+
     /** Height of one row: the tile and the space for the name under it. */
     float rowH() {
         return tileH + 36;

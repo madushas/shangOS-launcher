@@ -23,12 +23,20 @@ final class TileSlots {
     final int count, columns, rowH, viewportH, rows, pool;
 
     TileSlots(int count, int columns, int rowH, int viewportH) {
+        this(count, columns, rowH, viewportH, 0);
+    }
+
+    /**
+     * As the four-argument constructor, but keeps at least {@code keepPool} rows of tiles alive so
+     * a live grid (search filtering) can reuse its tiles when the result count shrinks.
+     */
+    TileSlots(int count, int columns, int rowH, int viewportH, int keepPool) {
         this.count = count;
         this.columns = columns;
         this.rowH = rowH;
         this.viewportH = viewportH;
         rows = count <= 0 ? 0 : (count + columns - 1) / columns;
-        pool = Math.min(rows, poolRows(viewportH, rowH));
+        pool = Math.max(keepPool, Math.min(rows, poolRows(viewportH, rowH)));
     }
 
     /** The rows that can be on screen at once, plus the focus lead. */

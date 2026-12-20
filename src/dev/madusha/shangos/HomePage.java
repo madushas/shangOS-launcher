@@ -21,6 +21,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
     private final Feedback feedback;
     private final Pages.Host host;
     private final Selection selection;
+    private final Runnable openSearch;
     private final FolderPanel folderPanel;
     private final WidgetBoard.Host boardHost;
     private AppGrid grid;
@@ -39,7 +40,8 @@ final class HomePage implements AppGrid.Page, HomePageView {
             Pages.Host host,
             Overlays overlays,
             Selection selection,
-            NowPlayingSession session) {
+            NowPlayingSession session,
+            Runnable openSearch) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -48,6 +50,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
         this.feedback = feedback;
         this.host = host;
         this.selection = selection;
+        this.openSearch = openSearch;
         folderPanel = new FolderPanel(activity, ui, prefs, repo, feedback, host, overlays);
         boardHost =
                 new BoardLink(
@@ -79,7 +82,17 @@ final class HomePage implements AppGrid.Page, HomePageView {
         int rows = below ? 1 : Metrics.homeRows(prefs.homeLayoutRows());
         FrameLayout page = content;
         if (below) {
-            stage = new AllApps(activity, ui, prefs, repo, feedback, host, host.light(), stageLevel);
+            stage =
+                    new AllApps(
+                            activity,
+                            ui,
+                            prefs,
+                            repo,
+                            feedback,
+                            host,
+                            host.light(),
+                            stageLevel,
+                            openSearch);
             page = stage.attach(content);
         }
         // Without widgets (or with two rows of apps, which have no room for them), the greeting

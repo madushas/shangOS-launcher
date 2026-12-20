@@ -34,6 +34,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
     private final Feedback feedback;
     private final Pages.Host host;
     private final Selection selection;
+    private final Runnable openSearch;
     private final FolderPanel folderPanel;
     private final NowPlayingSession session;
     private final NowPlayingSession.Listener listener = this::onNowPlayingChanged;
@@ -71,7 +72,8 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
             Pages.Host host,
             Overlays overlays,
             Selection selection,
-            NowPlayingSession session) {
+            NowPlayingSession session,
+            Runnable openSearch) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -80,6 +82,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         this.host = host;
         this.selection = selection;
         this.session = session;
+        this.openSearch = openSearch;
         folderPanel = new FolderPanel(activity, ui, prefs, repo, feedback, host, overlays);
     }
 
@@ -95,7 +98,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         if (below) {
             stage =
                     new AllApps(
-                            activity, ui, prefs, repo, feedback, host, host.light(), stageLevel);
+                            activity,
+                            ui,
+                            prefs,
+                            repo,
+                            feedback,
+                            host,
+                            host.light(),
+                            stageLevel,
+                            openSearch);
             page = stage.attach(content);
         }
         hero = new ContentHero(activity, ui, prefs, repo, feedback, host.light(), session);

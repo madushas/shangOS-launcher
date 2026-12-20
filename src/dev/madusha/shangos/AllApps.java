@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Path;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -46,10 +47,11 @@ final class AllApps {
     private final Prefs prefs;
     private final AppGrid.Host host;
     private final boolean light;
+    private final Runnable openSearch;
     private final FrameLayout stage, home, panel;
     private final Chevron chevron;
     private LinearLayout capsule;
-    private TextView label;
+    private TextView label, searchButton;
     private TextView title; // the grid's position and the focused app, like the shelf title
     private final StringBuilder titleText = new StringBuilder(48);
     private int titleAt = -1; // what the title shows now: position and package
@@ -70,7 +72,8 @@ final class AllApps {
             Feedback feedback,
             AppGrid.Host host,
             boolean light,
-            int level) {
+            int level,
+            Runnable openSearch) {
         this.activity = activity;
         this.ui = ui;
         this.repo = repo;
@@ -79,6 +82,7 @@ final class AllApps {
         this.host = host;
         this.light = light;
         this.level = level;
+        this.openSearch = openSearch;
         stage = new FrameLayout(activity);
         stage.setClipChildren(false);
         home = new FrameLayout(activity);
@@ -157,13 +161,33 @@ final class AllApps {
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setGravity(Gravity.CENTER_VERTICAL);
+        float headH = tight ? 18 : Metrics.PEEK_H;
+        float headY = tight ? 6 : 0;
+        panel.addView(title, ui.pos(TITLE_W, headH, Metrics.INSET + 4, headY));
+        searchButton = SearchPanel.button(ui, light, headH, feedback, openSearch);
+        searchButton.setOnKeyListener(
+                (v, key, e) -> {
+                    if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+                    if (key == KeyEvent.KEYCODE_DPAD_UP) {
+                        if (e.getRepeatCount() == 0) up();
+                        return true;
+                    }
+                    if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        if (grid != null) {
+                            feedback.moved(0, 1);
+                            grid.focusSelected();
+                        }
+                        return true;
+                    }
+                    return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+                });
         panel.addView(
-                title,
+                searchButton,
                 ui.pos(
-                        TITLE_W,
-                        tight ? 18 : Metrics.PEEK_H,
-                        Metrics.INSET + 4,
-                        tight ? 6 : 0));
+                        SearchPanel.ENTRY_W,
+                        headH,
+                        960 - Metrics.INSET - SearchPanel.ENTRY_W,
+                        headY));
         grid =
                 new AppGrid(
                         activity,
@@ -286,7 +310,10 @@ final class AllApps {
                 }
 
                 public void above(float x) {
-                    up();
+                    if (searchButton != null && searchButton.getVisibility() == View.VISIBLE) {
+                        feedback.moved(0, -1);
+                        searchButton.requestFocus();
+                    } else up();
                 }
 
                 public void openFolder(Folders.Folder folder) {}
@@ -309,6 +336,8 @@ final class AllApps {
     private void apply(int to, boolean animate) {
         level = to;
         boolean up = to == 1;
+        if (searchButton != null)
+            searchButton.setVisibility(up ? View.VISIBLE : View.GONE);
         home.setDescendantFocusability(
                 up ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS);
         panel.setDescendantFocusability(

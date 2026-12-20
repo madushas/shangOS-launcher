@@ -321,6 +321,16 @@ public final class MainActivity extends Activity {
         if (daylightSync != null) daylightSync.dump(writer, prefix, navigator.light());
     }
 
+    /** The remote's Search key opens the All apps search overlay on the All apps surfaces. */
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_SEARCH
+                && event.getRepeatCount() == 0
+                && navigator != null
+                && navigator.searchKey()) return true;
+        return super.onKeyDown(keyCode, event);
+    }
+
     /**
      * Android 13+ delivers Back to the callback registered in onCreate; Android 12 still calls this
      * method.

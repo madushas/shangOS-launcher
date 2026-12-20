@@ -38,6 +38,19 @@ public class TileGridTest {
     }
 
     @Test
+    public void keepingThePoolStableLetsLiveFilteringReuseTiles() {
+        TileSlots full = new TileSlots(150, 5, 200, 700);
+        TileSlots filtered = new TileSlots(3, 5, 200, 700, full.pool);
+        assertEquals(full.pool, filtered.pool);
+        assertEquals(1, filtered.rows);
+        assertEquals(0, filtered.slot(0));
+        assertEquals(full.pool, new TileSlots(0, 5, 200, 700, full.pool).pool);
+        // A fixed pool never lets two needed rows share a slot while rows <= pool.
+        HashSet<Integer> used = new HashSet<>();
+        for (int r = 0; r < filtered.rows; r++) assertTrue(used.add(filtered.slot(r)));
+    }
+
+    @Test
     public void rowsAreCountedFromTheAppsAndPartlyFilledRowsCount() {
         assertEquals(30, slots.rows);
         assertEquals(31, new TileSlots(151, 5, 200, 700).rows);

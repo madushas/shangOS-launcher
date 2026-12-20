@@ -28,6 +28,7 @@ final class Pages {
     private final Prefs prefs;
     private final AppRepo repo;
     private final Selection selection = new Selection(AppOrder.PINNED[0]);
+    private final SearchPanel search;
     private final HomePage widgetsHome;
     private final ContentHomePage contentHome;
     private final AppsPage apps;
@@ -47,6 +48,16 @@ final class Pages {
             NowPlayingSession session) {
         this.prefs = prefs;
         this.repo = repo;
+        search =
+                new SearchPanel(
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        feedback,
+                        host,
+                        overlays,
+                        () -> focusFirst());
         widgetsHome =
                 new HomePage(
                         activity,
@@ -58,7 +69,8 @@ final class Pages {
                         host,
                         overlays,
                         selection,
-                        session);
+                        session,
+                        search::open);
         contentHome =
                 new ContentHomePage(
                         activity,
@@ -69,9 +81,12 @@ final class Pages {
                         host,
                         overlays,
                         selection,
-                        session);
+                        session,
+                        search::open);
         home = widgetsHome;
-        apps = new AppsPage(activity, ui, prefs, repo, hero, feedback, host, selection);
+        apps =
+                new AppsPage(
+                        activity, ui, prefs, repo, hero, feedback, host, selection, search::open);
     }
 
     /** The apps to show: all of them (the Apps tab) or those not hidden (Home). */
@@ -94,6 +109,16 @@ final class Pages {
     /** Opens the folder panel for {@code folderId} when Home is showing. */
     void openFolder(String folderId) {
         if (onHome) home.openFolder(folderId);
+    }
+
+    /** Opens the All apps search overlay (the Search key and the Search pills). */
+    void openSearch() {
+        search.open();
+    }
+
+    /** The installed app list changed while the overlay may be open: filter it again. */
+    void refreshSearch() {
+        search.refresh();
     }
 
     /** Home starts on the first pinned app, its first widget page and without the panel. */
@@ -188,6 +213,7 @@ final class Pages {
     void pause() {
         home.pause();
         apps.pause();
+        search.pause();
     }
 
     void refreshWidgets() {

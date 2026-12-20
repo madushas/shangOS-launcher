@@ -171,29 +171,48 @@ final class AppGrid implements GrabController.Grid {
 
     /** (Re)reads the items and shows them, or the message in their place, in the rows. */
     void refresh() {
+        showSource(true);
+    }
+
+    /** Re-reads the items and updates the tiles in place without rebuilding them (search). */
+    void update() {
+        showSource(false);
+    }
+
+    private void showSource(boolean rebuild) {
         boolean light = host.light();
-        rows.removeAllViews();
         ArrayList<GridItem> list = source.items();
+        if (rebuild) rows.removeAllViews();
         int count = 0;
         if (!source.loaded()) {
-            rows.addView(
-                    AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
-                    new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
+            if (rows.getChildCount() == 0)
+                rows.addView(
+                        AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
+                        new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
         } else if (list.isEmpty()) {
-            rows.addView(
-                    ui.text(
-                            source.emptyMessage(),
-                            15,
-                            Theme.ink(light, 0xBB),
-                            "sans-serif"));
+            if (rows.getChildCount() == 1 && rows.getChildAt(0) instanceof TextView)
+                ((TextView) rows.getChildAt(0)).setText(source.emptyMessage());
+            else {
+                rows.removeAllViews();
+                rows.addView(
+                        ui.text(
+                                source.emptyMessage(),
+                                15,
+                                Theme.ink(light, 0xBB),
+                                "sans-serif"));
+            }
         } else {
             count =
                     spec.maxRows == Integer.MAX_VALUE
                             ? list.size()
                             : Math.min(spec.maxRows * spec.columns, list.size());
-            rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
+            if (rows.getChildCount() == 0 || rows.getChildAt(0) != tiles) {
+                rows.removeAllViews();
+                rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
+            }
         }
-        tiles.show(list, count);
+        if (rebuild) tiles.show(list, count);
+        else tiles.update(list, count);
     }
 
     // ---- what the page reads ----

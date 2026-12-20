@@ -139,6 +139,18 @@ final class Navigator implements Chrome.Host {
         return returning;
     }
 
+    /**
+     * The remote's Search key: opens app search on the All apps surfaces (the Apps tab, or Home
+     * when all apps are below it) unless another overlay is open, in which case the overlay keeps
+     * the key. False everywhere else, so normal key handling is unchanged.
+     */
+    boolean searchKey() {
+        if (overlays == null || pages == null || overlays.isOpen()) return false;
+        if (!page.equals("apps") && !(page.equals("home") && prefs.appsBelow())) return false;
+        pages.openSearch();
+        return true;
+    }
+
     /** Home pressed. On Home itself (the launcher was in front): back to the first app and widget. */
     void homePressed(boolean wasInFront) {
         // Coming back from an app keeps the app it was opened from.

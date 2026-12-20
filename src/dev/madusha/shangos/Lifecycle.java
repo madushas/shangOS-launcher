@@ -105,6 +105,7 @@ final class Lifecycle {
         }
         repo.prefetch(pages.visibleApps(false), PREFETCH);
         navigator.showPage(navigator.page(), true);
+        pages.refreshSearch();
         afterFirstLoad();
     }
 
