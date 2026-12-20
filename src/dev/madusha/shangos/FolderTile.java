@@ -41,6 +41,11 @@ final class FolderTile extends View {
             }
         }
         for (int i = count; i < 4; i++) members[i] = null;
+        for (int i = 0; i < count; i++) {
+            String pkg = members[i].pkg;
+            if (TileArtStore.cached(pkg) == null)
+                TileArtStore.request(getContext(), pkg, TileArtFiles.MAX_WIDTH, redraw);
+        }
         invalidate();
     }
 
@@ -62,6 +67,16 @@ final class FolderTile extends View {
             paint.setColor(i < count ? Theme.white(0x38) : Theme.white(0x14));
             c.drawRoundRect(cell, corner, corner, paint);
             if (i >= count) continue;
+            Bitmap custom = TileArtStore.cached(members[i].pkg);
+            if (custom != null) {
+                int save = c.save();
+                c.clipRect(x, y, x + cellW, y + cellH);
+                picture.set(x, y, x + cellW, y + cellH);
+                paint.setAlpha(255);
+                c.drawBitmap(custom, null, picture, paint);
+                c.restoreToCount(save);
+                continue;
+            }
             Bitmap bitmap = repo.icon(members[i], redraw);
             if (bitmap == null) continue;
             float box = Math.min(cellW, cellH) * .66f;

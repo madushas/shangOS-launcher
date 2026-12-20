@@ -28,6 +28,9 @@ final class AppLauncher {
     /** How many recently opened apps are remembered. */
     private static final int RECENT = 12;
 
+    /** Request code for the system image picker opened by Change tile picture. */
+    static final int REQUEST_TILE_ART = 7824;
+
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -38,6 +41,7 @@ final class AppLauncher {
     private final Consumer<String> changedKey;
     private final Consumer<String> openFolder;
     private final Supplier<ArrayList<String>> order;
+    private String pendingTileArtPkg;
 
     AppLauncher(
             Activity activity,
@@ -123,6 +127,9 @@ final class AppLauncher {
         if (!hidden) choices.put("Move to folder", () -> chooseFolder(app, place));
         if (inFolder) choices.put("Remove from folder", () -> removeFromFolder(app));
         choices.put("Rename app", () -> renameApp(app, place, folderId));
+        choices.put("Change tile picture", () -> changeTilePicture(app));
+        if (TileArtStore.has(activity, app.pkg))
+            choices.put("Reset tile picture", () -> resetTilePicture(app));
         choices.put(
                 hidden ? "Show on Home" : "Hide from Home",
                 () -> toggleHide(app, place, folderId));
@@ -285,6 +292,53 @@ final class AppLauncher {
     }
 
     // ---- app edits ----
+
+    private void changeTilePicture(App app) {
+        pendingTileArtPkg = app.pkg;
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+            activity.startActivityForResult(intent, REQUEST_TILE_ART);
+        } catch (RuntimeException e) {
+            pendingTileArtPkg = null;
+            Toast.makeText(activity, "This TV can't open a file picker.", Toast.LENGTH_SHORT)
+                    .show();
+        }
+    }
+
+    private void resetTilePicture(App app) {
+        TileArtStore.remove(activity, app.pkg);
+        changedKey.accept(app.pkg);
+    }
+
+    /** Result of the system image picker opened by Change tile picture. */
+    void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_TILE_ART) return;
+        String pkg = pendingTileArtPkg;
+        pendingTileArtPkg = null;
+        if (resultCode != Activity.RESULT_OK
+                || data == null
+                || data.getData() == null
+                || pkg == null) return;
+        if (repo.app(pkg) == null) return;
+        TileArtStore.importUri(
+                activity,
+                pkg,
+                data.getData(),
+                ok -> {
+                    if (activity.isDestroyed() || activity.isFinishing()) return;
+                    if (ok) {
+                        changedKey.accept(pkg);
+                    } else {
+                        Toast.makeText(
+                                        activity,
+                                        "Could not use that picture. Choose an image up to 4 MB.",
+                                        Toast.LENGTH_SHORT)
+                                .show();
+                    }
+                });
+    }
 
     private void renameApp(App app, String place, String folderId) {
         String current = AppNames.label(prefs.appNames(), app.pkg, app.label);

@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
     private SettingsScreen settings;
     private Navigator navigator;
     private Lifecycle lifecycle;
+    private AppLauncher launcher;
 
     @Override
     public void onCreate(Bundle state) {
@@ -148,7 +149,7 @@ public final class MainActivity extends Activity {
         settings =
                 new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
         edgeToEdge();
-        AppLauncher launcher =
+        launcher =
                 new AppLauncher(
                         this,
                         ui,
@@ -344,5 +345,6 @@ public final class MainActivity extends Activity {
             final Uri uri = data.getData();
             WidgetBoard.IO.execute(() -> PhotoStore.importFrom(getApplicationContext(), uri));
         }
+        if (launcher != null) launcher.onActivityResult(requestCode, resultCode, data);
     }
 }

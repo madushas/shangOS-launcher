@@ -26,6 +26,8 @@ final class AppArt extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF bounds = new RectF();
     private final Runnable redraw = this::invalidate;
+    private final Runnable customLoaded = this::onCustomLoaded;
+    private String requestedCustom;
     private Shader tintShader, sheen, glow;
     private int tintedWith = Integer.MIN_VALUE;
 
@@ -64,8 +66,23 @@ final class AppArt extends View {
     /** The tile shows another app: it is drawn again from its own picture and tint. */
     void rebind(App item) {
         app = item;
+        requestedCustom = null;
         tintedWith = Integer.MIN_VALUE;
         invalidate();
+    }
+
+    private void onCustomLoaded() {
+        if (!isAttachedToWindow()) return;
+        App current = app;
+        if (current == null || TileArtStore.cached(current.pkg) == null) return;
+        requestedCustom = null; // allow a later cache eviction to load it again
+        invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        requestedCustom = null;
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -99,27 +116,37 @@ final class AppArt extends View {
         bounds.set(0, 0, w, h);
         paint.setShader(tintShader);
         c.drawRoundRect(bounds, r, r, paint);
-        if (repo.hasBanner(app)) {
-            // Fill the card instead of letterboxing a non-16:9 banner; until it arrives show the
-            // icon on the tint rather than a blank slab.
-            Bitmap banner = repo.banner(app, redraw);
-            if (banner != null) drawCover(c, banner, w, h, 1f);
-            else {
+        Bitmap custom = TileArtStore.cached(app.pkg);
+        if (custom != null) {
+            drawCover(c, custom, w, h, 1f);
+        } else {
+            if (requestedCustom == null || !requestedCustom.equals(app.pkg)) {
+                requestedCustom = app.pkg;
+                TileArtStore.request(
+                        getContext(), app.pkg, TileArtFiles.MAX_WIDTH, customLoaded);
+            }
+            if (repo.hasBanner(app)) {
+                // Fill the card instead of letterboxing a non-16:9 banner; until it arrives show
+                // the icon on the tint rather than a blank slab.
+                Bitmap banner = repo.banner(app, redraw);
+                if (banner != null) drawCover(c, banner, w, h, 1f);
+                else {
+                    paint.setShader(glow);
+                    c.drawRoundRect(bounds, r, r, paint);
+                    Bitmap icon = repo.icon(app, redraw);
+                    if (icon != null) {
+                        float box = Math.min(ui.px(40), Math.min(w, h) * .62f);
+                        drawFitted(c, icon, box, box, .9f);
+                    }
+                }
+            } else {
                 paint.setShader(glow);
                 c.drawRoundRect(bounds, r, r, paint);
                 Bitmap icon = repo.icon(app, redraw);
                 if (icon != null) {
-                    float box = Math.min(ui.px(40), Math.min(w, h) * .62f);
-                    drawFitted(c, icon, box, box, .9f);
+                    float box = Math.min(ui.px(48), Math.min(w, h) * .72f);
+                    drawFitted(c, icon, box, box, 1f);
                 }
-            }
-        } else {
-            paint.setShader(glow);
-            c.drawRoundRect(bounds, r, r, paint);
-            Bitmap icon = repo.icon(app, redraw);
-            if (icon != null) {
-                float box = Math.min(ui.px(48), Math.min(w, h) * .72f);
-                drawFitted(c, icon, box, box, 1f);
             }
         }
         paint.setShader(sheen);

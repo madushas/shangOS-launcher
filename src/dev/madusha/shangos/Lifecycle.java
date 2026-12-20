@@ -97,7 +97,10 @@ final class Lifecycle {
     /** The list of apps was read: clean stale Home settings, then rebuild the page around it. */
     void appsLoaded() {
         if (activity.isDestroyed()) return;
-        if (repo.authoritative()) HomeData.cleanup(prefs, repo);
+        if (repo.authoritative()) {
+            HomeData.cleanup(prefs, repo);
+            TileArtStore.prune(activity, HomeData.installed(repo));
+        }
         repo.prefetch(pages.visibleApps(false), PREFETCH);
         navigator.showPage(navigator.page(), true);
         afterFirstLoad();
