@@ -23,6 +23,12 @@ Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) on 2026-12-20
 - Light tier: no animation, nothing blurred; the picture still appears.
 - Take screenshots (`adb exec-out screencap -p > shot.png`) of Home in both styles and of a focused card.
 
+## Content first polish (prototype look)
+- The hero carries a small source app badge beside the app name for a programme, a bold title, smaller meta/description/button type and a two-line description column (360 units); its primary action is solid white at rest and lifts with a shadow on focus.
+- "Your apps" and "Continue watching" are bright, bold sentence-case titles aligned to the track; neither is covered by a focused tile or card.
+- The app shelf uses smaller 16:9 tiles with tight gaps and the same 12-unit corner as the cards: seven columns at Comfortable, eight at Compact, five at Cozy. Continue watching cards keep the same corner, rim, lift and progress bar.
+- Comfortable, Compact and Cozy, with All apps below Home and on the Apps tab: the stack clears the tab bar, the safe margin and the all apps handle; Cozy leaves the description out.
+
 ## The widgets (Widgets first)
 - Every widget is its normal size: text and glyphs fit their cards on all three layout sizes, and the cards no longer have content running far outside them. The screen saver's clock is its usual size.
 - Weather, System and Sun and Moon lift a little when focused and show the translucent highlight; the hero line says what they show. The corner radius does not change when focus arrives.
@@ -38,6 +44,7 @@ Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the 0.8.
 - Content first with no Watch Next programmes: the cards are the recently opened apps (app tile, title, opened line). With no recent apps either, the one line "Shows and videos you start will appear here." shows.
 - Follow-up, same day: with Jellyfin's Watch Next programme present, Content first showed its card first and then the recently used apps (SmartTube beta, Free TV, Sparkle TV, Radioline), skipping duplicates; the rest scroll into view.
 - Follow-up with Free TV publishing Watch Next: its live programme card ("Sunday Holy Mass - Sinhala", "Verbum TV · New") appeared above Outlander with its description and Watch action; focusing it filled the hero with Free TV's title and description, and OK reopened Free TV on that channel through the deep link.
+- Polish pass: verified at Comfortable (7 shelf tiles), Compact (8), Cozy (5) and with All apps on the Apps tab. A programme's hero showed the small source badge, bold title, narrow two-line description and solid white primary pill; an app's hero showed the bold app title, meta and solid Open pill. Bright bold row titles stayed clear of the focused tile/card lift at every size; shelf tiles and cards used the tighter 12-unit corners; cards stayed clear of the safe margin and the all apps handle; Cozy omitted the description.
 - Revoking the TV listings permission showed the Allow access card. OK opened the system dialog; after Allow, the card disappeared and the row returned without a restart.
 - Content first focus: Down from the apps lands on the nearest card; Up from a card returns to the nearest app; Up from the apps reaches the Open button, Up again the tab bar, Down from the button the apps; Back from the button or a card focuses the Home tab; Down from a card slides to All apps; OK on a card launched the app.
 - Compact, Comfortable and Cozy, with All apps below Home and on a tab, all kept the hero, labels, cards and tiles clear of the tab bar and the bottom safe margin.

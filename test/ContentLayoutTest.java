@@ -30,7 +30,7 @@ public class ContentLayoutTest {
                     assertTrue(
                             at,
                             ContentLayout.cardsY(true) + ContentLayout.cardH()
-                                    <= Metrics.SCREEN_H - Metrics.SAFE - Metrics.PEEK_H);
+                                    <= Metrics.SCREEN_H - 32); // clear of AllApps.PEEK_Y (516)
             }
     }
 
@@ -46,6 +46,59 @@ public class ContentLayoutTest {
                 assertTrue(size, appsEnd <= ContentLayout.cardsLabelY(below));
                 assertTrue(size, ContentLayout.cardsLabelY(below) < ContentLayout.cardsY(below));
             }
+    }
+
+    @Test
+    public void contentShelfTilesFitTheRowAndFollowTheLayoutSize() {
+        Metrics.apply(Metrics.COMPACT);
+        assertEquals(8, ContentLayout.appColumns());
+        Metrics.apply(Metrics.COMFORTABLE);
+        assertEquals(7, ContentLayout.appColumns());
+        Metrics.apply(Metrics.COZY);
+        assertEquals(5, ContentLayout.appColumns());
+        for (String size : SIZES) {
+            Metrics.apply(size);
+            assertEquals(
+                    Math.round(ContentLayout.appTileW() * 9 / 16f),
+                    ContentLayout.appTileH(),
+                    .01f);
+            float rowWidth =
+                    ContentLayout.appColumns() * ContentLayout.appTileW()
+                            + (ContentLayout.appColumns() - 1) * ContentLayout.appGap();
+            assertTrue(size + " too wide: " + rowWidth, rowWidth <= 960 - 2 * Metrics.INSET + .5f);
+        }
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @Test
+    public void titlesLeaveRoomForTheFocusedLiftAndTheHeroKeepsItsGap() {
+        for (String size : SIZES)
+            for (boolean below : new boolean[] {false, true}) {
+                Metrics.apply(size);
+                String at = size + " below=" + below;
+                assertTrue(
+                        at,
+                        ContentLayout.appsLabelY(below)
+                                        + ContentLayout.LABEL_H
+                                        + ContentLayout.SECTION_GAP
+                                <= ContentLayout.appsY(below)
+                                        + ContentLayout.APPS_PAD
+                                        - ContentLayout.appFocusOverflow()
+                                        + .01f);
+                assertTrue(
+                        at,
+                        ContentLayout.cardsLabelY(below)
+                                        + ContentLayout.LABEL_H
+                                        + ContentLayout.SECTION_GAP
+                                <= ContentLayout.cardsY(below)
+                                        - ContentLayout.cardFocusOverflow()
+                                        + .01f);
+                assertTrue(
+                        at,
+                        ContentLayout.heroY(below) + ContentLayout.heroH()
+                                <= ContentLayout.appsLabelY(below) - ContentLayout.HERO_GAP + .01f);
+            }
+        Metrics.apply(Metrics.COMFORTABLE);
     }
 
     @Test

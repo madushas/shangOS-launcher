@@ -63,6 +63,18 @@ final class Theme {
     }
 
     /**
+     * The Content first hero's primary action: solid at rest (the one bright anchor beside the
+     * picture), with focus adding lift and shadow rather than changing its fill.
+     */
+    static int primaryFill(boolean light) {
+        return light ? INK : 0xF2FFFFFF;
+    }
+
+    static int primaryInk(boolean light) {
+        return light ? WHITE : INK;
+    }
+
+    /**
      * Dialogs, menus and editors are always dark, whatever the wallpaper, and nearly opaque (the
      * blurred picture shows only faintly through): the fill, its veil over frost, and its edge.
      */

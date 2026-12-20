@@ -64,6 +64,20 @@ public class ThemeTest {
     }
 
     @Test
+    public void theHeroPrimaryActionReadsOnBothKindsOfWallpaper() {
+        assertTrue(
+                contrast(
+                                Theme.primaryInk(true) & 0xFFFFFF,
+                                Theme.primaryFill(true) & 0xFFFFFF)
+                        >= 12);
+        assertTrue(
+                contrast(
+                                Theme.primaryInk(false) & 0xFFFFFF,
+                                over(Theme.primaryFill(false), 0))
+                        >= 12);
+    }
+
+    @Test
     public void aPanelIsNearlyOpaque() {
         // Menus and dialogs were see-through enough to read badly over a busy wallpaper.
         assertTrue((Theme.PANEL >>> 24) >= 0xF0);

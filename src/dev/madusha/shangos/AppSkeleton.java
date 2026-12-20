@@ -7,24 +7,24 @@ import android.widget.LinearLayout;
 final class AppSkeleton {
     private AppSkeleton() {}
 
-    static LinearLayout row(Activity activity, Ui ui, boolean light, boolean moving) {
+    static LinearLayout row(
+            Activity activity, Ui ui, boolean light, boolean moving, GridSpec spec) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setContentDescription("Finding your apps");
-        for (int i = 0; i < Metrics.columns; i++) {
+        for (int i = 0; i < spec.columns; i++) {
             LinearLayout cell = new LinearLayout(activity);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.addView(
-                    new Shimmer(activity, light, ui.px(Metrics.RADIUS), moving),
-                    new LinearLayout.LayoutParams(ui.px(Metrics.tileW), ui.px(Metrics.tileH)));
+                    new Shimmer(activity, light, ui.px(spec.radius), moving),
+                    new LinearLayout.LayoutParams(ui.px(spec.tileW), ui.px(spec.tileH)));
             LinearLayout.LayoutParams name = new LinearLayout.LayoutParams(ui.px(70), ui.px(8));
             name.topMargin = ui.px(16);
             name.leftMargin = ui.px(31);
             cell.addView(new Shimmer(activity, light, ui.px(4), moving), name);
             LinearLayout.LayoutParams lp =
-                    new LinearLayout.LayoutParams(
-                            ui.px(Metrics.tileW), ui.px(Metrics.tileH + 32));
-            if (i > 0) lp.leftMargin = ui.px(Metrics.gap);
+                    new LinearLayout.LayoutParams(ui.px(spec.tileW), ui.px(spec.tileH + 32));
+            if (i > 0) lp.leftMargin = ui.px(spec.gap);
             row.addView(cell, lp);
         }
         return row;

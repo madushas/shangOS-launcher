@@ -25,6 +25,7 @@ final class TileGrid extends FrameLayout {
     private final Ui ui;
     private final AppRepo repo;
     private final AppTile.Host host;
+    private final GridSpec spec;
     private final ScrollView scroll;
     private final Glide glide;
 
@@ -43,6 +44,7 @@ final class TileGrid extends FrameLayout {
             Ui ui,
             AppRepo repo,
             AppTile.Host host,
+            GridSpec spec,
             ScrollView scroll,
             Glide glide,
             int origin,
@@ -52,6 +54,7 @@ final class TileGrid extends FrameLayout {
         this.ui = ui;
         this.repo = repo;
         this.host = host;
+        this.spec = spec;
         this.scroll = scroll;
         this.glide = glide;
         this.origin = origin;
@@ -69,7 +72,7 @@ final class TileGrid extends FrameLayout {
         slotTiles.clear();
         focusRow = -1;
         shownFirst = shownLast = -1;
-        slots = new TileSlots(count, Metrics.columns, ui.px(Metrics.rowH()), viewportH);
+        slots = new TileSlots(count, spec.columns, ui.px(spec.rowH()), viewportH);
         slotRow = new int[slots.pool];
         for (int s = 0; s < slots.pool; s++) {
             slotRow[s] = -1;
@@ -80,11 +83,11 @@ final class TileGrid extends FrameLayout {
             row.setGravity(Gravity.TOP);
             row.setVisibility(GONE);
             for (int c = 0; c < slots.columns; c++) {
-                AppTile tile = new AppTile(context, ui, repo, host);
+                AppTile tile = new AppTile(context, ui, repo, host, spec);
                 LinearLayout.LayoutParams tp =
                         new LinearLayout.LayoutParams(
-                                ui.px(Metrics.tileW), ui.px(Metrics.tileH + 32));
-                if (c > 0) tp.leftMargin = ui.px(Metrics.gap);
+                                ui.px(spec.tileW), ui.px(spec.tileH + 32));
+                if (c > 0) tp.leftMargin = ui.px(spec.gap);
                 row.addView(tile, tp);
                 slotTiles.add(tile);
             }

@@ -19,6 +19,7 @@ import android.view.View;
 final class AppArt extends View {
     private final Ui ui;
     private final AppRepo repo;
+    private final float radius;
     /** The app drawn; null while the tile is not bound to one. */
     private App app;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -28,13 +29,24 @@ final class AppArt extends View {
     private int tintedWith = Integer.MIN_VALUE;
 
     AppArt(Context context, Ui ui, AppRepo repo) {
+        this(context, ui, repo, Metrics.RADIUS);
+    }
+
+    /** A picture with its own corner radius (Content first's small source badge, for example). */
+    AppArt(Context context, Ui ui, AppRepo repo, float radius) {
         super(context);
         this.ui = ui;
         this.repo = repo;
+        this.radius = radius;
     }
 
     AppArt(Context context, Ui ui, AppRepo repo, App app) {
         this(context, ui, repo);
+        this.app = app;
+    }
+
+    AppArt(Context context, Ui ui, AppRepo repo, App app, float radius) {
+        this(context, ui, repo, radius);
         this.app = app;
     }
 
@@ -65,7 +77,7 @@ final class AppArt extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (app == null) return;
-        float w = getWidth(), h = getHeight(), radius = ui.px(Metrics.RADIUS);
+        float w = getWidth(), h = getHeight(), r = ui.px(radius);
         int accent = repo.accent(app, redraw);
         if (accent != tintedWith) {
             int[] colours = Tint.gradient(accent);
@@ -75,7 +87,7 @@ final class AppArt extends View {
         }
         bounds.set(0, 0, w, h);
         paint.setShader(tintShader);
-        c.drawRoundRect(bounds, radius, radius, paint);
+        c.drawRoundRect(bounds, r, r, paint);
         if (repo.hasBanner(app)) {
             // The banner is decoded on first use; until it arrives the tile shows only its tint (no
             // icon that then jumps).
@@ -83,13 +95,16 @@ final class AppArt extends View {
             if (banner != null) drawFitted(c, banner, w, h, 1f);
         } else {
             paint.setShader(glow);
-            c.drawRoundRect(bounds, radius, radius, paint);
+            c.drawRoundRect(bounds, r, r, paint);
             Bitmap icon = repo.icon(app, redraw);
-            if (icon != null) drawFitted(c, icon, ui.px(48), ui.px(48), 1f);
+            if (icon != null) {
+                float box = Math.min(ui.px(48), Math.min(w, h) * .72f);
+                drawFitted(c, icon, box, box, 1f);
+            }
         }
         paint.setShader(sheen);
         bounds.set(0, 0, w, h);
-        c.drawRoundRect(bounds, radius, radius, paint);
+        c.drawRoundRect(bounds, r, r, paint);
         paint.setShader(null);
     }
 

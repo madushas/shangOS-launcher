@@ -22,6 +22,9 @@ final class Metrics {
     /** Corner radius of a row or a picker cell inside a panel. A button is a full pill. */
     static final float CONTROL = 12;
 
+    /** Content first Home's tiles and Continue watching cards: tighter, cinema-like corners. */
+    static final float CONTENT_RADIUS = 12;
+
     /** Corner radius of the current-tab marker inside the tab bar. */
     static final float MARKER = 18;
 

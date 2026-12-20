@@ -78,13 +78,17 @@ final class WatchRail {
         window = new FrameLayout(activity);
         window.setClipChildren(false);
         window.setClipToPadding(false);
-        TextView label = AllApps.shelf(ui, light);
-        label.setText("Continue watching");
-        window.addView(label, ui.pos(300, ContentLayout.LABEL_H, Metrics.INSET + 4, 0));
+        TextView label = ContentHeading.make(ui, light, "Continue watching");
+        window.addView(label, ui.pos(300, ContentLayout.LABEL_H, Metrics.INSET, 0));
         track = new FrameLayout(activity);
         track.setClipChildren(false);
         window.addView(
-                track, ui.pos(960, ContentLayout.cardH() + 24, 0, ContentLayout.LABEL_H + 2));
+                track,
+                ui.pos(
+                        960,
+                        ContentLayout.cardH() + 24,
+                        0,
+                        ContentLayout.railTrackY()));
         empty =
                 ui.text(
                         "Shows and videos you start will appear here.",
@@ -98,7 +102,7 @@ final class WatchRail {
                         600,
                         20,
                         Metrics.INSET + 4,
-                        ContentLayout.LABEL_H + 2 + ContentLayout.cardH() / 2 - 10));
+                        ContentLayout.railTrackY() + ContentLayout.cardH() / 2 - 10));
     }
 
     /** The row with its title; the caller places it at {@link ContentLayout#cardsLabelY}. */
@@ -230,7 +234,7 @@ final class WatchRail {
                         item.kind == ContentItem.ALLOW
                                 ? (light ? Theme.black(0x14) : Theme.white(0x1A))
                                 : Theme.SURFACE,
-                        Metrics.RADIUS));
+                        Metrics.CONTENT_RADIUS));
         cell.addView(face, ui.pos(w, h, 0, 0));
         if (item.kind == ContentItem.ALLOW) {
             Glyph g = new Glyph(activity).kind("tv").color(Theme.ink(light, 0xD9));
@@ -247,7 +251,12 @@ final class WatchRail {
             View art =
                     repo.app(item.pkg) == null
                             ? null
-                            : new AppArt(activity, ui, repo, repo.app(item.pkg));
+                            : new AppArt(
+                                    activity,
+                                    ui,
+                                    repo,
+                                    repo.app(item.pkg),
+                                    Metrics.CONTENT_RADIUS);
             ImageView poster = null;
             if (art != null) face.addView(art, new FrameLayout.LayoutParams(-1, -1));
             if (item.art != null) {
@@ -263,6 +272,7 @@ final class WatchRail {
                             new int[] {Theme.black(0x00), Theme.black(0x2E), Theme.black(0xB3)}));
             face.addView(shade, new FrameLayout.LayoutParams(-1, -1));
             TextView title = ui.line(item.title, Metrics.CAPTION, Color.WHITE, "sans-serif-medium");
+            title.getPaint().setFakeBoldText(true);
             face.addView(title, ui.pos(w - 20, 16, 10, h - 38));
             TextView line = ui.line(item.caption(), Metrics.MICRO, Theme.white(0xB3), "sans-serif");
             face.addView(line, ui.pos(w - 20, 14, 10, h - 22));
@@ -275,7 +285,7 @@ final class WatchRail {
                 face.addView(done, ui.pos((w - 20) * item.progress, 3, 10, h - 9));
             }
         }
-        final GradientDrawable rim = ui.shape(Color.TRANSPARENT, Metrics.RADIUS);
+        final GradientDrawable rim = ui.shape(Color.TRANSPARENT, Metrics.CONTENT_RADIUS);
         rim.setStroke(ui.px(1.2f), Theme.white(0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);
@@ -298,12 +308,12 @@ final class WatchRail {
             View cell,
             boolean focused) {
         face.animate().cancel();
-        float scale = focused ? 1.08f : 1;
+        float scale = focused ? 1.10f : 1;
         if (feedback.motion())
             face.animate()
                     .scaleX(scale)
                     .scaleY(scale)
-                    .translationY(focused ? -ui.px(2) : 0)
+                    .translationY(focused ? -ui.px(2.5f) : 0)
                     .setDuration(focused ? 460 : 300)
                     .setInterpolator(focused ? Motion.WIDGET : Motion.EASE)
                     .start();

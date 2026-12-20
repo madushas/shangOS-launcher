@@ -14,18 +14,71 @@ final class ContentLayout {
     /**
      * Widest a Continue watching card gets, the gap between cards, and the height of a row title.
      */
-    static final float CARD_MAX_W = 168, CARD_GAP = 14, LABEL_H = 16;
+    static final float CARD_MAX_W = 168, CARD_GAP = 12, LABEL_H = 18;
 
     /** Space above Home's tiles inside their window, and between the two rows. */
-    static final float APPS_PAD = 6, ROW_GAP = 4;
+    static final float APPS_PAD = 8, ROW_GAP = 8;
+
+    /** Clear space under a title before its row; the focused scale/lift already sits in it. */
+    static final float SECTION_GAP = 6, HERO_GAP = 20;
+
+    /** How much of the all apps handle's strip Content first leaves clear above it. */
+    static final float HANDLE_CLEAR = 12;
 
     /** The hero must stay below the tab bar (which ends at 72). */
     static final float HERO_TOP_MIN = 76;
 
     /** Inside the hero: where each line starts, and the size of the text block. */
-    static final float SOURCE_Y = 0, TITLE_Y = 16, META_Y = 58, DESC_Y = 80, DESC_H = 40;
+    static final float SOURCE_Y = 0, SOURCE_H = 18, SOURCE_ICON_W = 32, SOURCE_ICON_H = 18;
+    static final float SOURCE_X = 40;
+    static final float TITLE_Y = 18, TITLE_H = 38;
+    static final float META_Y = 57, META_H = 14;
+    static final float DESC_Y = 75, DESC_H = 32;
+    static final float HERO_W = 480, DESC_W = 360, BUTTON_H = 32, BUTTON_W = 112;
 
-    static final float HERO_W = 540, BUTTON_H = 32, BUTTON_W = 112;
+    /** The source app badge's radius and the narrow progress bar beside the hero button. */
+    static final float SOURCE_RADIUS = 4, TRACK_W = 84;
+
+    /**
+     * Content first's app tiles: a little smaller and tighter than the other Home's, so the row
+     * reads as a shelf of apps beside the larger Continue watching cards, as in the prototype.
+     * Follows the layout size (compact, comfortable, cozy), derived from the tile width of that
+     * setting; comfortable is 112 x 63 with 12-unit gaps and seven columns.
+     */
+    private static float appScale() {
+        return Metrics.tileW / 140f;
+    }
+
+    static float appTileW() {
+        return Math.round(112 * appScale());
+    }
+
+    static float appTileH() {
+        return Math.round(appTileW() * 9 / 16f);
+    }
+
+    static float appGap() {
+        return Math.round(12 * appScale());
+    }
+
+    static int appColumns() {
+        float usable = 960 - 2 * Metrics.INSET;
+        return Math.max(1, (int) Math.floor((usable + appGap()) / (appTileW() + appGap())));
+    }
+
+    static float appLabelSize() {
+        return Math.max(11f, Math.min(14f, 12f * appScale()));
+    }
+
+    /** How far a card's focused scale and lift reach above its resting top edge. */
+    static float cardFocusOverflow() {
+        return cardH() * .05f + 2.5f;
+    }
+
+    /** How far an app tile's focused scale and lift reach above its resting top edge. */
+    static float appFocusOverflow() {
+        return appTileH() * .055f + 3f;
+    }
 
     /** A card is a little wider than an app tile, at most {@link #CARD_MAX_W}, and 16:9. */
     static float cardW() {
@@ -43,7 +96,7 @@ final class ContentLayout {
 
     /** Where the buttons start inside the hero. */
     static float actionsY() {
-        return description() ? DESC_Y + DESC_H + 2 : DESC_Y + 2;
+        return description() ? DESC_Y + DESC_H + 4 : META_Y + META_H + 6;
     }
 
     static float heroH() {
@@ -52,37 +105,48 @@ final class ContentLayout {
 
     /**
      * The lowest edge of the cards: the safe margin, or higher when the panel with all apps sits
-     * below Home and shows its handle there ({@code allBelow}).
+     * below Home and shows its handle there ({@code allBelow}); the handle keeps its own clear
+     * strip above it rather than a second full safe margin.
      */
     static float bottom(boolean allBelow) {
-        return Metrics.SCREEN_H - Metrics.SAFE - (allBelow ? Metrics.PEEK_H : 0);
+        return Metrics.SCREEN_H - Metrics.SAFE - (allBelow ? Metrics.PEEK_H - HANDLE_CLEAR : 0);
     }
 
     static float cardsY(boolean allBelow) {
         return bottom(allBelow) - cardH();
     }
 
-    /** The title of the cards row. */
+    /** The title of the cards row; clear of a focused card's lift. */
     static float cardsLabelY(boolean allBelow) {
-        return cardsY(allBelow) - LABEL_H - 2;
+        return cardsY(allBelow) - cardFocusOverflow() - SECTION_GAP - LABEL_H;
     }
 
     /** Height of the window of Home's one row of apps: the tile, its name and the space above. */
     static float appsH() {
-        return Metrics.rowH() + APPS_PAD;
+        return appTileH() + 36 + APPS_PAD;
     }
 
     static float appsY(boolean allBelow) {
         return cardsLabelY(allBelow) - ROW_GAP - appsH();
     }
 
-    /** The title of the apps row sits just above the tiles. */
+    /** The title of the apps row sits above the tiles, clear of a focused tile's lift. */
     static float appsLabelY(boolean allBelow) {
-        return appsY(allBelow) + APPS_PAD - LABEL_H - 2;
+        return appsY(allBelow) + APPS_PAD - appFocusOverflow() - SECTION_GAP - LABEL_H;
     }
 
     static float heroY(boolean allBelow) {
-        return appsLabelY(allBelow) - 6 - heroH();
+        return appsLabelY(allBelow) - HERO_GAP - heroH();
+    }
+
+    /** Height of the Continue watching row inside its window (title, gap and cards). */
+    static float railH() {
+        return LABEL_H + cardFocusOverflow() + SECTION_GAP + cardH() + 24;
+    }
+
+    /** Where the card track starts inside the Continue watching window. */
+    static float railTrackY() {
+        return LABEL_H + cardFocusOverflow() + SECTION_GAP;
     }
 
     /** The width of a row of {@code cards} cards with the gaps between them. */

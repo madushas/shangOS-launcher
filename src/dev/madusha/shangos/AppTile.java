@@ -98,43 +98,45 @@ final class AppTile extends FrameLayout {
     private final Ui ui;
     private final AppRepo repo;
     private final Host host;
+    private final GridSpec spec;
 
-    AppTile(Context context, Ui ui, AppRepo repo, Host host) {
+    AppTile(Context context, Ui ui, AppRepo repo, Host host, GridSpec spec) {
         super(context);
         this.ui = ui;
         this.repo = repo;
         this.host = host;
+        this.spec = spec;
         setClipChildren(false);
         setClipToPadding(false);
         ui.focus(this);
         face = new FrameLayout(context);
-        GradientDrawable faceBg = ui.shape(Tint.NEUTRAL, Metrics.RADIUS);
+        GradientDrawable faceBg = ui.shape(Tint.NEUTRAL, spec.radius);
         faceBg.setStroke(Math.max(1, ui.px(.6f)), Theme.white(0x1F));
         face.setBackground(faceBg);
         face.setClipToOutline(Layers.clip());
         face.setElevation(Layers.elevation(ui.px(2)));
         face.setCameraDistance(ui.px(900));
-        art = new AppArt(context, ui, repo);
+        art = new AppArt(context, ui, repo, spec.radius);
         face.addView(art, new FrameLayout.LayoutParams(-1, -1));
         shine = new Shine(context);
         shine.setAlpha(0);
         face.addView(shine, new FrameLayout.LayoutParams(-1, -1));
-        rim = ui.shape(Color.TRANSPARENT, Metrics.RADIUS);
+        rim = ui.shape(Color.TRANSPARENT, spec.radius);
         rim.setStroke(ui.px(1.2f), Theme.white(0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);
-        addView(face, ui.pos(Metrics.tileW, Metrics.tileH, 0, 0));
+        addView(face, ui.pos(spec.tileW, spec.tileH, 0, 0));
         label =
                 ui.text(
                         "",
-                        Metrics.labelSize(),
+                        spec.labelSize,
                         Theme.ink(host.light(), 0xFF),
                         "sans-serif-medium");
         label.setGravity(Gravity.CENTER);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(label, 6, host.light());
-        addView(label, ui.pos(Metrics.tileW + 28, 22, -14, Metrics.tileH + 12));
+        addView(label, ui.pos(spec.tileW + 28, 22, -14, spec.tileH + 12));
         movement = new TileMotion(this, ui, host);
         setOnFocusChangeListener((v, focused) -> onFocus(focused));
         setOnClickListener(v -> host.launch(app, face));
@@ -200,7 +202,7 @@ final class AppTile extends FrameLayout {
         tintShadow();
         host.selected(app);
         host.follow(index);
-        if (index < Metrics.columns) host.scrollToTop();
+        if (index < spec.columns) host.scrollToTop();
         else host.reveal(this);
     }
 
@@ -238,8 +240,8 @@ final class AppTile extends FrameLayout {
                         : key == KeyEvent.KEYCODE_DPAD_RIGHT
                                 ? 1
                                 : key == KeyEvent.KEYCODE_DPAD_UP
-                                        ? -Metrics.columns
-                                        : key == KeyEvent.KEYCODE_DPAD_DOWN ? Metrics.columns : 0;
+                                        ? -spec.columns
+                                        : key == KeyEvent.KEYCODE_DPAD_DOWN ? spec.columns : 0;
         if (step == 0) return false;
         if (down && (e.getRepeatCount() == 0 || e.getRepeatCount() % 3 == 0)) host.nudge(step);
         return true;
@@ -267,7 +269,7 @@ final class AppTile extends FrameLayout {
         if (typed > 0 && Character.isLetterOrDigit(typed)) {
             int to = e.getRepeatCount() == 0 ? host.find((char) typed, index) : -1;
             if (to >= 0 && to != index)
-                host.moveTo(to, 0, Integer.compare(to / Metrics.columns, index / Metrics.columns));
+                host.moveTo(to, 0, Integer.compare(to / spec.columns, index / spec.columns));
             return true;
         }
         if (key == KeyEvent.KEYCODE_PAGE_UP
@@ -276,41 +278,41 @@ final class AppTile extends FrameLayout {
                 || key == KeyEvent.KEYCODE_CHANNEL_DOWN) {
             boolean up = key == KeyEvent.KEYCODE_PAGE_UP || key == KeyEvent.KEYCODE_CHANNEL_UP;
             int rows = (up ? -1 : 1) * host.pageRows();
-            int page = GridJump.next(index, Metrics.columns, host.count(), rows);
+            int page = GridJump.next(index, spec.columns, host.count(), rows);
             if (page >= 0 && page != index && e.getRepeatCount() % 3 == 0) {
-                int dy = Integer.compare(page / Metrics.columns, index / Metrics.columns);
+                int dy = Integer.compare(page / spec.columns, index / spec.columns);
                 host.moveTo(page, 0, dy);
             }
             return true;
         }
         if (key == KeyEvent.KEYCODE_DPAD_DOWN
-                && index + Metrics.columns >= host.count()
+                && index + spec.columns >= host.count()
                 && e.getRepeatCount() == 0
-                && host.below(index % Metrics.columns)) return true;
-        if (key == KeyEvent.KEYCODE_DPAD_UP && index < Metrics.columns && e.getRepeatCount() > 0)
+                && host.below(index % spec.columns)) return true;
+        if (key == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns && e.getRepeatCount() > 0)
             return true; // holding Up at the top row stays in the grid; one press leaves it
-        if (key == KeyEvent.KEYCODE_DPAD_UP && index < Metrics.columns) {
+        if (key == KeyEvent.KEYCODE_DPAD_UP && index < spec.columns) {
             int[] l = new int[2];
             getLocationOnScreen(l);
             host.above(l[0] + getWidth() / 2f);
             return true;
         }
         int next = -1;
-        if (key == KeyEvent.KEYCODE_DPAD_LEFT && index % Metrics.columns > 0) next = index - 1;
+        if (key == KeyEvent.KEYCODE_DPAD_LEFT && index % spec.columns > 0) next = index - 1;
         if (key == KeyEvent.KEYCODE_DPAD_RIGHT
-                && index % Metrics.columns < Metrics.columns - 1
+                && index % spec.columns < spec.columns - 1
                 && index + 1 < host.count()) next = index + 1;
         int rows = GridJump.rowsFor(e.getRepeatCount());
-        if (key == KeyEvent.KEYCODE_DPAD_DOWN && index + Metrics.columns < host.count())
-            next = GridJump.next(index, Metrics.columns, host.count(), rows);
-        if (key == KeyEvent.KEYCODE_DPAD_UP && index >= Metrics.columns)
-            next = GridJump.next(index, Metrics.columns, host.count(), -rows);
+        if (key == KeyEvent.KEYCODE_DPAD_DOWN && index + spec.columns < host.count())
+            next = GridJump.next(index, spec.columns, host.count(), rows);
+        if (key == KeyEvent.KEYCODE_DPAD_UP && index >= spec.columns)
+            next = GridJump.next(index, spec.columns, host.count(), -rows);
         if (next >= 0) {
             if (e.getRepeatCount() == 0 || e.getRepeatCount() % 2 == 0)
                 host.moveTo(
                         next,
-                        Integer.compare(next % Metrics.columns, index % Metrics.columns),
-                        Integer.compare(next / Metrics.columns, index / Metrics.columns));
+                        Integer.compare(next % spec.columns, index % spec.columns),
+                        Integer.compare(next / spec.columns, index / spec.columns));
             return true;
         }
         return key == KeyEvent.KEYCODE_DPAD_LEFT

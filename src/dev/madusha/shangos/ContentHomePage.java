@@ -69,7 +69,7 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
                             activity, ui, prefs, repo, feedback, host, host.light(), stageLevel);
             page = stage.attach(content);
         }
-        hero = new ContentHero(activity, ui, prefs, feedback, host.light());
+        hero = new ContentHero(activity, ui, prefs, repo, feedback, host.light());
         heroView = hero.build();
         page.addView(hero.backdrop(), ui.pos(960, 540, 0, 0));
         page.addView(
@@ -79,14 +79,13 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
                         ContentLayout.heroH(),
                         Metrics.INSET - 2,
                         ContentLayout.heroY(below)));
-        TextView apps = AllApps.shelf(ui, host.light());
-        apps.setText("Your apps");
+        TextView apps = ContentHeading.make(ui, host.light(), "Your apps");
         page.addView(
                 apps,
                 ui.pos(
                         300,
                         ContentLayout.LABEL_H,
-                        Metrics.INSET + 4,
+                        Metrics.INSET,
                         ContentLayout.appsLabelY(below)));
         hero.button().setOnKeyListener(this::heroKey);
         hero.button().setOnClickListener(v -> openCurrent());
@@ -105,11 +104,7 @@ final class ContentHomePage implements HomeLayout, AppGrid.Page, WatchRail.Host 
         rail = new WatchRail(activity, ui, prefs, repo, feedback, host.light(), this);
         page.addView(
                 rail.view(),
-                ui.pos(
-                        960,
-                        ContentLayout.LABEL_H + ContentLayout.cardH() + 30,
-                        0,
-                        ContentLayout.cardsLabelY(below)));
+                ui.pos(960, ContentLayout.railH(), 0, ContentLayout.cardsLabelY(below)));
         if (below) stage.finish(grid, selection.pkg);
         railFocused = false;
         refreshHero();

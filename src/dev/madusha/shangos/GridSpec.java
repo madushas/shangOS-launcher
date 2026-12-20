@@ -2,7 +2,8 @@ package dev.madusha.shangos;
 
 /**
  * Where a grid of app tiles sits and which apps it shows: Home's row, the Apps tab or the panel
- * below Home ({@link AppGrid}). All sizes are layout units.
+ * below Home ({@link AppGrid}). All sizes are layout units. The tile style is part of the spec so
+ * Content first can use its smaller shelf tiles without changing the other grids.
  */
 final class GridSpec {
     /** Every app (the Apps tab, the panel below Home) or those not hidden (Home). */
@@ -19,6 +20,9 @@ final class GridSpec {
     /** Names are always shown under the tiles, whatever the setting. */
     final boolean names;
 
+    final int columns;
+    final float tileW, tileH, gap, radius, labelSize;
+
     private GridSpec(
             boolean all,
             int maxRows,
@@ -27,6 +31,36 @@ final class GridSpec {
             float padTop,
             boolean window,
             boolean names) {
+        this(
+                all,
+                maxRows,
+                y,
+                height,
+                padTop,
+                window,
+                names,
+                Metrics.columns,
+                Metrics.tileW,
+                Metrics.tileH,
+                Metrics.gap,
+                Metrics.RADIUS,
+                Metrics.labelSize());
+    }
+
+    private GridSpec(
+            boolean all,
+            int maxRows,
+            float y,
+            float height,
+            float padTop,
+            boolean window,
+            boolean names,
+            int columns,
+            float tileW,
+            float tileH,
+            float gap,
+            float radius,
+            float labelSize) {
         this.all = all;
         this.maxRows = maxRows;
         this.y = y;
@@ -34,6 +68,12 @@ final class GridSpec {
         this.padTop = padTop;
         this.window = window;
         this.names = names;
+        this.columns = columns;
+        this.tileW = tileW;
+        this.tileH = tileH;
+        this.gap = gap;
+        this.radius = radius;
+        this.labelSize = labelSize;
     }
 
     /** Home's row, or its {@code rows} rows when the panel below is switched off. */
@@ -57,7 +97,13 @@ final class GridSpec {
                 ContentLayout.appsH(),
                 ContentLayout.APPS_PAD,
                 false,
-                false);
+                false,
+                ContentLayout.appColumns(),
+                ContentLayout.appTileW(),
+                ContentLayout.appTileH(),
+                ContentLayout.appGap(),
+                Metrics.CONTENT_RADIUS,
+                ContentLayout.appLabelSize());
     }
 
     /** The Apps tab. */
@@ -77,9 +123,14 @@ final class GridSpec {
         return new GridSpec(true, Integer.MAX_VALUE, y, height, 10, true, true);
     }
 
+    /** Height of one row: the tile and the space for the name under it. */
+    float rowH() {
+        return tileH + 36;
+    }
+
     int pageRows() {
         return maxRows != Integer.MAX_VALUE
                 ? maxRows
-                : Math.max(1, (int) (height / Metrics.rowH()));
+                : Math.max(1, (int) (height / rowH()));
     }
 }

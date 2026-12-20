@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.8.4: a second Home, Content first
-Verified off-device: `test/run.sh` (259 tests), `tools/lint.sh`, `tools/audit.sh`,
+Verified off-device: `test/run.sh` (262 tests), `tools/lint.sh`, `tools/audit.sh`,
 `./build.sh debug release offline` (zero source warnings) and `python3 tools/build-site.py --check`.
 Checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the debug and release
 builds: an update in place keeps Widgets first; the fresh-data guide's third step is "How should
@@ -66,11 +66,25 @@ host or library.
   publishing its live playback to Android TV's Watch Next list (the sandbox Free TV app), its
   programme card ("Sunday Holy Mass - Sinhala", "Verbum TV · New") appeared first with its
   description and Watch action; OK reopened Free TV on that channel.
+- **Content first polish, closer to the launcher prototype.** The hero now carries a small source
+  app badge beside the app name, a bold title, a narrow two-line description column (360 units) and
+  the smaller type steps for meta, description and button; its primary action is solid white at rest
+  (`Theme.primaryFill`/`primaryInk`), with focus adding lift and shadow. The row titles ("Your
+  apps", "Continue watching") are bright, bold, sentence case (`ContentHeading`), aligned to the
+  track and clear of the focused lift; the app shelf uses smaller, tighter 16:9 tiles
+  (`GridSpec.content` tile style: 112 x 63 and 12-unit gaps at Comfortable, seven columns, eight at
+  Compact, five at Cozy) and Continue watching cards share the 12-unit
+  `Metrics.CONTENT_RADIUS`; the bottom stack uses the space above the all apps handle without
+  covering it. Checked on the TV at Comfortable, Compact and Cozy and with All apps on the Apps
+  tab: no heading under a focused tile or card, hero clear of the tab bar, cards clear of the safe
+  margin and handle; Cozy omits the description. 262 unit tests (including new shelf/clearance and
+  primary-action contrast checks), lint and audit pass. No new permission, host or library.
 - Code: `HomeLayout` is what `Pages` needs of a Home page; `HomePage` and the new `ContentHomePage`
-  implement it. New `ContentHero`, `WatchRail`, `ContentItem`, `ContentLayout` (pure geometry and
-  words, unit tested), `HomeStyle`, `Backdrop.wide`, `GridSpec.content`. `WatchNext` also reads the
-  programme's short description. A new setup step id (11, shown third) and the settings row id
-  `home-style`; every earlier id is unchanged.
+  implement it. New `ContentHero`, `ContentHeading`, `WatchRail`, `ContentItem`, `ContentLayout`
+  (pure geometry, shelf sizes and words, unit tested), `HomeStyle`, `Backdrop.wide`,
+  `GridSpec.content` with its own tile style. `WatchNext` also reads the programme's short
+  description. A new setup step id (11, shown third) and the settings row id `home-style`; every
+  earlier id is unchanged.
 
 ## 0.8.3: an idle Home is idle
 Measured on the TV the benchmark was measured on (an onn. Full HD Streaming Device: 1.4 GB, 32-bit,

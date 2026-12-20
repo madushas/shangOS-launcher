@@ -140,6 +140,7 @@ final class AppGrid implements GrabController.Grid {
                         ui,
                         repo,
                         tileHost,
+                        spec,
                         scroll,
                         glide,
                         ui.px(spec.padTop),
@@ -170,8 +171,8 @@ final class AppGrid implements GrabController.Grid {
         int count = 0;
         if (!repo.loaded()) {
             rows.addView(
-                    AppSkeleton.row(activity, ui, light, feedback.motion()),
-                    new LinearLayout.LayoutParams(-1, ui.px(Metrics.rowH())));
+                    AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
+                    new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
         } else if (list.isEmpty()) {
             rows.addView(
                     ui.text(
@@ -185,7 +186,7 @@ final class AppGrid implements GrabController.Grid {
             count =
                     spec.maxRows == Integer.MAX_VALUE
                             ? list.size()
-                            : Math.min(spec.maxRows * Metrics.columns, list.size());
+                            : Math.min(spec.maxRows * spec.columns, list.size());
             rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
         }
         tiles.show(list, count);
@@ -269,7 +270,7 @@ final class AppGrid implements GrabController.Grid {
         AppTile best = null;
         float d = Float.MAX_VALUE;
         int[] l = new int[2];
-        for (int i = 0; i < Math.min(Metrics.columns, tiles.count()); i++) {
+        for (int i = 0; i < Math.min(spec.columns, tiles.count()); i++) {
             AppTile t = tiles.ensure(i);
             t.getLocationOnScreen(l);
             float e = Math.abs(l[0] + t.getWidth() / 2f - x);
@@ -312,7 +313,7 @@ final class AppGrid implements GrabController.Grid {
 
     @Override
     public int columns() {
-        return Metrics.columns;
+        return spec.columns;
     }
 
     /** A sorted list of all apps cannot be rearranged by hand. */
@@ -397,13 +398,13 @@ final class AppGrid implements GrabController.Grid {
                 }
 
                 public void follow(int index) {
-                    tiles.setFocusRow(index / Metrics.columns);
+                    tiles.setFocusRow(index / spec.columns);
                     host.wallpaper().follow(index);
                 }
 
                 public void reveal(AppTile t) {
                     int row = ((View) t.getParent()).getTop() + tiles.getTop() + t.getTop();
-                    int ahead = ui.px(Metrics.rowH() * .45f); // half of the next row shows
+                    int ahead = ui.px(spec.rowH() * .45f); // half of the next row shows
                     glide.reveal(row - ui.px(14) - ahead, row + t.getHeight() + ui.px(5) + ahead);
                 }
 

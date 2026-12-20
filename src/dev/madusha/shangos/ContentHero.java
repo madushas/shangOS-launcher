@@ -12,11 +12,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The top of the Content first Home: the focused thing, large. Which app it is in, its title, the
- * line under it (episode and time left, or when the app was last opened), a short description and
- * one button; with its picture fading in behind the page, clear of the text ({@link
- * Backdrop#wide}). {@link #show} cross-fades to a new item. The text and the button keep their
- * places whatever is shown, so the page does not jump while focus moves.
+ * The top of the Content first Home: the focused thing, large. Which app it is in (with a small
+ * app badge), its title, the line under it (episode and time left, or when the app was last
+ * opened), a short description and one solid primary button; with its picture fading in behind the
+ * page, clear of the text ({@link Backdrop#wide}). {@link #show} cross-fades to a new item. The
+ * text and the button keep their places whatever is shown, so the page does not jump while focus
+ * moves.
  */
 final class ContentHero {
     /** How long focus must rest before its picture is loaded: a held key skips the ones between. */
@@ -25,10 +26,12 @@ final class ContentHero {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
+    private final AppRepo repo;
     private final Feedback feedback;
     private final boolean light;
     private FrameLayout view, texts, info;
     private TextView source, title, meta, description, button, left;
+    private AppArt sourceArt;
     private View track, fill;
     private ImageView backdrop;
     private ContentItem current;
@@ -44,10 +47,17 @@ final class ContentHero {
                 }
             };
 
-    ContentHero(Activity activity, Ui ui, Prefs prefs, Feedback feedback, boolean light) {
+    ContentHero(
+            Activity activity,
+            Ui ui,
+            Prefs prefs,
+            AppRepo repo,
+            Feedback feedback,
+            boolean light) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
+        this.repo = repo;
         this.feedback = feedback;
         this.light = light;
     }
@@ -64,27 +74,53 @@ final class ContentHero {
         view.setClipChildren(false);
         texts = new FrameLayout(activity);
         texts.setClipChildren(false);
-        source = ui.line("", Metrics.CAPTION, Theme.ink(light, 0xA6), "sans-serif-medium");
-        ui.shadow(source, 8, light);
-        texts.addView(source, ui.pos(ContentLayout.HERO_W, 16, 1, ContentLayout.SOURCE_Y));
+        sourceArt = new AppArt(activity, ui, repo, ContentLayout.SOURCE_RADIUS);
+        sourceArt.setVisibility(View.GONE);
+        texts.addView(
+                sourceArt,
+                ui.pos(
+                        ContentLayout.SOURCE_ICON_W,
+                        ContentLayout.SOURCE_ICON_H,
+                        0,
+                        ContentLayout.SOURCE_Y));
+        source = ui.line("", Metrics.MICRO, Theme.ink(light, 0xB3), "sans-serif-medium");
+        source.setGravity(Gravity.CENTER_VERTICAL);
+        ui.shadow(source, 6, light);
+        texts.addView(
+                source,
+                ui.pos(
+                        ContentLayout.HERO_W - ContentLayout.SOURCE_X,
+                        ContentLayout.SOURCE_H,
+                        ContentLayout.SOURCE_X,
+                        ContentLayout.SOURCE_Y));
         title = ui.line("", Metrics.DISPLAY, Theme.ink(light, 0xFF), "sans-serif-medium");
         title.setLetterSpacing(-.035f);
+        title.getPaint().setFakeBoldText(true); // Inter Medium is the bundled weight; the hero needs more
         ui.shadow(title, 10, light);
-        texts.addView(title, ui.pos(ContentLayout.HERO_W, 40, 0, ContentLayout.TITLE_Y));
-        meta = ui.line("", Metrics.BODY, Theme.ink(light, 0xD9), "sans-serif-medium");
-        ui.shadow(meta, 8, light);
-        texts.addView(meta, ui.pos(ContentLayout.HERO_W, 20, 1, ContentLayout.META_Y));
+        texts.addView(
+                title,
+                ui.pos(ContentLayout.HERO_W, ContentLayout.TITLE_H, 0, ContentLayout.TITLE_Y));
+        meta = ui.line("", Metrics.MICRO, Theme.ink(light, 0xCC), "sans-serif-medium");
+        ui.shadow(meta, 6, light);
+        texts.addView(
+                meta,
+                ui.pos(ContentLayout.HERO_W, ContentLayout.META_H, 0, ContentLayout.META_Y));
         if (ContentLayout.description()) {
-            description = ui.text("", Metrics.BODY, Theme.ink(light, 0xB3), "sans-serif");
+            description = ui.text("", Metrics.CAPTION, Theme.ink(light, 0xCC), "sans-serif");
             description.setMaxLines(2);
             description.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            description.setLineSpacing(ui.px(2), 1);
-            ui.shadow(description, 8, light);
+            description.setLineSpacing(0, 1.15f);
+            ui.shadow(description, 6, light);
             texts.addView(
-                    description, ui.pos(ContentLayout.HERO_W - 60, 40, 1, ContentLayout.DESC_Y));
+                    description,
+                    ui.pos(
+                            ContentLayout.DESC_W,
+                            ContentLayout.DESC_H,
+                            0,
+                            ContentLayout.DESC_Y));
         }
         view.addView(texts, ui.pos(ContentLayout.HERO_W, ContentLayout.actionsY(), 0, 0));
-        button = ui.line("", Metrics.BODY, Theme.focusInk(light), "sans-serif-medium");
+        button = ui.line("", Metrics.CAPTION, Theme.primaryInk(light), "sans-serif-medium");
         button.setGravity(Gravity.CENTER);
         ui.focus(button);
         paint(false);
@@ -105,14 +141,32 @@ final class ContentHero {
         float x = ContentLayout.BUTTON_W + 16, y = ContentLayout.actionsY();
         track = new View(activity);
         track.setBackground(ui.shape(Theme.ink(light, 0x40), 1.5f));
-        info.addView(track, ui.pos(84, 3, 0, ContentLayout.BUTTON_H / 2f - 1.5f));
+        info.addView(
+                track,
+                ui.pos(
+                        ContentLayout.TRACK_W,
+                        3,
+                        0,
+                        ContentLayout.BUTTON_H / 2f - 1.5f));
         fill = new View(activity);
         fill.setBackground(ui.shape(Theme.ink(light, 0xF2), 1.5f));
-        info.addView(fill, ui.pos(84, 3, 0, ContentLayout.BUTTON_H / 2f - 1.5f));
+        info.addView(
+                fill,
+                ui.pos(
+                        ContentLayout.TRACK_W,
+                        3,
+                        0,
+                        ContentLayout.BUTTON_H / 2f - 1.5f));
         left = ui.line("", Metrics.CAPTION, Theme.ink(light, 0xCC), "sans-serif-medium");
         left.setGravity(Gravity.CENTER_VERTICAL);
-        ui.shadow(left, 8, light);
-        info.addView(left, ui.pos(150, ContentLayout.BUTTON_H, 96, 0));
+        ui.shadow(left, 6, light);
+        info.addView(
+                left,
+                ui.pos(
+                        150,
+                        ContentLayout.BUTTON_H,
+                        ContentLayout.TRACK_W + 12,
+                        0));
         view.addView(info, ui.pos(250, ContentLayout.BUTTON_H, x, y));
         backdrop = new ImageView(activity);
         backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -142,6 +196,15 @@ final class ContentHero {
         view = null;
         texts = null;
         info = null;
+        source = null;
+        sourceArt = null;
+        title = null;
+        meta = null;
+        description = null;
+        button = null;
+        left = null;
+        track = null;
+        fill = null;
         backdrop = null;
         current = null;
         key = "";
@@ -197,7 +260,11 @@ final class ContentHero {
     }
 
     private void fill(ContentItem item) {
+        App app = item.pkg == null ? null : repo.app(item.pkg);
+        boolean badge = item.kind == ContentItem.PROGRAMME && app != null;
         source.setText(item.source);
+        sourceArt.setVisibility(badge ? View.VISIBLE : View.GONE);
+        if (badge) sourceArt.rebind(app);
         title.setText(item.title);
         meta.setText(item.meta);
         if (description != null) description.setText(item.description);
@@ -208,7 +275,7 @@ final class ContentHero {
         fill.setVisibility(bar ? View.VISIBLE : View.GONE);
         left.setVisibility(bar ? View.VISIBLE : View.GONE);
         if (bar) {
-            fill.getLayoutParams().width = ui.px(84 * item.progress);
+            fill.getLayoutParams().width = ui.px(ContentLayout.TRACK_W * item.progress);
             fill.requestLayout();
             left.setText(item.left);
         }
@@ -219,14 +286,15 @@ final class ContentHero {
     private void paint(boolean focused) {
         button.setBackground(
                 ui.shape(
-                        focused ? Theme.focusFill(light) : Theme.restFill(light),
+                        focused ? Theme.focusFill(light) : Theme.primaryFill(light),
                         ContentLayout.BUTTON_H / 2f));
-        button.setTextColor(focused ? Theme.focusInk(light) : Theme.ink(light, 0xFF));
+        button.setTextColor(focused ? Theme.focusInk(light) : Theme.primaryInk(light));
     }
 
     private void lift(boolean focused) {
         button.animate().cancel();
-        float scale = focused ? 1.06f : 1f;
+        button.setElevation(ui.px(focused ? 10 : 2));
+        float scale = focused ? 1.07f : 1f;
         if (feedback.motion())
             button.animate()
                     .scaleX(scale)
