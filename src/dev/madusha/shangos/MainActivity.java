@@ -36,6 +36,7 @@ public final class MainActivity extends Activity {
     private Lifecycle lifecycle;
     private AppLauncher launcher;
     private BackupSettings backup;
+    private boolean destroyed, uiBuilt, activityResumed;
 
     @Override
     public void onCreate(Bundle state) {
@@ -45,7 +46,20 @@ public final class MainActivity extends Activity {
             return;
         }
         Prefs prefs = Prefs.of(this);
-        BackupIo.recover(this, prefs); // finish any interrupted restore before UI/asset use
+        // Build nothing that reads assets until interrupted-restore recovery is done off-main;
+        // the callback runs on the main thread exactly once per process.
+        BackupIo.recover(
+                this,
+                prefs,
+                () -> {
+                    if (destroyed || uiBuilt || isDestroyed() || isFinishing()) return;
+                    startUi(prefs);
+                });
+    }
+
+    private void startUi(Prefs prefs) {
+        if (destroyed || uiBuilt) return;
+        uiBuilt = true;
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
         Ui ui = new Ui(this, Screen.designWidth(this), new Frost(prefs::glassStrength));
@@ -193,6 +207,7 @@ public final class MainActivity extends Activity {
         repo.start();
         repo.refreshIfNeeded();
         if (repo.loaded()) lifecycle.afterFirstLoad();
+        if (activityResumed) lifecycle.onResume();
     }
 
     /**
@@ -253,12 +268,14 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        activityResumed = true;
         if (lifecycle != null) lifecycle.onResume();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        activityResumed = false;
         if (lifecycle != null) lifecycle.onPause();
     }
 
@@ -297,6 +314,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
         if (backup != null) backup.onDestroy();
         if (lifecycle != null) lifecycle.onDestroy();
         if (repo != null) repo.stop();

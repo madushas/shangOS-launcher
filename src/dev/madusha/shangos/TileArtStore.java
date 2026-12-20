@@ -182,6 +182,22 @@ final class TileArtStore {
         final int version;
         final String key;
         final long expectedEpoch = AssetGate.snapshot();
+        if (expectedEpoch < 0) {
+            // A restore or startup recovery holds the exclusive gate: defer on the tile-art IO
+            // queue until it releases, then ask again on the main thread. Never post a failed
+            // callback while the gate is held (AppArt would redraw and request in a spin).
+            try {
+                IO.execute(
+                        () -> {
+                            AssetGate.enterSharedFresh();
+                            AssetGate.exitShared();
+                            post(() -> request(app, pkg, targetWidth, onLoaded));
+                        });
+            } catch (RuntimeException e) {
+                Dbg.d("tile_art", "request defer failed: " + e.getClass().getSimpleName());
+            }
+            return;
+        }
         synchronized (LOCK) {
             if (CACHE.get(pkg) != null) {
                 cachedHit = true;

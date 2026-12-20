@@ -90,15 +90,79 @@ final class BackupIo {
         MAIN.post(action);
     }
 
-    /** Runs startup recovery on the backup queue before any other backup/restore task. */
-    static void recover(Context context, Prefs prefs) {
-        if (context == null || prefs == null) return;
+    private static final Object RECOVERY_LOCK = new Object();
+    private static boolean recoveryStarted, recoveryDone;
+    private static final ArrayList<Runnable> RECOVERY_WAITERS = new ArrayList<>();
+
+    /**
+     * Runs startup recovery once per process on the backup queue, before any other backup/restore
+     * task, and calls {@code onDone} on the main thread when it is complete. Callers that build UI
+     * that reads assets wait for this callback instead of reading pre-recovery/partly swapped
+     * files. Later callers in the same process (a recreated Activity) get {@code onDone} posted
+     * immediately without running recovery again.
+     */
+    static void recover(Context context, Prefs prefs, Runnable onDone) {
+        if (context == null || prefs == null) {
+            if (onDone != null) post(onDone);
+            return;
+        }
         final Context app = context.getApplicationContext();
+        boolean alreadyDone;
+        boolean start = false;
+        synchronized (RECOVERY_LOCK) {
+            alreadyDone = recoveryDone;
+            if (!alreadyDone) {
+                if (onDone != null) RECOVERY_WAITERS.add(onDone);
+                if (!recoveryStarted) {
+                    recoveryStarted = true;
+                    start = true;
+                }
+            }
+        }
+        if (alreadyDone) {
+            if (onDone != null) post(onDone);
+            return;
+        }
+        if (!start) return;
         try {
-            IO.execute(() -> recoverNow(app, prefs));
+            IO.execute(
+                    () -> {
+                        try {
+                            recoverNow(app, prefs);
+                        } catch (RuntimeException e) {
+                            Dbg.d(
+                                    "backup",
+                                    "recovery task failed: " + e.getClass().getSimpleName());
+                        } finally {
+                            finishRecovery();
+                        }
+                    });
         } catch (RuntimeException e) {
             Dbg.d("backup", "recovery start failed: " + e.getClass().getSimpleName());
+            finishRecovery();
         }
+    }
+
+    private static void finishRecovery() {
+        final ArrayList<Runnable> waiters;
+        synchronized (RECOVERY_LOCK) {
+            recoveryDone = true;
+            waiters = new ArrayList<>(RECOVERY_WAITERS);
+            RECOVERY_WAITERS.clear();
+        }
+        if (waiters.isEmpty()) return;
+        post(
+                () -> {
+                    for (Runnable waiter : waiters) {
+                        try {
+                            waiter.run();
+                        } catch (RuntimeException e) {
+                            Dbg.d(
+                                    "backup",
+                                    "recovery callback failed: " + e.getClass().getSimpleName());
+                        }
+                    }
+                });
     }
 
     private static void recoverNow(Context app, Prefs prefs) {
