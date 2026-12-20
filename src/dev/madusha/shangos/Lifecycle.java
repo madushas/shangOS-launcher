@@ -41,6 +41,7 @@ final class Lifecycle {
     private PrivacyScreen privacy;
     private SetupGuide setup;
     private DaylightSync daylightSync;
+    private WhatsNew whatsNew;
 
     Lifecycle(
             Activity activity,
@@ -66,7 +67,8 @@ final class Lifecycle {
             Overlays overlays,
             PrivacyScreen privacy,
             SetupGuide setup,
-            DaylightSync daylightSync) {
+            DaylightSync daylightSync,
+            WhatsNew whatsNew) {
         this.navigator = navigator;
         this.repo = repo;
         this.pages = pages;
@@ -78,6 +80,7 @@ final class Lifecycle {
         this.privacy = privacy;
         this.setup = setup;
         this.daylightSync = daylightSync;
+        this.whatsNew = whatsNew;
     }
 
     /** True from onResume to onPause: no other app is in front. */
@@ -124,8 +127,21 @@ final class Lifecycle {
                         activity.reportFullyDrawn();
                     } catch (RuntimeException ignored) {
                     }
-                    if (navigator.page().equals("home") && setup.shouldAutoShow())
-                        setup.show(setup.resumeStep());
+                    boolean setupShowing =
+                            navigator.page().equals("home") && setup.shouldAutoShow();
+                    if (setupShowing) setup.show(setup.resumeStep());
+                    String current = AboutScreen.version(activity);
+                    if (current.isEmpty()) return;
+                    String seen = prefs.lastSeenVersion();
+                    if (seen.isEmpty()) {
+                        // Fresh install: remember this version silently.
+                        prefs.setLastSeenVersion(current);
+                    } else if (!setupShowing
+                            && navigator.page().equals("home")
+                            && !overlays.isOpen()
+                            && ReleaseNotes.shouldShow(seen, current)) {
+                        whatsNew.showAfterUpdate(current, null);
+                    }
                 });
     }
 

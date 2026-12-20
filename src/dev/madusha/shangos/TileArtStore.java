@@ -485,6 +485,31 @@ final class TileArtStore {
         }
     }
 
+    /**
+     * Drops all memory presence and cache state so every stored file and in-flight decode is
+     * rechecked; used after a backup restore replaced the tile-art files.
+     */
+    static void invalidateAll() {
+        synchronized (LOCK) {
+            HashSet<String> keys = new HashSet<>();
+            keys.addAll(VERSIONS.keySet());
+            keys.addAll(PRESENT);
+            keys.addAll(ABSENT);
+            keys.addAll(BROKEN);
+            Map<String, Bitmap> cached = CACHE.snapshot();
+            if (cached != null) keys.addAll(cached.keySet());
+            for (String waitingKey : new ArrayList<>(WAITING.keySet())) {
+                int at = waitingKey.indexOf('@');
+                if (at > 0) keys.add(waitingKey.substring(0, at));
+            }
+            for (String pkg : keys) bumpLocked(pkg);
+            CACHE.evictAll();
+            PRESENT.clear();
+            ABSENT.clear();
+            BROKEN.clear();
+        }
+    }
+
     /** Drops memory state so the next request rechecks the stored file. */
     static void invalidate(String pkg) {
         if (!TileArtFiles.validPackage(pkg)) return;

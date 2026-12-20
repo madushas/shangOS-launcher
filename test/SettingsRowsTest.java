@@ -162,7 +162,12 @@ public class SettingsRowsTest {
                         "Apps order",
                         "Hidden apps");
         List<String> system =
-                Arrays.asList("Setup guide", "Screen saver", "Device settings", "About shangOS");
+                Arrays.asList(
+                        "Setup guide",
+                        "Screen saver",
+                        "Backup & restore",
+                        "Device settings",
+                        "About shangOS");
         for (boolean below : new boolean[] {false, true})
             for (boolean animates : new boolean[] {false, true})
                 for (boolean debug : new boolean[] {false, true}) {
@@ -202,7 +207,7 @@ public class SettingsRowsTest {
             assertTrue(s.title, titles.add(s.title));
             assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
         }
-        assertEquals(31, SettingsRows.all().size());
+        assertEquals(32, SettingsRows.all().size());
     }
 
     @Test
@@ -214,8 +219,8 @@ public class SettingsRowsTest {
                         "status", "all-apps", "home-layout", "names", "preview-size", "motion",
                         "living", "lighting", "glass", "glass-strength", "calm", "performance",
                         "sound", "widgets", "home-rows", "city", "temperature", "home-screen",
-                        "apps-order", "hidden", "privacy", "setup", "screensaver", "device",
-                        "about"),
+                        "apps-order", "hidden", "privacy", "setup", "screensaver", "backup",
+                        "device", "about"),
                 allIds());
     }
 
@@ -255,7 +260,7 @@ public class SettingsRowsTest {
                     SettingsRows.NAMES,
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,
-                    SettingsRows.HIDDEN
+                    SettingsRows.HIDDEN, SettingsRows.BACKUP
                 }) assertNotNull(id, SettingsRows.of(id));
     }
 

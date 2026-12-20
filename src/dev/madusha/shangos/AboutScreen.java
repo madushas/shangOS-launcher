@@ -17,6 +17,7 @@ final class AboutScreen {
     private final ScreenHost host;
     private final PrivacyScreen privacy;
     private final LicensesScreen licences;
+    private final WhatsNew whatsNew;
 
     AboutScreen(
             Activity activity,
@@ -24,13 +25,15 @@ final class AboutScreen {
             Overlays overlays,
             ScreenHost host,
             PrivacyScreen privacy,
-            LicensesScreen licences) {
+            LicensesScreen licences,
+            WhatsNew whatsNew) {
         this.activity = activity;
         this.ui = ui;
         this.overlays = overlays;
         this.host = host;
         this.privacy = privacy;
         this.licences = licences;
+        this.whatsNew = whatsNew;
     }
 
     static String version(Activity activity) {
@@ -79,11 +82,12 @@ final class AboutScreen {
         panel.addView(buttons, ui.pos(500, 96, 26, 282));
         LinearLayout left = column(), right = column();
         buttons.addView(left, new LinearLayout.LayoutParams(ui.px(200), -1));
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ui.px(110), -1);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ui.px(200), -1);
         gap.leftMargin = ui.px(10);
         buttons.addView(right, gap);
+        overlays.row(left, "What's new", false, whatsNew::show);
         overlays.row(left, "Privacy", false, () -> privacy.show(0));
-        overlays.row(left, "Licences", false, () -> licences.show(0));
+        overlays.row(right, "Licences", false, () -> licences.show(0));
         TextView done = overlays.row(right, "Done", false, () -> overlays.close(false));
         done.setGravity(Gravity.CENTER);
         host.post(done::requestFocus);

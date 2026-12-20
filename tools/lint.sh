@@ -47,6 +47,11 @@ if [ -n "$bad_colours" ]; then
 fi
 
 xmllint --noout AndroidManifest.xml res/values/*.xml res/xml/*.xml
+# The in-app What's new resource must match the changelog releases are cut from.
+if ! cmp -s CHANGELOG.md res/raw/changelog; then
+    echo "lint: res/raw/changelog differs from CHANGELOG.md (copy CHANGELOG.md to res/raw/changelog)" >&2
+    exit 1
+fi
 git diff --check
 echo "Lint checks passed."
 

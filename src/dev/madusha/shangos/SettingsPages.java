@@ -31,6 +31,7 @@ final class SettingsPages {
     private final HomeScreen homeScreen;
     private final WeatherSettings weather;
     private final ScreenSaverSettings screenSaver;
+    private final BackupSettings backup;
     private final AppsSettings apps;
     private final DisplaySettings display;
     private final HomeRowSettings homeRows;
@@ -51,6 +52,7 @@ final class SettingsPages {
             HomeScreen homeScreen,
             WeatherSettings weather,
             ScreenSaverSettings screenSaver,
+            BackupSettings backup,
             AppsSettings apps,
             DisplaySettings display) {
         this.activity = activity;
@@ -67,6 +69,7 @@ final class SettingsPages {
         this.homeScreen = homeScreen;
         this.weather = weather;
         this.screenSaver = screenSaver;
+        this.backup = backup;
         this.apps = apps;
         this.display = display;
         homeRows = new HomeRowSettings(prefs, overlays, host::reload);
@@ -405,6 +408,17 @@ final class SettingsPages {
                                 "shangOS Ambient: your wallpaper, dimmed and drifting slowly,"
                                         + " with a large clock that changes corner every few"
                                         + " minutes. No network, nothing to allow.")));
+        add(
+                SettingsRow.value(
+                        BACKUP,
+                        () -> "",
+                        backup::menu,
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        "Backup & restore",
+                                        "Save your settings, photo and tile pictures to a local"
+                                                + " file, or restore them. No account or network.")));
         add(
                 SettingsRow.value(
                         DEVICE,

@@ -147,6 +147,7 @@ final class SettingsRows {
     static final String PRIVACY = "privacy";
     static final String SETUP = "setup";
     static final String SCREEN_SAVER = "screensaver";
+    static final String BACKUP = "backup";
     static final String DEVICE = "device";
     static final String ABOUT = "about";
 
@@ -400,6 +401,14 @@ final class SettingsRows {
                 Section.SYSTEM,
                 SCREEN_SAVER,
                 "Screen saver",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
+        row(
+                Section.SYSTEM,
+                BACKUP,
+                "Backup & restore",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,

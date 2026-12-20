@@ -269,4 +269,14 @@ public class PrefsTest {
         prefs.setHomeStyle("nonsense");
         assertEquals(HomeStyle.WIDGETS, prefs.homeStyle());
     }
+
+    @Test
+    public void lastSeenVersionDefaultsEmptyAndRoundTrips() {
+        Prefs p = new Prefs(new FakePrefs());
+        assertEquals("", p.lastSeenVersion());
+        p.setLastSeenVersion("0.8.4");
+        assertEquals("0.8.4", p.lastSeenVersion());
+        p.setLastSeenVersion(null);
+        assertEquals("", p.lastSeenVersion());
+    }
 }

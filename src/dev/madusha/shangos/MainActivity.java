@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     private Navigator navigator;
     private Lifecycle lifecycle;
     private AppLauncher launcher;
+    private BackupSettings backup;
 
     @Override
     public void onCreate(Bundle state) {
@@ -95,7 +96,9 @@ public final class MainActivity extends Activity {
                         this, ui, prefs, overlays, overlayLink, SettingsRows.PRIVACY);
         LicensesScreen licences =
                 new LicensesScreen(this, ui, overlays, overlayLink, SettingsRows.ABOUT);
-        AboutScreen about = new AboutScreen(this, ui, overlays, overlayLink, privacy, licences);
+        WhatsNew whatsNew = new WhatsNew(this, ui, overlays, prefs, overlayLink);
+        AboutScreen about =
+                new AboutScreen(this, ui, overlays, overlayLink, privacy, licences, whatsNew);
         // The repository comes before the setup guide and the Settings rows: both look apps up in it.
         HashSet<String> stock = new HashSet<>(Arrays.asList(HomeScreen.STOCK_HOMES));
         stock.add(getPackageName());
@@ -108,6 +111,7 @@ public final class MainActivity extends Activity {
                         new File(getCacheDir(), "apps.cache"),
                         lifecycle::appsLoaded);
         ScreenSaverSettings screenSaver = new ScreenSaverSettings(this, overlays, privacy);
+        backup = new BackupSettings(this, ui, prefs, overlays, repo);
         SetupGuide setup =
                 new SetupGuide(
                         this,
@@ -139,6 +143,7 @@ public final class MainActivity extends Activity {
                         homeScreen,
                         weather,
                         screenSaver,
+                        backup,
                         new AppsSettings(
                                 prefs,
                                 repo,
@@ -177,7 +182,7 @@ public final class MainActivity extends Activity {
         createShell(prefs, ui, feedback, performance, chrome, overlays, hero, powerMenu, calm);
         lifecycle.wire(
                 navigator, repo, pages, chrome, hero, calm, wallpaper, overlays, privacy, setup,
-                daylightSync);
+                daylightSync, whatsNew);
         navigator.showPage("home", false);
         hideSystemBars();
         if (Build.VERSION.SDK_INT >= 33)
@@ -291,6 +296,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (backup != null) backup.onDestroy();
         if (lifecycle != null) lifecycle.onDestroy();
         if (repo != null) repo.stop();
         if (wallpaper != null) wallpaper.shutdown();
@@ -355,6 +361,7 @@ public final class MainActivity extends Activity {
             final Uri uri = data.getData();
             WidgetBoard.IO.execute(() -> PhotoStore.importFrom(getApplicationContext(), uri));
         }
+        if (backup != null) backup.onActivityResult(requestCode, resultCode, data);
         if (launcher != null) launcher.onActivityResult(requestCode, resultCode, data);
     }
 }

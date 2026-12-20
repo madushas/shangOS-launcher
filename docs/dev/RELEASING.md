@@ -25,7 +25,7 @@ anything signed by a different key.
 
 ## Making a release
 
-1. Update `VERSION` (`versionName` and a higher `versionCode`) and add a `## X.Y.Z` section to `CHANGELOG.md`. The section becomes the release notes.
+1. Update `VERSION` (`versionName` and a higher `versionCode`) and add a `## X.Y.Z` section to `CHANGELOG.md`. The section becomes the release notes. Copy `CHANGELOG.md` to `res/raw/changelog` so the in-app What's new matches (`tools/lint.sh` checks they are byte-for-byte identical).
 2. Merge to `main` through a pull request; wait for the `build` check.
 3. Tag and push:
    ```

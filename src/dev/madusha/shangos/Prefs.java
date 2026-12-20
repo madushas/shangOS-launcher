@@ -6,8 +6,10 @@ import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -454,5 +456,88 @@ final class Prefs {
 
     void setAskedListings() {
         sp.edit().putBoolean("asked_listings", true).apply();
+    }
+
+    // ---- Local backup/restore and What's new ----
+    /** A copy of every saved value for {@link BackupFormat#collect}. */
+    Map<String, Object> backupMap() {
+        HashMap<String, Object> out = new HashMap<>();
+        Map<String, ?> all = sp.getAll();
+        if (all != null) for (Map.Entry<String, ?> e : all.entrySet()) out.put(e.getKey(), e.getValue());
+        return out;
+    }
+
+    /**
+     * Applies validated backup settings in one edit: every whitelisted key is cleared first and
+     * those present in {@code values} are written, so the restored whitelisted state is exact;
+     * excluded keys are never touched. The schema marker is kept current. Validation happens
+     * before any edit is made, so a rejected map leaves the existing settings untouched.
+     */
+    void restoreSettings(Map<String, Object> values) {
+        if (values == null) throw new IllegalArgumentException("missing settings");
+        for (Map.Entry<String, Object> e : values.entrySet()) {
+            String key = e.getKey();
+            Object value = e.getValue();
+            BackupFormat.Kind kind = BackupFormat.kindOf(key);
+            if (kind == null) throw new IllegalArgumentException("not a backup setting: " + key);
+            boolean ok;
+            switch (kind) {
+                case BOOLEAN:
+                    ok = value instanceof Boolean;
+                    break;
+                case INTEGER:
+                    ok = value instanceof Integer;
+                    break;
+                case STRING:
+                    ok = value instanceof String;
+                    break;
+                default:
+                    ok = value instanceof Set;
+                    if (ok)
+                        for (Object item : (Set<?>) value)
+                            if (!(item instanceof String)) {
+                                ok = false;
+                                break;
+                            }
+                    break;
+            }
+            if (!ok) throw new IllegalArgumentException("wrong type for " + key);
+        }
+        SharedPreferences.Editor e = sp.edit();
+        for (String key : BackupFormat.allowedKeys()) e.remove(key);
+        for (Map.Entry<String, Object> entry : values.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            switch (BackupFormat.kindOf(key)) {
+                case BOOLEAN:
+                    e.putBoolean(key, (Boolean) value);
+                    break;
+                case INTEGER:
+                    e.putInt(key, (Integer) value);
+                    break;
+                case STRING:
+                    e.putString(key, (String) value);
+                    break;
+                default:
+                    HashSet<String> set = new HashSet<>();
+                    for (Object item : (Set<?>) value) set.add((String) item);
+                    e.putStringSet(key, set);
+                    break;
+            }
+        }
+        e.putInt("v", SCHEMA);
+        e.apply();
+    }
+
+    /**
+     * The installed version the user last saw release notes for ("" on a fresh install, or before
+     * the current version has been seen).
+     */
+    String lastSeenVersion() {
+        return sp.getString("last_seen_version", "");
+    }
+
+    void setLastSeenVersion(String version) {
+        sp.edit().putString("last_seen_version", version == null ? "" : version).apply();
     }
 }
