@@ -61,6 +61,9 @@ final class Wallpaper extends FrameLayout {
         /** The saved wallpaper choice (an index into {@link #LOOKS}). */
         int savedLook();
 
+        /** The look preset: OLED / Midnight replaces the picture with pure black. */
+        LookPreset look();
+
         /**
          * After sunrise and before sunset where the TV is (see Daylight): picks Daybreak's picture.
          */
@@ -97,6 +100,9 @@ final class Wallpaper extends FrameLayout {
 
     /** {@link Look#day} and {@link Look#thumb} of the look made from the user's photo. */
     static final int PHOTO_PICTURE = -1, PHOTO_THUMB = -2;
+
+    /** Internal variant while the OLED / Midnight look draws pure black without a picture. */
+    private static final int OLED_VARIANT = -3;
 
     static final Look[] LOOKS = {
         new Look(
@@ -301,7 +307,7 @@ final class Wallpaper extends FrameLayout {
                 }
 
                 public boolean pale() {
-                    return isPale(Math.max(0, requestedVariant));
+                    return !host.look().isOled() && isPale(Math.max(0, requestedVariant));
                 }
 
                 public int width() {
@@ -400,6 +406,10 @@ final class Wallpaper extends FrameLayout {
 
     /** Shows a wallpaper without saving it (the picker previews live). */
     void show(int choice) {
+        if (host.look().isOled()) {
+            showOled();
+            return;
+        }
         final int variant = variant(Math.max(0, Math.min(LOOKS.length - 1, choice)), host.isDay());
         // A newer photo replaces the shown one even though it is the same look.
         long stamp = variant == PHOTO ? PhotoStore.stamp(getContext()) : 0;
@@ -423,6 +433,36 @@ final class Wallpaper extends FrameLayout {
                                     ui.frost.set(blurred);
                             });
                 });
+    }
+
+    /**
+     * OLED / Midnight: pure black with no photo read or drawn. The saved wallpaper choice and the
+     * photo file stay untouched, so switching back to Original shows them again. The frosted glass
+     * source is cleared so no old picture can show through panels, and the room light/glides stop.
+     */
+    private void showOled() {
+        if (requestedVariant == OLED_VARIANT && picture.scene == null && !released) {
+            ui.frost.set(null);
+            return;
+        }
+        requestedVariant = OLED_VARIANT;
+        photoStamp = 0;
+        released = false;
+        if (fadeAnimator != null) {
+            fadeAnimator.cancel();
+            fadeAnimator = null;
+        }
+        Bitmap current = picture.scene;
+        picture.scene = null;
+        finishFade();
+        letGo(current);
+        picture.base = Theme.BLACK;
+        picture.fade = 1;
+        picture.invalidate();
+        effects.tint(Theme.BLACK);
+        effects.clearStage();
+        effects.pauseAmbient();
+        ui.frost.set(null);
     }
 
     @WorkerThread
@@ -541,7 +581,7 @@ final class Wallpaper extends FrameLayout {
     private static final class PictureView extends View {
         volatile Bitmap scene, previous;
         float fade = 1;
-        int base = Theme.black(0xFF);
+        int base = Theme.BLACK;
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final RectF bounds = new RectF();
 

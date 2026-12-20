@@ -24,9 +24,10 @@ import java.util.TreeSet;
  * Android classes or third-party libraries.
  *
  * <p><b>Included settings</b> (an explicit whitelist; keys not in the list are never written or
- * read): appearance (wallpaper, photo marker, glass strength, name, layout size, status icons,
- * names on tiles, home style, All apps place, Home layout rows, Home layout, folders, app names,
- * Home rows, widgets order/off), all-apps order/hidden, motion/sound/performance (flags,
+ * read): appearance (wallpaper, look, photo marker, glass strength, name, layout size, tile shape,
+ * status icons, names on tiles, home style, All apps place, Home layout rows, Home layout,
+ * folders, app names, Home rows, widgets order/off), all-apps order/hidden,
+ * motion/sound/performance (flags,
  * performance, clock, Now Playing chip, calm), weather/city/temperature preferences (weather,
  * posters, offline, temperature unit), setup progress (setup_done, setup_step) and the debug
  * preview width.
@@ -119,6 +120,7 @@ final class BackupFormat {
         ALLOWED.put("home_rows", Kind.STRING);
         ALLOWED.put("home_style", Kind.STRING);
         ALLOWED.put("layout_size", Kind.STRING);
+        ALLOWED.put("look", Kind.STRING);
         ALLOWED.put("motion", Kind.BOOLEAN);
         ALLOWED.put("name", Kind.STRING);
         ALLOWED.put("names_mode", Kind.STRING);
@@ -135,6 +137,7 @@ final class BackupFormat {
         ALLOWED.put("stage", Kind.BOOLEAN);
         ALLOWED.put("status_mode", Kind.STRING);
         ALLOWED.put("temp_unit", Kind.STRING);
+        ALLOWED.put("tile_shape", Kind.STRING);
         ALLOWED.put("wallpaper", Kind.INTEGER);
         ALLOWED.put("weather", Kind.BOOLEAN);
         ALLOWED.put("widget_off", Kind.STRING);

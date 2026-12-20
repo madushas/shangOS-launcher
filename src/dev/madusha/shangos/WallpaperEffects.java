@@ -100,7 +100,7 @@ final class WallpaperEffects {
      * off.
      */
     void stage(int accent) {
-        if (!host.tier().animates() || !host.stageSetting()) {
+        if (host.look().isOled() || !host.tier().animates() || !host.stageSetting()) {
             stage.clear();
             return;
         }
@@ -125,7 +125,8 @@ final class WallpaperEffects {
     }
 
     private boolean ambientEligible() {
-        return host.tier().animates()
+        return !host.look().isOled()
+                && host.tier().animates()
                 && host.onScreen()
                 && scene.windowFocused()
                 && host.motion()

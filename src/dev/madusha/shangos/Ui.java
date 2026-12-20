@@ -22,16 +22,41 @@ final class Ui {
     /** The blurred wallpaper behind glass panels; shared by every Ui of the launcher. */
     final Frost frost;
 
+    /** The current look preset; screens read it through {@link #glass} and {@link #darkGlass}. */
+    private LookPreset look;
+
     Ui(Context context, float designWidth) {
-        this(context, designWidth, new Frost());
+        this(context, designWidth, new Frost(), LookPreset.ORIGINAL);
+    }
+
+    Ui(Context context, float designWidth, LookPreset look) {
+        this(context, designWidth, new Frost(), look);
     }
 
     Ui(Context context, float designWidth, Frost frost) {
+        this(context, designWidth, frost, LookPreset.ORIGINAL);
+    }
+
+    Ui(Context context, float designWidth, Frost frost, LookPreset look) {
         this.context = context;
         this.unit = Screen.width(context) / designWidth;
         this.frost = frost;
+        this.look = look == null ? LookPreset.ORIGINAL : look;
         this.textScale =
                 Metrics.textScale(unit, context.getResources().getDisplayMetrics().density);
+    }
+
+    /** The look changed in Settings: glass colours follow on the next background/repaint. */
+    void setLook(LookPreset value) {
+        look = value == null ? LookPreset.ORIGINAL : value;
+    }
+
+    LookPreset look() {
+        return look;
+    }
+
+    boolean oled() {
+        return look.isOled();
     }
 
     int px(float units) {
@@ -62,19 +87,26 @@ final class Ui {
      * veil, or the plain translucent fill when frost is off. {@code light} is a pale wallpaper.
      */
     android.graphics.drawable.Drawable glass(android.view.View view, boolean light, float radius) {
+        boolean oled = oled();
         return frost.glass(
                 view,
-                Theme.glass(light),
-                Theme.veil(light),
-                Theme.line(light),
+                Theme.glass(light, oled),
+                Theme.veil(light, oled),
+                Theme.line(light, oled),
                 px(radius),
                 Math.max(1, px(.8f)));
     }
 
     /** Dialogs and menus: always dark glass, frosted when it can be. */
     android.graphics.drawable.Drawable darkGlass(android.view.View view, float radius) {
+        boolean oled = oled();
         return frost.glass(
-                view, Theme.PANEL, Theme.PANEL_VEIL, Theme.PANEL_LINE, px(radius), Math.max(1, px(.8f)));
+                view,
+                Theme.panel(oled),
+                Theme.panelVeil(oled),
+                Theme.panelLine(oled),
+                px(radius),
+                Math.max(1, px(.8f)));
     }
 
     /** A soft shadow under text on a wallpaper; none on a pale one, where it would smudge. */

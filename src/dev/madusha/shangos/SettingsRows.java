@@ -119,11 +119,13 @@ final class SettingsRows {
     // ---- stable ids: a dialog that returns to Settings names its row with one of these ----
 
     static final String WALLPAPER = "wallpaper";
+    static final String LOOK = "look";
     static final String NAME = "name";
     static final String CLOCK = "clock";
     static final String NOW_PLAYING_CHIP = "now-playing-chip";
     static final String HOME_STYLE = "home-style";
     static final String SIZE = "size";
+    static final String TILE_SHAPE = "tile-shape";
     static final String STATUS = "status";
     static final String ALL_APPS = "all-apps";
     static final String HOME_LAYOUT = "home-layout";
@@ -171,6 +173,14 @@ final class SettingsRows {
                 + "you add one (from 0.4.5).");
         row(
                 Section.APPEARANCE,
+                LOOK,
+                "Look",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
+        row(
+                Section.APPEARANCE,
                 NAME,
                 "Your name",
                 Kind.VALUE,
@@ -211,6 +221,14 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 "How many apps share a row: Compact (6), Comfortable (5) or Cozy (4) (from 0.6.3).");
+        row(
+                Section.APPEARANCE,
+                TILE_SHAPE,
+                "Tile shape",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
         row(
                 Section.APPEARANCE,
                 STATUS,

@@ -128,4 +128,42 @@ public class ThemeTest {
         assertEquals(Metrics.RADIUS, Metrics.CARD, 0f);
         assertTrue(Metrics.CONTROL < Metrics.CARD);
     }
+
+    @Test
+    public void oledBlackIsPureBlackAndItsGlassIsDimmerThanTheDarkLook() {
+        assertEquals(0xFF000000, Theme.BLACK);
+        assertEquals(0, Theme.BLACK & 0xFFFFFF);
+        assertTrue(contrast(WHITE, Theme.BLACK & 0xFFFFFF) >= 20);
+        assertTrue((Theme.glass(false, true) >>> 24) < (Theme.glass(false, false) >>> 24));
+        assertTrue((Theme.veil(false, true) >>> 24) < (Theme.veil(false, false) >>> 24));
+        assertTrue((Theme.line(false, true) >>> 24) < (Theme.line(false, false) >>> 24));
+        assertTrue(
+                luminance(over(Theme.glass(false, true), 0))
+                        < luminance(over(Theme.glass(false, false), 0)));
+        assertTrue(
+                luminance(over(Theme.veil(false, true), 0))
+                        < luminance(over(Theme.veil(false, false), 0)));
+        assertTrue(
+                luminance(over(Theme.widgetFill(false, true), 0))
+                        < luminance(over(Theme.widgetFill(false, false), 0)));
+        assertEquals(Theme.OLED_PANEL, Theme.panel(true));
+        assertEquals(0xFA, Theme.OLED_PANEL >>> 24);
+        assertTrue((Theme.OLED_PANEL & 0xFFFFFF) == 0);
+        assertTrue((Theme.OLED_PANEL_VEIL >>> 24) >= 0xF0);
+    }
+
+    @Test
+    public void whiteAndDetailTextReadOnOledSurfaces() {
+        int black = Theme.BLACK & 0xFFFFFF;
+        int glass = over(Theme.glass(false, true), black);
+        int panel = over(Theme.panel(true), black);
+        assertTrue(contrast(WHITE, glass) >= 12);
+        assertTrue(contrast(over(Theme.ink(false, 0xFF), glass), glass) >= 12);
+        assertTrue(contrast(over(Theme.ink(false, 0xCC), glass), glass) >= 7);
+        assertTrue(contrast(over(Theme.ink(false, 0xB3), glass), glass) >= 4.5);
+        assertTrue(contrast(WHITE, panel) >= 12);
+        assertTrue(contrast(over(Theme.DETAIL, panel), panel) >= 7);
+        assertTrue(contrast(Theme.focusInk(false) & 0xFFFFFF, over(Theme.focusFill(false), 0)) >= 12);
+        assertTrue(contrast(Theme.primaryInk(false) & 0xFFFFFF, over(Theme.primaryFill(false), 0)) >= 12);
+    }
 }

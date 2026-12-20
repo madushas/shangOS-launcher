@@ -65,6 +65,11 @@ final class WallpaperLink implements Wallpaper.Host {
     }
 
     @Override
+    public LookPreset look() {
+        return LookPreset.from(prefs.look());
+    }
+
+    @Override
     public boolean isDay() {
         return daylightSync.isDay();
     }

@@ -32,7 +32,7 @@ final class AppArt extends View {
     private int tintedWith = Integer.MIN_VALUE;
 
     AppArt(Context context, Ui ui, AppRepo repo) {
-        this(context, ui, repo, Metrics.RADIUS, false);
+        this(context, ui, repo, TileShape.current().radius(Metrics.RADIUS), false);
     }
 
     /** A picture with its own corner radius (Content first's small source badge, for example). */
@@ -41,7 +41,7 @@ final class AppArt extends View {
     }
 
     AppArt(Context context, Ui ui, AppRepo repo, App app) {
-        this(context, ui, repo, Metrics.RADIUS, false);
+        this(context, ui, repo, TileShape.current().radius(Metrics.RADIUS), false);
         this.app = app;
     }
 

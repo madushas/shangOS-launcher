@@ -25,6 +25,32 @@ public class PrefsTest {
         assertEquals("continue,apps", p.homeRows());
         assertTrue(p.nowPlayingChip());
         assertEquals(1, p.homeLayoutRows());
+        assertEquals("original", p.look());
+        assertEquals("standard", p.tileShape());
+    }
+
+    @Test
+    public void lookAndTileShapeRoundTripAndUnknownValuesFallBackSafely() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        p.setLook("oled");
+        p.setTileShape("squircle");
+        assertEquals("oled", p.look());
+        assertEquals("squircle", p.tileShape());
+        p.setLook("nonsense");
+        p.setTileShape("nonsense");
+        assertEquals("original", p.look());
+        assertEquals("standard", p.tileShape());
+        f.data.put("look", "midnight");
+        f.data.put("tile_shape", "round");
+        assertEquals("original", p.look());
+        assertEquals("standard", p.tileShape());
+        Map<String, Object> restored = new HashMap<>();
+        restored.put("look", "unknown-look");
+        restored.put("tile_shape", "unknown-shape");
+        p.restoreSettings(restored);
+        assertEquals("original", p.look());
+        assertEquals("standard", p.tileShape());
     }
 
     @Test

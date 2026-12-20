@@ -3,7 +3,6 @@ package dev.madusha.shangos;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.animation.ValueAnimator;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -101,40 +100,48 @@ public class AmbientDream extends DreamService {
 
     private void build() {
         int width = getResources().getDisplayMetrics().widthPixels;
-        Ui ui = new Ui(this, 960f); // 960 design units across, as everywhere
-        root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
-
         Prefs prefs = Prefs.of(this);
+        LookPreset look = LookPreset.from(prefs.look());
+        Ui ui = new Ui(this, 960f, look); // 960 design units across, as everywhere
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Theme.BLACK);
+
         // Still, with nothing fading, on a TV that is slow or has animations switched off.
-        animate = new Performance(this, prefs).tier().animates() && ValueAnimator.areAnimatorsEnabled();
-        int choice = Wallpaper.choice(prefs);
-        int variant =
-                Wallpaper.variant(choice, new Daylight(this, prefs).isDay(System.currentTimeMillis()));
-        picture = decode(Wallpaper.picture(variant), width);
-        if (picture != null) {
-            background = new ImageView(this);
-            background.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            background.setImageBitmap(picture);
-            // Dimmed for the dark room; a pale picture needs more, or it would light the whole
-            // room.
-            background.setColorFilter(
-                    Wallpaper.isPale(variant) ? Theme.black(0xB0) : Theme.black(0x66), PorterDuff.Mode.SRC_OVER);
-            if (animate) {
-                background.setScaleX(SCALE_FROM);
-                background.setScaleY(SCALE_FROM);
+        animate =
+                look == LookPreset.ORIGINAL
+                        && new Performance(this, prefs).tier().animates()
+                        && ValueAnimator.areAnimatorsEnabled();
+        if (look == LookPreset.ORIGINAL) {
+            int choice = Wallpaper.choice(prefs);
+            int variant =
+                    Wallpaper.variant(
+                            choice, new Daylight(this, prefs).isDay(System.currentTimeMillis()));
+            picture = decode(Wallpaper.picture(variant), width);
+            if (picture != null) {
+                background = new ImageView(this);
+                background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                background.setImageBitmap(picture);
+                // Dimmed for the dark room; a pale picture needs more, or it would light the
+                // whole room.
+                background.setColorFilter(
+                        Wallpaper.isPale(variant) ? Theme.black(0xB0) : Theme.black(0x66),
+                        PorterDuff.Mode.SRC_OVER);
+                if (animate) {
+                    background.setScaleX(SCALE_FROM);
+                    background.setScaleY(SCALE_FROM);
+                }
+                root.addView(background, new FrameLayout.LayoutParams(-1, -1));
             }
-            root.addView(background, new FrameLayout.LayoutParams(-1, -1));
+            // A soft vignette: the edges darker, so the corners the clock sits in read well and
+            // the picture feels lit from the middle. Static, drawn once.
+            View vignette = new View(this);
+            GradientDrawable shade = new GradientDrawable();
+            shade.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+            shade.setGradientRadius(width * .72f);
+            shade.setColors(new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0x99)});
+            vignette.setBackground(shade);
+            root.addView(vignette, new FrameLayout.LayoutParams(-1, -1));
         }
-        // A soft vignette: the edges darker, so the corners the clock sits in read well and the
-        // picture feels lit from the middle. Static, drawn once.
-        View vignette = new View(this);
-        GradientDrawable shade = new GradientDrawable();
-        shade.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        shade.setGradientRadius(width * .72f);
-        shade.setColors(new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0x99)});
-        vignette.setBackground(shade);
-        root.addView(vignette, new FrameLayout.LayoutParams(-1, -1));
 
         block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);

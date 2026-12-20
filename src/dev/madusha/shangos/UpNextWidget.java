@@ -205,10 +205,12 @@ final class UpNextWidget extends Widget {
         FrameLayout face = new FrameLayout(c);
         face.setClipToOutline(true);
         face.setElevation(px(2));
+        float tileRadius =
+                TileShape.current().radius(Metrics.RADIUS, Math.min(cardW, cardH));
         GradientDrawable bg =
                 round(
                         item.allow ? (light() ? Theme.black(0x14) : Theme.white(0x1A)) : Theme.SURFACE,
-                        Metrics.RADIUS);
+                        tileRadius);
         face.setBackground(bg);
         cell.addView(face, pos(cardW, cardH, 0, 0));
         if (item.allow) {
@@ -245,7 +247,7 @@ final class UpNextWidget extends Widget {
                 face.addView(fill, pos((cardW - 20) * item.progress, 3, 10, cardH - 10));
             }
         }
-        GradientDrawable rim = round(Color.TRANSPARENT, Metrics.RADIUS);
+        GradientDrawable rim = round(Color.TRANSPARENT, tileRadius);
         rim.setStroke(px(1.2f), Theme.white(0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);

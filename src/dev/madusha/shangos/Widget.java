@@ -44,8 +44,8 @@ abstract class Widget extends FrameLayout {
      */
     private Drawable highlight() {
         if (highlight == null) {
-            GradientDrawable g = ui.shape(Theme.widgetFill(light()), Metrics.CARD);
-            g.setStroke(Math.max(1, ui.px(1.2f)), Theme.widgetLine(light()));
+            GradientDrawable g = ui.shape(Theme.widgetFill(light(), ui.oled()), Metrics.CARD);
+            g.setStroke(Math.max(1, ui.px(1.2f)), Theme.widgetLine(light(), ui.oled()));
             highlight = g;
         }
         return highlight;

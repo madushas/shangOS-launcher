@@ -71,8 +71,9 @@ final class DaylightSync {
         return Wallpaper.variant(style, isDay());
     }
 
-    /** True when the saved wallpaper is pale at this moment. */
+    /** True when the saved wallpaper is pale at this moment (never in OLED / Midnight). */
     boolean pale() {
+        if (LookPreset.from(prefs.look()).isOled()) return false;
         return Wallpaper.isPale(variant(Wallpaper.choice(prefs)));
     }
 

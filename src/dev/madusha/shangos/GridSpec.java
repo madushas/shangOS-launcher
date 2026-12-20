@@ -46,7 +46,8 @@ final class GridSpec {
                 Metrics.tileW,
                 Metrics.tileH,
                 Metrics.gap,
-                Metrics.RADIUS,
+                TileShape.current()
+                        .radius(Metrics.RADIUS, Math.min(Metrics.tileW, Metrics.tileH)),
                 Metrics.labelSize(),
                 false);
     }
@@ -108,7 +109,10 @@ final class GridSpec {
                 ContentLayout.appTileW(),
                 ContentLayout.appTileH(),
                 ContentLayout.appGap(),
-                Metrics.CONTENT_RADIUS,
+                TileShape.current()
+                        .radius(
+                                Metrics.CONTENT_RADIUS,
+                                Math.min(ContentLayout.appTileW(), ContentLayout.appTileH())),
                 ContentLayout.appLabelSize(),
                 true);
     }

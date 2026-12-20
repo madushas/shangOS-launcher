@@ -40,6 +40,7 @@ public class BackupFormatTest {
         map.put("home_rows", "continue,recent,apps");
         map.put("home_style", "content");
         map.put("layout_size", "cozy");
+        map.put("look", "oled");
         map.put("motion", Boolean.TRUE);
         map.put("name", "Ada\n=100% ✓ 日本語 🚀");
         map.put("names_mode", "always");
@@ -56,6 +57,7 @@ public class BackupFormatTest {
         map.put("stage", Boolean.FALSE);
         map.put("status_mode", "alerts");
         map.put("temp_unit", "c");
+        map.put("tile_shape", "squircle");
         map.put("wallpaper", 3);
         map.put("weather", Boolean.TRUE);
         map.put("widget_off", "inputs,music");
@@ -132,10 +134,11 @@ public class BackupFormatTest {
                                 "ambient", "app_names", "apps_below", "apps_sort", "calm", "clock",
                                 "folders", "glass", "glass_strength", "hidden", "home_layout",
                                 "home_layout_rows", "home_rows", "home_style", "layout_size",
-                                "motion", "name", "names_mode", "now_playing_chip", "offline",
-                                "order", "perf", "photo", "posters", "preview_width", "setup_done",
-                                "setup_step", "sound", "stage", "status_mode", "temp_unit",
-                                "wallpaper", "weather", "widget_off", "widget_order"));
+                                "look", "motion", "name", "names_mode", "now_playing_chip",
+                                "offline", "order", "perf", "photo", "posters", "preview_width",
+                                "setup_done", "setup_step", "sound", "stage", "status_mode",
+                                "temp_unit", "tile_shape", "wallpaper", "weather", "widget_off",
+                                "widget_order"));
         assertEquals(expected, BackupFormat.allowedKeys());
         for (String key :
                 new String[] {
@@ -923,6 +926,8 @@ public class BackupFormatTest {
         source.setHomeStyle("content");
         source.setHomeRows("recent,apps");
         source.setLayoutSize("cozy");
+        source.setLook("oled");
+        source.setTileShape("squircle");
         source.setPerf(Prefs.PERF_LIGHT);
         source.setGlassStrength(Prefs.GLASS_DEEP);
         source.setNowPlayingChip(false);
@@ -959,6 +964,8 @@ public class BackupFormatTest {
         assertEquals("content", dest.homeStyle());
         assertEquals("recent,apps", dest.homeRows());
         assertEquals("cozy", dest.layoutSize());
+        assertEquals("oled", dest.look());
+        assertEquals("squircle", dest.tileShape());
         assertEquals(Prefs.PERF_LIGHT, dest.perf());
         assertEquals(Prefs.GLASS_DEEP, dest.glassStrength());
         assertFalse(dest.nowPlayingChip());

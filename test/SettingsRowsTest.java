@@ -62,11 +62,13 @@ public class SettingsRowsTest {
         assertEquals(
                 Arrays.asList(
                         "Wallpaper",
+                        "Look",
                         "Your name",
                         "Clock",
                         "Now Playing chip",
                         "Home style",
                         "Layout size",
+                        "Tile shape",
                         "Status icons",
                         "All apps",
                         "Names on tiles"),
@@ -78,11 +80,13 @@ public class SettingsRowsTest {
         assertEquals(
                 Arrays.asList(
                         "Wallpaper",
+                        "Look",
                         "Your name",
                         "Clock",
                         "Now Playing chip",
                         "Home style",
                         "Layout size",
+                        "Tile shape",
                         "Status icons",
                         "All apps",
                         "Home layout",
@@ -125,8 +129,8 @@ public class SettingsRowsTest {
     public void aDebugBuildEndsAppearanceWithThePreviewSize() {
         List<String> shown = titles(Section.APPEARANCE, false, true, true);
         assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
-        assertEquals(11, shown.size());
-        assertEquals(10, titles(Section.APPEARANCE, false, true, false).size());
+        assertEquals(13, shown.size());
+        assertEquals(12, titles(Section.APPEARANCE, false, true, false).size());
     }
 
     @Test
@@ -207,7 +211,7 @@ public class SettingsRowsTest {
             assertTrue(s.title, titles.add(s.title));
             assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
         }
-        assertEquals(32, SettingsRows.all().size());
+        assertEquals(34, SettingsRows.all().size());
     }
 
     @Test
@@ -215,12 +219,12 @@ public class SettingsRowsTest {
         // Dialogs return to a row by id; renaming one breaks them. Never edit this list, extend it.
         assertEquals(
                 Arrays.asList(
-                        "wallpaper", "name", "clock", "now-playing-chip", "home-style", "size",
-                        "status", "all-apps", "home-layout", "names", "preview-size", "motion",
-                        "living", "lighting", "glass", "glass-strength", "calm", "performance",
-                        "sound", "widgets", "home-rows", "city", "temperature", "home-screen",
-                        "apps-order", "hidden", "privacy", "setup", "screensaver", "backup",
-                        "device", "about"),
+                        "wallpaper", "look", "name", "clock", "now-playing-chip", "home-style",
+                        "size", "tile-shape", "status", "all-apps", "home-layout", "names",
+                        "preview-size", "motion", "living", "lighting", "glass", "glass-strength",
+                        "calm", "performance", "sound", "widgets", "home-rows", "city",
+                        "temperature", "home-screen", "apps-order", "hidden", "privacy", "setup",
+                        "screensaver", "backup", "device", "about"),
                 allIds());
     }
 
@@ -255,8 +259,9 @@ public class SettingsRowsTest {
     public void everyIdConstantNamesAListedRow() {
         for (String id :
                 new String[] {
-                    SettingsRows.WALLPAPER, SettingsRows.NAME, SettingsRows.NOW_PLAYING_CHIP,
-                    SettingsRows.SIZE, SettingsRows.STATUS, SettingsRows.HOME_LAYOUT,
+                    SettingsRows.WALLPAPER, SettingsRows.LOOK, SettingsRows.NAME,
+                    SettingsRows.NOW_PLAYING_CHIP, SettingsRows.SIZE, SettingsRows.TILE_SHAPE,
+                    SettingsRows.STATUS, SettingsRows.HOME_LAYOUT,
                     SettingsRows.NAMES,
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,

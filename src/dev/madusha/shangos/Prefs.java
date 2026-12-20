@@ -300,6 +300,25 @@ final class Prefs {
         sp.edit().putInt("home_layout_rows", rows).apply();
     }
 
+    // ---- 0.9.1 Look and tile shape (pure enums in LookPreset, TileShape) ----
+    /** The look preset: "original" (the default) or "oled" (OLED / Midnight); unknown is original. */
+    String look() {
+        return LookPreset.normalize(sp.getString("look", LookPreset.ORIGINAL.id));
+    }
+
+    void setLook(String look) {
+        sp.edit().putString("look", LookPreset.normalize(look)).apply();
+    }
+
+    /** The tile-shape preset: "soft", "standard" (the default) or "squircle"; unknown is standard. */
+    String tileShape() {
+        return TileShape.normalize(sp.getString("tile_shape", TileShape.STANDARD.id));
+    }
+
+    void setTileShape(String shape) {
+        sp.edit().putString("tile_shape", TileShape.normalize(shape)).apply();
+    }
+
     /** Names under the tiles: "focus" (focused tile only) or "always" (dimmed when unfocused). */
     String namesMode() {
         return sp.getString("names_mode", "focus");

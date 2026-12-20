@@ -35,6 +35,7 @@ final class SettingsPages {
     private final AppsSettings apps;
     private final DisplaySettings display;
     private final HomeRowSettings homeRows;
+    private final LookSettings look;
     private final HashMap<String, SettingsRow> byId = new HashMap<>();
 
     SettingsPages(
@@ -73,6 +74,7 @@ final class SettingsPages {
         this.apps = apps;
         this.display = display;
         homeRows = new HomeRowSettings(prefs, overlays, host::reload);
+        look = new LookSettings(prefs, ui, overlays, host::reload);
         appearance();
         motion();
         home();
@@ -127,6 +129,12 @@ final class SettingsPages {
                         }));
         add(
                 SettingsRow.value(
+                        LOOK,
+                        look::lookLabel,
+                        () -> look.lookMenu(LOOK),
+                        () -> new SettingsRow.Preview(0, "Look", look.lookAbout())));
+        add(
+                SettingsRow.value(
                         NAME,
                         () -> {
                             String n = prefs.name();
@@ -169,6 +177,12 @@ final class SettingsPages {
                         display::sizeLabel,
                         () -> display.sizeMenu(SIZE),
                         () -> new SettingsRow.Preview(0, "Layout size", display.sizeAbout())));
+        add(
+                SettingsRow.value(
+                        TILE_SHAPE,
+                        look::tileShapeLabel,
+                        () -> look.tileShapeMenu(TILE_SHAPE),
+                        () -> new SettingsRow.Preview(0, "Tile shape", look.tileShapeAbout())));
         add(
                 SettingsRow.value(
                         STATUS,

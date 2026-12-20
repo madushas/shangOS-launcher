@@ -62,7 +62,13 @@ public final class MainActivity extends Activity {
         uiBuilt = true;
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
-        Ui ui = new Ui(this, Screen.designWidth(this), new Frost(prefs::glassStrength));
+        TileShape.apply(prefs.tileShape());
+        Ui ui =
+                new Ui(
+                        this,
+                        Screen.designWidth(this),
+                        new Frost(prefs::glassStrength),
+                        LookPreset.from(prefs.look()));
         sonic = new SonicFeedback(this);
         Performance performance = new Performance(this, prefs);
         Feedback feedback = new Feedback(prefs, sonic, performance);

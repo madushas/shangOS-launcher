@@ -17,6 +17,9 @@ final class Theme {
 
     static final int WHITE = 0xFFFFFFFF;
 
+    /** Pure black for the OLED / Midnight look's wallpaper and screen saver. */
+    static final int BLACK = 0xFF000000;
+
     /** Text and glyph colour with the given alpha: ink on a pale wallpaper, white elsewhere. */
     static int ink(boolean light, int alpha) {
         return (alpha << 24) | ((light ? INK : WHITE) & 0xFFFFFF);
@@ -36,15 +39,31 @@ final class Theme {
      * off, {@link #veil} over the blurred picture when it is on, and {@link #line} as its edge.
      */
     static int glass(boolean light) {
+        return glass(light, false);
+    }
+
+    /** {@code oled}: the dim near-black glass of the OLED / Midnight look. */
+    static int glass(boolean light, boolean oled) {
+        if (oled) return 0x12FFFFFF;
         return light ? 0x8CFFFFFF : 0x1FFFFFFF;
     }
 
     static int veil(boolean light) {
+        return veil(light, false);
+    }
+
+    static int veil(boolean light, boolean oled) {
+        if (oled) return 0x1AFFFFFF;
         return light ? 0x70FFFFFF : 0x30FFFFFF;
     }
 
     /** The hairline at the edge of glass: one even line. */
     static int line(boolean light) {
+        return line(light, false);
+    }
+
+    static int line(boolean light, boolean oled) {
+        if (oled) return 0x14FFFFFF;
         return light ? 0x14000000 : 0x1FFFFFFF;
     }
 
@@ -80,6 +99,22 @@ final class Theme {
      */
     static final int PANEL = 0xF51C1C1E, PANEL_VEIL = 0xF01C1C1E, PANEL_LINE = 0x24FFFFFF;
 
+    /** The same panels on the OLED / Midnight look: near-opaque pure black with a faint edge. */
+    static final int OLED_PANEL = 0xFA000000, OLED_PANEL_VEIL = 0xF5000000, OLED_PANEL_LINE =
+            0x1FFFFFFF;
+
+    static int panel(boolean oled) {
+        return oled ? OLED_PANEL : PANEL;
+    }
+
+    static int panelVeil(boolean oled) {
+        return oled ? OLED_PANEL_VEIL : PANEL_VEIL;
+    }
+
+    static int panelLine(boolean oled) {
+        return oled ? OLED_PANEL_LINE : PANEL_LINE;
+    }
+
     /** Dim behind a dialog; the deeper one of settings dialogs; the full-screen panels. */
     static final int SCRIM = 0xA6000000, SCRIM_DEEP = 0xB3000000, FULL_PANEL = 0xF20B0B0D;
 
@@ -92,10 +127,20 @@ final class Theme {
 
     /** A widget card's fill and hairline on a dark or pale wallpaper. */
     static int widgetFill(boolean light) {
+        return widgetFill(light, false);
+    }
+
+    static int widgetFill(boolean light, boolean oled) {
+        if (oled) return 0x1FFFFFFF;
         return light ? 0xF2FFFFFF : 0x38FFFFFF;
     }
 
     static int widgetLine(boolean light) {
+        return widgetLine(light, false);
+    }
+
+    static int widgetLine(boolean light, boolean oled) {
+        if (oled) return 0x99FFFFFF;
         return light ? 0x33000000 : 0xB3FFFFFF;
     }
 
