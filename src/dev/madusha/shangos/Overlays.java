@@ -68,6 +68,11 @@ final class Overlays {
         return overlay != null;
     }
 
+    /** True while {@code view} is still the open overlay (not closed or replaced by another). */
+    boolean isCurrent(View view) {
+        return view != null && overlay == view;
+    }
+
     /**
      * While the first-run guide is on, a menu or dialog opened from it replaces the guide's screen.
      * With a {@code cancel} set, every overlay opened is over the guide's own flat backdrop (no Home

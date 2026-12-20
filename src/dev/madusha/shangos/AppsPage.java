@@ -60,7 +60,7 @@ final class AppsPage implements AppGrid.Page {
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (grid != null) {
+                        if (grid != null && grid.size() > 0) {
                             feedback.moved(0, 1);
                             grid.focusSelected();
                         }
@@ -109,7 +109,8 @@ final class AppsPage implements AppGrid.Page {
     }
 
     void focusFirst() {
-        if (grid != null) grid.focusSelected();
+        if (grid != null && grid.size() > 0) grid.focusSelected();
+        else if (searchButton != null) searchButton.requestFocus();
     }
 
     void refreshHero() {

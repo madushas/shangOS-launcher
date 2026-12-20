@@ -50,6 +50,18 @@ public class SearchStateTest {
     }
 
     @Test
+    public void emptyMessageBoundaryAtSixtyCodePoints() {
+        StringBuilder q = new StringBuilder();
+        for (int i = 0; i < 60; i++) q.append('a');
+        String sixty = q.toString();
+        assertEquals("No apps match \"" + sixty + "\"", SearchState.emptyMessage(sixty));
+        String sixtyOne = sixty + "b";
+        assertEquals(
+                "No apps match \"" + sixty.substring(0, 59) + "\u2026\"",
+                SearchState.emptyMessage(sixtyOne));
+    }
+
+    @Test
     public void statusShowsLoadingCountAndLeavesQueryMissesToTheGrid() {
         assertEquals(SearchState.LOADING, SearchState.status(false, "", 0));
         assertEquals("0 apps", SearchState.status(true, "", 0));

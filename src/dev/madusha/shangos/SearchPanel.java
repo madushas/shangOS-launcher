@@ -122,7 +122,11 @@ final class SearchPanel {
 
     /** Opens the search overlay over the current page; a no-op while another overlay is open. */
     void open() {
-        if (active || overlays.isOpen()) return;
+        if (active) {
+            if (overlays.isCurrent(overlay)) return;
+            detach();
+        }
+        if (overlays.isOpen()) return;
         active = true;
         FrameLayout o = overlays.open(Theme.FULL_PANEL);
         overlay = o;
@@ -184,29 +188,26 @@ final class SearchPanel {
 
     /** The app list changed while the overlay is open: filter the new list, keeping focus safe. */
     void refresh() {
-        if (!active || field == null || grid == null || source == null) return;
+        if (!active) return;
+        if (!overlays.isCurrent(overlay)) {
+            detach();
+            return;
+        }
+        if (field == null || grid == null || source == null) return;
         boolean tileFocused = grid.focusedIndex() >= 0;
         String key = selection == null ? null : selection.key;
         source.rebuild();
-        grid.update();
+        grid.update(false);
         updateStatus();
-        if (tileFocused) {
-            boolean present = false;
-            ArrayList<GridItem> items = source.items();
-            for (int i = 0; i < items.size(); i++)
-                if (items.get(i).key.equals(key)) {
-                    present = true;
-                    break;
-                }
-            if (present) grid.focusSelected();
-            else focusField();
+        if (tileFocused && key != null) {
+            if (!grid.focusKey(key)) focusField();
         } else if (!field.hasFocus()) {
             field.requestFocus();
         }
     }
 
     void pause() {
-        if (grid != null) grid.pause();
+        if (active && overlays.isCurrent(overlay) && grid != null) grid.pause();
     }
 
     private InputMethodManager keyboard() {
@@ -241,7 +242,7 @@ final class SearchPanel {
                         if (!active || source == null || grid == null || field == null) return;
                         String next = s == null ? "" : s.toString();
                         if (!source.query(next)) return;
-                        grid.update();
+                        grid.update(true);
                         updateStatus();
                         if (!field.hasFocus() && source.count() == 0) field.requestFocus();
                     }
@@ -324,6 +325,12 @@ final class SearchPanel {
                     fallbackFocus.run();
             });
         }
+        detach();
+    }
+
+    /** Drops references to views closed or replaced by another overlay, without writing to them. */
+    private void detach() {
+        active = false;
         overlay = null;
         field = null;
         status = null;

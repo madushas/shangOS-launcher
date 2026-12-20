@@ -5,7 +5,7 @@ Layout is in "design units" (1/960 of the screen width) so one design fits any T
 
 | Class | Responsibility | May depend on |
 |---|---|---|
-| `MainActivity` | The composition root: builds the parts in a fixed order, wires them (`Navigator.wire`, `Lifecycle.wire`) and forwards the Activity's callbacks. 350 lines; budget under 400 (`tools/lint.sh`) | everything below |
+| `MainActivity` | The composition root: builds the parts in a fixed order, wires them (`Navigator.wire`, `Lifecycle.wire`) and forwards the Activity's callbacks. 360 lines; budget under 400 (`tools/lint.sh`) | everything below |
 | `Navigator`, `BackPolicy` | Showing a page, `Chrome.Host`, and the Back key. `Navigator` fills a `BackPolicy.State`, asks `BackPolicy.decide` (pure: one `Action`, first matching row wins) and carries it out | `Pages`, `Chrome`, `Overlays`, `SettingsScreen`, `BackPolicy` |
 | `Lifecycle` | Creating, resuming, pausing, trimming and tearing down: the prefetch window (`PREFETCH`), pause of wallpaper and grids, the crash-guard early exit, warming custom tile art presence for cached app lists and pruning it once the installed list is authoritative | the parts `MainActivity` hands it in `wire` |
 | `OverlayLink`, `WallpaperLink`, `DaylightLink`, `SetupLink`, `PagesLink`, `PickerLink`, `SettingsLink`, `DebugHooks` | The small `Host` adapters, one narrow interface each (they were inner classes of `MainActivity`): each answers exactly what its collaborator asks, with the launcher's parts | the interface they implement, and the parts they forward to |
@@ -128,7 +128,7 @@ Settings pass the id, not a position. `tools/settings_rows.py` reads the catalog
 it. Adding a row: add it to the catalogue, bind it in `SettingsPages`, and update the golden list in the test.
 
 ## Known structural debt
-- `MainActivity` was 2,334 lines in 0.4.0 and 790 in 0.7.1; it is 348 now (`REFACTOR.md` has the slices). Largest classes now: `ContentHero` (682), `ContentHomePage` (592), `Wallpaper` (575), `SetupGuide` (553), `WatchRail` (533), `Chrome` (513), `WidgetBoard` (509), `AppRepo` (498), `AppGrid` (479), `ContentRails` (310). `Prefs` and the other classes the unit tests compile must not name UI classes: `test/run.sh` compiles a fixed list. `AppRepo` reads its cached app list on its own background thread now, not in the constructor on the main thread.
+- `MainActivity` was 2,334 lines in 0.4.0 and 790 in 0.7.1; it is 360 now (`REFACTOR.md` has the slices). Largest classes now: `ContentHero` (682), `ContentHomePage` (603), `Wallpaper` (575), `SetupGuide` (553), `WatchRail` (533), `Chrome` (513), `WidgetBoard` (509), `AppRepo` (498), `AppGrid` (497), `ContentRails` (310). `Prefs` and the other classes the unit tests compile must not name UI classes: `test/run.sh` compiles a fixed list. `AppRepo` reads its cached app list on its own background thread now, not in the constructor on the main thread.
 - The wiring order in `MainActivity.onCreate` is load-bearing (parts are made before the parts that call them, then wired in two steps). It is tested only on a device.
 - The website in `docs/` mirrors the Privacy and Licences screens by hand; they must be kept in step. The Settings table is generated from `SettingsRows`.
 - Code style is enforced by `tools/format.sh` (google-java-format `--aosp`, shfmt) and `tools/lint.sh`.

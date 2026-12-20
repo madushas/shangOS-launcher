@@ -51,6 +51,27 @@ public class TileGridTest {
     }
 
     @Test
+    public void reusablePoolHandlesZeroResultsReuseAndGrowth() {
+        // Existing pool is kept when results shrink or disappear, and when the count fits it.
+        assertEquals(9, TileSlots.reusablePool(3, 5, 200, 700, 9));
+        assertEquals(9, TileSlots.reusablePool(0, 5, 200, 700, 9));
+        assertEquals(9, TileSlots.reusablePool(150, 5, 200, 700, 9));
+        // A grid with no built pool or one too small for the new count must rebuild.
+        assertEquals(0, TileSlots.reusablePool(3, 5, 200, 700, 0));
+        assertEquals(0, TileSlots.reusablePool(6, 5, 200, 700, 1));
+        assertEquals(1, TileSlots.reusablePool(3, 5, 200, 700, 1));
+        // Zero results then results again reuses the kept pool without sharing row slots.
+        int keep = TileSlots.reusablePool(0, 5, 200, 700, 9);
+        TileSlots none = new TileSlots(0, 5, 200, 700, keep);
+        assertEquals(9, none.pool);
+        assertEquals(0, none.rows);
+        TileSlots back = new TileSlots(3, 5, 200, 700, keep);
+        assertEquals(9, back.pool);
+        assertEquals(1, back.rows);
+        assertEquals(0, back.slot(0));
+    }
+
+    @Test
     public void rowsAreCountedFromTheAppsAndPartlyFilledRowsCount() {
         assertEquals(30, slots.rows);
         assertEquals(31, new TileSlots(151, 5, 200, 700).rows);

@@ -145,7 +145,10 @@ final class Navigator implements Chrome.Host {
      * the key. False everywhere else, so normal key handling is unchanged.
      */
     boolean searchKey() {
-        if (overlays == null || pages == null || overlays.isOpen()) return false;
+        if (overlays == null
+                || pages == null
+                || overlays.isOpen()
+                || pages.grabActive()) return false;
         if (!page.equals("apps") && !(page.equals("home") && prefs.appsBelow())) return false;
         pages.openSearch();
         return true;

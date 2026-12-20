@@ -47,7 +47,11 @@ final class AppSearch {
      * substring; 2 label substring; 3 label word start; 4 label starts with.
      */
     static int score(String query, String label, String pkg) {
-        String q = normalize(query);
+        return scoreNormalized(normalize(query), label, pkg);
+    }
+
+    /** Match score for a query already passed through {@link #normalize}. */
+    private static int scoreNormalized(String q, String label, String pkg) {
         if (q.isEmpty()) return 0;
         String l = normalize(label);
         if (l.startsWith(q)) return 4;
@@ -77,26 +81,36 @@ final class AppSearch {
      * package. An empty query returns every app sorted by label. Does not mutate its input.
      */
     static ArrayList<App> search(List<App> apps, String query, Function<App, String> labelOf) {
+        return searchNormalized(apps, normalize(query), labelOf);
+    }
+
+    /**
+     * Like {@link #search}, with {@code normalizedQuery} already passed through {@link #normalize}
+     * so a live search does not normalize the query once per app.
+     */
+    static ArrayList<App> searchNormalized(
+            List<App> apps, String normalizedQuery, Function<App, String> labelOf) {
         ArrayList<App> out = new ArrayList<>();
         if (apps == null) return out;
-        String q = normalize(query);
+        String q = normalizedQuery == null ? "" : normalizedQuery;
         ArrayList<Scored> hits = new ArrayList<>();
         for (App app : apps) {
             if (app == null) continue;
             String label = labelOf == null ? app.label : labelOf.apply(app);
             if (label == null) label = "";
             String pkg = app.pkg == null ? "" : app.pkg;
-            int score = score(q, label, pkg);
+            int score = scoreNormalized(q, label, pkg);
             if (score >= 0) hits.add(new Scored(app, score, label));
         }
-        hits.sort((a, b) -> {
-            if (a.score != b.score) return Integer.compare(b.score, a.score);
-            int byLabel = a.label.compareToIgnoreCase(b.label);
-            if (byLabel != 0) return byLabel;
-            return a.app.pkg == null
-                    ? (b.app.pkg == null ? 0 : -1)
-                    : (b.app.pkg == null ? 1 : a.app.pkg.compareTo(b.app.pkg));
-        });
+        hits.sort(
+                (a, b) -> {
+                    if (a.score != b.score) return Integer.compare(b.score, a.score);
+                    int byLabel = a.label.compareToIgnoreCase(b.label);
+                    if (byLabel != 0) return byLabel;
+                    return a.app.pkg == null
+                            ? (b.app.pkg == null ? 0 : -1)
+                            : (b.app.pkg == null ? 1 : a.app.pkg.compareTo(b.app.pkg));
+                });
         for (Scored hit : hits) out.add(hit.app);
         return out;
     }

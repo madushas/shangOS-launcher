@@ -1,7 +1,9 @@
 package dev.madusha.shangos;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The search overlay's apps: every installed app (including ones hidden from Home) matching the
@@ -33,8 +35,18 @@ final class SearchGridSource implements GridSource {
     void rebuild() {
         ArrayList<GridItem> next = new ArrayList<>();
         List<App> apps = repo.apps();
-        for (App app : AppSearch.search(apps, query, a -> AppOrder.label(prefs, a)))
-            next.add(GridItem.app(app, AppOrder.label(prefs, app)));
+        // Parse custom labels once and compute each app's visible label once per rebuild.
+        Map<String, String> custom = AppNames.parse(prefs.appNames());
+        Map<App, String> labels = new HashMap<>();
+        for (App app : apps) {
+            if (app == null) continue;
+            String label = app.pkg == null ? null : custom.get(app.pkg);
+            if (label == null) label = app.label;
+            labels.put(app, label == null ? "" : label);
+        }
+        for (App app :
+                AppSearch.searchNormalized(apps, AppSearch.normalize(query), labels::get))
+            next.add(GridItem.app(app, labels.get(app)));
         items = next;
     }
 

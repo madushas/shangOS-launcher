@@ -171,15 +171,15 @@ final class AppGrid implements GrabController.Grid {
 
     /** (Re)reads the items and shows them, or the message in their place, in the rows. */
     void refresh() {
-        showSource(true);
+        showSource(true, false);
     }
 
-    /** Re-reads the items and updates the tiles in place without rebuilding them (search). */
-    void update() {
-        showSource(false);
+    /** Re-reads the items and updates the tiles in place (search); {@code resetScroll} starts at the top. */
+    void update(boolean resetScroll) {
+        showSource(false, resetScroll);
     }
 
-    private void showSource(boolean rebuild) {
+    private void showSource(boolean rebuild, boolean resetScroll) {
         boolean light = host.light();
         ArrayList<GridItem> list = source.items();
         if (rebuild) rows.removeAllViews();
@@ -194,25 +194,17 @@ final class AppGrid implements GrabController.Grid {
                 ((TextView) rows.getChildAt(0)).setText(source.emptyMessage());
             else {
                 rows.removeAllViews();
-                rows.addView(
-                        ui.text(
-                                source.emptyMessage(),
-                                15,
-                                Theme.ink(light, 0xBB),
-                                "sans-serif"));
+                rows.addView(ui.text(source.emptyMessage(), 15, Theme.ink(light, 0xBB), "sans-serif"));
             }
         } else {
-            count =
-                    spec.maxRows == Integer.MAX_VALUE
-                            ? list.size()
-                            : Math.min(spec.maxRows * spec.columns, list.size());
+            count = spec.maxRows == Integer.MAX_VALUE ? list.size() : Math.min(spec.maxRows * spec.columns, list.size());
             if (rows.getChildCount() == 0 || rows.getChildAt(0) != tiles) {
                 rows.removeAllViews();
                 rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
             }
         }
         if (rebuild) tiles.show(list, count);
-        else tiles.update(list, count);
+        else tiles.update(list, count, resetScroll);
     }
 
     // ---- what the page reads ----
@@ -277,6 +269,13 @@ final class AppGrid implements GrabController.Grid {
         int at = Math.max(0, tiles.indexOf(selection.key));
         AppTile tile = tiles.ensure(at);
         if (tile != null) tile.requestFocus();
+    }
+
+    /** Focuses the tile for {@code key} if present; false when it is gone. */
+    boolean focusKey(String key) {
+        int at = tiles.indexOf(key);
+        AppTile tile = at < 0 ? null : tiles.ensure(at);
+        return tile != null && tile.requestFocus();
     }
 
     /** Focuses the tile in column {@code column} of the first row (clamped); false if none. */

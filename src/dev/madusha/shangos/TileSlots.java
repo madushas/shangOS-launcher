@@ -44,6 +44,16 @@ final class TileSlots {
         return (viewportH + rowH - 1) / rowH + 1 + FOCUS_LEAD;
     }
 
+    /**
+     * The pool to reuse for {@code count} with {@code builtPool} rows alive, or 0 when a grid must
+     * rebuild its pool because it has none yet or the new count needs more rows.
+     */
+    static int reusablePool(int count, int columns, int rowH, int viewportH, int builtPool) {
+        if (builtPool <= 0) return 0;
+        int need = new TileSlots(count, columns, rowH, viewportH).pool;
+        return need <= builtPool ? builtPool : 0;
+    }
+
     int rowOf(int index) {
         return index / columns;
     }

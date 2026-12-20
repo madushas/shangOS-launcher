@@ -129,6 +129,46 @@ public class AppSearchTest {
     }
 
     @Test
+    public void searchNormalizedMatchesSearchAndCallsLabelOncePerApp() {
+        List<App> apps =
+                Arrays.asList(
+                        app("com.tv.eclair", "Éclair"),
+                        app("com.example.other", "Other"),
+                        app("com.example.pkg", "Example"));
+        int[] calls = {0};
+        List<App> regular =
+                AppSearch.search(
+                        apps,
+                        "  ÉCLAIR ",
+                        a -> {
+                            calls[0]++;
+                            return a.pkg.equals("com.example.other") ? "Renamed Café" : a.label;
+                        });
+        assertEquals(apps.size(), calls[0]);
+        calls[0] = 0;
+        List<App> normalized =
+                AppSearch.searchNormalized(
+                        apps,
+                        AppSearch.normalize("  ÉCLAIR "),
+                        a -> {
+                            calls[0]++;
+                            return a.pkg.equals("com.example.other") ? "Renamed Café" : a.label;
+                        });
+        assertEquals(apps.size(), calls[0]);
+        assertEquals(pkgs(regular), pkgs(normalized));
+        assertEquals(Arrays.asList("com.tv.eclair"), pkgs(normalized));
+        // A pre-normalized query behaves as its raw form, including whitespace and accents.
+        assertEquals(
+                pkgs(AppSearch.search(apps, " café ", a -> a.label)),
+                pkgs(
+                        AppSearch.searchNormalized(
+                                apps, AppSearch.normalize(" café "), a -> a.label)));
+        assertEquals(
+                pkgs(AppSearch.search(apps, "", a -> a.label)),
+                pkgs(AppSearch.searchNormalized(apps, AppSearch.normalize(""), a -> a.label)));
+    }
+
+    @Test
     public void searchDoesNotTruncateResults() {
         ArrayList<App> apps = new ArrayList<>();
         for (int i = 0; i < 60; i++) apps.add(app("p" + i, "Search " + i));
