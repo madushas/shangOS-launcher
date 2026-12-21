@@ -46,6 +46,7 @@ public class BackupFormatTest {
         map.put("stage", Boolean.FALSE);
         map.put("status_mode", "alerts");
         map.put("temp_unit", "c");
+        map.put("update_check", Boolean.TRUE);
         map.put("weather", Boolean.TRUE);
         map.put("p.me.app_names", "pkg|Name\nother|Na=me");
         map.put("p.me.apps_below", Boolean.FALSE);
@@ -177,6 +178,7 @@ public class BackupFormatTest {
                                 "status_mode",
                                 "temp_unit",
                                 "tile_shape",
+                                "update_check",
                                 "wallpaper",
                                 "weather",
                                 "widget_off",

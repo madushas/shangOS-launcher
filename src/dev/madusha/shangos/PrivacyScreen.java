@@ -71,6 +71,7 @@ final class PrivacyScreen {
         if (prefs.weather()) uses.add(context.getString(R.string.privacy_use_weather));
         if (prefs.postersMode() != Prefs.POSTERS_OFF)
             uses.add(context.getString(R.string.privacy_use_posters));
+        if (prefs.updateCheck()) uses.add(context.getString(R.string.privacy_use_update_check));
         if (uses.isEmpty()) return context.getString(R.string.privacy_summary_idle);
         String joined = uses.get(0);
         for (int i = 1; i < uses.size(); i++)

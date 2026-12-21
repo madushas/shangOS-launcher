@@ -90,6 +90,8 @@ final class StringTable {
                 return R.string.privacy_use_weather;
             case "privacy_use_posters":
                 return R.string.privacy_use_posters;
+            case "privacy_use_update_check":
+                return R.string.privacy_use_update_check;
             case "privacy_toast_unavailable":
                 return R.string.privacy_toast_unavailable;
             case "privacy_posters_wifi_short":
@@ -250,6 +252,8 @@ final class StringTable {
                 return R.string.settings_row_device_title;
             case "settings_row_about_title":
                 return R.string.settings_row_about_title;
+            case "settings_row_update_check_title":
+                return R.string.settings_row_update_check_title;
             case "settings_site_label_privacy":
                 return R.string.settings_site_label_privacy;
             case "settings_site_label_about":
@@ -354,6 +358,8 @@ final class StringTable {
                 return R.string.settings_about_preview_title;
             case "settings_about_about":
                 return R.string.settings_about_about;
+            case "settings_update_check_about":
+                return R.string.settings_update_check_about;
             case "settings_language_about":
                 return R.string.settings_language_about;
             case "setup_progress":
@@ -1302,6 +1308,28 @@ final class StringTable {
                 return R.string.moon_phase_last_quarter;
             case "moon_phase_waning_crescent":
                 return R.string.moon_phase_waning_crescent;
+            case "update_check_check_now":
+                return R.string.update_check_check_now;
+            case "update_check_check_again":
+                return R.string.update_check_check_again;
+            case "update_check_turn_off":
+                return R.string.update_check_turn_off;
+            case "update_check_value_unavailable":
+                return R.string.update_check_value_unavailable;
+            case "update_check_result_available":
+                return R.string.update_check_result_available;
+            case "update_check_result_up_to_date":
+                return R.string.update_check_result_up_to_date;
+            case "update_check_result_off":
+                return R.string.update_check_result_off;
+            case "update_check_result_offline_build":
+                return R.string.update_check_result_offline_build;
+            case "update_check_result_offline_mode":
+                return R.string.update_check_result_offline_mode;
+            case "update_check_result_network":
+                return R.string.update_check_result_network;
+            case "update_check_result_response":
+                return R.string.update_check_result_response;
             case "net_receipt_no_activity":
                 return R.string.net_receipt_no_activity;
             case "net_receipt_outcome_allowed":

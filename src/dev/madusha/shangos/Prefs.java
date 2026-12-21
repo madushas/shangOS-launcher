@@ -159,27 +159,26 @@ final class Prefs {
         return Math.max(PERF_AUTO, Math.min(PERF_LIGHT, sp.getInt("perf", PERF_AUTO)));
     }
 
-    void setPerf(int profile) {
-        sp.edit().putInt("perf", profile).apply();
-    }
+    void setPerf(int profile) { sp.edit().putInt("perf", profile).apply(); }
 
     // ---- Network (see Net) ----
     boolean offline() {
         return sp.getBoolean("offline", false);
     }
 
-    void setOffline(boolean on) {
-        sp.edit().putBoolean("offline", on).apply();
-    }
+    void setOffline(boolean on) { sp.edit().putBoolean("offline", on).apply(); }
 
     /** Weather is opt-in: off until the user turns it on. */
     boolean weather() {
         return sp.getBoolean("weather", false);
     }
 
-    void setWeather(boolean on) {
-        sp.edit().putBoolean("weather", on).apply();
-    }
+    void setWeather(boolean on) { sp.edit().putBoolean("weather", on).apply(); }
+
+    /** Opt-in update check: off until the user chooses Check now (global). */
+    boolean updateCheck() { return sp.getBoolean("update_check", false); }
+
+    void setUpdateCheck(boolean on) { sp.edit().putBoolean("update_check", on).apply(); }
 
     int postersMode() {
         return Math.max(
@@ -200,9 +199,7 @@ final class Prefs {
         sp.edit().putString("net_receipt", value).apply();
     }
 
-    synchronized void clearNetReceipt() {
-        sp.edit().remove("net_receipt").apply();
-    }
+    synchronized void clearNetReceipt() { sp.edit().remove("net_receipt").apply(); }
 
     // ---- Personal ----
     String name() {
@@ -326,9 +323,7 @@ final class Prefs {
         return sp.getBoolean("photo", false);
     }
 
-    void setHasPhoto(boolean value) {
-        sp.edit().putBoolean("photo", value).apply();
-    }
+    void setHasPhoto(boolean value) { sp.edit().putBoolean("photo", value).apply(); }
 
     /** "auto", "c" or "f". */
     String tempUnit() {

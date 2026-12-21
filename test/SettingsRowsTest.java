@@ -184,7 +184,8 @@ public class SettingsRowsTest {
                         "Screen saver",
                         "Backup & restore",
                         "Device settings",
-                        "About shangOS");
+                        "About shangOS",
+                        "Check for updates");
         for (boolean below : new boolean[] {false, true})
             for (boolean animates : new boolean[] {false, true})
                 for (boolean debug : new boolean[] {false, true}) {
@@ -225,7 +226,7 @@ public class SettingsRowsTest {
             assertTrue(s.titleKey, s.titleKey.matches("[a-z][a-z0-9_]*"));
             assertTrue(s.id, TestStrings.has(s.titleKey));
         }
-        assertEquals(37, SettingsRows.all().size());
+        assertEquals(38, SettingsRows.all().size());
     }
 
     @Test
@@ -269,7 +270,8 @@ public class SettingsRowsTest {
                         "screensaver",
                         "backup",
                         "device",
-                        "about"),
+                        "about",
+                        "update-check"),
                 allIds());
     }
 
@@ -318,7 +320,7 @@ public class SettingsRowsTest {
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,
                     SettingsRows.HIDDEN, SettingsRows.PROFILE, SettingsRows.LOCKED_APPS,
-                    SettingsRows.BACKUP
+                    SettingsRows.BACKUP, SettingsRows.UPDATE_CHECK
                 }) assertNotNull(id, SettingsRows.of(id));
     }
 

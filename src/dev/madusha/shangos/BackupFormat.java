@@ -27,9 +27,10 @@ import java.util.TreeSet;
  * read): appearance (wallpaper, look, photo marker, glass strength, name, layout size, tile shape,
  * status icons, names on tiles, home style, All apps place, Home layout rows, Home layout, folders,
  * app names, Home rows, widgets order/off), all-apps order/hidden, motion/sound/performance (flags,
- * performance, clock, Now Playing chip, calm), weather/city/temperature preferences (weather,
- * posters, offline, temperature unit), setup progress (setup_done, setup_step), the debug preview
- * width, and schema 4 profiles: the {@code profiles} registry, {@code active_profile}, and dynamic
+ * performance, clock, Now Playing chip, calm), weather/city/temperature preferences and network
+ * preferences (weather, posters, offline, update check, temperature unit), setup progress
+ * (setup_done, setup_step), the debug preview width, and schema 4 profiles: the {@code profiles}
+ * registry, {@code active_profile}, and dynamic
  * namespaced personalisation keys {@code p.<validId>.<profileKey>} (see {@link ProfileKeys},
  * including kid_allowed and locked). Older v1 backups with the pre-schema-4 base keys are still
  * accepted and restored into the active/default profile namespace.
@@ -143,6 +144,7 @@ final class BackupFormat {
         ALLOWED.put("status_mode", Kind.STRING);
         ALLOWED.put("temp_unit", Kind.STRING);
         ALLOWED.put("tile_shape", Kind.STRING);
+        ALLOWED.put("update_check", Kind.BOOLEAN);
         ALLOWED.put("wallpaper", Kind.INTEGER);
         ALLOWED.put("weather", Kind.BOOLEAN);
         ALLOWED.put("widget_off", Kind.STRING);

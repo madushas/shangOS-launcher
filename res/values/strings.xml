@@ -64,6 +64,7 @@
     <string name="privacy_summary_idle">Idle</string>
     <string name="privacy_use_weather">Weather</string>
     <string name="privacy_use_posters">Posters</string>
+    <string name="privacy_use_update_check">Update check</string>
     <string name="privacy_toast_unavailable">This screen is not available on this TV.</string>
     <string name="privacy_posters_wifi_short">Wi-Fi and Ethernet</string>
     <string name="privacy_posters_wifi_only">Wi-Fi and Ethernet only</string>
@@ -76,7 +77,7 @@
     <string name="privacy_row_network">Network</string>
     <string name="privacy_network_value_none">None in this build</string>
     <string name="privacy_toast_no_network_permission">This build has no network permission.</string>
-    <string name="privacy_info_network">Only two optional features use the network: Weather and remote posters. There is no analytics, no crash reporting, no account and no update check. Offline mode switches both off at once. OK turns it on or off.</string>
+    <string name="privacy_info_network">Only three optional features use the network: Weather (api.open-meteo.com), remote posters, and Check for updates (api.github.com). There is no analytics, no crash reporting and no account. The update check is off until you choose Check now, reads only the latest release tag, and never downloads or opens a browser. Offline mode switches all three off at once. OK turns it on or off.</string>
     <string name="privacy_info_network_offline_build">This build was made without the Internet permission, so the system refuses every connection before it starts, whatever the settings say.</string>
     <string name="privacy_row_weather">Weather</string>
     <string name="privacy_info_weather">Off until you turn it on. When on, the launcher asks open-meteo.com for the forecast. That service sees this TV\'s internet address and the rounded coordinates of your time zone\'s main city (about 1 km), and nothing else: no name, no account, no device identifier.</string>
@@ -147,6 +148,7 @@
     <string name="settings_row_backup_title">Backup &amp; restore</string>
     <string name="settings_row_device_title">Device settings</string>
     <string name="settings_row_about_title">About shangOS</string>
+    <string name="settings_row_update_check_title">Check for updates</string>
 
     <string name="settings_site_label_privacy">Privacy</string>
     <string name="settings_site_label_about">System: About</string>
@@ -169,7 +171,7 @@
     <string name="settings_site_temperature_text">Automatic follows the country of the city, or choose Celsius or Fahrenheit.</string>
     <string name="settings_site_apps_order_text">How the Apps tab is ordered: your own order, A to Z, or recently used (from 0.6.0).</string>
     <string name="settings_site_hidden_text">The apps hidden from Home; choose one to show it again (from 0.6.0).</string>
-    <string name="settings_site_privacy_text">Switches for weather and posters, a runtime Offline mode, and the signing fingerprint of this build.</string>
+    <string name="settings_site_privacy_text">Live state of weather, posters and the opt-in update check, a runtime Offline mode, and the signing fingerprint of this build.</string>
     <string name="settings_site_setup_text">Shows the first-run walkthrough again, with a QR code for the setup page.</string>
     <string name="settings_site_about_text">Version, credits and licences.</string>
 
@@ -202,6 +204,7 @@
     <string name="settings_device_about">Network, picture, sound and accounts.</string>
     <string name="settings_about_preview_title">About %1$s</string>
     <string name="settings_about_about">Version %1$s · based on Luma TV (MIT)</string>
+    <string name="settings_update_check_about">The third optional network feature. Off until you choose Check now. Then shangOS asks api.github.com for the latest release tag and compares only that version with this build. It never downloads an update and never opens a browser. GitHub is asked only when you choose Check now.</string>
     <string name="settings_language_about">The language for shangOS and dates. System default follows this TV.</string>
 
     <!-- First-run setup guide and choices. -->
@@ -221,7 +224,7 @@
     <string name="setup_step_performance_title">Made to fit your TV</string>
     <string name="setup_step_performance_body">It checked this TV: %1$s. %2$s Auto follows that advice; Quality and Light override it. You can change it any time in Settings.</string>
     <string name="setup_step_privacy_title">Your privacy</string>
-    <string name="setup_step_privacy_body_online">It works fully offline. Only two optional features use the internet, and both can be turned off here. Nothing else ever leaves this TV.</string>
+    <string name="setup_step_privacy_body_online">It works fully offline. Only three optional features use the internet: weather, remote posters and the update check. Each is off unless you choose it, and nothing else ever leaves this TV.</string>
     <string name="setup_step_privacy_body_offline">This build has no internet permission at all, so the system blocks every connection. There is nothing to configure here.</string>
     <string name="setup_step_style_title">How should Home look?</string>
     <string name="setup_step_style_body">%1$s You can switch any time in Settings, Appearance, Home style.</string>
@@ -263,7 +266,7 @@
     <string name="backup_menu_restore">Restore from file</string>
     <string name="backup_menu_included">What is included?</string>
     <string name="backup_included_title">What is included?</string>
-    <string name="backup_included_body">Included: your settings (appearance, wallpaper and photo, name, Home style, layout, folders, app order, hidden apps, custom app names, widgets, motion, sound, performance, weather and temperature preferences, setup progress), your photo, and custom tile pictures for installed apps.\n\nNot included: PINs (when they exist), signing keys (never stored), recent apps, weather and pinned-city caches, crash records, permission grants (they stay with this TV), and What\'s new bookkeeping. A backup is a local file you choose; it is not encrypted.</string>
+    <string name="backup_included_body">Included: your settings (appearance, wallpaper and photo, name, Home style, layout, folders, app order, hidden apps, custom app names, widgets, motion, sound, performance, weather, update check and temperature preferences, setup progress), your photo, and custom tile pictures for installed apps.\n\nNot included: PINs (when they exist), signing keys (never stored), recent apps, weather and pinned-city caches, crash records, permission grants (they stay with this TV), and What\'s new bookkeeping. A backup is a local file you choose; it is not encrypted.</string>
     <string name="backup_no_picker">This TV can\'t open a file picker.</string>
     <string name="backup_saved_title">Backup saved</string>
     <string name="backup_saved_body">Your settings and pictures were saved to the file you chose. Keep it private: it is not encrypted.</string>
@@ -758,6 +761,19 @@
     <string name="moon_phase_waning_gibbous">Waning gibbous</string>
     <string name="moon_phase_last_quarter">Last quarter</string>
     <string name="moon_phase_waning_crescent">Waning crescent</string>
+
+    <!-- Opt-in update check (third optional network feature). -->
+    <string name="update_check_check_now">Check now</string>
+    <string name="update_check_check_again">Check again</string>
+    <string name="update_check_turn_off">Turn off</string>
+    <string name="update_check_value_unavailable">Unavailable</string>
+    <string name="update_check_result_available">A newer version is available on GitHub: %1$s. This build only compares the latest release tag from api.github.com; it never downloads or installs an update and never opens a browser. To update, visit GitHub on another device and download the release.</string>
+    <string name="update_check_result_up_to_date">You are up to date. The latest release tag on api.github.com is %1$s; nothing was downloaded.</string>
+    <string name="update_check_result_off">Check for updates is off. Turn it on with Check now to ask api.github.com for the latest release tag; nothing was sent.</string>
+    <string name="update_check_result_offline_build">Unavailable in this offline build. This build has no internet permission, so nothing was sent to api.github.com.</string>
+    <string name="update_check_result_offline_mode">Unavailable while Offline mode is on. Turn Offline mode off in Settings, Privacy to ask api.github.com for the latest release tag; nothing was sent.</string>
+    <string name="update_check_result_network">Could not check for updates: api.github.com could not be reached or returned an error. Nothing was downloaded; try Check again later.</string>
+    <string name="update_check_result_response">Could not read a valid release tag from api.github.com. Nothing was downloaded; try Check again later.</string>
 
     <!-- Network receipt labels. -->
     <string name="net_receipt_no_activity">No activity yet</string>

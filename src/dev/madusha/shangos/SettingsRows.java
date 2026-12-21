@@ -160,6 +160,7 @@ final class SettingsRows {
     static final String BACKUP = "backup";
     static final String DEVICE = "device";
     static final String ABOUT = "about";
+    static final String UPDATE_CHECK = "update-check";
 
     private static final List<Spec> ALL = new ArrayList<>();
 
@@ -471,6 +472,14 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 "settings_site_label_about",
                 "settings_site_about_text");
+        row(
+                Section.SYSTEM,
+                UPDATE_CHECK,
+                "settings_row_update_check_title",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
     }
 
     /** Every row, in order. */

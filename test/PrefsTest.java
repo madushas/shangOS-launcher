@@ -889,4 +889,28 @@ public class PrefsTest {
         old.data.put("active_profile", "me");
         assertEquals("Me", new Prefs(pseudo, old).profiles().get(0).name);
     }
+
+    @Test
+    public void updateCheckIsGlobalOffByDefaultAndBackedUp() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(W, f);
+        assertFalse(p.updateCheck());
+        assertFalse(f.contains("update_check"));
+        p.setUpdateCheck(true);
+        assertTrue(p.updateCheck());
+        assertTrue(f.getBoolean("update_check", false));
+        assertTrue(p.createProfile(new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        assertTrue("update_check is global, not per profile", p.updateCheck());
+        assertFalse(f.contains("p.kid.update_check"));
+        p.setActiveProfile("me");
+        assertEquals(BackupFormat.Kind.BOOLEAN, BackupFormat.kindOf("update_check"));
+        assertTrue(BackupFormat.allowedKey("update_check"));
+        Map<String, Object> backup = BackupFormat.collect(p.backupMap());
+        assertTrue(backup.containsKey("update_check"));
+        assertEquals(Boolean.TRUE, backup.get("update_check"));
+        p.setUpdateCheck(false);
+        p.restoreSettings(backup);
+        assertTrue(p.updateCheck());
+    }
 }

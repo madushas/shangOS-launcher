@@ -329,7 +329,7 @@ def page_setup():
 <p>The wizard is five short steps. Move with the arrow keys (or <kbd>j</kbd>/<kbd>k</kbd>), choose with <kbd>Enter</kbd>, switch options with <kbd>Space</kbd>, go back with <kbd>Esc</kbd>, quit with <kbd>q</kbd>.</p>
 <ol class="steps">
 <li><div><h3>TV</h3><p>Lists TVs adb already knows, TVs announcing Wireless debugging on your network, and addresses you saved. Or type an address, or pair with a code. It checks the TV runs Android 12 or newer.</p></div></li>
-<li><div><h3>Build</h3><p><strong>Standard</strong>, or <strong>Offline</strong> which has no internet permission at all (no weather, no remote posters).</p></div></li>
+<li><div><h3>Build</h3><p><strong>Standard</strong>, or <strong>Offline</strong> which has no internet permission at all (no weather, no remote posters, no update check).</p></div></li>
 <li><div><h3>Options</h3><p>Optional permissions, making it the home screen, a faster compile, the screen saver, and <a href="#block-ads">ad and tracker blocking</a> (off unless you tick it).</p></div></li>
 <li><div><h3>Review</h3><p>Shows the exact commands, then asks once.</p></div></li>
 <li><div><h3>Install</h3><p>Downloads the release from GitHub, checks its SHA-256 against the published <code>SHA256SUMS</code>, installs it, and applies your options. Every command that changes the TV is printed first, on a line starting with <code>+</code>.</p></div></li>
@@ -498,10 +498,10 @@ def page_guide():
     ])))
     s.append(("privacy", "Privacy controls", """
 <p>One Settings screen shows the live state of everything that can touch the network.</p>
-<ul><li><strong>Weather</strong> is off until you turn it on, and tells you what it will send before the first request.</li><li><strong>Remote posters</strong>: Off, Wi-Fi and Ethernet only, or Always.</li><li><strong>Offline mode</strong> stops the app&rsquo;s own network use at once, without reinstalling.</li><li><strong>Network activity</strong> shows a local receipt of recent attempts and outcomes: time, host, kind and outcome. No URLs, paths, bodies or tokens are stored; it is never uploaded, and Clear removes it.</li><li><strong>This build</strong> shows the SHA-256 fingerprint of the installed APK to compare with the release notes.</li></ul>
+<ul><li><strong>Weather</strong> is off until you turn it on, and tells you what it will send before the first request.</li><li><strong>Remote posters</strong>: Off, Wi-Fi and Ethernet only, or Always.</li><li><strong>Check for updates</strong> is off by default; choosing Check now in Settings asks <code>api.github.com</code> for the latest release tag only and never downloads, installs or opens a browser.</li><li><strong>Offline mode</strong> stops the app&rsquo;s own network use at once, without reinstalling.</li><li><strong>Network activity</strong> shows a local receipt of recent attempts and outcomes: time, host, kind and outcome. No URLs, paths, bodies or tokens are stored; it is never uploaded, and Clear removes it.</li><li><strong>This build</strong> shows the SHA-256 fingerprint of the installed APK to compare with the release notes.</li></ul>
 <p>For the full list see <a href="/privacy/">Privacy</a>.</p>"""))
     s.append(("updates", "Updates and removal", """
-<p>shangOS does not update itself. New releases are signed with the same key, so you install them over the old one (run the setup wizard again, or <code>adb install -r</code>) and keep your order, name and wallpaper. To go back to your TV&rsquo;s launcher, see <a href="/setup/#undo">Undo</a>.</p>"""))
+<p>shangOS does not update or install itself. Settings, Check for updates is off by default; if you choose Check now, it reads the latest release tag from <code>api.github.com</code> and says whether a newer version exists. It never downloads a file or opens a browser. New releases are signed with the same key, so you install them over the old one (run the setup wizard again, or <code>adb install -r</code>) and keep your order, name and wallpaper. To go back to your TV&rsquo;s launcher, see <a href="/setup/#undo">Undo</a>.</p>"""))
     s.append(("benchmarks", "Measure your own TV", f"""
 <p>The numbers on the home page come from one TV. To measure yours, install shangOS (and, if you like, Luma TV) on it and run the benchmark from a copy of the <a href="{REPO}" rel="noopener">repository</a>. It runs each launcher in turn, with the same steps and the same wallpaper, and gives the TV&rsquo;s original Home back at the end.</p>
 {term([("p", "tools/bench.sh -s 192.168.1.50:5555"), ("c", "# writes docs/data/bench.json: which TV, which versions, when, and every number")], "Repository folder")}
@@ -518,9 +518,10 @@ def page_guide():
 def page_privacy():
     s = []
     s.append(("network", "What can use the network", """
-<p>Two features in the Standard build can open a network connection. Both are under your control. The Offline build has neither.</p>""" + table(["Feature", "When", "What is sent, and to whom"], [
+<p>Three features in the Standard build can open a network connection. All are under your control, and all are off unless you choose them. The Offline build has none.</p>""" + table(["Feature", "When", "What is sent, and to whom"], [
         ["Weather", "Only if you turn it on. Off by default.", "An HTTPS request to <code>api.open-meteo.com</code> with a coarse location (two decimals, about 1&nbsp;km) of the city you chose in setup or Settings (picked from a list built into the app, so choosing it sends nothing), or else the main city of your TV&rsquo;s time zone. It is never taken from GPS or looked up from your internet address. Open-Meteo sees the request and your internet address, as any website would."],
         ["Poster pictures", "Wi-Fi and Ethernet only, by default. You can set it to Off or Always.", "Streaming apps publish a poster address for their Continue watching items. shangOS fetches that picture from the address the app gave. It does not fetch from addresses on your home network."],
+        ["Update check", "Only when you choose Check now in Settings. Off by default.", "An HTTPS request to <code>api.github.com</code> at one fixed path for this repository&rsquo;s latest release, reading only the release tag (such as <code>v1.2.3</code>) for version comparison. Nothing is downloaded, installed or opened in a browser, and no account, identifier or report is sent."],
     ]) + """
 <div class="callout"><h3>Offline, two ways</h3><p><strong>Offline mode</strong> in Settings, Privacy stops the app&rsquo;s own network use immediately. The <strong>Offline build</strong> is compiled without the <code>INTERNET</code> permission, so Android itself refuses it any network access.</p></div>"""))
     s.append(("receipt", "Network activity receipt", """
@@ -533,7 +534,7 @@ def page_privacy():
         ["<code>REQUEST_DELETE_PACKAGES</code>", "Lets shangOS ask Android to show its uninstall confirmation. Nothing is removed unless you confirm there.", "When you choose Uninstall" + nx("0.4.5")],
         ["Accessibility service: shangOS power button", "Optional and off until you turn it on in Accessibility. Its only job is to open the TV&rsquo;s own power dialog when you press the power button. It is declared with no access to the screen&rsquo;s content and ignores every event.", "Only if you turn it on" + nx("0.6.4")],
         ["<code>ACCESS_NETWORK_STATE</code>", "Tells whether you are on Wi-Fi or Ethernet before fetching posters.", "System"],
-        ["<code>INTERNET</code>", "Weather and poster pictures. Not present in the Offline build.", "Standard build only"],
+        ["<code>INTERNET</code>", "Weather, poster pictures and the opt-in update check. Not present in the Offline build.", "Standard build only"],
     ])))
     s.append(("dns", "Ad blocking is separate", f"""
 <p>The optional ad and tracker filter is a setting of your TV, not a feature of the app. shangOS does not look up or send any names itself. If you switch it on, the DNS provider you chose sees the domain names your TV looks up, for every app. See <a href="/setup/#block-ads">the setup page</a> for what to weigh first.</p>"""))
@@ -541,12 +542,12 @@ def page_privacy():
 <p>Your settings, app order, name, cached pictures and the bounded network activity receipt live in the app&rsquo;s private storage on the TV. Cloud backup is switched off in the app&rsquo;s manifest (<code>allowBackup=false</code>). Uninstalling removes all of it.</p>
 <p>There are no accounts, no analytics, no crash reporting and no identifiers. This website sets no cookies and loads nothing from other sites; the only thing it remembers, in your browser, is your theme choice.</p>"""))
     s.append(("audit", "Check it yourself", f"""
-<p>All network code is in one file, <code>Net.java</code>, and the repository&rsquo;s audit script fails if sockets or web views appear anywhere else. Settings holds all preferences in <code>Prefs.java</code>.</p>
+<p>All network code is in one file, <code>Net.java</code>, and the repository&rsquo;s audit script fails if sockets or web views appear anywhere else. JSON is locked to the weather forecast on <code>api.open-meteo.com</code> and the single latest-release path on <code>api.github.com</code>. Settings holds all preferences in <code>Prefs.java</code>.</p>
 <p>To confirm you are running the build you think you are, open Settings, Privacy, This build on the TV and compare the SHA-256 fingerprint with the one in the release notes on <a href="{LATEST}" rel="noopener">GitHub</a>. This page mirrors the Privacy screen in the app.</p>"""))
     return doc_page("/privacy/", "/privacy/", "Privacy | shangOS",
                     "Exactly what shangOS sends over the network and when, which permissions it asks for, and what it stores. No accounts, analytics or trackers.",
                     "Privacy", "What shangOS sends, and when",
-                    "No accounts, no analytics, no crash reports, no identifiers. Two optional features can use the internet, and the Offline build has neither.", s)
+                    "No accounts, no analytics, no crash reports, no identifiers. Three optional features can use the internet, and the Offline build has none.", s)
 
 
 def page_licenses():

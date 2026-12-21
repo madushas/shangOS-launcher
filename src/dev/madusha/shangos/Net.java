@@ -25,12 +25,14 @@ import javax.net.ssl.HttpsURLConnection;
  * must be a public one (checked before connecting, and again on every redirect, at most {@link
  * #MAX_REDIRECTS}); the response must have the expected content type and stay under a byte cap;
  * fixed timeouts; one generic User-Agent shared by every install. JSON is fetched only from {@link
- * #JSON_HOSTS}.
+ * #JSON_HOSTS}, and each JSON host has a fixed path policy ({@link #jsonPathAllowed}): the weather
+ * forecast path on api.open-meteo.com, or the single latest-release path on api.github.com.
  *
  * <p>Known limit: DNS is resolved once for the check and again by the HTTP stack when it connects,
  * so a hostile DNS server could answer differently the second time (DNS rebinding). The impact is
- * bounded: only image bytes or the weather JSON are fetched, nothing is shown from the response
- * except a decoded picture, and no cookies or credentials are sent.
+ * bounded: only image bytes, the weather JSON or the release tag string are fetched, nothing is
+ * shown from the response except a decoded picture or a validated version tag, and no cookies or
+ * credentials are sent.
  *
  * <p>In the offline build ({@code Flavor.NETWORK == false}) the app has no INTERNET permission and
  * every call here fails with {@link Disabled} before touching a socket.
@@ -64,7 +66,23 @@ final class Net {
     static final int MAX_IMAGE = 3_000_000, MAX_JSON = 200_000, MAX_REDIRECTS = 2;
 
     /** The only hosts JSON is fetched from. */
-    static final String[] JSON_HOSTS = {"api.open-meteo.com"};
+    static final String[] JSON_HOSTS = {"api.open-meteo.com", "api.github.com"};
+
+    /** The one path allowed on api.github.com (the update check's latest release tag). */
+    static final String GITHUB_LATEST_PATH =
+            "/repos/madushas/shangos-launcher/releases/latest";
+
+    /**
+     * Pure path policy for {@link #JSON_HOSTS}: api.open-meteo.com only weather forecast requests,
+     * api.github.com only the single latest-release metadata path. Paths are case-sensitive and
+     * encoded traversal is rejected separately by {@link #checkQuiet}.
+     */
+    static boolean jsonPathAllowed(String host, String path) {
+        if (host == null || path == null) return false;
+        if ("api.github.com".equalsIgnoreCase(host)) return GITHUB_LATEST_PATH.equals(path);
+        if ("api.open-meteo.com".equalsIgnoreCase(host)) return "/v1/forecast".equals(path);
+        return false;
+    }
 
     /** Receives one bounded local receipt event per policy/fetch outcome; never bodies or paths. */
     interface Recorder {
@@ -175,6 +193,12 @@ final class Net {
             boolean ok = false;
             for (String h : JSON_HOSTS) ok |= h.equalsIgnoreCase(host);
             if (!ok) throw new Blocked("host not allowed");
+            String path = url.getPath();
+            if (path == null || path.indexOf('%') >= 0 || !jsonPathAllowed(host, path))
+                throw new Blocked("path not allowed");
+            if (url.getRef() != null) throw new Blocked("fragment");
+            if ("api.github.com".equalsIgnoreCase(host) && url.getQuery() != null)
+                throw new Blocked("query not allowed");
         }
         InetAddress[] all = resolver.resolve(host);
         if (all == null || all.length == 0) throw new UnknownHostException(host);
@@ -291,7 +315,7 @@ final class Net {
         }
     }
 
-    /** The weather JSON (host-locked to {@link #JSON_HOSTS}). */
+    /** JSON from the fixed {@link #JSON_HOSTS} paths (weather forecast or release metadata). */
     static String json(String link) throws IOException {
         return new String(fetch(link, Kind.JSON, MAX_JSON), StandardCharsets.UTF_8);
     }

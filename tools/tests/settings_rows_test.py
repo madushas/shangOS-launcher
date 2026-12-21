@@ -84,6 +84,18 @@ class SettingsRowsTest(unittest.TestCase):
         privacy = [r["title"] for r in self.rows if r["section"] == "PRIVACY"]
         self.assertEqual(privacy, ["Privacy and permissions"])
 
+
+    def test_update_check_row_is_present_unlisted_and_in_system(self):
+        ids = [r["id"] for r in self.rows]
+        self.assertIn("update-check", ids)
+        row = next(r for r in self.rows if r["id"] == "update-check")
+        self.assertEqual(row["title"], "Check for updates")
+        self.assertEqual(row["section"], "SYSTEM")
+        self.assertEqual(row["kind"], "VALUE")
+        self.assertEqual(row["rule"], "ALWAYS")
+        self.assertIsNone(row["text"])
+        self.assertNotIn("System: Check for updates", dict(settings_rows.site_rows()))
+
     def test_site_table_has_the_same_22_rows(self):
         rows = settings_rows.site_rows()
         self.assertEqual(len(rows), 22)

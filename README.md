@@ -17,14 +17,17 @@ A hardware check picks how much the wallpaper animates (Light, Balanced or Quali
 | INTERNET permission | yes | **none**: Android blocks every connection |
 | Weather | **off** until you turn it on; contacts `api.open-meteo.com`. Your city comes from a list built into the app: no location lookup | not available |
 | Remote Up Next posters | Wi-Fi/Ethernet only by default; https only, never to local addresses | not available |
+| Update check | **off** until you choose Check now; contacts `api.github.com` for the latest release tag only; never downloads, installs or opens a browser | not available |
 | Network activity receipt | local only: host, kind, time and outcome of each attempt/result (e.g. allowed then succeeded or failed); no URLs, paths, bodies or tokens; Clear in Settings → Privacy; excluded from backups | same |
-| Analytics, crash reports, accounts, update checks | none | none |
+| Analytics, crash reports, accounts | none | none |
 | Cleartext http | refused (platform config and code) | refused |
 
 Settings → Privacy shows the live state of everything above, each permission, and this build's signing
 fingerprint. `Offline mode` there switches all network use off at runtime. Network activity opens the
 bounded local receipt of recent attempts and outcomes (at most 30 recent entries) and its Clear
-action; it is never uploaded and never stores URLs, paths, bodies or tokens.
+action; it is never uploaded and never stores URLs, paths, bodies or tokens. The update check is the
+third optional network feature: off by default, enabled only by choosing Check now in Settings → System,
+and limited to the fixed GitHub Releases latest-release path.
 
 ## Build
 Needs JDK 17+, the Android SDK (`build-tools`, `platforms;android-34`), python3, zip. Linux, macOS, or Windows via WSL2.

@@ -160,6 +160,106 @@ public class NetTest {
     }
 
     @Test
+    public void jsonHostsHavePurePathPolicies() throws Exception {
+        assertTrue(Net.jsonPathAllowed("api.github.com", Net.GITHUB_LATEST_PATH));
+        assertTrue(Net.jsonPathAllowed("API.GITHUB.COM", Net.GITHUB_LATEST_PATH));
+        assertFalse(Net.jsonPathAllowed("api.github.com", Net.GITHUB_LATEST_PATH + "/"));
+        assertFalse(
+                Net.jsonPathAllowed(
+                        "api.github.com", "/repos/madushas/shangos-launcher/releases"));
+        assertFalse(
+                Net.jsonPathAllowed(
+                        "api.github.com", "/repos/madushas/shangos-launcher/releases/LATEST"));
+        assertFalse(Net.jsonPathAllowed("api.github.com", "/v1/forecast"));
+        assertTrue(Net.jsonPathAllowed("api.open-meteo.com", "/v1/forecast"));
+        assertFalse(Net.jsonPathAllowed("api.open-meteo.com", "/v1/geocoding"));
+        assertFalse(Net.jsonPathAllowed("evil.example.com", "/v1/forecast"));
+        assertFalse(Net.jsonPathAllowed(null, "/v1/forecast"));
+        assertFalse(Net.jsonPathAllowed("api.github.com", null));
+        assertNotNull(
+                Net.check(
+                        "https://api.github.com/repos/madushas/shangos-launcher/releases/latest",
+                        Net.Kind.JSON,
+                        PUBLIC));
+        blocked(
+                "https://api.github.com/repos/madushas/shangos-launcher/releases",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com/repos/madushas/shangos-launcher/releases/latest/",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com/Repos/madushas/shangos-launcher/releases/latest",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com/repos/madushas/shangos-launcher/releases/latest?x=1",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com/repos/madushas/shangos-launcher/releases/latest#x",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com/repos/madushas/shangos-launcher/releases/la%74est",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com/v1/forecast?latitude=1&longitude=2",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.open-meteo.com/v1/geocoding?name=x",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.open-meteo.com/v1/forecast/../geocoding?name=x",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.open-meteo.com/v1/forecast%2F..%2Fgeocoding",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.open-meteo.com/v1/forecast#x",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com.evil.example.com/repos/madushas/shangos-launcher/releases/latest",
+                Net.Kind.JSON,
+                PUBLIC);
+        blocked(
+                "https://api.github.com:444/repos/madushas/shangos-launcher/releases/latest",
+                Net.Kind.JSON,
+                PUBLIC);
+    }
+
+    @Test
+    public void updateCheckReceiptRecordsHostOnlyForAllowedAndBlockedPaths() throws Exception {
+        Capture capture = new Capture();
+        Net.setRecorder(capture);
+        try {
+            assertNotNull(
+                    Net.check(
+                            "https://api.github.com/repos/madushas/shangos-launcher/releases/latest",
+                            Net.Kind.JSON,
+                            PUBLIC));
+            assertEquals(
+                    java.util.Arrays.asList("api.github.com|JSON|ALLOWED"), capture.events);
+            capture.events.clear();
+            blocked(
+                    "https://api.github.com/repos/madushas/shangos-launcher/releases/secret?token=x",
+                    Net.Kind.JSON,
+                    PUBLIC);
+            assertEquals(
+                    java.util.Arrays.asList("api.github.com|JSON|BLOCKED"), capture.events);
+        } finally {
+            Net.clearRecorder(capture);
+        }
+    }
+
+    @Test
     public void emptyResolutionIsAnError() {
         try {
             Net.check("https://x.example.com/a", Net.Kind.IMAGE, h -> new InetAddress[0]);

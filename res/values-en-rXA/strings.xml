@@ -65,6 +65,7 @@
     <string name="privacy_summary_idle">[Îdlé]</string>
     <string name="privacy_use_weather">[Wéáthér]</string>
     <string name="privacy_use_posters">[Pöstérs]</string>
+    <string name="privacy_use_update_check">[Üpdáté çhéçk]</string>
     <string name="privacy_toast_unavailable">[Thîs sçrééñ îs ñöt áváîláblé öñ thîs TV.]</string>
     <string name="privacy_posters_wifi_short">[Wî-Fî áñd Éthérñét]</string>
     <string name="privacy_posters_wifi_only">[Wî-Fî áñd Éthérñét öñlý]</string>
@@ -77,7 +78,7 @@
     <string name="privacy_row_network">[Ñétwörk]</string>
     <string name="privacy_network_value_none">[Ñöñé îñ thîs büîld]</string>
     <string name="privacy_toast_no_network_permission">[Thîs büîld hás ñö ñétwörk pérmîssîöñ.]</string>
-    <string name="privacy_info_network">[Öñlý twö öptîöñál féátürés üsé thé ñétwörk: Wéáthér áñd rémöté pöstérs. Théré îs ñö áñálýtîçs, ñö çrásh répörtîñg, ñö áççöüñt áñd ñö üpdáté çhéçk. Öfflîñé mödé swîtçhés böth öff át öñçé. ÖK türñs ît öñ ör öff.]</string>
+    <string name="privacy_info_network">[Öñlý thréé öptîöñál féátürés üsé thé ñétwörk: Wéáthér (ápî.öpéñ-météö.çöm), rémöté pöstérs, áñd Çhéçk för üpdátés (ápî.gîthüb.çöm). Théré îs ñö áñálýtîçs, ñö çrásh répörtîñg áñd ñö áççöüñt. Thé üpdáté çhéçk îs öff üñtîl ýöü çhöösé Çhéçk ñöw, réáds öñlý thé látést réléásé tág, áñd ñévér döwñlöáds ör öpéñs á bröwsér. Öfflîñé mödé swîtçhés áll thréé öff át öñçé. ÖK türñs ît öñ ör öff.]</string>
     <string name="privacy_info_network_offline_build">[Thîs büîld wás mádé wîthöüt thé Îñtérñét pérmîssîöñ, sö thé sýstém réfüsés évérý çöññéçtîöñ béföré ît stárts, whátévér thé séttîñgs sáý.]</string>
     <string name="privacy_row_weather">[Wéáthér]</string>
     <string name="privacy_info_weather">[Öff üñtîl ýöü türñ ît öñ. Whéñ öñ, thé láüñçhér ásks öpéñ-météö.çöm för thé föréçást. Thát sérvîçé séés thîs TV\'s îñtérñét áddréss áñd thé röüñdéd çöördîñátés öf ýöür tîmé zöñé\'s máîñ çîtý (áböüt 1 km), áñd ñöthîñg élsé: ñö ñámé, ñö áççöüñt, ñö dévîçé îdéñtîfîér.]</string>
@@ -148,6 +149,7 @@
     <string name="settings_row_backup_title">[Báçküp &amp; réstöré]</string>
     <string name="settings_row_device_title">[Dévîçé séttîñgs]</string>
     <string name="settings_row_about_title">[Áböüt sháñgÖS]</string>
+    <string name="settings_row_update_check_title">[Çhéçk för üpdátés]</string>
 
     <string name="settings_site_label_privacy">[Prîváçý]</string>
     <string name="settings_site_label_about">[Sýstém: Áböüt]</string>
@@ -170,7 +172,7 @@
     <string name="settings_site_temperature_text">[Áütömátîç föllöws thé çöüñtrý öf thé çîtý, ör çhöösé Çélsîüs ör Fáhréñhéît.]</string>
     <string name="settings_site_apps_order_text">[Höw thé Ápps táb îs ördéréd: ýöür öwñ ördér, Á tö Z, ör réçéñtlý üséd (fröm 0.6.0).]</string>
     <string name="settings_site_hidden_text">[Thé ápps hîddéñ fröm Hömé; çhöösé öñé tö shöw ît ágáîñ (fröm 0.6.0).]</string>
-    <string name="settings_site_privacy_text">[Swîtçhés för wéáthér áñd pöstérs, á rüñtîmé Öfflîñé mödé, áñd thé sîgñîñg fîñgérprîñt öf thîs büîld.]</string>
+    <string name="settings_site_privacy_text">[Lîvé státé öf wéáthér, pöstérs áñd thé öpt-îñ üpdáté çhéçk, á rüñtîmé Öfflîñé mödé, áñd thé sîgñîñg fîñgérprîñt öf thîs büîld.]</string>
     <string name="settings_site_setup_text">[Shöws thé fîrst-rüñ wálkthröügh ágáîñ, wîth á QR çödé för thé sétüp págé.]</string>
     <string name="settings_site_about_text">[Vérsîöñ, çrédîts áñd lîçéñçés.]</string>
 
@@ -203,6 +205,7 @@
     <string name="settings_device_about">[Ñétwörk, pîçtüré, söüñd áñd áççöüñts.]</string>
     <string name="settings_about_preview_title">[Áböüt %1$s]</string>
     <string name="settings_about_about">[Vérsîöñ %1$s · báséd öñ Lümá TV (MÎT)]</string>
+    <string name="settings_update_check_about">[Thé thîrd öptîöñál ñétwörk féátüré. Öff üñtîl ýöü çhöösé Çhéçk ñöw. Théñ sháñgÖS ásks ápî.gîthüb.çöm för thé látést réléásé tág áñd çömpárés öñlý thát vérsîöñ wîth thîs büîld. Ît ñévér döwñlöáds áñ üpdáté áñd ñévér öpéñs á bröwsér. GîtHüb îs áskéd öñlý whéñ ýöü çhöösé Çhéçk ñöw.]</string>
     <string name="settings_language_about">[Thé láñgüágé för sháñgÖS áñd dátés. Sýstém défáült föllöws thîs TV.]</string>
 
     <!-- First-run setup guide and choices. -->
@@ -222,7 +225,7 @@
     <string name="setup_step_performance_title">[Mádé tö fît ýöür TV]</string>
     <string name="setup_step_performance_body">[Ît çhéçkéd thîs TV: %1$s. %2$s Áütö föllöws thát ádvîçé; Qüálîtý áñd Lîght övérrîdé ît. Ýöü çáñ çháñgé ît áñý tîmé îñ Séttîñgs.]</string>
     <string name="setup_step_privacy_title">[Ýöür prîváçý]</string>
-    <string name="setup_step_privacy_body_online">[Ît wörks füllý öfflîñé. Öñlý twö öptîöñál féátürés üsé thé îñtérñét, áñd böth çáñ bé türñéd öff héré. Ñöthîñg élsé évér léávés thîs TV.]</string>
+    <string name="setup_step_privacy_body_online">[Ît wörks füllý öfflîñé. Öñlý thréé öptîöñál féátürés üsé thé îñtérñét: wéáthér, rémöté pöstérs áñd thé üpdáté çhéçk. Éáçh îs öff üñléss ýöü çhöösé ît, áñd ñöthîñg élsé évér léávés thîs TV.]</string>
     <string name="setup_step_privacy_body_offline">[Thîs büîld hás ñö îñtérñét pérmîssîöñ át áll, sö thé sýstém blöçks évérý çöññéçtîöñ. Théré îs ñöthîñg tö çöñfîgüré héré.]</string>
     <string name="setup_step_style_title">[Höw shöüld Hömé löök?]</string>
     <string name="setup_step_style_body">[%1$s Ýöü çáñ swîtçh áñý tîmé îñ Séttîñgs, Áppéáráñçé, Hömé stýlé.]</string>
@@ -264,7 +267,7 @@
     <string name="backup_menu_restore">[Réstöré fröm fîlé]</string>
     <string name="backup_menu_included">[Whát îs îñçlüdéd?]</string>
     <string name="backup_included_title">[Whát îs îñçlüdéd?]</string>
-    <string name="backup_included_body">[Îñçlüdéd: ýöür séttîñgs (áppéáráñçé, wállpápér áñd phötö, ñámé, Hömé stýlé, láýöüt, földérs, ápp ördér, hîddéñ ápps, çüstöm ápp ñámés, wîdgéts, mötîöñ, söüñd, pérförmáñçé, wéáthér áñd témpérátüré préféréñçés, sétüp prögréss), ýöür phötö, áñd çüstöm tîlé pîçtürés för îñstálléd ápps.\n\nÑöt îñçlüdéd: PÎÑs (whéñ théý éxîst), sîgñîñg kéýs (ñévér störéd), réçéñt ápps, wéáthér áñd pîññéd-çîtý çáçhés, çrásh réçörds, pérmîssîöñ gráñts (théý stáý wîth thîs TV), áñd Whát\'s ñéw böökkéépîñg. Á báçküp îs á löçál fîlé ýöü çhöösé; ît îs ñöt éñçrýptéd.]</string>
+    <string name="backup_included_body">[Îñçlüdéd: ýöür séttîñgs (áppéáráñçé, wállpápér áñd phötö, ñámé, Hömé stýlé, láýöüt, földérs, ápp ördér, hîddéñ ápps, çüstöm ápp ñámés, wîdgéts, mötîöñ, söüñd, pérförmáñçé, wéáthér, üpdáté çhéçk áñd témpérátüré préféréñçés, sétüp prögréss), ýöür phötö, áñd çüstöm tîlé pîçtürés för îñstálléd ápps.\n\nÑöt îñçlüdéd: PÎÑs (whéñ théý éxîst), sîgñîñg kéýs (ñévér störéd), réçéñt ápps, wéáthér áñd pîññéd-çîtý çáçhés, çrásh réçörds, pérmîssîöñ gráñts (théý stáý wîth thîs TV), áñd Whát\'s ñéw böökkéépîñg. Á báçküp îs á löçál fîlé ýöü çhöösé; ît îs ñöt éñçrýptéd.]</string>
     <string name="backup_no_picker">[Thîs TV çáñ\'t öpéñ á fîlé pîçkér.]</string>
     <string name="backup_saved_title">[Báçküp sávéd]</string>
     <string name="backup_saved_body">[Ýöür séttîñgs áñd pîçtürés wéré sávéd tö thé fîlé ýöü çhösé. Kéép ît prîváté: ît îs ñöt éñçrýptéd.]</string>
@@ -759,6 +762,19 @@
     <string name="moon_phase_waning_gibbous">[Wáñîñg gîbböüs]</string>
     <string name="moon_phase_last_quarter">[Lást qüártér]</string>
     <string name="moon_phase_waning_crescent">[Wáñîñg çrésçéñt]</string>
+
+    <!-- Opt-in update check (third optional network feature). -->
+    <string name="update_check_check_now">[Çhéçk ñöw]</string>
+    <string name="update_check_check_again">[Çhéçk ágáîñ]</string>
+    <string name="update_check_turn_off">[Türñ öff]</string>
+    <string name="update_check_value_unavailable">[Üñáváîláblé]</string>
+    <string name="update_check_result_available">[Á ñéwér vérsîöñ îs áváîláblé öñ GîtHüb: %1$s. Thîs büîld öñlý çömpárés thé látést réléásé tág fröm ápî.gîthüb.çöm; ît ñévér döwñlöáds ör îñstálls áñ üpdáté áñd ñévér öpéñs á bröwsér. Tö üpdáté, vîsît GîtHüb öñ áñöthér dévîçé áñd döwñlöád thé réléásé.]</string>
+    <string name="update_check_result_up_to_date">[Ýöü áré üp tö dáté. Thé látést réléásé tág öñ ápî.gîthüb.çöm îs %1$s; ñöthîñg wás döwñlöádéd.]</string>
+    <string name="update_check_result_off">[Çhéçk för üpdátés îs öff. Türñ ît öñ wîth Çhéçk ñöw tö ásk ápî.gîthüb.çöm för thé látést réléásé tág; ñöthîñg wás séñt.]</string>
+    <string name="update_check_result_offline_build">[Üñáváîláblé îñ thîs öfflîñé büîld. Thîs büîld hás ñö îñtérñét pérmîssîöñ, sö ñöthîñg wás séñt tö ápî.gîthüb.çöm.]</string>
+    <string name="update_check_result_offline_mode">[Üñáváîláblé whîlé Öfflîñé mödé îs öñ. Türñ Öfflîñé mödé öff îñ Séttîñgs, Prîváçý tö ásk ápî.gîthüb.çöm för thé látést réléásé tág; ñöthîñg wás séñt.]</string>
+    <string name="update_check_result_network">[Çöüld ñöt çhéçk för üpdátés: ápî.gîthüb.çöm çöüld ñöt bé réáçhéd ör rétürñéd áñ érrör. Ñöthîñg wás döwñlöádéd; trý Çhéçk ágáîñ látér.]</string>
+    <string name="update_check_result_response">[Çöüld ñöt réád á válîd réléásé tág fröm ápî.gîthüb.çöm. Ñöthîñg wás döwñlöádéd; trý Çhéçk ágáîñ látér.]</string>
 
     <!-- Network receipt labels. -->
     <string name="net_receipt_no_activity">[Ñö áçtîvîtý ýét]</string>

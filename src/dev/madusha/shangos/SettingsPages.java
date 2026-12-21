@@ -38,6 +38,7 @@ final class SettingsPages {
     private final LookSettings look;
     private final ProfileLink profiles;
     private final LockedAppsSettings lockedApps;
+    private final UpdateSettings updateCheck;
     private final HashMap<String, SettingsRow> byId = new HashMap<>();
 
     SettingsPages(
@@ -81,6 +82,7 @@ final class SettingsPages {
                 new LockedAppsSettings(
                         activity, ui, prefs, overlays, profiles.repo(), host::reload);
         homeRows = new HomeRowSettings(activity, prefs, overlays, host::reload);
+        updateCheck = new UpdateSettings(activity, ui, prefs, overlays);
         look = new LookSettings(prefs, ui, overlays, host::reload);
         appearance();
         motion();
@@ -537,6 +539,15 @@ final class SettingsPages {
                                         ui.string(
                                                 R.string.settings_about_about,
                                                 AboutScreen.version(activity)))));
+        add(
+                SettingsRow.value(
+                        UPDATE_CHECK,
+                        updateCheck::label,
+                        () -> updateCheck.menu(host::reload, UPDATE_CHECK),
+                        help(
+                                0,
+                                ui.string(R.string.settings_row_update_check_title),
+                                updateCheck.about())));
     }
 
     private String widgetSummary() {
