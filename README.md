@@ -19,6 +19,8 @@ A hardware check picks how much the wallpaper animates (Light, Balanced or Quali
 | Remote Up Next posters | Wi-Fi/Ethernet only by default; https only, never to local addresses | not available |
 | Update check | **off** until you choose Check now; contacts `api.github.com` for the latest release tag only; never downloads, installs or opens a browser | not available |
 | Network activity receipt | local only: host, kind, time and outcome of each attempt/result (e.g. allowed then succeeded or failed); no URLs, paths, bodies or tokens; Clear in Settings → Privacy; excluded from backups | same |
+| Profiles, Kids mode and PIN | launcher-level only: limits what this launcher shows and opens; the PIN is a salted PBKDF2 hash and a convenience, not a system security boundary — Android, other launchers, TV settings or ADB can bypass it. Custom tile pictures are shared across profiles and recent apps are one TV-wide list filtered by visibility in 0.9 | same |
+| Local backup & restore | one local ZIP file you choose through the system file picker (no storage permission); **not encrypted**, so keep it private. Excludes PINs, recent apps, caches, crash records, permission grants, What's new bookkeeping and the network activity receipt | same |
 | Analytics, crash reports, accounts | none | none |
 | Cleartext http | refused (platform config and code) | refused |
 

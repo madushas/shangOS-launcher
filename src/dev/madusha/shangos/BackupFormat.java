@@ -23,6 +23,19 @@ import java.util.TreeSet;
  * Pure backup format v1: manifest, settings text and optional assets in one standard ZIP. No
  * Android classes or third-party libraries.
  *
+ * <p><b>Frozen compatibility surface for 1.0</b> (backup format v1; backups written by 0.9.1 must
+ * keep restoring in 1.0.0): ZIP entry names are exactly {@code manifest}, {@code settings}, {@code
+ * photo.jpg} and {@code tile_art/<64 lowercase hex>.img} (plus no directories, symlinks or other
+ * file types); the manifest is canonical {@code format=1}, {@code app=...}, {@code schema=N}, then
+ * sorted {@code asset=...} lines; settings are canonical sorted {@code key=type:value} lines with
+ * types {@code b/i/s/S}, UTF-8 percent-encoding and one trailing newline; schema up to {@link
+ * Prefs#SCHEMA} is accepted and a newer schema/format is rejected as a newer version; legacy
+ * schema-3 base keys map into the profile namespace via {@link RestoreSettings}; PIN/restore_txn/
+ * caches/unknown keys are excluded; caps are 10 MB archive, 50 entries, 64 KB settings, 16 KB
+ * manifest, 24 MB photo and 4 MB tile art; archive parsing rejects traversal, duplicates, symlinks,
+ * non-regular entries and streamed size overruns, and restore is atomic. Fixture compatibility is
+ * pinned by {@code test/BackupFixtureTest.java}.
+ *
  * <p><b>Included settings</b> (an explicit whitelist; keys not in the list are never written or
  * read): appearance (wallpaper, look, photo marker, glass strength, name, layout size, tile shape,
  * status icons, names on tiles, home style, All apps place, Home layout rows, Home layout, folders,

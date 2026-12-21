@@ -26,7 +26,11 @@ anything signed by a different key.
 ## Making a release
 
 1. Update `VERSION` (`versionName` and a higher `versionCode`) and add a `## X.Y.Z` section to `CHANGELOG.md`. The section becomes the release notes. Copy `CHANGELOG.md` to `res/raw/changelog` so the in-app What's new matches (`tools/lint.sh` checks they are byte-for-byte identical).
-2. Merge to `main` through a pull request; wait for the `build` check.
+2. Run the release gates locally far enough to catch drift: `./test/run.sh` (includes
+   `BackupFixtureTest`, the committed backup v1 0.9.1/0.9.4 fixtures and property/cap tests),
+   `./tools/lint.sh` (includes `./tools/verify-claims.sh`), `./tools/audit.sh` after building all
+   three variants, `./tools/privacy-scan.sh`, and `python3 tools/build-site.py --check`.
+   Merge to `main` through a pull request; wait for the `build` check.
 3. Tag and push:
    ```
    git tag v0.3.0 && git push origin v0.3.0
@@ -43,6 +47,21 @@ anything signed by a different key.
 - The website is live at the address the in-app QR code points to (`https://shangos.madusha.dev/setup`). The code is generated from that
   address; if it ever changes, the QR drawable must be regenerated.
 - A test install from the release APK works over the previous one (same key), and `shangos.sh wizard` can download and verify it.
+
+## Downgrades and backup compatibility
+
+- **No automatic downgrade.** Installing an older build over a newer one is not supported by the
+  app and does not roll settings back. An older build leaves the newer SharedPreferences file
+  untouched (`Prefs.migrate` returns when the stored schema is newer), ignores keys/fields it does
+  not know, and keeps what it understands; features added in the newer version may look reset
+  until the newer build is restored. Do not downgrade to avoid a recovery step without keeping a
+  backup first.
+- **Backup format v1 is frozen for 1.0.** Backups written by 0.9.1 (schema 3) must still restore in
+  1.0.0; `test/fixtures/backup-v1-0.9.1.zip` and `backup-v1-0.9.4.zip` are committed compatibility
+  fixtures regenerated only by `tools/make-backup-fixtures.py` and pinned by
+  `test/BackupFixtureTest.java`. A backup whose manifest schema is newer than the installing build
+  understands is rejected with "This backup was made by a newer version of shangOS." rather than
+  partially applied; legacy schema-3 base keys map into the profile namespace on restore.
 
 ## If the key is lost or leaked
 

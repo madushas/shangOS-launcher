@@ -23,6 +23,11 @@ import java.util.zip.ZipOutputStream;
  * symlink/non-regular-mode, streamed-size (never trusting declared sizes), manifest, settings and
  * asset-consistency checks. No Android classes.
  *
+ * <p>These archive rules are part of the frozen backup v1 compatibility surface (see {@link
+ * BackupFormat}): the entry names, central-directory mode checks, 50-entry/10 MB caps, streamed
+ * caps and canonical manifest/settings validation must not be loosened or changed in a way that
+ * stops a valid 0.9.1 backup from restoring. {@code BackupFixtureTest} pins the committed fixtures.
+ *
  * <p>ZIP entry modes live only in the central directory, which {@link ZipInputStream} does not
  * expose, so reads first spool the whole compressed archive under the 10 MB cap and scan its
  * central directory for Unix mode bits: symlinks and every non-regular file type are rejected.

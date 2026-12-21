@@ -87,6 +87,34 @@ The local policy checks enforce: sockets only in `Net`; preferences only in `Pre
 JSON host list only open-meteo and api.github.com with the single GitHub releases path and no browser/download
 flow in the update check; no deprecated API; no debug hooks outside `Flavor.DEBUG`; per-variant permission lists;
 and `tools/lint.sh` keeps raw colours inside `Theme` (only the palette/art data classes may hold their own).
+`tools/verify-claims.sh` (wired into `tools/lint.sh`) additionally pins the manifest permission/component lists,
+`Net` hosts/paths, update-check side effects, backup exclusions, `Prefs`/socket ownership, the documented
+privacy/README/PIN/Kids/backup claims and invokes `tools/privacy-scan.sh`; `docs/dev/SECURITY.md` is the
+code-accurate threat model for assets, trust boundaries, permissions, launcher-level PIN/Kids limits, DNS
+rebinding and residual 1.0 items.
+
+## Backup format v1 freeze and hardening tests (0.9.4)
+
+Backup format v1 is the frozen compatibility surface for 1.0: allowed ZIP entries are only `manifest`,
+`settings`, `photo.jpg` and `tile_art/<64 lowercase hex>.img`; the manifest is canonical `format=1`, `app=...`,
+`schema=N`, sorted `asset=...`; settings are canonical sorted `key=type:value` with `b/i/s/S` and UTF-8 percent
+encoding; caps are 10 MB archive, 50 entries, 64 KB settings, 16 KB manifest, 24 MB photo and 4 MB tile art;
+schema at or below `Prefs.SCHEMA` is accepted and newer is rejected as a newer version; legacy schema-3 base keys
+map into the active/default profile namespace; PIN hashes, `restore_txn`, caches, unknown keys and malformed
+profile keys are excluded; archive parsing rejects symlinks/non-regular entries/duplicates/traversal/declared-size
+lies; restore is staged atomically through `RestoreTxn` and `AssetGate`. Committed real ZIP fixtures
+`test/fixtures/backup-v1-0.9.1.zip` (schema 3 legacy base keys) and `backup-v1-0.9.4.zip` (schema 4 profiles,
+dynamic keys, language, update check and a photo/tile-art asset pair) are generated deterministically by
+`tools/make-backup-fixtures.py` and never regenerated at test time; `BackupFixtureTest` pins their canonical
+manifest/settings, expected values, mutations/newer-version rejection, FakePrefs restore/exclusions and a full
+0.8.4-shaped schema-2 prefs map through `PrefsMigration` to schema 4. `PropertyCodecsTest` adds fixed-seed
+property tests for `Folders`, `AppNames`, `HomeLayout`/`HomeRows`, `BackupFormat` settings/manifest and archive
+bad names, `ReleaseVersion` and `Net` URL/redirect rules; `PropertyCapsTest` covers `Images.validBounds`,
+`TileArtFiles.validBounds`/`readCapped` and archive/format caps including zip-bomb declared-vs-actual sizes.
+Icon-pack parsing is not present in 0.9 (deferred to 1.0); cap tests cover the existing image/archive parsers and
+the planned icon-pack parser will add its own strict bounds tests with that feature. Downgrade behavior (no
+automatic downgrade; newer prefs left untouched/ignored; newer-schema backups rejected) is documented in
+`docs/dev/RELEASING.md`.
 
 ## Search overlay entry points and keys
 The All apps search overlay opens three ways: the focusable **Search apps** pill at the top right of the Apps tab (below the
@@ -274,7 +302,7 @@ packages. The launcher PIN throttle is process-memory only and resets on force-s
   called before recreate and `Lifecycle`/`Pages`/`Chrome` rebuild from the new active profile.
 
 ## Known structural debt
-- `MainActivity` was 2,334 lines in 0.4.0 and 790 in 0.7.1; it is 386 now (`REFACTOR.md` has the slices; the window-bars helpers live in `Screen`). Largest classes now: `ContentHero` (699), `Prefs` (694), `TileArtStore` (692), `Chrome` (669), `BackupFormat` (642), `Wallpaper` (627), `ProfileSettings` (627), `ContentHomePage` (619), `BackupIo` (617), `RestoreTxn` (614), `SettingsPages` (602), `Profiles` (586), `AppLauncher` (569), `SetupGuide` (562), `WatchRail` (545). `StringTable` (1,787 lines) is generated from `res/values/strings.xml` and exempt from the class-size budget in `tools/lint.sh`. `Prefs` and the other classes the unit tests compile must not name UI classes: `test/run.sh` compiles a fixed list. `AppRepo` reads its cached app list on its own background thread now, not in the constructor on the main thread.
+- `MainActivity` was 2,334 lines in 0.4.0 and 790 in 0.7.1; it is 386 now (`REFACTOR.md` has the slices; the window-bars helpers live in `Screen`). Largest classes now: `ContentHero` (699), `Prefs` (694), `TileArtStore` (692), `Chrome` (669), `BackupFormat` (655, budget 700), `Wallpaper` (627), `ProfileSettings` (627), `ContentHomePage` (619), `BackupIo` (617), `RestoreTxn` (614), `SettingsPages` (602), `Profiles` (586), `AppLauncher` (569), `SetupGuide` (562), `WatchRail` (545). `StringTable` (1,787 lines) is generated from `res/values/strings.xml` and exempt from the class-size budget in `tools/lint.sh`. `Prefs` and the other classes the unit tests compile must not name UI classes: `test/run.sh` compiles a fixed list. `AppRepo` reads its cached app list on its own background thread now, not in the constructor on the main thread.
 - The wiring order in `MainActivity.onCreate` is load-bearing (parts are made before the parts that call them, then wired in two steps). It is tested only on a device.
 - The website in `docs/` mirrors the Privacy and Licences screens by hand; they must be kept in step. The Settings table is generated from `SettingsRows`.
 - Code style is enforced by `tools/format.sh` (google-java-format `--aosp`, shfmt) and `tools/lint.sh`.
