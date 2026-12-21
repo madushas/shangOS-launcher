@@ -194,21 +194,44 @@ final class Ui implements Words {
         return plural(id, quantity, args);
     }
 
-    /** {@link Words} lookup for code that has a Context but no Ui (background formatting). */
+    /**
+     * An application-safe Context carrying the same configuration (including the chosen UI
+     * locale) as {@code context}, so a retained {@link Words} lookup never holds an Activity or a
+     * view tree for the process lifetime.
+     */
+    private static Context appSafeContext(Context context) {
+        if (context == null) return null;
+        Context app = context.getApplicationContext();
+        if (app == null || app == context) return context;
+        try {
+            Context configured =
+                    app.createConfigurationContext(context.getResources().getConfiguration());
+            return configured != null ? configured : app;
+        } catch (RuntimeException e) {
+            return app;
+        }
+    }
+
+    /**
+     * {@link Words} lookup for code that has a Context but no Ui (background formatting, Prefs,
+     * CrashGuard). Retains only an application-safe configured Context, never the Activity passed
+     * in, while preserving its locale/resources for the lookup.
+     */
     static Words words(final Context context) {
+        final Context safe = appSafeContext(context);
         return new Words() {
             @Override
             public String stringName(String name, Object... args) {
                 int id = StringTable.id(name);
                 if (id == 0) throw new IllegalArgumentException("missing string resource: " + name);
-                return string(context, id, args);
+                return string(safe, id, args);
             }
 
             @Override
             public String pluralName(String name, int quantity, Object... args) {
                 int id = StringTable.pluralId(name);
                 if (id == 0) throw new IllegalArgumentException("missing plural resource: " + name);
-                return plural(context, id, quantity, args);
+                return plural(safe, id, quantity, args);
             }
         };
     }

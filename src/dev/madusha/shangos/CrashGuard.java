@@ -1,6 +1,7 @@
 package dev.madusha.shangos;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.ComponentName;
 import android.content.Intent;
 
@@ -66,7 +67,11 @@ final class CrashGuard {
      * just now, opens the TV's own home instead; true then means: finish and do nothing else.
      */
     static boolean begin(Activity activity, Words words) {
-        Prefs prefs = Prefs.of(activity, words);
+        Context app = activity.getApplicationContext();
+        // The handler lives for the process: Prefs must use application storage, and the caller's
+        // Words must be application-safe (MainActivity passes Ui.words(this), which retains no
+        // Activity while keeping its configured locale).
+        Prefs prefs = Prefs.of(app == null ? activity : app, words);
         if (!installed) {
             installed = true;
             final Thread.UncaughtExceptionHandler previous =

@@ -186,7 +186,9 @@ final class ProfileSettings {
         if (action == ProfileRules.Switch.VERIFY_CURRENT) {
             host.verify(
                     current.id,
-                    ui.string(R.string.profile_settings_enter_kid_action, kid.name),
+                    ui.string(
+                            R.string.profile_settings_enter_kid_action,
+                            Profiles.displayName(kid, ui)),
                     () -> host.switchTo(kid.id),
                     null);
             return;

@@ -62,3 +62,13 @@ python3 tools/check-strings.py || exit 1
 python3 tools/strings-table.py --check || exit 1
 python3 tools/pseudo-strings.py --check || exit 1
 python3 tools/check-ui-strings.py --strict || exit 1
+# Long-lived crash-handler lookups must not retain an Activity: Ui.words uses an application-safe
+# configured Context, CrashGuard uses application storage, and MainActivity passes Ui.words(this).
+if ! grep -qF 'appSafeContext(context)' "$SRC/Ui.java" \
+    || ! grep -qF 'createConfigurationContext(context.getResources().getConfiguration())' "$SRC/Ui.java" \
+    || ! grep -qF 'activity.getApplicationContext()' "$SRC/CrashGuard.java" \
+    || ! grep -qF 'Prefs.of(app == null ? activity : app, words)' "$SRC/CrashGuard.java" \
+    || ! grep -qF 'CrashGuard.begin(this, Ui.words(this))' "$SRC/MainActivity.java"; then
+    echo "lint: crash-handler words/prefs must stay application-safe (no Activity leak)" >&2
+    exit 1
+fi
