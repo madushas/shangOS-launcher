@@ -62,7 +62,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>Download APK</a>
         <a class="btn btn--line" href="/setup/">Step-by-step setup</a>
       </div>
-      <p class="small">Version <span data-rel="version">0.8.4</span> (<span data-rel="apk-size">5.2 MB</span>), for Android 12 or newer, MIT licence. Run the command on a computer on the same Wi-Fi as your TV; it takes about five minutes. The APK alone installs the app, but making it your home screen needs the setup.</p>
+      <p class="small">Version <span data-rel="version">0.9.4</span> (<span data-rel="apk-size">5.2 MB</span>), for Android 12 or newer, MIT licence. Run the command on a computer on the same Wi-Fi as your TV; it takes about five minutes. The APK alone installs the app, but making it your home screen needs the setup.</p>
     </div>
 
     <div class="hero__stage">
@@ -93,7 +93,7 @@
       <div class="tour__panel" id="p2"><img src="/assets/screenshots/settings.webp" width="1280" height="720" alt="shangOS Settings: the Appearance section, with Wallpaper on top" loading="lazy" decoding="async"></div>
       <div class="tour__panel" id="p3"><img src="/assets/screenshots/widgets.webp" width="1280" height="720" alt="The widget editor: choose which widgets Home shows, in which order" loading="lazy" decoding="async"></div>
       <div class="tour__cap">
-        <p class="body">Every app is a tile you can reorder, hide or recolour. The order is yours, and it stays that way.</p>
+        <p class="body">Every app is a tile you can reorder, hide, rename or give a new picture, and group into folders. The order is yours, and it stays that way.</p>
         <p class="body">Built for a remote: big targets, a visible focus, and every action reachable with the d-pad and OK.</p>
       </div>
     </div>
@@ -110,7 +110,9 @@
         <ul>
           <li>Up Next<small>The shows you were already watching, pulled from your streaming apps.</small></li>
           <li>Now Playing<small>What’s on, with play and pause, right on Home.</small></li>
-          <li>Your apps, in your order<small>Reorder, hide and recolour. It stays put.</small></li>
+          <li>Your apps, in your order<small>Reorder, hide, rename, folder or set a new tile picture. It stays put.</small></li>
+          <li>Profiles and Kids mode<small>Separate Home layouts for adults and kids, with a launcher-level PIN and app locks.</small></li>
+          <li>A local backup you choose<small>Save settings, your photo and custom tile pictures to one ZIP file. No account, no network; not encrypted.</small></li>
         </ul></div>
     </div>
   </div>
@@ -126,6 +128,9 @@
       <article class="cell"><h3 class="h3">A wallpaper that follows the sun.</h3><p>Daybreak switches from day to night with sunrise and sunset in your city. Or use your own photo.</p></article>
       <article class="cell"><h3 class="h3">Tiles borrow from each app’s icon.</h3><p>Every tile gets its own colour, so the row reads at a glance from across the room.</p><div class="swatch" aria-hidden="true"><i class="sw1"></i><i class="sw2"></i><i class="sw3"></i><i class="sw4"></i></div></article>
       <article class="cell"><h3 class="h3">Made on a small HD stick, so it’s fast on one.</h3><p>Three performance levels trade effects for speed, so it stays smooth on devices where the stock home screen struggles.</p><div class="levels" aria-hidden="true"><span>Light</span><span>Balanced</span><span>Quality</span></div></article>
+      <article class="cell"><h3 class="h3">Folders, names and your own tile pictures.</h3><p>Group apps into folders, rename any app and pick a private picture for a tile. Search apps from the Apps page, the All apps panel or the remote’s Search key.</p></article>
+      <article class="cell"><h3 class="h3">OLED / Midnight and tile shapes.</h3><p>A pure black look for OLED TVs and dark rooms, with dimmed glass and a black screen saver, plus Soft, Standard or Squircle tile corners.</p></article>
+      <article class="cell"><h3 class="h3">Quick panel, Movie night and profiles.</h3><p>Inputs, screen saver, profile switching and Movie night in one panel. Kids mode and PIN locks limit this launcher only; Android, other launchers or ADB can bypass them.</p></article>
     </div>
   </div>
 </section>
@@ -160,7 +165,7 @@
     </ol>
     <div class="dl">
       <div><h3 class="h3">Standard</h3><p>Weather, poster pictures and the opt-in update check can use the network, under your control. Right for most people.</p>
-        <a class="btn btn--fill" href="https://github.com/madushas/shangos-launcher/releases/latest/download/shangos-release.apk" download><span>Download version <span data-rel="version">0.8.4</span></span></a></div>
+        <a class="btn btn--fill" href="https://github.com/madushas/shangos-launcher/releases/latest/download/shangos-release.apk" download><span>Download version <span data-rel="version">0.9.4</span></span></a></div>
       <div><h3 class="h3">Offline</h3><p>Compiled without the internet permission. No weather, no posters, no update check, and nothing leaves the TV.</p>
         <a class="btn btn--line" href="https://github.com/madushas/shangos-launcher/releases/latest/download/shangos-offline.apk" download>Download Offline build</a></div>
     </div>
@@ -175,7 +180,7 @@
       <details><summary>Will it work on my TV?</summary><div class="faq__a"><p>It needs an Android TV or Google TV on Android 12 or newer. It was built and measured on one small stick (an onn. Full HD Streaming Device) and hasn’t been tested on every brand, so please <a href="https://github.com/madushas/shangos-launcher/issues" rel="noopener">tell me what you find</a>. Not for phones, tablets or Fire TV.</p></div></details>
       <details><summary>What does it change on my TV?</summary><div class="faq__a"><p>It installs one app and makes it the home screen. The TV’s own home and setup apps stay switched on, so the TV always has somewhere to start. No root, no firmware changes. <a href="/setup/#what-changes">Full list</a>.</p></div></details>
       <details><summary>Does it block ads in other apps?</summary><div class="faq__a"><p>shangOS shows none itself, but it doesn’t change other apps. The setup can optionally switch on an ad and tracker filter for the whole TV (Android’s Private DNS). It’s off by default and has limits, so <a href="/setup/#block-ads">read them first</a>.</p></div></details>
-      <details><summary>How do updates work?</summary><div class="faq__a"><p>It never checks for or downloads updates on its own. Run the setup again, or install the new APK over the old one. Releases use the same signing key, so your order, names and wallpaper stay.</p></div></details>
+      <details><summary>How do updates work?</summary><div class="faq__a"><p>Check for updates in Settings is off by default; if you choose Check now, it reads only the latest release tag from <code>api.github.com</code> and never downloads, installs or opens a browser. To update, run the setup again, or install the new APK over the old one. Releases use the same signing key, so your order, names and wallpaper stay.</p></div></details>
       <details><summary>Is it safe?</summary><div class="faq__a"><p>You can check each part yourself: the source is public, releases are signed, and the setup verifies <code>SHA256SUMS</code> before installing. No accounts, no analytics. See the <a href="/privacy/">privacy page</a>.</p></div></details>
       <details><summary>Who makes it?</summary><div class="faq__a"><p>A hobby project, maintained in spare time under the MIT licence. It began as a fork of <a href="https://github.com/0xProbabillity/luma-tv" rel="noopener">Luma TV</a>; see the <a href="/licenses/">credits</a>.</p></div></details>
     </div>
@@ -194,7 +199,7 @@
   <div class="wrap">
     <div class="section__head"><span class="kicker">Measured</span><h2 id="num-h">How light is it?</h2><p>After ten trips back to Home, shangOS holds 107.6&nbsp;MB: 33% less than Google TV Home (159.9&nbsp;MB) and 18% less than Luma TV (130.7&nbsp;MB).</p></div>
     <div class="table-wrap table-wrap--stack"><table><caption>Lower is better in every row. The best in each row is highlighted, with anything within about 10% of it</caption><thead><tr><th scope="col">Measure</th><th scope="col">shangOS 0.8.4</th><th scope="col">Google TV Home 1.0.1041211748</th><th scope="col">Luma TV 2.5</th></tr></thead><tbody><tr><td data-label="Measure">Memory in use, idle on Home</td><td data-label="shangOS 0.8.4"><strong class="bench-best">55.4 MB<span class="sr-only"> (best)</span></strong></td><td data-label="Google TV Home 1.0.1041211748"><span class="bench-other">146.9 MB</span></td><td data-label="Luma TV 2.5"><strong class="bench-best">60.1 MB<span class="sr-only"> (level with the best)</span></strong></td></tr><tr><td data-label="Measure">Memory after 10 trips back to Home</td><td data-label="shangOS 0.8.4"><strong class="bench-best">107.6 MB<span class="sr-only"> (best)</span></strong></td><td data-label="Google TV Home 1.0.1041211748"><span class="bench-other">159.9 MB</span></td><td data-label="Luma TV 2.5"><span class="bench-other">130.7 MB</span></td></tr><tr><td data-label="Measure">Time to first frame after a restart (median of 8)</td><td data-label="shangOS 0.8.4"><span class="bench-other">882 ms</span></td><td data-label="Google TV Home 1.0.1041211748"><span class="bench-other">971 ms</span></td><td data-label="Luma TV 2.5"><strong class="bench-best">610 ms<span class="sr-only"> (best)</span></strong></td></tr><tr><td data-label="Measure">Trip back to Home</td><td data-label="shangOS 0.8.4"><span class="bench-other">299 ms</span></td><td data-label="Google TV Home 1.0.1041211748"><strong class="bench-best">141 ms<span class="sr-only"> (best)</span></strong></td><td data-label="Luma TV 2.5"><strong class="bench-best">148 ms<span class="sr-only"> (level with the best)</span></strong></td></tr><tr><td data-label="Measure">Processor use while idle on Home</td><td data-label="shangOS 0.8.4"><span class="bench-other">0.2 % of one core</span></td><td data-label="Google TV Home 1.0.1041211748"><strong class="bench-best">0.0 % of one core<span class="sr-only"> (best)</span></strong></td><td data-label="Luma TV 2.5"><span class="bench-other">4.3 % of one core</span></td></tr></tbody></table></div>
-    <p class="fine" style="margin-top:var(--s-4)">Measured 2026-12-20 on one TV: onn. Full HD Streaming Device, Android 14 (API 34), armeabi-v7a (1.4&nbsp;GB RAM, 1280x720 at 213 dpi). Differences under about 10% are noise; memory is Android's PSS figure. <a href="https://github.com/madushas/shangos-launcher/blob/main/docs/MEASURING.md" rel="noopener">Method</a> &middot; <a href="/data/bench.json">raw numbers</a> &middot; <code>tools/bench.sh</code> measures your own TV.</p>
+    <p class="fine" style="margin-top:var(--s-4)">Measured 2026-12-20 on one TV: onn. Full HD Streaming Device, Android 14 (API 34), armeabi-v7a (1.4&nbsp;GB RAM, 1280x720 at 213 dpi). Differences under about 10% are noise; memory is Android's PSS figure. shangOS 0.8.4 was measured; newer releases have not been. <a href="https://github.com/madushas/shangos-launcher/blob/main/docs/MEASURING.md" rel="noopener">Method</a> &middot; <a href="/data/bench.json">raw numbers</a> &middot; <code>tools/bench.sh</code> measures your own TV.</p>
   </div>
 </section>
 </main>

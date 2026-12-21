@@ -1,5 +1,170 @@
 # Changelog
 
+## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
+0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in
+0.9.3 adds `api.github.com` as one optional network host beside weather and remote posters, and all
+three stay under the privacy controls in Settings, Privacy.
+- **Personal Home: folders, names and tile pictures.** Home and the Apps page can hold up to 16
+  folders, created with **Move to folder**, **New folder…**, renamed or deleted from the folder's
+  menu (deleting returns its apps to Home), with names up to 24 characters. A folder tile shows a
+  2×2 preview of up to four members; OK opens the folder panel, where Menu removes an app or opens
+  its app menu, and grabbing moves apps and folders together. **Rename app** gives any app a custom
+  label up to 40 characters, used on tiles, Home, Apps, search, widgets and menus while packages stay
+  the internal key. **Change tile picture** picks an image through the system file picker; it is
+  cropped to 16:9, re-encoded at most 640 pixels wide and stored only in the app's private storage
+  (4 MB import cap, no storage permission, no provider, no network), and **Reset tile picture**
+  removes it. Uninstalling prunes it. Custom tile pictures are shared across profiles in 0.9;
+  per-profile art is planned for 1.0.
+- **Personal Home: Content first rows, compact hero, shared Now Playing and search.** Content first's
+  card rows are configurable in Settings, Home, Home rows: **Continue watching** and **Recently
+  opened** can be shown, hidden or swapped (Apps always shows; default Continue + Apps). Continue
+  watching holds live Now Playing, Watch Next programmes and the inline access card; when Recently
+  opened is off, recent apps follow programmes within the Continue row, and with both on Up and Down
+  page between the rows. The hero collapses to a compact title band (source, title and meta only;
+  description, action, transports and progress hidden) while browsing the card rows and expands
+  again on the top row, the app shelf or the hero. One shared `NowPlayingSession` (no new service or
+  permission) now feeds the Content first live card and hero takeover (Previous / Play-Pause / Next
+  and a ticking progress line), the Now Playing widget and the new top-bar **Now Playing chip**
+  (Settings, Appearance, on by default; needs notification access; hides with no title or for a Kid
+  when the playing app is not allowed). The **All apps search overlay** opens from the Search pill
+  on the Apps page and the All apps panel, or the remote's Search key from those All apps surfaces;
+  it filters live by app name, custom label or package (case and accents ignored, ranked
+  starts-with/word/substring/package), reuses the grid pool, launches with OK, opens the app menu
+  with Menu, and returns focus on Back.
+- **Keep & Shine: local backup and restore v1.** Settings, System, Backup & restore saves your
+  whitelisted settings (including profiles, Home layout, folders, app names, look, tile shape,
+  language, Kid allowed apps and Locked apps), your photo and custom tile pictures for installed
+  apps to one local ZIP file chosen through the system file picker, or restores one; no storage
+  permission and no network. PINs, recent apps, weather and pinned-city caches, crash records,
+  permission grants, What's new bookkeeping and the network activity receipt are excluded; signing
+  keys are never stored. The UI says plainly that the file **is not encrypted**. Format v1 caps the
+  archive at 10 MB and 50 entries (64 KB settings, 16 KB manifest, 24 MB photo, 4 MB tile art),
+  parses canonical percent-encoded settings, and rejects traversal, symlinks, duplicates, zip bombs,
+  mismatched assets, malformed/newer formats and newer schemas. Restore validates and stages before
+  asking; applying uses a unique transaction marker, a complete rollback copy, one verified prefs
+  commit, a single editor and startup recovery before any UI or asset read (under `AssetGate`).
+  A failed restore leaves settings and pictures unchanged, or reports honestly that a restart is
+  needed. Format v1 is frozen for 1.0.
+- **Keep & Shine: offline What's new.** `res/raw/changelog` is a byte-for-byte copy of
+  `CHANGELOG.md` (checked by lint). After an existing install is updated, **What's new** shows the
+  installed version's section once from that bundled resource (Home visible, setup not auto-showing,
+  no overlay), scrolls with Up and Down, closes with OK or Back and marks the version seen; a fresh
+  install records it silently. Settings, About, What's new reopens the current notes any time. No
+  network or new key outside the excluded bookkeeping marker.
+- **Keep & Shine: OLED / Midnight and tile shapes.** Settings, Appearance, Look switches between
+  **Original** (wallpaper and glass unchanged) and **OLED / Midnight**: a pure black background
+  without reading the wallpaper photo, dimmer glass, cards and widgets, near-black panels/overlays,
+  no full-screen hero backdrop and a pure black screen saver with a still clock. The saved wallpaper
+  and private photo stay on disk and return when you switch back. Settings, Appearance, Tile shape
+  sets app-tile corners to **Soft** (×1.25), **Standard** (×1, the default; exact prior geometry) or
+  **Squircle** (×1.375), rounded and clamped to half the shorter side, applied through `GridSpec` to
+  Home, Apps, folders, search and Up Next cards; Content first cards keep their own 12-unit corner.
+- **Quiet Control: Quick panel and Movie night.** The Quick panel (top-bar sliders button or Menu
+  key) is one full-screen dark overlay listing only actions that work on the TV: Inputs when HDMI
+  inputs or a tuner are found (reusing the Inputs widget chooser), Screen saver settings or honest
+  guidance, Movie night, Settings, and Switch profile when available; there are no fake power,
+  volume or sleep controls, and Kids cannot open it. **Movie night** is session-only (not persisted;
+  a new Activity starts off): a static 65% black veil over the launcher, the whole top bar hidden
+  (tabs, chip, profile button, status, clock, quick button and power), ambient wallpaper motion,
+  room lighting and parallax off, with no new animation or blur. Menu opens the Quick panel while
+  the bar is hidden; toggling off restores the bar and effects at once.
+- **Quiet Control: profiles, Kids mode, PINs and app locks.** Up to 8 profiles (Adult or Kid; the
+  default is "Me"). Each profile keeps its own Home style, order, hidden apps, folders, layout,
+  wallpaper, look, tile shape, app names, widgets, posters, Now Playing chip, All apps mode, apps
+  sort, glass and glass strength, greeting and calm setting, plus its own Kid allowlist, Locked apps
+  and PIN hash; setup, performance, motion, sound, clock, ambient/stage, privacy, language, weather
+  caches, recent apps and update check stay TV-wide. Schema 4 migrates 0.8.4 data in place into the
+  first Adult profile with existing settings preserved. The top-bar profile button appears when
+  there is more than one profile or the current profile is a Kid; Switch profile is also in Profile
+  settings and the Quick panel. Switching profile applies the required PIN rules, stops the shared
+  media session and recreates the Activity so no old focus, overlay or Kid wall survives. PINs are
+  4 to 8 digits through an on-screen D-pad pad (no keyboard), stored only as a salted
+  PBKDF2WithHmacSHA256 hash (16-byte salt, 32-byte hash, 10,000 to 600,000 iterations, default
+  100,000; constant-time compare; hashing and verification off the main thread; malformed fails
+  closed). After 5 wrong tries the pad cools down for 30 seconds, each further 5 doubles the wait
+  up to 5 minutes; the throttle is process-memory only and force-stop resets it. PINs are excluded
+  from backups. Locked apps ask for the current profile's PIN before opening (adult profiles only;
+  no PIN shows where to set one). Kids see only allowed, non-hidden apps and cannot open Settings,
+  search, app menus, the Quick panel, change Home, use the power menu or switch profile without an
+  adult PIN. **Kids mode and PINs are launcher-level limits only, not a system security boundary**:
+  Android, other launchers, TV settings or ADB can bypass them; custom tile pictures are shared
+  across profiles and recent apps are one TV-wide list filtered for visibility per profile in 0.9.
+- **Quiet Control: network activity receipt.** Settings, Privacy, Network activity shows a bounded
+  local receipt of at most 30 recent entries plus 64 aggregate counters: host only (at most 80
+  characters), kind (`IMAGE`/`JSON`/`OTHER`), outcome (allowed, blocked, succeeded, failed) and
+  time. It never stores URL paths, queries, bodies, tokens or credentials, is never uploaded, is
+  excluded from backups, and **Clear** deletes it all. `Lifecycle` wires `Prefs.recordNetReceipt` as
+  `Net`'s recorder and clears it on destroy; a broken recorder never breaks a request.
+- **Open & Accountable: strings, language and localization readiness.** Every user-visible string
+  now lives in `res/values/strings.xml` (876 strings and 14 plurals) with section comments, aapt
+  escaping rules, positional formats and plurals; `StringTable.java` is generated by
+  `tools/strings-table.py`, the debug-only pseudo locale `res/values-en-rXA` by
+  `tools/pseudo-strings.py`, and `tools/check-ui-strings.py --strict` scans every source file for
+  hard-coded UI copy in `tools/lint.sh`. Settings, Appearance, Language offers **System default**
+  (follows the TV) and **English**; debug builds add **Pseudo (test)** (`en-XA`) to test layouts.
+  Dates and the clock follow the chosen locale. No machine-translated language packs are shipped;
+  broad language packs are planned for 1.0.
+- **Open & Accountable: opt-in update check, check only.** Settings, System, Check for updates is
+  **off by default** (the third optional network feature). Choosing **Check now** opts in and asks
+  `api.github.com` at the single fixed path `/repos/madushas/shangos-launcher/releases/latest`
+  (no query, fragment or other host) for the latest release tag only: 48 KB response cap, strict
+  bounded JSON reader returning only a validated `tag_name`, SemVer comparison (`ReleaseVersion`)
+  with this build, and an honest result notice (newer available, up to date, or unavailable because
+  off, offline build, Offline mode, network failure or unusable response). It **never downloads,
+  installs or opens a browser** and there is no WebView, Intent, download manager, package installer
+  or automatic check; Off/Turn off invalidates stale results. JSON hosts and paths are locked in
+  `Net` to the Open-Meteo forecast path and this one GitHub path; redirects are re-checked on the
+  same host/path policy. The attempt is recorded in the network activity receipt.
+- **Content first polish, shared Now Playing and top chrome (included in 0.9).** The 0.8.4
+  follow-ups are part of this release: Content first's hero source badge, bold SemiBold title,
+  narrow description column and solid primary action; bright sentence-case row headings; tighter
+  16:9 shelf tiles and calmer cards; real backdrops composed at screen resolution off the main
+  thread and cross-faded; live Now Playing with the shared `NowPlayingSession`; and the two compact
+  top-chrome pills (tabs left; chip, profile button, status, tabular clock, quick button and power
+  right) anchored to the screen edges and sized by `ChromeLayout` at every layout size and preview
+  width. The bundled subset Inter SemiBold face is the only new bundled asset.
+- **Hardening: frozen backups and deterministic tests.** Backup v1 compatibility is pinned by
+  committed real ZIP fixtures `test/fixtures/backup-v1-0.9.1.zip` (schema 3 legacy settings) and
+  `backup-v1-0.9.4.zip` (schema 4 profiles, photo and tile art), regenerated only by
+  `tools/make-backup-fixtures.py` and exercised by `BackupFixtureTest`: canonical archive/settings
+  checks, legacy base keys mapping into the profile namespace, exact restored values, and crafted
+  mutations (schema 5/newer format, injected PIN/excluded/unknown keys, traversal entries, truncated
+  archives) rejected untouched. New seeded property tests (`PropertyCodecsTest`, fixed seeds, 150
+  iterations) cover `Folders`, `AppNames`, `HomeLayout`/`HomeRows`, `BackupFormat` settings and
+  manifest, `BackupArchive` names, `ReleaseVersion` and `Net` URL rules; `PropertyCapsTest` pins the
+  image bounds and every backup/archive/tile-art cap, including a lazy zip-bomb stream. The new
+  `docs/dev/SECURITY.md` records assets, trust boundaries, the exact permission/component matrix,
+  residual risks and 1.0 items.
+- **Hardening: verify-claims gate.** New tracked `tools/verify-claims.sh` runs inside
+  `tools/lint.sh` and fails on drift: exact six manifest permissions and five components (with
+  multiplicity, no receivers/aliases), `SharedPreferences` only in `Prefs`, sockets/WebView/URL
+  opening only in `Net`, `JSON_HOSTS` exactly Open-Meteo and GitHub, the single GitHub latest path,
+  exact `jsonPathAllowed` body, `UpdateCheck.LATEST_URL`, allowed host owners, no
+  Intent/download/install/browser tokens in the update-check classes, `BackupFormat`/`ProfileKeys`
+  PIN/exclusion rules, and the privacy claims in `README.md`, `tools/build-site.py`, the generated
+  privacy page and `res/values/strings.xml`; it ends by running `tools/privacy-scan.sh`.
+- **Accessibility and responsive notes.** Every control stays reachable with the D-pad and OK; all
+  new overlays (folder panel, search, Quick panel, profile switch, PIN pad, app checklists) trap
+  focus, keep Back/cancel safe and restore focus to a live target. Copy is in string resources
+  ready for translation and content descriptions are translated where present. A TalkBack pass,
+  right-to-left layouts, a system text-size setting and a high-contrast mode remain 1.0 work.
+- **Known limitations.** Broad language packs (only System default/English, debug pseudo), icon
+  packs (deferred from 0.9), per-profile custom tile art and per-profile recent-app isolation are
+  planned for 1.0; custom tile pictures are shared across profiles and recent apps are one TV-wide
+  list filtered by visibility; Kids mode and PINs are launcher-level only (ADB, another launcher,
+  TV settings or another home screen can bypass them; the PIN throttle resets on force-stop);
+  backups are local, unencrypted copies that exclude PINs and the listed transient data; the Quick
+  panel offers only actions that work on the TV (no fake power/volume/sleep controls). The 0.9.4 TV
+  checklist is `docs/dev/TV-CHECKS-0.9.4.md`; TV checks and the benchmark are still to be run, and
+  this entry claims no TV or benchmark result.
+- **Off-device verification.** `./test/run.sh` (546 tests), `tools/lint.sh` (including
+  `tools/verify-claims.sh` and the strict UI string check), `./build.sh debug`, `./build.sh release`
+  and `./build.sh offline` (zero source warnings), `tools/privacy-scan.sh`, `./tools/audit.sh`, `git diff --check`,
+  `python3 tools/build-site.py --check`, `python3 tools/tests/settings_rows_test.py`,
+  `python3 tools/tests/strings_tools_test.py`, `python3 tools/tests/check_ui_strings_test.py`,
+  `cmp -s CHANGELOG.md res/raw/changelog`, `python3 tools/pseudo-strings.py --check`,
+  `python3 tools/strings-table.py --check` and `python3 tools/check-ui-strings.py --strict` pass.
+
 ## 0.8.4: a second Home, Content first
 Verified off-device: `test/run.sh` (271 tests), `tools/lint.sh`, `tools/audit.sh`,
 `./build.sh debug release offline` (zero source warnings) and `python3 tools/build-site.py --check`.

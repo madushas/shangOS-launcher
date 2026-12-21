@@ -3,9 +3,17 @@
 A fast, private, modern home screen for Android TV. Plain Java, **no third-party libraries in the app** (the one jar in `libs/` is annotations for the compiler and is not packaged), no telemetry, no
 accounts, no ads. Source: https://github.com/madushas/shangos-launcher. Forked from [Luma TV](https://github.com/0xProbabillity/luma-tv) (MIT); see `NOTICE.md`.
 
-**Status: version 0.8.4 (see `CHANGELOG.md` for what each version changed). Unit-tested and linted; checked on an onn. Full HD Streaming Device (Android 14, 1280x720) with the release build: `docs/dev/TV-CHECKS-0.8.4.md`.**
+**Status: version 0.9.4 (see `CHANGELOG.md` for what each version changed). Unit-tested, linted and built off-device; the 0.9.4 TV checks are scaffolded in `docs/dev/TV-CHECKS-0.9.4.md` and have not been run yet (the earlier 0.8.4 TV check is `docs/dev/TV-CHECKS-0.8.4.md`).**
 
 Website and setup guide: https://shangos.madusha.dev (source in `docs/`). Releases are signed; the fingerprint is on each release and in the app.
+
+## What is in 0.9
+- **Personal Home.** Folders on Home (create, rename, delete; apps return to Home), custom app names, private custom app tile pictures (16:9, 4 MB cap, no storage permission), configurable Content first rows (Continue watching / Recently opened / Apps), a compact hero while browsing cards, the All apps search overlay (Search pill and remote Search key), and a shared Now Playing session across Content first, the Now Playing widget and the top-bar Now Playing chip.
+- **Keep and Shine.** Local backup and restore v1 through the system file picker (caps, atomic restore with rollback and startup recovery, PINs excluded, not encrypted), offline What's new read from the bundled changelog, the OLED / Midnight look (pure black, no wallpaper photo, dim glass, black screen saver), and tile shapes Soft / Standard / Squircle.
+- **Quiet Control.** The Quick panel and session-only Movie night (static veil, hidden top bar, no new blur or animation), profiles and Kids mode with PIN locks (launcher-level only), the bounded local network activity receipt in Settings, Privacy, and per-app locks for adult profiles.
+- **Open and Accountable.** All user-visible copy in string resources with System default / English / debug-only Pseudo language choices (broad language packs are planned for 1.0); opt-in Check for updates against the fixed GitHub Releases latest-release path, tag-only, with no download, install or browser; `api.github.com` is the one added optional network host. No new permission or library.
+- **Hardening.** Frozen backup v1 compatibility fixtures (0.9.1 and 0.9.4), seeded property and cap tests, the threat model in `docs/dev/SECURITY.md`, and `tools/verify-claims.sh` wired into lint.
+- **Known limits.** Translations broad packs, per-profile tile art and per-profile recent-apps isolation are planned for 1.0; Kids mode and PINs are launcher-level only; backups are not encrypted; icon packs are deferred to 1.0.
 
 Target: Android 12+ (API 31), landscape, leanback. Developed on a 1.4 GB, 32-bit, 720p Android 14 stick: if it is smooth there, it is smooth anywhere.
 A screen saver (your wallpaper drifting slowly under a large clock), tiles tinted from each app's own icon, and a hero line that is real information are shangOS's own.
@@ -42,10 +50,14 @@ export ANDROID_SDK_ROOT=$HOME/android-sdk
 For repository checks, install `shellcheck`, `shfmt`, `xmllint`, and
 `google-java-format`, then run:
 ```
-./tools/lint.sh
+./tools/lint.sh               # includes tools/verify-claims.sh and the string/UI checks
+python3 tools/check-ui-strings.py --strict
+python3 tools/build-site.py --check
 ./tools/format.sh --check
 ./tools/format.sh --write
 ```
+`tools/verify-claims.sh` checks the manifest permissions and components, the single network and preferences owners, the fixed API host paths, backup PIN exclusions and the privacy claims in this README, the website sources and the app strings. The threat model and known limits are in `docs/dev/SECURITY.md`. Backup format v1 is frozen for 1.0 and pinned by committed fixtures in `test/fixtures/` (`test/BackupFixtureTest.java`).
+
 Version comes from `VERSION`. Without `SHANGOS_KEYSTORE` the build is signed with a local dev key
 (`.signing/`, git-ignored, random password). For a release key:
 ```

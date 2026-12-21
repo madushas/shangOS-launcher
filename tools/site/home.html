@@ -55,7 +55,7 @@
       <div class="tour__panel" id="p2"><img src="/assets/screenshots/settings.webp" width="1280" height="720" alt="shangOS Settings: the Appearance section, with Wallpaper on top" loading="lazy" decoding="async"></div>
       <div class="tour__panel" id="p3"><img src="/assets/screenshots/widgets.webp" width="1280" height="720" alt="The widget editor: choose which widgets Home shows, in which order" loading="lazy" decoding="async"></div>
       <div class="tour__cap">
-        <p class="body">Every app is a tile you can reorder, hide or recolour. The order is yours, and it stays that way.</p>
+        <p class="body">Every app is a tile you can reorder, hide, rename or give a new picture, and group into folders. The order is yours, and it stays that way.</p>
         <p class="body">Built for a remote: big targets, a visible focus, and every action reachable with the d-pad and OK.</p>
       </div>
     </div>
@@ -72,7 +72,9 @@
         <ul>
           <li>Up Next<small>The shows you were already watching, pulled from your streaming apps.</small></li>
           <li>Now Playing<small>What’s on, with play and pause, right on Home.</small></li>
-          <li>Your apps, in your order<small>Reorder, hide and recolour. It stays put.</small></li>
+          <li>Your apps, in your order<small>Reorder, hide, rename, folder or set a new tile picture. It stays put.</small></li>
+          <li>Profiles and Kids mode<small>Separate Home layouts for adults and kids, with a launcher-level PIN and app locks.</small></li>
+          <li>A local backup you choose<small>Save settings, your photo and custom tile pictures to one ZIP file. No account, no network; not encrypted.</small></li>
         </ul></div>
     </div>
   </div>
@@ -88,6 +90,9 @@
       <article class="cell"><h3 class="h3">A wallpaper that follows the sun.</h3><p>Daybreak switches from day to night with sunrise and sunset in your city. Or use your own photo.</p></article>
       <article class="cell"><h3 class="h3">Tiles borrow from each app’s icon.</h3><p>Every tile gets its own colour, so the row reads at a glance from across the room.</p><div class="swatch" aria-hidden="true"><i class="sw1"></i><i class="sw2"></i><i class="sw3"></i><i class="sw4"></i></div></article>
       <article class="cell"><h3 class="h3">Made on a small HD stick, so it’s fast on one.</h3><p>Three performance levels trade effects for speed, so it stays smooth on devices where the stock home screen struggles.</p><div class="levels" aria-hidden="true"><span>Light</span><span>Balanced</span><span>Quality</span></div></article>
+      <article class="cell"><h3 class="h3">Folders, names and your own tile pictures.</h3><p>Group apps into folders, rename any app and pick a private picture for a tile. Search apps from the Apps page, the All apps panel or the remote’s Search key.</p></article>
+      <article class="cell"><h3 class="h3">OLED / Midnight and tile shapes.</h3><p>A pure black look for OLED TVs and dark rooms, with dimmed glass and a black screen saver, plus Soft, Standard or Squircle tile corners.</p></article>
+      <article class="cell"><h3 class="h3">Quick panel, Movie night and profiles.</h3><p>Inputs, screen saver, profile switching and Movie night in one panel. Kids mode and PIN locks limit this launcher only; Android, other launchers or ADB can bypass them.</p></article>
     </div>
   </div>
 </section>
@@ -137,7 +142,7 @@
       <details><summary>Will it work on my TV?</summary><div class="faq__a"><p>It needs an Android TV or Google TV on Android 12 or newer. It was built and measured on one small stick (an onn. Full HD Streaming Device) and hasn’t been tested on every brand, so please <a href="https://github.com/madushas/shangos-launcher/issues" rel="noopener">tell me what you find</a>. Not for phones, tablets or Fire TV.</p></div></details>
       <details><summary>What does it change on my TV?</summary><div class="faq__a"><p>It installs one app and makes it the home screen. The TV’s own home and setup apps stay switched on, so the TV always has somewhere to start. No root, no firmware changes. <a href="/setup/#what-changes">Full list</a>.</p></div></details>
       <details><summary>Does it block ads in other apps?</summary><div class="faq__a"><p>shangOS shows none itself, but it doesn’t change other apps. The setup can optionally switch on an ad and tracker filter for the whole TV (Android’s Private DNS). It’s off by default and has limits, so <a href="/setup/#block-ads">read them first</a>.</p></div></details>
-      <details><summary>How do updates work?</summary><div class="faq__a"><p>It never checks for or downloads updates on its own. Run the setup again, or install the new APK over the old one. Releases use the same signing key, so your order, names and wallpaper stay.</p></div></details>
+      <details><summary>How do updates work?</summary><div class="faq__a"><p>Check for updates in Settings is off by default; if you choose Check now, it reads only the latest release tag from <code>api.github.com</code> and never downloads, installs or opens a browser. To update, run the setup again, or install the new APK over the old one. Releases use the same signing key, so your order, names and wallpaper stay.</p></div></details>
       <details><summary>Is it safe?</summary><div class="faq__a"><p>You can check each part yourself: the source is public, releases are signed, and the setup verifies <code>SHA256SUMS</code> before installing. No accounts, no analytics. See the <a href="/privacy/">privacy page</a>.</p></div></details>
       <details><summary>Who makes it?</summary><div class="faq__a"><p>A hobby project, maintained in spare time under the MIT licence. It began as a fork of <a href="https://github.com/0xProbabillity/luma-tv" rel="noopener">Luma TV</a>; see the <a href="/licenses/">credits</a>.</p></div></details>
     </div>

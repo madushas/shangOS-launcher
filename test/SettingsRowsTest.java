@@ -117,7 +117,8 @@ public class SettingsRowsTest {
         for (SettingsRows.Spec s : SettingsRows.visible(Section.HOME, content)) home.add(s.id);
         assertFalse(home.contains("widgets"));
         assertTrue(home.contains("home-rows"));
-        assertNull(SettingsRows.of("home-rows").siteTextKey);
+        assertEquals(
+                "settings_site_home_rows_text", SettingsRows.of("home-rows").siteTextKey);
         // Home rows follows Content first everywhere else (below/tab, any tier/debug combination).
         for (boolean below : new boolean[] {false, true})
             for (boolean animates : new boolean[] {false, true})
@@ -327,7 +328,7 @@ public class SettingsRowsTest {
     // ---- the website's table ----
 
     @Test
-    public void theWebsiteListsTheRowsItListedBefore() {
+    public void theWebsiteListsTheRowsItLists() {
         ArrayList<String> labels = new ArrayList<>();
         for (SettingsRows.Spec s : SettingsRows.all())
             if (s.siteTextKey != null) {
@@ -343,29 +344,55 @@ public class SettingsRowsTest {
                 new HashSet<>(
                         Arrays.asList(
                                 "Appearance: Wallpaper",
+                                "Appearance: Look",
                                 "Appearance: Your name",
-                                "Home: City",
-                                "Home: Temperature",
+                                "Appearance: Language",
                                 "Appearance: Clock",
-                                "Motion and sound: Performance",
-                                "Home: Home widgets",
-                                "Home: Apps order",
-                                "Home: Hidden apps",
-                                "Motion and sound: Room lighting",
+                                "Appearance: Now Playing chip",
                                 "Appearance: Home style",
                                 "Appearance: Layout size",
+                                "Appearance: Tile shape",
                                 "Appearance: Status icons",
                                 "Appearance: All apps",
                                 "Appearance: Home layout",
                                 "Appearance: Names on tiles",
+                                "Motion and sound: Room lighting",
                                 "Motion and sound: Frosted glass",
                                 "Motion and sound: Glass strength",
                                 "Motion and sound: Calm mode",
+                                "Motion and sound: Performance",
+                                "Home: Home widgets",
+                                "Home: Home rows",
+                                "Home: City",
+                                "Home: Temperature",
+                                "Home: Apps order",
+                                "Home: Hidden apps",
                                 "Privacy",
+                                "System: Profile",
+                                "System: Locked apps",
                                 "System: Setup guide",
-                                "System: About")),
+                                "System: Backup & restore",
+                                "System: About",
+                                "System: Check for updates")),
                 new HashSet<>(labels));
-        assertEquals(22, labels.size());
+        assertEquals(31, labels.size());
+        // The nine 0.9 rows are bound to their website strings by the hyphen-to-underscore rule.
+        for (String id :
+                new String[] {
+                    "look",
+                    "language",
+                    "now-playing-chip",
+                    "tile-shape",
+                    "home-rows",
+                    "profile",
+                    "locked-apps",
+                    "backup",
+                    "update-check"
+                }) {
+            SettingsRows.Spec row = SettingsRows.of(id);
+            assertNotNull(id, row);
+            assertEquals("settings_site_" + id.replace('-', '_') + "_text", row.siteTextKey);
+        }
     }
 
     @Test

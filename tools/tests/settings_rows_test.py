@@ -57,7 +57,7 @@ class SettingsRowsTest(unittest.TestCase):
         self.assertEqual(re.findall(r'\["(?:Appearance|Motion and sound|Home|System): ', source), [])
 
 
-    def test_language_row_is_present_unlisted_and_after_your_name(self):
+    def test_language_row_is_present_listed_and_after_your_name(self):
         ids = [r["id"] for r in self.rows]
         self.assertIn("language", ids)
         self.assertEqual(ids.index("language"), ids.index("name") + 1)
@@ -65,8 +65,8 @@ class SettingsRowsTest(unittest.TestCase):
         self.assertEqual(row["title"], "Language")
         self.assertEqual(row["kind"], "VALUE")
         self.assertEqual(row["rule"], "ALWAYS")
-        self.assertIsNone(row["text"])
-        self.assertNotIn("Appearance: Language", dict(settings_rows.site_rows()))
+        self.assertIsNotNone(row["text"])
+        self.assertIn("Appearance: Language", dict(settings_rows.site_rows()))
 
     def test_english_sections_and_appearance_titles_are_preserved(self):
         self.assertEqual(
@@ -85,7 +85,7 @@ class SettingsRowsTest(unittest.TestCase):
         self.assertEqual(privacy, ["Privacy and permissions"])
 
 
-    def test_update_check_row_is_present_unlisted_and_in_system(self):
+    def test_update_check_row_is_present_listed_and_in_system(self):
         ids = [r["id"] for r in self.rows]
         self.assertIn("update-check", ids)
         row = next(r for r in self.rows if r["id"] == "update-check")
@@ -93,14 +93,38 @@ class SettingsRowsTest(unittest.TestCase):
         self.assertEqual(row["section"], "SYSTEM")
         self.assertEqual(row["kind"], "VALUE")
         self.assertEqual(row["rule"], "ALWAYS")
-        self.assertIsNone(row["text"])
-        self.assertNotIn("System: Check for updates", dict(settings_rows.site_rows()))
+        self.assertIsNotNone(row["text"])
+        self.assertIn("System: Check for updates", dict(settings_rows.site_rows()))
 
-    def test_site_table_has_the_same_22_rows(self):
-        rows = settings_rows.site_rows()
-        self.assertEqual(len(rows), 22)
-        self.assertNotIn("Appearance: Look", dict(rows))
-        self.assertNotIn("Appearance: Language", dict(rows))
+    def test_site_table_has_the_same_31_rows(self):
+        names = dict(settings_rows.site_rows())
+        self.assertEqual(len(names), 31)
+        for name in (
+            "Appearance: Look",
+            "Appearance: Language",
+            "Appearance: Now Playing chip",
+            "Appearance: Tile shape",
+            "Home: Home rows",
+            "System: Profile",
+            "System: Locked apps",
+            "System: Backup & restore",
+            "System: Check for updates",
+        ):
+            self.assertIn(name, names)
+        # Deliberately kept off the website Settings table (they stay in the app's own help):
+        # Preview size is debug-only; Fluid motion, Living wallpaper and Navigation sounds are
+        # per-effect switches; Home screen, Screen saver and Device settings are device/system
+        # rows rather than launcher settings. Every 0.9 user-facing row is listed above.
+        for name in (
+            "Appearance: Preview size (debug)",
+            "Motion and sound: Fluid motion",
+            "Motion and sound: Living wallpaper",
+            "Motion and sound: Navigation sounds",
+            "Home: Home screen",
+            "System: Screen saver",
+            "System: Device settings",
+        ):
+            self.assertNotIn(name, names)
 
     def test_missing_resource_fails_loudly(self):
         source = settings_rows.JAVA.read_text(encoding="utf-8").replace(

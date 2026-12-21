@@ -191,7 +191,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_look_text");
         row(
                 Section.APPEARANCE,
                 NAME,
@@ -207,7 +207,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_language_text");
         row(
                 Section.APPEARANCE,
                 CLOCK,
@@ -223,7 +223,7 @@ final class SettingsRows {
                 Kind.SWITCH,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_now_playing_chip_text");
         row(
                 Section.APPEARANCE,
                 HOME_STYLE,
@@ -247,7 +247,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_tile_shape_text");
         row(
                 Section.APPEARANCE,
                 STATUS,
@@ -367,7 +367,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.CONTENT_STYLE,
                 null,
-                null);
+                "settings_site_home_rows_text");
         row(
                 Section.HOME,
                 CITY,
@@ -423,7 +423,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_profile_text");
         row(
                 Section.SYSTEM,
                 LOCKED_APPS,
@@ -431,7 +431,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_locked_apps_text");
         row(
                 Section.SYSTEM,
                 SETUP,
@@ -455,7 +455,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_backup_text");
         row(
                 Section.SYSTEM,
                 DEVICE,
@@ -479,7 +479,7 @@ final class SettingsRows {
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                null);
+                "settings_site_update_check_text");
     }
 
     /** Every row, in order. */

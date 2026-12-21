@@ -302,6 +302,24 @@ final class StringTable {
                 return R.string.settings_site_setup_text;
             case "settings_site_about_text":
                 return R.string.settings_site_about_text;
+            case "settings_site_look_text":
+                return R.string.settings_site_look_text;
+            case "settings_site_language_text":
+                return R.string.settings_site_language_text;
+            case "settings_site_now_playing_chip_text":
+                return R.string.settings_site_now_playing_chip_text;
+            case "settings_site_tile_shape_text":
+                return R.string.settings_site_tile_shape_text;
+            case "settings_site_home_rows_text":
+                return R.string.settings_site_home_rows_text;
+            case "settings_site_profile_text":
+                return R.string.settings_site_profile_text;
+            case "settings_site_locked_apps_text":
+                return R.string.settings_site_locked_apps_text;
+            case "settings_site_backup_text":
+                return R.string.settings_site_backup_text;
+            case "settings_site_update_check_text":
+                return R.string.settings_site_update_check_text;
             case "settings_wallpaper_preview":
                 return R.string.settings_wallpaper_preview;
             case "settings_wallpaper_about":
