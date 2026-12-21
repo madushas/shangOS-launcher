@@ -10,6 +10,25 @@ import android.content.Context;
 final class Screen {
     private Screen() {}
 
+    /** Edge to edge, under any system bar (the default from API 35; needed on API 31-34). */
+    @SuppressWarnings("deprecation")
+    static void edgeToEdge(android.app.Activity activity) {
+        if (android.os.Build.VERSION.SDK_INT < 35)
+            activity.getWindow().setDecorFitsSystemWindows(false);
+    }
+
+    /**
+     * Full screen: hide the system bars, and let a swipe from the edge show them for a moment (API
+     * 30+).
+     */
+    static void hideSystemBars(android.app.Activity activity) {
+        android.view.WindowInsetsController controller = activity.getWindow().getInsetsController();
+        if (controller == null) return;
+        controller.hide(android.view.WindowInsets.Type.systemBars());
+        controller.setSystemBarsBehavior(
+                android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+    }
+
     /** Width in pixels of the screen to pretend to be; 0 for the real one. Debug builds only. */
     static int preview;
 

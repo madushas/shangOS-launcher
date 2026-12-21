@@ -77,8 +77,10 @@ final class SettingsPages {
         this.apps = apps;
         this.display = display;
         this.profiles = profiles;
-        lockedApps = new LockedAppsSettings(activity, ui, prefs, overlays, profiles.repo(), host::reload);
-        homeRows = new HomeRowSettings(prefs, overlays, host::reload);
+        lockedApps =
+                new LockedAppsSettings(
+                        activity, ui, prefs, overlays, profiles.repo(), host::reload);
+        homeRows = new HomeRowSettings(activity, prefs, overlays, host::reload);
         look = new LookSettings(prefs, ui, overlays, host::reload);
         appearance();
         motion();
@@ -125,10 +127,10 @@ final class SettingsPages {
                         () -> {
                             int cur = style();
                             String desc =
-                                    Wallpaper.AUTHORS[cur]
-                                            + "\n\n"
-                                            + "Eleven wallpapers from around the world — and your"
-                                            + " own photo. OK opens the full-screen picker.";
+                                    ui.string(
+                                            R.string.settings_wallpaper_preview,
+                                            Wallpaper.AUTHORS[cur],
+                                            ui.string(R.string.settings_wallpaper_about));
                             return new SettingsRow.Preview(
                                     Wallpaper.THUMBS[cur], Wallpaper.NAMES[cur], desc);
                         }));
@@ -137,19 +139,23 @@ final class SettingsPages {
                         LOOK,
                         look::lookLabel,
                         () -> look.lookMenu(LOOK),
-                        () -> new SettingsRow.Preview(0, "Look", look.lookAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_look_title),
+                                        look.lookAbout())));
         add(
                 SettingsRow.value(
                         NAME,
                         () -> {
                             String n = prefs.name();
-                            return n.isEmpty() ? "Add" : n;
+                            return n.isEmpty() ? ui.string(R.string.common_add) : n;
                         },
                         () -> nameEditor.show(NAME),
                         help(
                                 0,
-                                "Your name",
-                                "Home greets this profile by name. It is saved only on this TV.")));
+                                ui.string(R.string.settings_row_name_title),
+                                ui.string(R.string.settings_name_about))));
         add(
                 SettingsRow.toggle(
                         CLOCK,
@@ -157,8 +163,20 @@ final class SettingsPages {
                         () -> host.clockVisible(prefs.clock()),
                         help(
                                 0,
-                                "Clock",
-                                "Shows the time in the top-right corner of every page.")));
+                                ui.string(R.string.settings_row_clock_title),
+                                ui.string(R.string.settings_clock_about))));
+        add(
+                SettingsRow.value(
+                        LANGUAGE,
+                        () ->
+                                ui.stringName(
+                                        LocaleChoice.of(prefs.language(), Flavor.DEBUG).labelKey()),
+                        () -> pickLanguage(LANGUAGE),
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_language_title),
+                                        ui.string(R.string.settings_language_about))));
         add(
                 SettingsRow.toggle(
                         NOW_PLAYING_CHIP,
@@ -166,58 +184,88 @@ final class SettingsPages {
                         host::nowPlayingChipChanged,
                         help(
                                 0,
-                                "Now Playing chip",
-                                "Shows the track or video playing on this TV in the top bar, with"
-                                        + " play, pause, previous and next controls. Needs"
-                                        + " notification access.")));
+                                ui.string(R.string.settings_row_now_playing_chip_title),
+                                ui.string(R.string.settings_now_playing_chip_about))));
         add(
                 SettingsRow.value(
                         HOME_STYLE,
                         display::styleLabel,
                         () -> display.styleMenu(HOME_STYLE),
-                        () -> new SettingsRow.Preview(0, "Home style", display.styleAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_home_style_title),
+                                        display.styleAbout())));
         add(
                 SettingsRow.value(
                         SIZE,
                         display::sizeLabel,
                         () -> display.sizeMenu(SIZE),
-                        () -> new SettingsRow.Preview(0, "Layout size", display.sizeAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_size_title),
+                                        display.sizeAbout())));
         add(
                 SettingsRow.value(
                         TILE_SHAPE,
                         look::tileShapeLabel,
                         () -> look.tileShapeMenu(TILE_SHAPE),
-                        () -> new SettingsRow.Preview(0, "Tile shape", look.tileShapeAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_tile_shape_title),
+                                        look.tileShapeAbout())));
         add(
                 SettingsRow.value(
                         STATUS,
                         display::statusLabel,
                         () -> display.statusMenu(STATUS),
-                        () -> new SettingsRow.Preview(0, "Status icons", display.statusAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_status_title),
+                                        display.statusAbout())));
         add(
                 SettingsRow.value(
                         ALL_APPS,
                         display::allLabel,
                         display::allMenu,
-                        () -> new SettingsRow.Preview(0, "All apps", display.allAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_all_apps_title),
+                                        display.allAbout())));
         add(
                 SettingsRow.value(
                         HOME_LAYOUT,
                         display::homeLabel,
                         () -> display.homeMenu(HOME_LAYOUT),
-                        () -> new SettingsRow.Preview(0, "Home layout", display.homeAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_home_layout_title),
+                                        display.homeAbout())));
         add(
                 SettingsRow.value(
                         NAMES,
                         display::namesLabel,
                         () -> display.namesMenu(NAMES),
-                        () -> new SettingsRow.Preview(0, "Names on tiles", display.namesAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_names_title),
+                                        display.namesAbout())));
         add(
                 SettingsRow.value(
                         PREVIEW_SIZE,
                         display::previewLabel,
                         display::previewMenu,
-                        () -> new SettingsRow.Preview(0, "Preview size", display.previewAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.display_preview_size_title),
+                                        display.previewAbout())));
     }
 
     private void motion() {
@@ -228,9 +276,8 @@ final class SettingsPages {
                         () -> {},
                         help(
                                 0,
-                                "Fluid motion",
-                                "Springy focus, depth and the 3D flight into your TV. Turn"
-                                        + " off for a calmer, simpler screen.")));
+                                ui.string(R.string.settings_row_motion_title),
+                                ui.string(R.string.settings_motion_about))));
         add(
                 SettingsRow.toggle(
                         LIVING,
@@ -239,9 +286,8 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         Wallpaper.THUMBS[style()],
-                                        "Living wallpaper",
-                                        "Clouds drift and water moves very slowly. Pauses"
-                                                + " whenever an app is open.")));
+                                        ui.string(R.string.settings_row_living_title),
+                                        ui.string(R.string.settings_living_about))));
         add(
                 SettingsRow.toggle(
                         LIGHTING,
@@ -250,10 +296,8 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         Wallpaper.THUMBS[style()],
-                                        "Room lighting",
-                                        "The light behind your apps takes the colour of the one"
-                                                + " you are on, and the wallpaper dims a"
-                                                + " little.")));
+                                        ui.string(R.string.settings_row_lighting_title),
+                                        ui.string(R.string.settings_lighting_about))));
         add(
                 SettingsRow.toggle(
                         GLASS,
@@ -262,16 +306,15 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         Wallpaper.THUMBS[style()],
-                                        "Frosted glass",
-                                        "Bars, cards and menus show a blurred copy of the"
-                                                + " wallpaper behind them.")));
+                                        ui.string(R.string.settings_row_glass_title),
+                                        ui.string(R.string.settings_glass_about))));
         add(
                 SettingsRow.value(
                         GLASS_STRENGTH,
                         () -> Frost.NAMES[prefs.glassStrength()],
                         () ->
                                 overlays.menu(
-                                        "Glass strength",
+                                        ui.string(R.string.settings_row_glass_strength_title),
                                         Frost.NAMES,
                                         prefs.glassStrength(),
                                         choice -> {
@@ -282,10 +325,8 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         Wallpaper.THUMBS[style()],
-                                        "Glass strength",
-                                        "How much of the wallpaper shows through the glass:"
-                                                + " Soft shows more, Deep less. Needs Frosted"
-                                                + " glass to be on.")));
+                                        ui.string(R.string.settings_row_glass_strength_title),
+                                        ui.string(R.string.settings_glass_strength_about))));
         add(
                 SettingsRow.toggle(
                         CALM,
@@ -294,17 +335,15 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         Wallpaper.THUMBS[style()],
-                                        "Calm mode",
-                                        "After a quiet moment the bar and clock fade back so"
-                                                + " the wallpaper has the room. Any key brings"
-                                                + " them back.")));
+                                        ui.string(R.string.settings_row_calm_title),
+                                        ui.string(R.string.settings_calm_about))));
         add(
                 SettingsRow.value(
                         PERFORMANCE,
                         () -> host.performance().label(),
                         () ->
                                 overlays.menu(
-                                        "Performance",
+                                        ui.string(R.string.settings_row_performance_title),
                                         Prefs.PERF_NAMES,
                                         prefs.perf(),
                                         choice -> {
@@ -315,16 +354,10 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         0,
-                                        "Performance",
-                                        "Auto chooses for this TV ("
-                                                + Hardware.describe(activity)
-                                                + "). Light keeps the wallpaper still, the lightest"
-                                                + " and coolest, and hides Living wallpaper, Room"
-                                                + " lighting and Frosted glass, which it would"
-                                                + " switch off anyway. Balanced and Quality add"
-                                                + " them, with slow gliding light that pauses"
-                                                + " while you use the remote and after a long"
-                                                + " time without a key press.")));
+                                        ui.string(R.string.settings_row_performance_title),
+                                        ui.string(
+                                                R.string.settings_performance_about,
+                                                Hardware.describe(activity)))));
         add(
                 SettingsRow.toggle(
                         SOUND,
@@ -332,8 +365,8 @@ final class SettingsPages {
                         () -> {},
                         help(
                                 0,
-                                "Navigation sounds",
-                                "Soft, quiet feedback as you move and open apps.")));
+                                ui.string(R.string.settings_row_sound_title),
+                                ui.string(R.string.settings_sound_about))));
     }
 
     private void home() {
@@ -342,67 +375,94 @@ final class SettingsPages {
                         WIDGETS,
                         this::widgetSummary,
                         this::widgetEditor,
-                        () -> new SettingsRow.Preview(0, "Home widgets", widgetsAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_widgets_title),
+                                        widgetsAbout())));
         add(
                 SettingsRow.value(
                         HOME_ROWS,
                         homeRows::label,
                         () -> homeRows.menu(HOME_ROWS),
-                        () -> new SettingsRow.Preview(0, "Home rows", homeRows.about())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_home_rows_title),
+                                        homeRows.about())));
         add(
                 SettingsRow.value(
                         CITY,
                         weather::cityLabel,
                         () -> weather.pickCity(CITY),
-                        () -> new SettingsRow.Preview(0, "City", weather.cityAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_city_title),
+                                        weather.cityAbout())));
         add(
                 SettingsRow.value(
                         TEMPERATURE,
                         weather::unitLabel,
                         () -> weather.unitMenu(TEMPERATURE),
-                        () -> new SettingsRow.Preview(0, "Temperature", weather.unitAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_temperature_title),
+                                        weather.unitAbout())));
         add(
                 SettingsRow.value(
                         HOME_SCREEN,
-                        () -> homeScreen.isDefault() ? "shangOS" : "TV default",
+                        () ->
+                                homeScreen.isDefault()
+                                        ? ui.string(R.string.settings_home_screen_value_shangos)
+                                        : ui.string(R.string.settings_home_screen_value_tv),
                         homeScreen::show,
                         () ->
                                 new SettingsRow.Preview(
                                         0,
-                                        "Home screen",
-                                        homeScreen.isDefault()
-                                                ? "shangOS opens when you press Home. Choose to"
-                                                        + " return to your TV's own home screen."
-                                                : "Your TV's own home screen opens when you press"
-                                                        + " Home.")));
+                                        ui.string(R.string.settings_row_home_screen_title),
+                                        ui.string(
+                                                homeScreen.isDefault()
+                                                        ? R.string
+                                                                .settings_home_screen_about_default
+                                                        : R.string
+                                                                .settings_home_screen_about_tv))));
         add(
                 SettingsRow.value(
                         APPS_ORDER,
                         apps::sortLabel,
                         () -> apps.sortMenu(APPS_ORDER),
-                        () -> new SettingsRow.Preview(0, "Apps order", apps.sortAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_apps_order_title),
+                                        apps.sortAbout())));
         add(
                 SettingsRow.value(
                         HIDDEN,
                         apps::hiddenLabel,
                         () -> apps.showHidden(HIDDEN),
-                        () -> new SettingsRow.Preview(0, "Hidden apps", apps.hiddenAbout())));
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_hidden_title),
+                                        apps.hiddenAbout())));
     }
 
     private void privacy() {
         add(
                 SettingsRow.value(
                         PRIVACY,
-                        () -> PrivacyScreen.summary(prefs),
+                        () -> PrivacyScreen.summary(activity, prefs),
                         () -> privacy.show(0),
                         () ->
                                 new SettingsRow.Preview(
                                         0,
-                                        "Privacy",
-                                        "What "
-                                                + activity.getString(R.string.app_name)
-                                                + " can reach, which permissions it has, and the"
-                                                + " switch that turns the network off.")));
+                                        ui.string(R.string.privacy_title),
+                                        ui.string(
+                                                R.string.settings_privacy_about,
+                                                ui.string(R.string.app_name)))));
     }
 
     private void system() {
@@ -413,7 +473,9 @@ final class SettingsPages {
                         () -> profiles.settings().open(),
                         () ->
                                 new SettingsRow.Preview(
-                                        0, "Profile", profiles.settings().about())));
+                                        0,
+                                        ui.string(R.string.settings_row_profile_title),
+                                        profiles.settings().about())));
         add(
                 SettingsRow.value(
                         LOCKED_APPS,
@@ -421,7 +483,9 @@ final class SettingsPages {
                         () -> lockedApps.open(LOCKED_APPS),
                         () ->
                                 new SettingsRow.Preview(
-                                        0, "Locked apps", lockedApps.about())));
+                                        0,
+                                        ui.string(R.string.settings_row_locked_apps_title),
+                                        lockedApps.about())));
         add(
                 SettingsRow.value(
                         SETUP,
@@ -429,9 +493,8 @@ final class SettingsPages {
                         () -> setup.show(setup.resumeStep()),
                         help(
                                 0,
-                                "Setup guide",
-                                "Privacy choices, optional permissions and the home screen,"
-                                        + " one step at a time.")));
+                                ui.string(R.string.settings_row_setup_title),
+                                ui.string(R.string.settings_setup_about))));
         add(
                 SettingsRow.value(
                         SCREEN_SAVER,
@@ -439,10 +502,8 @@ final class SettingsPages {
                         screenSaver::menu,
                         help(
                                 0,
-                                "Screen saver",
-                                "shangOS Ambient: your wallpaper, dimmed and drifting slowly,"
-                                        + " with a large clock that changes corner every few"
-                                        + " minutes. No network, nothing to allow.")));
+                                ui.string(R.string.settings_row_screensaver_title),
+                                ui.string(R.string.settings_screen_saver_about))));
         add(
                 SettingsRow.value(
                         BACKUP,
@@ -451,9 +512,8 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         0,
-                                        "Backup & restore",
-                                        "Save your settings, photo and tile pictures to a local"
-                                                + " file, or restore them. No account or network.")));
+                                        ui.string(R.string.settings_row_backup_title),
+                                        ui.string(R.string.settings_backup_about))));
         add(
                 SettingsRow.value(
                         DEVICE,
@@ -461,8 +521,8 @@ final class SettingsPages {
                         () -> activity.startActivity(new Intent(Settings.ACTION_SETTINGS)),
                         help(
                                 0,
-                                "Device settings",
-                                "Network, picture, sound and accounts.")));
+                                ui.string(R.string.settings_row_device_title),
+                                ui.string(R.string.settings_device_about))));
         add(
                 SettingsRow.value(
                         ABOUT,
@@ -471,10 +531,12 @@ final class SettingsPages {
                         () ->
                                 new SettingsRow.Preview(
                                         0,
-                                        "About " + activity.getString(R.string.app_name),
-                                        "Version "
-                                                + AboutScreen.version(activity)
-                                                + " · based on Luma TV (MIT)")));
+                                        ui.string(
+                                                R.string.settings_about_preview_title,
+                                                ui.string(R.string.app_name)),
+                                        ui.string(
+                                                R.string.settings_about_about,
+                                                AboutScreen.version(activity)))));
     }
 
     private String widgetSummary() {
@@ -483,7 +545,9 @@ final class SettingsPages {
         int n = 0;
         for (String id : WidgetCatalog.IDS)
             if (WidgetBoard.on(prefs, id) && WidgetCatalog.available(id, inputs, network)) n++;
-        return n == 0 ? "Off" : n + " on";
+        return n == 0
+                ? ui.string(R.string.common_off)
+                : ui.string(R.string.settings_widgets_on_count, n);
     }
 
     private String widgetsAbout() {
@@ -493,14 +557,32 @@ final class SettingsPages {
             if (spec.needsInputs && InputsWidget.count == 0) continue;
             names.add(
                     id.equals("weather")
-                            ? spec.title + " (off until you turn it on)"
+                            ? ui.string(R.string.settings_widget_weather_off, spec.title)
                             : spec.title);
         }
-        return "Choose what Home shows above your apps: "
-                + String.join(", ", names.subList(0, names.size() - 1))
-                + (names.size() > 1 ? " and " : "")
-                + names.get(names.size() - 1)
-                + ", and their order. Left and Right turn the pages.";
+        return ui.string(R.string.settings_widgets_about, joinAnd(names));
+    }
+
+    private String joinAnd(List<String> names) {
+        if (names.size() == 1) return names.get(0);
+        String head = String.join(", ", names.subList(0, names.size() - 1));
+        return ui.string(R.string.settings_list_pair, head, names.get(names.size() - 1));
+    }
+
+    private void pickLanguage(String row) {
+        LocaleChoice[] choices = LocaleChoice.supported(Flavor.DEBUG);
+        String[] labels = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) labels[i] = ui.stringName(choices[i].labelKey());
+        overlays.menu(
+                ui.string(R.string.settings_row_language_title),
+                labels,
+                LocaleChoice.indexOf(prefs.language(), Flavor.DEBUG),
+                choice -> {
+                    prefs.setLanguage(choices[choice].tag);
+                    AppLocale.apply(prefs);
+                    activity.getIntent().putExtra("reopen_settings_row", row);
+                    activity.recreate();
+                });
     }
 
     private void widgetEditor() {

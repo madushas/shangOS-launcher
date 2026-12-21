@@ -35,11 +35,6 @@ final class PinPad extends FrameLayout {
         CREATE
     }
 
-    /** Honest limit shown on every PIN pad. */
-    static final String HELP =
-            "This PIN is a launcher-level convenience. It does not encrypt apps or files; ADB,"
-                    + " another launcher, or TV settings can bypass it.";
-
     private final Ui ui;
     private final Mode mode;
     private final PinThrottle throttle;
@@ -58,7 +53,9 @@ final class PinPad extends FrameLayout {
                     if (mode != Mode.VERIFY) return;
                     int seconds = throttle.remainingSeconds(now());
                     if (seconds > 0) {
-                        setMessage(PinRules.throttleMessage(seconds), true);
+                        setMessage(
+                                ui.string(R.string.pin_throttle_message, Math.max(1, seconds)),
+                                true);
                         refreshInputState();
                         handler.postDelayed(this, 500);
                     } else {
@@ -108,17 +105,23 @@ final class PinPad extends FrameLayout {
         grid = new LinearLayout(context);
         grid.setOrientation(LinearLayout.VERTICAL);
         addView(grid, ui.pos(376, -2, 292, 184));
+        final String deleteLabel = ui.string(R.string.pin_delete);
+        final String clearLabel = ui.string(R.string.pin_clear);
         String[][] rows = {
-            {"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"Delete", "0", "Clear"}
+            {"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {deleteLabel, "0", clearLabel}
         };
         for (int r = 0; r < rows.length; r++) {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 3; c++) {
                 final String label = rows[r][c];
-                TextView cell = cell(label);
-                LinearLayout.LayoutParams lp =
-                        new LinearLayout.LayoutParams(ui.px(120), ui.px(46));
+                final int action = r < 3 || c == 1 ? 0 : c == 0 ? 1 : 2;
+                String description =
+                        action == 1
+                                ? ui.string(R.string.pin_delete_description)
+                                : action == 2 ? ui.string(R.string.pin_clear_description) : label;
+                TextView cell = cell(label, description, action);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(120), ui.px(46));
                 if (c < 2) lp.rightMargin = ui.px(8);
                 row.addView(cell, lp);
                 if (firstCell == null && label.equals("1")) firstCell = cell;
@@ -132,22 +135,21 @@ final class PinPad extends FrameLayout {
         LinearLayout actions = new LinearLayout(context);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         addView(actions, ui.pos(330, 44, 315, 404));
-        cancel = pill("Cancel", false);
+        cancel = pill(ui.string(R.string.common_cancel), false);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.px(160), -1);
         cl.rightMargin = ui.px(10);
         actions.addView(cancel, cl);
-        cancel.setOnClickListener(
-                v -> {
-                    if (busy) return;
-                    entry.setLength(0);
-                    createFlow.reset();
-                    if (listener != null) listener.onCancel();
-                });
-        ok = pill("OK", true);
+        cancel.setOnClickListener(v -> {
+            if (busy) return;
+            entry.setLength(0);
+            createFlow.reset();
+            if (listener != null) listener.onCancel();
+        });
+        ok = pill(ui.string(R.string.common_ok), true);
         actions.addView(ok, new LinearLayout.LayoutParams(ui.px(160), -1));
         ok.setOnClickListener(v -> submit());
 
-        TextView help = ui.text(HELP, 12, Theme.white(0x80), "sans-serif");
+        TextView help = ui.text(R.string.pin_help, 12, Theme.white(0x80), "sans-serif");
         help.setSingleLine(false);
         help.setMaxLines(3);
         help.setLineSpacing(ui.px(3), 1);
@@ -166,31 +168,27 @@ final class PinPad extends FrameLayout {
         refreshInputState();
     }
 
-    private TextView cell(String label) {
-        TextView cell = ui.line(label, label.length() == 1 ? 20 : 15, Theme.WHITE, "sans-serif-medium");
+    private TextView cell(String label, String description, int action) {
+        TextView cell =
+                ui.line(label, label.length() == 1 ? 20 : 15, Theme.WHITE, "sans-serif-medium");
         cell.setGravity(Gravity.CENTER);
         ui.focus(cell);
-        cell.setContentDescription(
-                label.equals("Delete")
-                        ? "Delete last digit"
-                        : label.equals("Clear") ? "Clear PIN" : label);
-        cell.setOnFocusChangeListener(
-                (v, focused) -> {
-                    boolean f = focused;
-                    cell.setBackground(
-                            f
-                                    ? ui.shape(Theme.PANEL_FOCUS, Metrics.CONTROL)
-                                    : ui.shape(Theme.PANEL_ROW, Metrics.CONTROL));
-                    cell.setTextColor(f ? Theme.PANEL_FOCUS_INK : Theme.WHITE);
-                });
+        cell.setContentDescription(description);
+        cell.setOnFocusChangeListener((v, focused) -> {
+            boolean f = focused;
+            cell.setBackground(
+                    f
+                            ? ui.shape(Theme.PANEL_FOCUS, Metrics.CONTROL)
+                            : ui.shape(Theme.PANEL_ROW, Metrics.CONTROL));
+            cell.setTextColor(f ? Theme.PANEL_FOCUS_INK : Theme.WHITE);
+        });
         cell.setBackground(ui.shape(Theme.PANEL_ROW, Metrics.CONTROL));
         cell.setTextColor(Theme.WHITE);
-        cell.setOnClickListener(
-                v -> {
-                    if (label.equals("Delete")) deleteLast();
-                    else if (label.equals("Clear")) clearEntry();
-                    else appendDigit(label);
-                });
+        cell.setOnClickListener(v -> {
+            if (action == 1) deleteLast();
+            else if (action == 2) clearEntry();
+            else appendDigit(label);
+        });
         wireKeys(cell);
         return cell;
     }
@@ -283,13 +281,18 @@ final class PinPad extends FrameLayout {
     private void updateDots() {
         int count = entry.length();
         dots.setText(count == 0 ? "\u25CB" : PinRules.mask(count));
-        dots.setContentDescription("PIN, " + count + " digits entered");
-        length.setText(count == 0 ? "4 to 8 digits" : count + " of 4 to 8 digits");
+        dots.setContentDescription(ui.string(R.string.pin_dots_description, count));
+        length.setText(
+                count == 0
+                        ? ui.string(R.string.pin_length_empty)
+                        : ui.string(R.string.pin_length_count, count));
     }
 
     private String prompt() {
-        if (mode == Mode.VERIFY) return "Enter your PIN.";
-        return createFlow.confirming() ? "Enter the PIN again." : "Choose a 4 to 8 digit PIN.";
+        if (mode == Mode.VERIFY) return ui.string(R.string.pin_prompt_enter);
+        return createFlow.confirming()
+                ? ui.string(R.string.pin_prompt_confirm)
+                : ui.string(R.string.pin_prompt_choose);
     }
 
     private void showPrompt() {
@@ -306,7 +309,7 @@ final class PinPad extends FrameLayout {
         handler.removeCallbacks(cooldownTick);
         int seconds = throttle.remainingSeconds(now());
         if (seconds <= 0) return;
-        setMessage(PinRules.throttleMessage(seconds), true);
+        setMessage(ui.string(R.string.pin_throttle_message, Math.max(1, seconds)), true);
         handler.postDelayed(cooldownTick, 500);
     }
 
@@ -317,7 +320,10 @@ final class PinPad extends FrameLayout {
     }
 
     private void updateOkLabel() {
-        String value = mode == Mode.VERIFY ? "OK" : createFlow.confirming() ? "OK" : "Next";
+        String value =
+                mode == Mode.VERIFY || createFlow.confirming()
+                        ? ui.string(R.string.common_ok)
+                        : ui.string(R.string.common_next);
         ok.setText(value);
         ok.setContentDescription(value);
     }
@@ -329,7 +335,7 @@ final class PinPad extends FrameLayout {
             return;
         }
         if (!PinRules.validLength(entry.length())) {
-            setMessage("Enter a 4 to 8 digit PIN.", true);
+            setMessage(ui.string(R.string.pin_error_length), true);
             return;
         }
         final String pin = entry.toString();
@@ -343,14 +349,14 @@ final class PinPad extends FrameLayout {
         clearEntry();
         switch (result) {
             case INVALID:
-                setMessage("Enter a 4 to 8 digit PIN.", true);
+                setMessage(ui.string(R.string.pin_error_length), true);
                 break;
             case NEXT:
                 showPrompt();
                 updateOkLabel();
                 break;
             case MISMATCH:
-                setMessage("PINs did not match. Try again.", true);
+                setMessage(ui.string(R.string.pin_error_mismatch), true);
                 updateOkLabel();
                 break;
             case MATCH:
@@ -395,7 +401,7 @@ final class PinPad extends FrameLayout {
             if (cancel != null && (findFocus() == null || !isFocusInside(findFocus())))
                 cancel.requestFocus();
         } else {
-            setMessage("Wrong PIN. Try again.", true);
+            setMessage(ui.string(R.string.pin_error_wrong), true);
             refreshInputState();
         }
     }

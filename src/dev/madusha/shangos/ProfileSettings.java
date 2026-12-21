@@ -56,20 +56,21 @@ final class ProfileSettings {
 
     String label() {
         Profiles.Profile current = prefs.currentProfile();
-        return current.name + (KidPolicy.isKid(current) ? " (Kid)" : "");
+        return KidPolicy.isKid(current)
+                ? ui.string(R.string.profile_settings_label_kid, current.name)
+                : current.name;
     }
 
     String about() {
-        return "Manage profiles, Kids mode and PINs. Kids mode limits what this launcher shows"
-                + " and opens; it is not a system security boundary: Android, other launchers or"
-                + " ADB can bypass it. Your name under Appearance is the greeting for this"
-                + " profile.";
+        return ui.string(R.string.profile_settings_about);
     }
 
     void open() {
         if (activity.isDestroyed() || activity.isFinishing()) return;
         if (!KidPolicy.canOpenSettings(prefs.currentProfile())) {
-            overlays.notice("Not available in Kids mode", "Profile settings are for adults.");
+            overlays.notice(
+                    ui.string(R.string.common_not_available_kids_mode),
+                    ui.string(R.string.profile_settings_kids_only_adults));
             return;
         }
         final Profiles.Profile current = prefs.currentProfile();
@@ -77,26 +78,34 @@ final class ProfileSettings {
         boolean hasPin = PinHash.isValid(prefs.pinHash(current.id));
         ArrayList<String> labels = new ArrayList<>();
         ArrayList<Runnable> actions = new ArrayList<>();
-        labels.add("Switch profile\u2026");
+        labels.add(ui.string(R.string.profile_settings_switch));
         actions.add(host::openSwitch);
-        labels.add(kid ? "Leave Kids mode\u2026" : "Enter Kids mode\u2026");
+        labels.add(
+                kid
+                        ? ui.string(R.string.profile_settings_leave_kids)
+                        : ui.string(R.string.profile_settings_enter_kids));
         actions.add(this::toggleKids);
-        labels.add("Manage profiles\u2026");
+        labels.add(ui.string(R.string.profile_settings_manage));
         actions.add(this::manageMenu);
-        labels.add(hasPin ? "Change PIN\u2026" : "Set PIN\u2026");
+        labels.add(
+                hasPin
+                        ? ui.string(R.string.profile_settings_change_pin)
+                        : ui.string(R.string.profile_settings_set_pin));
         actions.add(this::createPin);
         if (hasPin) {
-            labels.add("Remove PIN");
+            labels.add(ui.string(R.string.profile_settings_remove_pin));
             actions.add(this::removePin);
         }
-        labels.add("About PINs and Kids mode");
-        actions.add(
-                () ->
-                        overlays.notice(
-                                "PINs and Kids mode",
-                                honestHelp()));
+        labels.add(ui.string(R.string.profile_settings_about_pins));
+        actions.add(() ->
+                overlays.notice(
+                        ui.string(R.string.profile_settings_pins_notice_title), honestHelp()));
         overlays.menu(
-                "Profile: " + current.name + (kid ? " (Kid)" : " (Adult)"),
+                ui.string(
+                        kid
+                                ? R.string.profile_settings_menu_title_kid
+                                : R.string.profile_settings_menu_title_adult,
+                        current.name),
                 labels.toArray(new String[0]),
                 -1,
                 index -> {
@@ -104,14 +113,8 @@ final class ProfileSettings {
                 });
     }
 
-    private static String honestHelp() {
-        return PinPad.HELP
-                + "\n\nKids mode limits this launcher only: Android, other launchers, ADB or TV"
-                + " settings can bypass it. Kids see only their allowed, non-hidden apps, and"
-                + " can't open Settings, search, the app menu, the Quick panel, change Home, or"
-                + " switch profile without an adult PIN. Custom tile pictures are shared across"
-                + " profiles in this version (per-profile pictures are planned for 1.0), and"
-                + " recently opened apps are a single TV-wide list filtered for each profile.";
+    private String honestHelp() {
+        return ui.string(R.string.profile_settings_honest_help, ui.string(R.string.pin_help));
     }
 
     private boolean hasPin(String id) {
@@ -120,7 +123,7 @@ final class ProfileSettings {
 
     private String profileName(String id) {
         Profiles.Profile p = Profiles.find(prefs.profiles(), id);
-        return p == null ? "this profile" : p.name;
+        return p == null ? ui.string(R.string.profile_settings_this_profile) : p.name;
     }
 
     // ---- Kids mode ----
@@ -134,7 +137,9 @@ final class ProfileSettings {
     private void enterKids() {
         final Profiles.Profile current = prefs.currentProfile();
         if (!KidPolicy.isAdult(current)) {
-            overlays.notice("Enter Kids mode", "Not available for this profile.");
+            overlays.notice(
+                    ui.string(R.string.profile_settings_enter_kids_title),
+                    ui.string(R.string.profile_settings_enter_kids_unavailable));
             return;
         }
         ArrayList<String> names = new ArrayList<>();
@@ -146,9 +151,8 @@ final class ProfileSettings {
             }
         if (kids.isEmpty()) {
             overlays.notice(
-                    "Enter Kids mode",
-                    "No kid profile yet. Open Manage profiles, Add kid profile, then choose the"
-                            + " apps it can use.");
+                    ui.string(R.string.profile_settings_enter_kids_title),
+                    ui.string(R.string.profile_settings_no_kid_profile));
             return;
         }
         if (kids.size() == 1) {
@@ -156,7 +160,7 @@ final class ProfileSettings {
             return;
         }
         overlays.menu(
-                "Enter Kids mode",
+                ui.string(R.string.profile_settings_enter_kids_title),
                 names.toArray(new String[0]),
                 -1,
                 choice -> {
@@ -169,17 +173,14 @@ final class ProfileSettings {
                 ProfileRules.switchAction(current, kid, hasPin(current.id), hasPin(kid.id));
         if (action == ProfileRules.Switch.BLOCK_CURRENT_NO_PIN) {
             overlays.notice(
-                    "Set a parent PIN first",
-                    "Set a PIN for "
-                            + current.name
-                            + " before entering Kids mode. An adult PIN is needed to leave Kids"
-                            + " mode again.");
+                    ui.string(R.string.profile_settings_set_parent_pin_title),
+                    ui.string(R.string.profile_settings_set_parent_pin_message, current.name));
             return;
         }
         if (action == ProfileRules.Switch.VERIFY_CURRENT) {
             host.verify(
                     current.id,
-                    "Enter " + kid.name + " (Kids mode)",
+                    ui.string(R.string.profile_settings_enter_kid_action, kid.name),
                     () -> host.switchTo(kid.id),
                     null);
             return;
@@ -188,7 +189,9 @@ final class ProfileSettings {
             host.switchTo(kid.id);
             return;
         }
-        overlays.notice("Enter Kids mode", "This kid profile can't be entered right now.");
+        overlays.notice(
+                ui.string(R.string.profile_settings_enter_kids_title),
+                ui.string(R.string.profile_settings_cant_enter_kid));
     }
 
     private void leaveKids() {
@@ -202,9 +205,8 @@ final class ProfileSettings {
             }
         if (adults.isEmpty()) {
             overlays.notice(
-                    "Leave Kids mode",
-                    "No adult profile has a PIN yet. Ask an adult to set a PIN on an adult"
-                            + " profile in Settings \u2192 Profile first.");
+                    ui.string(R.string.profile_settings_leave_kids_title),
+                    ui.string(R.string.profile_settings_leave_no_adult_pin));
             return;
         }
         if (adults.size() == 1) {
@@ -212,7 +214,7 @@ final class ProfileSettings {
             return;
         }
         overlays.menu(
-                "Leave Kids mode",
+                ui.string(R.string.profile_settings_leave_kids_title),
                 names.toArray(new String[0]),
                 -1,
                 choice -> {
@@ -227,28 +229,28 @@ final class ProfileSettings {
         if (action == ProfileRules.Switch.VERIFY_TARGET) {
             host.verify(
                     adult.id,
-                    "Leave Kids mode",
+                    ui.string(R.string.profile_settings_leave_kids_title),
                     () -> host.switchTo(adult.id),
                     null);
             return;
         }
         overlays.notice(
-                "Leave Kids mode",
-                "Ask an adult to set a PIN on " + adult.name + " in Settings \u2192 Profile first.");
+                ui.string(R.string.profile_settings_leave_kids_title),
+                ui.string(R.string.profile_settings_leave_ask_adult_pin, adult.name));
     }
 
     // ---- Manage profiles ----
 
     private void manageMenu() {
         overlays.menu(
-                "Manage profiles",
+                ui.string(R.string.profile_settings_manage_title),
                 new String[] {
-                    "Add adult profile\u2026",
-                    "Add kid profile\u2026",
-                    "Rename profile\u2026",
-                    "Delete profile\u2026",
-                    "Kids allowed apps\u2026",
-                    "Back"
+                    ui.string(R.string.profile_settings_add_adult),
+                    ui.string(R.string.profile_settings_add_kid),
+                    ui.string(R.string.profile_settings_rename),
+                    ui.string(R.string.profile_settings_delete),
+                    ui.string(R.string.profile_settings_kids_allowed),
+                    ui.string(R.string.common_back)
                 },
                 -1,
                 choice -> {
@@ -277,13 +279,19 @@ final class ProfileSettings {
                 });
     }
 
-    private static String[] profileLabels(List<Profiles.Profile> profiles, String activeId) {
+    private String[] profileLabels(List<Profiles.Profile> profiles, String activeId) {
         String[] labels = new String[profiles.size()];
         for (int i = 0; i < profiles.size(); i++) {
             Profiles.Profile p = profiles.get(i);
-            String kind = KidPolicy.isAdult(p) ? "Adult" : "Kid";
+            String kind =
+                    ui.string(
+                            KidPolicy.isAdult(p)
+                                    ? R.string.profile_kind_adult
+                                    : R.string.profile_kind_kid);
             boolean current = p.id.equals(activeId);
-            labels[i] = (current ? "\u2713 " : "") + p.name + " \u00B7 " + kind;
+            labels[i] =
+                    (current ? "\u2713 " : "")
+                            + ui.string(R.string.profile_settings_profile_label, p.name, kind);
         }
         return labels;
     }
@@ -291,51 +299,59 @@ final class ProfileSettings {
     private void addProfile(final Profiles.Kind kind) {
         if (prefs.profiles().size() >= Profiles.MAX_PROFILES) {
             overlays.notice(
-                    "Profile limit",
-                    "You can have up to " + Profiles.MAX_PROFILES + " profiles. Delete one to make"
-                            + " room.");
+                    ui.string(R.string.profile_settings_limit_title),
+                    ui.string(R.string.profile_settings_limit_message, Profiles.MAX_PROFILES));
             return;
         }
         final boolean kid = kind == Profiles.Kind.KID;
         new TextPrompt(activity, ui, overlays)
                 .show(
-                        kid ? "Add kid profile" : "Add adult profile",
-                        kid ? "Name the kid profile." : "Name the adult profile.",
-                        "Profile name",
+                        ui.string(
+                                kid
+                                        ? R.string.profile_settings_add_kid_title
+                                        : R.string.profile_settings_add_adult_title),
+                        ui.string(
+                                kid
+                                        ? R.string.profile_settings_add_kid_message
+                                        : R.string.profile_settings_add_adult_message),
+                        ui.string(R.string.profile_settings_name_hint),
                         "",
                         Profiles.MAX_NAME,
-                        "Add",
+                        ui.string(R.string.common_add),
                         text ->
                                 ProfileRules.validProfileName(text)
                                         ? null
-                                        : "Enter a name of 1 to 40 characters.",
+                                        : ui.string(R.string.profile_settings_name_error),
                         text -> {
                             String clean = ProfileRules.cleanProfileName(text);
                             String id = ProfileRules.newProfileId(prefs.profiles(), kind);
                             if (clean == null || id == null) {
                                 overlays.notice(
-                                        "Add profile", "Could not add that profile. Try again.");
+                                        ui.string(R.string.profile_settings_add_error_title),
+                                        ui.string(R.string.profile_settings_add_error));
                                 return;
                             }
                             boolean ok =
                                     prefs.createProfile(new Profiles.Profile(id, clean, kind));
                             if (!ok) {
                                 overlays.notice(
-                                        "Add profile", "Could not add that profile. Try again.");
+                                        ui.string(R.string.profile_settings_add_error_title),
+                                        ui.string(R.string.profile_settings_add_error));
                                 return;
                             }
                             host.profileChanged();
                             if (kid)
                                 overlays.notice(
-                                        "Kid profile added",
-                                        "Choose apps for "
-                                                + clean
-                                                + " in Manage profiles, Kids allowed apps. A kid"
-                                                + " profile starts with no allowed apps.");
+                                        ui.string(R.string.profile_settings_kid_added_title),
+                                        ui.string(
+                                                R.string.profile_settings_kid_added_message,
+                                                clean));
                             else
                                 overlays.notice(
-                                        "Adult profile added",
-                                        "Switch to " + clean + " from Switch profile.");
+                                        ui.string(R.string.profile_settings_adult_added_title),
+                                        ui.string(
+                                                R.string.profile_settings_adult_added_message,
+                                                clean));
                         });
     }
 
@@ -343,7 +359,7 @@ final class ProfileSettings {
         final List<Profiles.Profile> list = new ArrayList<>(prefs.profiles());
         if (list.isEmpty()) return;
         overlays.menu(
-                "Rename profile",
+                ui.string(R.string.profile_settings_rename_title),
                 profileLabels(list, prefs.activeProfile()),
                 -1,
                 choice -> {
@@ -354,25 +370,29 @@ final class ProfileSettings {
     private void renamePrompt(final Profiles.Profile target) {
         new TextPrompt(activity, ui, overlays)
                 .show(
-                        "Rename profile",
-                        "Choose a new name for " + target.name + ".",
-                        "Profile name",
+                        ui.string(R.string.profile_settings_rename_title),
+                        ui.string(R.string.profile_settings_rename_message, target.name),
+                        ui.string(R.string.profile_settings_name_hint),
                         target.name,
                         Profiles.MAX_NAME,
-                        "Save",
+                        ui.string(R.string.common_save),
                         text ->
                                 ProfileRules.validProfileName(text)
                                         ? null
-                                        : "Enter a name of 1 to 40 characters.",
+                                        : ui.string(R.string.profile_settings_name_error),
                         text -> {
                             String clean = ProfileRules.cleanProfileName(text);
                             Profiles.Profile now = Profiles.find(prefs.profiles(), target.id);
                             if (clean == null || now == null) {
-                                overlays.notice("Rename profile", "Could not rename that profile.");
+                                overlays.notice(
+                                        ui.string(R.string.profile_settings_rename_title),
+                                        ui.string(R.string.profile_settings_rename_error));
                                 return;
                             }
                             if (!prefs.updateProfile(now.withName(clean))) {
-                                overlays.notice("Rename profile", "Could not rename that profile.");
+                                overlays.notice(
+                                        ui.string(R.string.profile_settings_rename_title),
+                                        ui.string(R.string.profile_settings_rename_error));
                                 return;
                             }
                             host.reloadSettingsRow();
@@ -383,7 +403,7 @@ final class ProfileSettings {
         final List<Profiles.Profile> list = new ArrayList<>(prefs.profiles());
         if (list.isEmpty()) return;
         overlays.menu(
-                "Delete profile",
+                ui.string(R.string.profile_settings_delete_title),
                 profileLabels(list, prefs.activeProfile()),
                 -1,
                 choice -> {
@@ -393,8 +413,8 @@ final class ProfileSettings {
 
     private void confirmDelete(final Profiles.Profile target) {
         overlays.menu(
-                "Delete " + target.name + "?",
-                new String[] {"Delete", "Cancel"},
+                ui.string(R.string.profile_settings_delete_confirm_title, target.name),
+                new String[] {ui.string(R.string.common_delete), ui.string(R.string.common_cancel)},
                 -1,
                 choice -> {
                     if (choice != 0) return;
@@ -402,8 +422,8 @@ final class ProfileSettings {
                     boolean ok = prefs.deleteProfile(target.id);
                     if (!ok) {
                         overlays.notice(
-                                "Delete profile",
-                                "The last adult profile can't be deleted. Add another adult first.");
+                                ui.string(R.string.profile_settings_delete_title),
+                                ui.string(R.string.profile_settings_delete_last_adult));
                         return;
                     }
                     if (target.id.equals(activeBefore)) host.recreate();
@@ -421,8 +441,8 @@ final class ProfileSettings {
             }
         if (kids.isEmpty()) {
             overlays.notice(
-                    "Kids allowed apps",
-                    "No kid profile yet. Add a kid profile first in Manage profiles.");
+                    ui.string(R.string.profile_settings_kids_allowed_title),
+                    ui.string(R.string.profile_settings_no_kid_yet));
             return;
         }
         if (kids.size() == 1) {
@@ -430,7 +450,7 @@ final class ProfileSettings {
             return;
         }
         overlays.menu(
-                "Choose kid profile",
+                ui.string(R.string.profile_settings_choose_kid_title),
                 names.toArray(new String[0]),
                 -1,
                 choice -> {
@@ -468,8 +488,8 @@ final class ProfileSettings {
                         activity,
                         ui,
                         PinPad.Mode.CREATE,
-                        "Set PIN",
-                        "For " + profileName,
+                        ui.string(R.string.profile_settings_set_pin_title),
+                        ui.string(R.string.profile_settings_set_pin_for, profileName),
                         null,
                         new PinPad.Listener() {
                             @Override
@@ -512,49 +532,47 @@ final class ProfileSettings {
             final String pin,
             final PinPad pad) {
         if (pad == null || !pinActive || token != pinGeneration || pinOverlay != opened) return;
-        pad.setBusy(true, "Saving PIN\u2026");
-        WidgetBoard.IO.execute(
-                () -> {
-                    String hash = null;
-                    try {
-                        hash = PinHash.create(pin);
-                    } catch (RuntimeException e) {
-                        hash = null;
-                    }
-                    final String result = hash;
-                    overlays.post(
-                            () -> {
-                                if (activity.isDestroyed() || activity.isFinishing()) {
-                                    stalePin(token, opened);
-                                    return;
-                                }
-                                if (!pinActive
-                                        || token != pinGeneration
-                                        || pinOverlay != opened
-                                        || pinPad != pad
-                                        || !overlays.isCurrent(opened)) {
-                                    stalePin(token, opened);
-                                    return;
-                                }
-                                if (result == null) {
-                                    pad.setBusy(false, null);
-                                    pad.showError("Could not save the PIN. Try again.");
-                                    return;
-                                }
-                                prefs.setPinHash(profileId, result);
-                                pinActive = false;
-                                pinGeneration++;
-                                pinPad = null;
-                                pinOverlay = null;
-                                overlays.close(false);
-                                overlays.notice(
-                                        "PIN set",
-                                        "PIN set for "
-                                                + profileName(profileId)
-                                                + ".\n\n"
-                                                + PinPad.HELP);
-                            });
-                });
+        pad.setBusy(true, ui.string(R.string.profile_settings_saving_pin));
+        WidgetBoard.IO.execute(() -> {
+            String hash = null;
+            try {
+                hash = PinHash.create(pin);
+            } catch (RuntimeException e) {
+                hash = null;
+            }
+            final String result = hash;
+            overlays.post(() -> {
+                if (activity.isDestroyed() || activity.isFinishing()) {
+                    stalePin(token, opened);
+                    return;
+                }
+                if (!pinActive
+                        || token != pinGeneration
+                        || pinOverlay != opened
+                        || pinPad != pad
+                        || !overlays.isCurrent(opened)) {
+                    stalePin(token, opened);
+                    return;
+                }
+                if (result == null) {
+                    pad.setBusy(false, null);
+                    pad.showError(ui.string(R.string.profile_settings_save_pin_error));
+                    return;
+                }
+                prefs.setPinHash(profileId, result);
+                pinActive = false;
+                pinGeneration++;
+                pinPad = null;
+                pinOverlay = null;
+                overlays.close(false);
+                overlays.notice(
+                        ui.string(R.string.profile_settings_pin_set_title),
+                        ui.string(
+                                R.string.profile_settings_pin_set_message,
+                                profileName(profileId),
+                                ui.string(R.string.pin_help)));
+            });
+        });
     }
 
     private void stalePin(int token, FrameLayout opened) {
@@ -569,20 +587,19 @@ final class ProfileSettings {
     private void removePin() {
         final Profiles.Profile current = prefs.currentProfile();
         if (!PinHash.isValid(prefs.pinHash(current.id))) {
-            overlays.notice("Remove PIN", "No PIN is set for " + current.name + ".");
+            overlays.notice(
+                    ui.string(R.string.profile_settings_remove_pin_title),
+                    ui.string(R.string.profile_settings_no_pin_for, current.name));
             return;
         }
         host.verify(
                 current.id,
-                "Remove PIN",
+                ui.string(R.string.profile_settings_remove_pin_title),
                 () -> {
                     prefs.setPinHash(current.id, "");
                     overlays.notice(
-                            "PIN removed",
-                            "The PIN for "
-                                    + current.name
-                                    + " was removed. Entering Kids mode needs a parent PIN again,"
-                                    + " and locked apps ask you to set one before opening.");
+                            ui.string(R.string.profile_settings_pin_removed_title),
+                            ui.string(R.string.profile_settings_pin_removed_message, current.name));
                 },
                 null);
     }

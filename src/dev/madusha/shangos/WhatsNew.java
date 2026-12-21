@@ -74,29 +74,26 @@ final class WhatsNew {
             java.util.function.BooleanSupplier eligible) {
         final String target = version == null ? "" : version;
         final int token = ++requestSeq;
-        load(
-                changelog -> {
-                    if (token != requestSeq) return; // a newer request superseded this one
-                    boolean alive = !activity.isDestroyed() && !activity.isFinishing();
-                    if (fromSettings) {
-                        if (!NoticeGate.allowFromSettings(
-                                !alive, owner != null && overlays.isCurrent(owner))) return;
-                    } else if (!NoticeGate.allowAutomaticNow(
-                            !alive, eligible != null && eligible.getAsBoolean())) {
-                        return;
-                    }
-                    String notes = ReleaseNotes.notesFor(changelog, target);
-                    String fallback =
-                            changelog == null
-                                    ? "The release notes could not be read."
-                                    : target.isEmpty()
-                                            ? "There are no release notes for this build."
-                                            : "There are no release notes for version "
-                                                    + target
-                                                    + ".";
-                    showOverlay(
-                            target, notes.isEmpty() ? fallback : notes, fromSettings, extraOnClosed);
-                });
+        load(changelog -> {
+            if (token != requestSeq) return; // a newer request superseded this one
+            boolean alive = !activity.isDestroyed() && !activity.isFinishing();
+            if (fromSettings) {
+                if (!NoticeGate.allowFromSettings(
+                        !alive, owner != null && overlays.isCurrent(owner))) return;
+            } else if (!NoticeGate.allowAutomaticNow(
+                    !alive, eligible != null && eligible.getAsBoolean())) {
+                return;
+            }
+            String notes = ReleaseNotes.notesFor(changelog, target);
+            String fallback =
+                    changelog == null
+                            ? activity.getString(R.string.whats_new_changelog_unreadable)
+                            : target.isEmpty()
+                                    ? activity.getString(R.string.whats_new_no_notes_build)
+                                    : activity.getString(
+                                            R.string.whats_new_no_notes_version, target);
+            showOverlay(target, notes.isEmpty() ? fallback : notes, fromSettings, extraOnClosed);
+        });
     }
 
     private void showOverlay(
@@ -119,12 +116,14 @@ final class WhatsNew {
         } else {
             overlays.onCancel(markSeen);
         }
-        TextView title = ui.text("What's new", 34, Theme.WHITE, "sans-serif-medium");
+        TextView title = ui.text(R.string.whats_new_title, 34, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(700, 44, 48, 30));
         o.addView(
                 ui.line(
-                        version.isEmpty() ? "Release notes" : "Version " + version,
+                        version.isEmpty()
+                                ? ui.string(R.string.whats_new_release_notes)
+                                : ui.string(R.string.whats_new_version_label, version),
                         14,
                         Theme.white(0xB3),
                         "sans-serif"),
@@ -136,7 +135,7 @@ final class WhatsNew {
         scroll.setBackground(ui.shape(Theme.white(0x14), 18));
         scroll.setPadding(ui.px(20), ui.px(16), ui.px(20), ui.px(16));
         scroll.setClipToPadding(false);
-        scroll.setContentDescription("What's new release notes");
+        scroll.setContentDescription(ui.string(R.string.whats_new_scroll_description));
         TextView text = ui.text(body, 14, Theme.white(0xD9), "sans-serif");
         text.setSingleLine(false);
         text.setLineSpacing(ui.px(4), 1);
@@ -160,7 +159,7 @@ final class WhatsNew {
                 });
         o.addView(scroll, ui.pos(864, 370, 48, 110));
         o.addView(
-                ui.text("Up and Down scroll. OK or Back closes.", 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.whats_new_hint, 12, Theme.white(0x80), "sans-serif"),
                 ui.pos(500, 16, 49, 496));
         host.post(scroll::requestFocus);
     }

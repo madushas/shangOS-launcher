@@ -59,12 +59,13 @@ final class ProfileSwitch {
         overlay = o;
         active = true;
         overlays.onCancel(null);
-        TextView title = ui.text("Switch profile", 34, Theme.WHITE, "sans-serif-medium");
+        TextView title =
+                ui.text(R.string.profile_switch_title, 34, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 28));
         o.addView(
                 ui.line(
-                        "Choose a profile. Leaving or entering Kids mode needs a PIN.",
+                        ui.string(R.string.profile_switch_subtitle),
                         13,
                         Theme.white(0xC7),
                         "sans-serif"),
@@ -88,16 +89,13 @@ final class ProfileSwitch {
             if (p == null) continue;
             boolean now = current != null && p.id.equals(current.id);
             String kind =
-                    KidPolicy.isAdult(p) ? "Adult" : KidPolicy.isKid(p) ? "Kid" : "Kid";
+                    ui.string(
+                            KidPolicy.isAdult(p)
+                                    ? R.string.profile_kind_adult
+                                    : R.string.profile_kind_kid);
             String rowTitle = (now ? "\u2713 " : "") + p.name;
-            String value = kind + (now ? " \u00B7 Current" : "");
-            View row =
-                    overlays.valueRow(
-                            list,
-                            rowTitle,
-                            () -> value,
-                            () -> choose(p.id),
-                            () -> {});
+            String value = now ? ui.string(R.string.profile_switch_current, kind) : kind;
+            View row = overlays.valueRow(list, rowTitle, () -> value, () -> choose(p.id), () -> {});
             rows.add(row);
             if (focus == null || now) focus = row;
         }
@@ -105,8 +103,11 @@ final class ProfileSwitch {
         View manage =
                 overlays.valueRow(
                         list,
-                        "Manage profiles\u2026",
-                        () -> canManage ? "Settings" : "Adult only",
+                        ui.string(R.string.profile_switch_manage),
+                        () ->
+                                canManage
+                                        ? ui.string(R.string.profile_switch_manage_settings)
+                                        : ui.string(R.string.profile_switch_manage_adult_only),
                         this::manage,
                         () -> {});
         rows.add(manage);
@@ -116,13 +117,11 @@ final class ProfileSwitch {
         card.setBackground(ui.shape(Theme.white(0x1A), Metrics.CARD));
         o.addView(card, ui.pos(340, 250, 580, 108));
         card.addView(
-                ui.text("Profiles and Kids mode", 17, Theme.WHITE, "sans-serif-medium"),
+                ui.text(R.string.profile_switch_card_title, 17, Theme.WHITE, "sans-serif-medium"),
                 ui.pos(300, 24, 20, 18));
         TextView body =
                 ui.text(
-                        "Switching between profiles, entering Kids mode and leaving it all stay on"
-                                + " this TV; kids see only the apps an adult allows.\n\n"
-                                + PinPad.HELP,
+                        ui.string(R.string.profile_switch_body, ui.string(R.string.pin_help)),
                         12.5f,
                         Theme.white(0xC7),
                         "sans-serif");
@@ -130,7 +129,7 @@ final class ProfileSwitch {
         body.setLineSpacing(ui.px(3), 1);
         card.addView(body, ui.pos(300, 196, 20, 48));
         o.addView(
-                ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
 
         final View target = focus;
@@ -166,42 +165,37 @@ final class ProfileSwitch {
             case VERIFY_CURRENT:
                 host.verify(
                         current.id,
-                        "Switch to " + target.name,
+                        ui.string(R.string.profile_switch_switch_to, target.name),
                         () -> host.switchTo(target.id),
                         this::reopenAfterCancel);
                 return;
             case VERIFY_TARGET:
                 host.verify(
                         target.id,
-                        "Switch to " + target.name,
+                        ui.string(R.string.profile_switch_switch_to, target.name),
                         () -> host.switchTo(target.id),
                         this::reopenAfterCancel);
                 return;
             case BLOCK_CURRENT_NO_PIN:
                 overlays.notice(
-                        "Set a parent PIN first",
-                        "Set a PIN for "
-                                + current.name
-                                + " in Settings \u2192 Profile before entering Kids mode."
-                                + " Entering Kids mode needs an adult PIN.");
+                        ui.string(R.string.profile_settings_set_parent_pin_title),
+                        ui.string(R.string.profile_switch_block_current_no_pin, current.name));
                 return;
             case BLOCK_KID_TO_KID:
                 overlays.notice(
-                        "Kids mode",
-                        "Leave Kids mode through an adult profile and its PIN first. You can't"
-                                + " switch straight to another kid profile.");
+                        ui.string(R.string.profile_switch_block_kid_title),
+                        ui.string(R.string.profile_switch_block_kid_to_kid));
                 return;
             case BLOCK_TARGET_NO_PIN:
                 overlays.notice(
-                        "No PIN set",
-                        "Ask an adult to set a PIN on "
-                                + target.name
-                                + " in Settings \u2192 Profile before switching from Kids mode"
-                                + " to it.");
+                        ui.string(R.string.profile_switch_block_target_title),
+                        ui.string(R.string.profile_switch_block_target_no_pin, target.name));
                 return;
             case BLOCKED:
             default:
-                overlays.notice("Switch profile", "This profile can't be selected.");
+                overlays.notice(
+                        ui.string(R.string.profile_switch_blocked_title),
+                        ui.string(R.string.profile_switch_blocked));
         }
     }
 
@@ -214,9 +208,8 @@ final class ProfileSwitch {
         Profiles.Profile current = prefs.currentProfile();
         if (!ProfileRules.canManageProfiles(current)) {
             overlays.notice(
-                    "Manage profiles",
-                    "Only an adult profile can manage profiles. Switch to an adult profile with"
-                            + " its PIN first.");
+                    ui.string(R.string.profile_settings_manage_title),
+                    ui.string(R.string.profile_switch_manage_adult_only_message));
             return;
         }
         host.openProfileSettings();

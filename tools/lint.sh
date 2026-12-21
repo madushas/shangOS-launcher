@@ -25,6 +25,7 @@ for f in "$SRC"/*.java; do
     case "$(basename "$f")" in
     MainActivity.java) max=$MAIN_MAX ;;
     AppGrid.java | GridSpec.java | GrabController.java | HomePage.java | AppsPage.java | Pages.java | AllApps.java) max=$SPLIT_MAX ;;
+    StringTable.java) continue ;; # generated from res/values/strings.xml by tools/strings-table.py
     *Widget.java) continue ;;
     *) max=$OTHER_MAX ;;
     esac
@@ -46,7 +47,7 @@ if [ -n "$bad_colours" ]; then
     exit 1
 fi
 
-xmllint --noout AndroidManifest.xml res/values/*.xml res/xml/*.xml
+xmllint --noout AndroidManifest.xml res/values/*.xml res/values-en-rXA/*.xml res/xml/*.xml
 # The in-app What's new resource must match the changelog releases are cut from.
 if ! cmp -s CHANGELOG.md res/raw/changelog; then
     echo "lint: res/raw/changelog differs from CHANGELOG.md (copy CHANGELOG.md to res/raw/changelog)" >&2
@@ -58,3 +59,5 @@ echo "Lint checks passed."
 # The wizard's TUI block must match tools/tui.sh.
 python3 tools/inline-tui.py --check || exit 1
 python3 tools/check-strings.py || exit 1
+python3 tools/strings-table.py --check || exit 1
+python3 tools/pseudo-strings.py --check || exit 1

@@ -56,25 +56,22 @@ final class AboutScreen {
         panel.addView(
                 ui.text(name, 26, Color.WHITE, "sans-serif-medium"), ui.pos(400, 34, 106, 30));
         String build =
-                "Version "
-                        + version(activity)
-                        + (Flavor.NETWORK ? "" : " · offline build")
-                        + (Flavor.DEBUG ? " · debug" : "");
-        panel.addView(ui.text(build, 14, Theme.white(0xB3), "sans-serif"), ui.pos(400, 20, 107, 66));
+                ui.string(
+                        Flavor.NETWORK
+                                ? (Flavor.DEBUG
+                                        ? R.string.about_build_version_debug
+                                        : R.string.about_build_version)
+                                : (Flavor.DEBUG
+                                        ? R.string.about_build_version_offline_debug
+                                        : R.string.about_build_version_offline),
+                        version(activity));
         panel.addView(
-                paragraph(
-                        "A calm, private home screen for Android TV. No ads, no sponsored rows, no"
-                                + " tracking: your settings stay on this TV. Hold OK on an app to"
-                                + " organise your Home.",
-                        14,
-                        Theme.white(0xD9)),
+                ui.text(build, 14, Theme.white(0xB3), "sans-serif"), ui.pos(400, 20, 107, 66));
+        panel.addView(
+                paragraph(ui.string(R.string.about_description), 14, Theme.white(0xD9)),
                 ui.pos(500, 62, 27, 110));
         panel.addView(
-                paragraph(
-                        "Open source under the MIT licence, and based on Luma TV by 0xProbability."
-                            + " Wallpapers are Pexels photographs. Licences shows everything it uses.",
-                        13,
-                        Theme.white(0xB3)),
+                paragraph(ui.string(R.string.about_licence), 13, Theme.white(0xB3)),
                 ui.pos(500, 54, 27, 182));
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -85,10 +82,12 @@ final class AboutScreen {
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ui.px(200), -1);
         gap.leftMargin = ui.px(10);
         buttons.addView(right, gap);
-        overlays.row(left, "What's new", false, whatsNew::show);
-        overlays.row(left, "Privacy", false, () -> privacy.show(0));
-        overlays.row(right, "Licences", false, () -> licences.show(0));
-        TextView done = overlays.row(right, "Done", false, () -> overlays.close(false));
+        overlays.row(left, ui.string(R.string.whats_new_title), false, whatsNew::show);
+        overlays.row(left, ui.string(R.string.about_privacy), false, () -> privacy.show(0));
+        overlays.row(right, ui.string(R.string.about_licences), false, () -> licences.show(0));
+        TextView done =
+                overlays.row(
+                        right, ui.string(R.string.common_done), false, () -> overlays.close(false));
         done.setGravity(Gravity.CENTER);
         host.post(done::requestFocus);
     }

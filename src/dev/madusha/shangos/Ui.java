@@ -8,6 +8,9 @@ import android.util.TypedValue;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.annotation.PluralsRes;
+import androidx.annotation.StringRes;
+
 /**
  * View helpers. Layout is in "design units": one unit is 1/960 of the screen width, so the design
  * scales to any TV.
@@ -154,6 +157,41 @@ final class Ui {
         return v;
     }
 
+    /** A string resource with optional format arguments. */
+    static String string(Context context, @StringRes int id, Object... args) {
+        return args == null || args.length == 0
+                ? context.getString(id)
+                : context.getString(id, args);
+    }
+
+    /** A plural resource with optional format arguments. */
+    static String plural(Context context, @PluralsRes int id, int quantity, Object... args) {
+        return args == null || args.length == 0
+                ? context.getResources().getQuantityString(id, quantity)
+                : context.getResources().getQuantityString(id, quantity, args);
+    }
+
+    String string(@StringRes int id, Object... args) {
+        return string(context, id, args);
+    }
+
+    String plural(@PluralsRes int id, int quantity, Object... args) {
+        return plural(context, id, quantity, args);
+    }
+
+    /** A string resource named by a pure-logic class (for example {@link SettingsRows}). */
+    String stringName(String name, Object... args) {
+        int id = StringTable.id(name);
+        if (id == 0) throw new IllegalArgumentException("missing string resource: " + name);
+        return string(id, args);
+    }
+
+    String pluralName(String name, int quantity, Object... args) {
+        int id = StringTable.pluralId(name);
+        if (id == 0) throw new IllegalArgumentException("missing plural resource: " + name);
+        return plural(id, quantity, args);
+    }
+
     /** Text of {@code size} design units (see the type scale in {@link Metrics}). */
     TextView text(String value, float size, int color, String family) {
         TextView t = new TextView(context);
@@ -165,11 +203,21 @@ final class Ui {
         return t;
     }
 
+    /** Text from a string resource (with optional format arguments). */
+    TextView text(@StringRes int id, float size, int color, String family, Object... args) {
+        return text(string(id, args), size, color, family);
+    }
+
     /** {@link #text} on a single line, ending in an ellipsis. */
     TextView line(String value, float size, int color, String family) {
         TextView t = text(value, size, color, family);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
+    }
+
+    /** {@link #line} from a string resource (with optional format arguments). */
+    TextView line(@StringRes int id, float size, int color, String family, Object... args) {
+        return line(string(id, args), size, color, family);
     }
 }

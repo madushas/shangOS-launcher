@@ -48,13 +48,16 @@ final class ProfileGate {
         String hash = prefs.pinHash(profileId);
         if (target == null || !PinHash.isValid(hash)) {
             overlays.notice(
-                    "PIN required",
-                    "No PIN is set for that profile. An adult can set one in Settings, Profile.");
+                    ui.string(R.string.profile_gate_pin_required_title),
+                    ui.string(R.string.profile_gate_no_pin_message));
             return false;
         }
         final PinThrottle throttle = PinThrottle.shared("profile:" + profileId);
-        final String title = target.name + " PIN";
-        final String action = actionTitle == null || actionTitle.isEmpty() ? "Enter PIN" : actionTitle;
+        final String title = ui.string(R.string.profile_gate_title, target.name);
+        final String action =
+                actionTitle == null || actionTitle.isEmpty()
+                        ? ui.string(R.string.profile_gate_enter_pin)
+                        : actionTitle;
         if (overlay != null && overlays.isCurrent(overlay)) overlays.close(false);
         final int token = ++generation;
         active = true;
@@ -106,41 +109,39 @@ final class ProfileGate {
             final FrameLayout opened) {
         final PinPad currentPad = pad;
         if (currentPad == null) return;
-        currentPad.setBusy(true, "Checking\u2026");
-        WidgetBoard.IO.execute(
-                () -> {
-                    final boolean ok = PinHash.verify(pin, hash);
-                    // Record before posting: cancel, replacement or destroy must not erase a
-                    // completed wrong attempt, and only a verified success resets the throttle.
-                    throttle.complete(ok, SystemClock.uptimeMillis());
-                    overlays.post(
-                            () -> {
-                                if (activity.isDestroyed() || activity.isFinishing()) {
-                                    stale(token, opened);
-                                    return;
-                                }
-                                if (!active
-                                        || token != generation
-                                        || pad != currentPad
-                                        || overlay != opened
-                                        || !overlays.isCurrent(opened)) {
-                                    stale(token, opened);
-                                    return;
-                                }
-                                if (ok) {
-                                    active = false;
-                                    generation++;
-                                    pad = null;
-                                    overlay = null;
-                                    cancelAction = null;
-                                    overlays.close(false);
-                                    if (onVerified != null) onVerified.run();
-                                } else {
-                                    currentPad.setBusy(false, null);
-                                    currentPad.wrong();
-                                }
-                            });
-                });
+        currentPad.setBusy(true, ui.string(R.string.profile_gate_checking));
+        WidgetBoard.IO.execute(() -> {
+            final boolean ok = PinHash.verify(pin, hash);
+            // Record before posting: cancel, replacement or destroy must not erase a
+            // completed wrong attempt, and only a verified success resets the throttle.
+            throttle.complete(ok, SystemClock.uptimeMillis());
+            overlays.post(() -> {
+                if (activity.isDestroyed() || activity.isFinishing()) {
+                    stale(token, opened);
+                    return;
+                }
+                if (!active
+                        || token != generation
+                        || pad != currentPad
+                        || overlay != opened
+                        || !overlays.isCurrent(opened)) {
+                    stale(token, opened);
+                    return;
+                }
+                if (ok) {
+                    active = false;
+                    generation++;
+                    pad = null;
+                    overlay = null;
+                    cancelAction = null;
+                    overlays.close(false);
+                    if (onVerified != null) onVerified.run();
+                } else {
+                    currentPad.setBusy(false, null);
+                    currentPad.wrong();
+                }
+            });
+        });
     }
 
     private void stale(int token, FrameLayout opened) {

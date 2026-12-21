@@ -78,10 +78,11 @@ final class ProfileButton extends FrameLayout {
     void update() {
         Profiles.Profile current = prefs.currentProfile();
         boolean show = ProfileRules.showProfileButton(prefs.profiles(), current);
-        String name = current == null ? "Profile" : current.name;
+        String name =
+                current == null ? ui.string(R.string.profile_button_fallback_name) : current.name;
         String initial = initialOf(name);
         if (!glyph.getText().toString().equals(initial)) glyph.setText(initial);
-        String description = "Profile: " + name + ". Switch profile.";
+        String description = ui.string(R.string.profile_button_description, name);
         CharSequence before = getContentDescription();
         if (before == null || !description.contentEquals(before))
             setContentDescription(description);
@@ -89,10 +90,11 @@ final class ProfileButton extends FrameLayout {
         paint();
     }
 
-    private static String initialOf(String name) {
-        if (name == null) return "P";
+    private String initialOf(String name) {
+        String fallback = ui.string(R.string.profile_button_fallback_initial);
+        if (name == null) return fallback;
         String trimmed = name.trim();
-        if (trimmed.isEmpty()) return "P";
+        if (trimmed.isEmpty()) return fallback;
         int cp = trimmed.codePointAt(0);
         String piece =
                 Character.getType(cp) == Character.UPPERCASE_LETTER

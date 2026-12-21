@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Every row of Settings, in the order they appear: its section, its stable id, its title, whether it
- * is a value or a switch, and when it shows. No View and no Activity, so the list is unit tested
- * (SettingsRowsTest) and read by the website generator (tools/build-site.py, via
+ * Every row of Settings, in the order they appear: its section, its stable id, its title resource
+ * name, whether it is a value or a switch, and when it shows. No View and no Activity, so the list
+ * is unit tested (SettingsRowsTest) and read by the website generator (tools/build-site.py, via
  * tools/settings_rows.py): the app, its tests and the website's Settings table are one list.
  *
  * <p>{@link SettingsPages} binds what each row does to its id; {@link SettingsScreen} draws the rows
@@ -15,24 +15,25 @@ import java.util.List;
  * Add a row here first.
  *
  * <p>Format for tools/settings_rows.py: one {@code row(...)} call per row, arguments separated by
- * commas, strings as plain or concatenated literals.
+ * commas; titles, site labels and site text are resource names in res/values/strings.xml (the
+ * website reader resolves the English text there), and the {@link Section} enum takes its two
+ * resource names too.
  */
 final class SettingsRows {
     private SettingsRows() {}
 
     /** The sections, in the order of the list on the left. */
     enum Section {
-        APPEARANCE("Appearance", "The wallpaper, glass and the greeting on Home."),
-        MOTION("Motion and sound", "How things move and sound, and how hard the TV works."),
-        HOME("Home", "The weather, widgets and how your apps are arranged."),
-        PRIVACY("Privacy", "What shangOS can reach, and what never leaves this TV."),
-        SYSTEM("System", "Profiles, locked apps, screen saver, home screen, setup and about.");
+        APPEARANCE("settings_section_appearance_title", "settings_section_appearance_about"),
+        MOTION("settings_section_motion_title", "settings_section_motion_about"),
+        HOME("settings_section_home_title", "settings_section_home_about"),
+        PRIVACY("settings_section_privacy_title", "settings_section_privacy_about"),
+        SYSTEM("settings_section_system_title", "settings_section_system_about");
+        final String titleKey, aboutKey;
 
-        final String title, about;
-
-        Section(String title, String about) {
-            this.title = title;
-            this.about = about;
+        Section(String titleKey, String aboutKey) {
+            this.titleKey = titleKey;
+            this.aboutKey = aboutKey;
         }
     }
 
@@ -74,28 +75,32 @@ final class SettingsRows {
         }
     }
 
-    /** One row of the catalogue. {@code siteText} is null for a row the website does not list. */
+    /**
+     * One row of the catalogue. The title, site label and site text are stable {@code R.string}
+     * resource names, kept pure (no Android R); {@code siteTextKey} is null for a row the website
+     * does not list.
+     */
     static final class Spec {
         final Section section;
-        final String id, title, siteLabel, siteText;
+        final String id, titleKey, siteLabelKey, siteTextKey;
         final Kind kind;
         final Rule rule;
 
         Spec(
                 Section section,
                 String id,
-                String title,
+                String titleKey,
                 Kind kind,
                 Rule rule,
-                String siteLabel,
-                String siteText) {
+                String siteLabelKey,
+                String siteTextKey) {
             this.section = section;
             this.id = id;
-            this.title = title;
+            this.titleKey = titleKey;
             this.kind = kind;
             this.rule = rule;
-            this.siteLabel = siteLabel;
-            this.siteText = siteText;
+            this.siteLabelKey = siteLabelKey;
+            this.siteTextKey = siteTextKey;
         }
 
         boolean visible(Context c) {
@@ -120,6 +125,7 @@ final class SettingsRows {
 
     static final String WALLPAPER = "wallpaper";
     static final String LOOK = "look";
+    static final String LANGUAGE = "language";
     static final String NAME = "name";
     static final String CLOCK = "clock";
     static final String NOW_PLAYING_CHIP = "now-playing-chip";
@@ -158,25 +164,29 @@ final class SettingsRows {
     private static final List<Spec> ALL = new ArrayList<>();
 
     private static void row(
-            Section section, String id, String title, Kind kind, Rule rule, String siteLabel,
-            String siteText) {
-        ALL.add(new Spec(section, id, title, kind, rule, siteLabel, siteText));
+            Section section,
+            String id,
+            String titleKey,
+            Kind kind,
+            Rule rule,
+            String siteLabelKey,
+            String siteTextKey) {
+        ALL.add(new Spec(section, id, titleKey, kind, rule, siteLabelKey, siteTextKey));
     }
 
     static {
         row(
                 Section.APPEARANCE,
                 WALLPAPER,
-                "Wallpaper",
+                "settings_row_wallpaper_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "A gallery of all eleven looks, with a full-screen preview, and your own photo once "
-                + "you add one (from 0.4.5).");
+                "settings_site_wallpaper_text");
         row(
                 Section.APPEARANCE,
                 LOOK,
-                "Look",
+                "settings_row_look_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -184,23 +194,31 @@ final class SettingsRows {
         row(
                 Section.APPEARANCE,
                 NAME,
-                "Your name",
+                "settings_row_name_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "The greeting on Home. Stored only on the TV.");
+                "settings_site_name_text");
+        row(
+                Section.APPEARANCE,
+                LANGUAGE,
+                "settings_row_language_title",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
         row(
                 Section.APPEARANCE,
                 CLOCK,
-                "Clock",
+                "settings_row_clock_title",
                 Kind.SWITCH,
                 Rule.ALWAYS,
                 null,
-                "Show or hide the clock.");
+                "settings_site_clock_text");
         row(
                 Section.APPEARANCE,
                 NOW_PLAYING_CHIP,
-                "Now Playing chip",
+                "settings_row_now_playing_chip_title",
                 Kind.SWITCH,
                 Rule.ALWAYS,
                 null,
@@ -208,25 +226,23 @@ final class SettingsRows {
         row(
                 Section.APPEARANCE,
                 HOME_STYLE,
-                "Home style",
+                "settings_row_home_style_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Widgets first (the greeting, your widgets and one row of apps) or Content first "
-                + "(what you were watching up front, with your apps and Continue watching under "
-                + "it) (from 0.8.4).");
+                "settings_site_home_style_text");
         row(
                 Section.APPEARANCE,
                 SIZE,
-                "Layout size",
+                "settings_row_size_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "How many apps share a row: Compact (6), Comfortable (5) or Cozy (4) (from 0.6.3).");
+                "settings_site_size_text");
         row(
                 Section.APPEARANCE,
                 TILE_SHAPE,
-                "Tile shape",
+                "settings_row_tile_shape_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -234,43 +250,39 @@ final class SettingsRows {
         row(
                 Section.APPEARANCE,
                 STATUS,
-                "Status icons",
+                "settings_row_status_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "The network, VPN and muted icons beside the clock: Always, or Only problems (from "
-                + "0.6.3).");
+                "settings_site_status_text");
         row(
                 Section.APPEARANCE,
                 ALL_APPS,
-                "All apps",
+                "settings_row_all_apps_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Every app on an Apps tab, or on a second panel below Home that Down slides to (from "
-                + "0.7.0).");
+                "settings_site_all_apps_text");
         row(
                 Section.APPEARANCE,
                 HOME_LAYOUT,
-                "Home layout",
+                "settings_row_home_layout_title",
                 Kind.VALUE,
                 Rule.ALL_APPS_ON_TAB,
                 null,
-                "Widgets and one row of apps (the usual Home), or two rows of apps without widgets "
-                + "(from 0.7.0).");
+                "settings_site_home_layout_text");
         row(
                 Section.APPEARANCE,
                 NAMES,
-                "Names on tiles",
+                "settings_row_names_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "The name under each app tile: only the focused one (On focus), or every one, softly "
-                + "(Always) (from 0.7.0).");
+                "settings_site_names_text");
         row(
                 Section.APPEARANCE,
                 PREVIEW_SIZE,
-                "Preview size (debug)",
+                "settings_row_preview_size_title",
                 Kind.VALUE,
                 Rule.DEBUG_BUILD,
                 null,
@@ -278,7 +290,7 @@ final class SettingsRows {
         row(
                 Section.MOTION,
                 MOTION,
-                "Fluid motion",
+                "settings_row_motion_title",
                 Kind.SWITCH,
                 Rule.ALWAYS,
                 null,
@@ -286,7 +298,7 @@ final class SettingsRows {
         row(
                 Section.MOTION,
                 LIVING,
-                "Living wallpaper",
+                "settings_row_living_title",
                 Kind.SWITCH,
                 Rule.ANIMATING_TIER,
                 null,
@@ -294,50 +306,47 @@ final class SettingsRows {
         row(
                 Section.MOTION,
                 LIGHTING,
-                "Room lighting",
+                "settings_row_lighting_title",
                 Kind.SWITCH,
                 Rule.ANIMATING_TIER,
                 null,
-                "The coloured light behind the app row (from 0.4.3).");
+                "settings_site_lighting_text");
         row(
                 Section.MOTION,
                 GLASS,
-                "Frosted glass",
+                "settings_row_glass_title",
                 Kind.SWITCH,
                 Rule.ANIMATING_TIER,
                 null,
-                "Bars, cards and menus show a blurred copy of the wallpaper behind them. Off with the "
-                + "Light performance level (from 0.5.0).");
+                "settings_site_glass_text");
         row(
                 Section.MOTION,
                 GLASS_STRENGTH,
-                "Glass strength",
+                "settings_row_glass_strength_title",
                 Kind.VALUE,
                 Rule.ANIMATING_TIER,
                 null,
-                "How much of the wallpaper shows through the glass: Soft, Medium or Deep (from "
-                + "0.6.9).");
+                "settings_site_glass_strength_text");
         row(
                 Section.MOTION,
                 CALM,
-                "Calm mode",
+                "settings_row_calm_title",
                 Kind.SWITCH,
                 Rule.ALWAYS,
                 null,
-                "The tab bar and clock fade back after 20 quiet seconds (from 0.5.0).");
+                "settings_site_calm_text");
         row(
                 Section.MOTION,
                 PERFORMANCE,
-                "Performance",
+                "settings_row_performance_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Auto, Quality or Light. Auto chooses Light, Balanced or Quality for this TV; Quality"
-                        + " and Light override it.");
+                "settings_site_performance_text");
         row(
                 Section.MOTION,
                 SOUND,
-                "Navigation sounds",
+                "settings_row_sound_title",
                 Kind.SWITCH,
                 Rule.ALWAYS,
                 null,
@@ -345,15 +354,15 @@ final class SettingsRows {
         row(
                 Section.HOME,
                 WIDGETS,
-                "Home widgets",
+                "settings_row_widgets_title",
                 Kind.VALUE,
                 Rule.WIDGETS_STYLE,
                 null,
-                "The live widget editor.");
+                "settings_site_widgets_text");
         row(
                 Section.HOME,
                 HOME_ROWS,
-                "Home rows",
+                "settings_row_home_rows_title",
                 Kind.VALUE,
                 Rule.CONTENT_STYLE,
                 null,
@@ -361,25 +370,23 @@ final class SettingsRows {
         row(
                 Section.HOME,
                 CITY,
-                "City",
+                "settings_row_city_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Where the weather and the sunrise are for. Choose your city from a list built into "
-                + "the app (also in the first-run setup), or keep Automatic, the main city of your "
-                + "TV&rsquo;s time zone. Nothing is looked up and nothing leaves the TV (from 0.4.6).");
+                "settings_site_city_text");
         row(
                 Section.HOME,
                 TEMPERATURE,
-                "Temperature",
+                "settings_row_temperature_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Automatic follows the country of the city, or choose Celsius or Fahrenheit.");
+                "settings_site_temperature_text");
         row(
                 Section.HOME,
                 HOME_SCREEN,
-                "Home screen",
+                "settings_row_home_screen_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -387,32 +394,31 @@ final class SettingsRows {
         row(
                 Section.HOME,
                 APPS_ORDER,
-                "Apps order",
+                "settings_row_apps_order_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "How the Apps tab is ordered: your own order, A to Z, or recently used (from 0.6.0).");
+                "settings_site_apps_order_text");
         row(
                 Section.HOME,
                 HIDDEN,
-                "Hidden apps",
+                "settings_row_hidden_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "The apps hidden from Home; choose one to show it again (from 0.6.0).");
+                "settings_site_hidden_text");
         row(
                 Section.PRIVACY,
                 PRIVACY,
-                "Privacy and permissions",
+                "settings_row_privacy_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
-                "Privacy",
-                "Switches for weather and posters, a runtime Offline mode, and the signing "
-                + "fingerprint of this build.");
+                "settings_site_label_privacy",
+                "settings_site_privacy_text");
         row(
                 Section.SYSTEM,
                 PROFILE,
-                "Profile",
+                "settings_row_profile_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -420,7 +426,7 @@ final class SettingsRows {
         row(
                 Section.SYSTEM,
                 LOCKED_APPS,
-                "Locked apps",
+                "settings_row_locked_apps_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -428,15 +434,15 @@ final class SettingsRows {
         row(
                 Section.SYSTEM,
                 SETUP,
-                "Setup guide",
+                "settings_row_setup_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
-                "Shows the first-run walkthrough again, with a QR code for the setup page.");
+                "settings_site_setup_text");
         row(
                 Section.SYSTEM,
                 SCREEN_SAVER,
-                "Screen saver",
+                "settings_row_screensaver_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -444,7 +450,7 @@ final class SettingsRows {
         row(
                 Section.SYSTEM,
                 BACKUP,
-                "Backup & restore",
+                "settings_row_backup_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -452,7 +458,7 @@ final class SettingsRows {
         row(
                 Section.SYSTEM,
                 DEVICE,
-                "Device settings",
+                "settings_row_device_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
                 null,
@@ -460,11 +466,11 @@ final class SettingsRows {
         row(
                 Section.SYSTEM,
                 ABOUT,
-                "About shangOS",
+                "settings_row_about_title",
                 Kind.VALUE,
                 Rule.ALWAYS,
-                "System: About",
-                "Version, credits and licences.");
+                "settings_site_label_about",
+                "settings_site_about_text");
     }
 
     /** Every row, in order. */
@@ -483,10 +489,5 @@ final class SettingsRows {
         ArrayList<Spec> rows = new ArrayList<>();
         for (Spec s : ALL) if (s.section == section && s.visible(context)) rows.add(s);
         return rows;
-    }
-
-    /** The name the website gives the row: "Section: Title", or the label the catalogue sets. */
-    static String siteLabel(Spec s) {
-        return s.siteLabel != null ? s.siteLabel : s.section.title + ": " + s.title;
     }
 }

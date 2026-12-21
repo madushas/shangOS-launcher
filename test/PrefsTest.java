@@ -27,6 +27,7 @@ public class PrefsTest {
         assertEquals(1, p.homeLayoutRows());
         assertEquals("original", p.look());
         assertEquals("standard", p.tileShape());
+        assertEquals("", p.language());
     }
 
     @Test
@@ -838,5 +839,25 @@ public class PrefsTest {
         assertTrue(backup.containsKey("p.me.kid_allowed"));
         assertTrue(backup.containsKey("p.me.locked"));
         assertNull(BackupFormat.kindOf("p.me.pin_hash"));
+    }
+
+    @Test
+    public void languageDefaultsToSystemNormalizesAndFallsBackSafely() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        assertEquals("", p.language());
+        p.setLanguage("en");
+        assertEquals("en", p.language());
+        assertEquals("en", f.getString("language", ""));
+        p.setLanguage(" EN ");
+        assertEquals("en", p.language());
+        p.setLanguage("en-XA");
+        assertEquals("pseudo is debug-only, so release falls back", "", p.language());
+        p.setLanguage("not-a-language");
+        assertEquals("", p.language());
+        f.data.put("language", "fr");
+        assertEquals("", p.language());
+        f.data.put("language", "en");
+        assertEquals("en", p.language());
     }
 }

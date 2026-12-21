@@ -43,12 +43,18 @@ final class BackupSettings {
     /** Opens the Backup & restore menu. */
     void menu() {
         if (working) {
-            overlays.notice("Backup & restore", "A backup or restore is still in progress.");
+            overlays.notice(
+                    ui.string(R.string.settings_row_backup_title),
+                    ui.string(R.string.backup_in_progress));
             return;
         }
         overlays.menu(
-                "Backup & restore",
-                new String[] {"Back up settings", "Restore from file", "What is included?"},
+                ui.string(R.string.settings_row_backup_title),
+                new String[] {
+                    ui.string(R.string.backup_menu_export),
+                    ui.string(R.string.backup_menu_restore),
+                    ui.string(R.string.backup_menu_included)
+                },
                 -1,
                 choice -> {
                     if (choice == 0) startExport();
@@ -59,16 +65,8 @@ final class BackupSettings {
 
     private void showIncluded() {
         overlays.notice(
-                "What is included?",
-                "Included: your settings (appearance, wallpaper and photo, name, Home style,"
-                        + " layout, folders, app order, hidden apps, custom app names, widgets,"
-                        + " motion, sound, performance, weather and temperature preferences,"
-                        + " setup progress), your photo, and custom tile pictures for installed"
-                        + " apps.\n\nNot included: PINs (when they exist), signing keys (never"
-                        + " stored), recent apps, weather and pinned-city caches, crash records,"
-                        + " permission grants (they stay with this TV), and What's new"
-                        + " bookkeeping. A backup is a local file you choose; it is not"
-                        + " encrypted.");
+                ui.string(R.string.backup_included_title),
+                ui.string(R.string.backup_included_body));
     }
 
     private void startExport() {
@@ -82,7 +80,9 @@ final class BackupSettings {
             activity.startActivityForResult(intent, REQUEST_EXPORT);
         } catch (RuntimeException e) {
             pending = 0;
-            overlays.notice("Backup & restore", "This TV can't open a file picker.");
+            overlays.notice(
+                    ui.string(R.string.settings_row_backup_title),
+                    ui.string(R.string.backup_no_picker));
         }
     }
 
@@ -99,7 +99,9 @@ final class BackupSettings {
             activity.startActivityForResult(intent, REQUEST_RESTORE);
         } catch (RuntimeException e) {
             pending = 0;
-            overlays.notice("Backup & restore", "This TV can't open a file picker.");
+            overlays.notice(
+                    ui.string(R.string.settings_row_backup_title),
+                    ui.string(R.string.backup_no_picker));
         }
     }
 
@@ -130,13 +132,14 @@ final class BackupSettings {
                     if (activity.isDestroyed() || activity.isFinishing()) return;
                     if (ok)
                         overlays.notice(
-                                "Backup saved",
-                                "Your settings and pictures were saved to the file you chose."
-                                        + " Keep it private: it is not encrypted.");
+                                ui.string(R.string.backup_saved_title),
+                                ui.string(R.string.backup_saved_body));
                     else
                         overlays.notice(
-                                "Could not back up",
-                                message == null ? "Could not save the backup." : message);
+                                ui.string(R.string.backup_error_title),
+                                message == null
+                                        ? ui.string(R.string.backup_error_message)
+                                        : message);
                 });
     }
 
@@ -154,9 +157,9 @@ final class BackupSettings {
                     }
                     if (result == null) {
                         overlays.notice(
-                                "Could not restore",
+                                ui.string(R.string.backup_restore_error_title),
                                 message == null
-                                        ? "This file could not be read as a shangOS backup."
+                                        ? ui.string(R.string.backup_restore_invalid_message)
                                         : message);
                         return;
                     }
@@ -172,10 +175,15 @@ final class BackupSettings {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(ui.px(28), ui.px(26), ui.px(28), ui.px(18));
         panel.addView(column, new FrameLayout.LayoutParams(-1, -2));
-        column.addView(ui.text("Restore settings?", Metrics.TITLE, Theme.WHITE, "sans-serif-medium"));
+        column.addView(
+                ui.text(
+                        R.string.backup_confirm_title,
+                        Metrics.TITLE,
+                        Theme.WHITE,
+                        "sans-serif-medium"));
         TextView body =
                 ui.text(
-                        "This replaces your current shangOS settings and pictures.",
+                        ui.string(R.string.backup_confirm_body),
                         Metrics.BODY,
                         Theme.white(0xD9),
                         "sans-serif");
@@ -193,7 +201,7 @@ final class BackupSettings {
         TextView cancel =
                 overlays.button(
                         buttons,
-                        "Cancel",
+                        ui.string(R.string.common_cancel),
                         false,
                         () -> {
                             BackupIo.Staged held = staged;
@@ -203,7 +211,7 @@ final class BackupSettings {
                         });
         overlays.button(
                 buttons,
-                "Restore",
+                ui.string(R.string.common_restore),
                 true,
                 () -> {
                     BackupIo.Staged held = staged;
@@ -235,10 +243,9 @@ final class BackupSettings {
                         activity.recreate();
                     } else {
                         overlays.notice(
-                                "Could not restore",
+                                ui.string(R.string.backup_restore_error_title),
                                 message == null
-                                        ? "Could not restore the backup. Your settings were left"
-                                                + " unchanged."
+                                        ? ui.string(R.string.backup_restore_failed_unchanged)
                                         : message);
                     }
                 });

@@ -60,20 +60,16 @@ final class NameEditor {
         lp.gravity = Gravity.CENTER;
         o.addView(panel, lp);
         panel.addView(
-                ui.text("Your name", 22, Color.WHITE, "sans-serif-medium"),
+                ui.text(R.string.settings_row_name_title, 22, Color.WHITE, "sans-serif-medium"),
                 ui.pos(392, 30, 24, 24));
         panel.addView(
-                ui.text(
-                        "Home will say Hello and your name. Leave it empty for a plain Hello.",
-                        13,
-                        Theme.white(0xB3),
-                        "sans-serif"),
+                ui.text(R.string.name_editor_message, 13, Theme.white(0xB3), "sans-serif"),
                 ui.pos(392, 20, 24, 60));
         EditText field = new EditText(context);
         field.setSingleLine(true);
         field.setText(prefs.name());
         field.setSelection(field.getText().length());
-        field.setHint("Name");
+        field.setHint(R.string.name_editor_hint);
         field.setHintTextColor(Theme.white(0x66));
         field.setTextColor(Color.WHITE);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(17));
@@ -119,12 +115,12 @@ final class NameEditor {
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ui.px(120), -1);
         gap.leftMargin = ui.px(10);
         buttons.addView(b, gap);
-        TextView done = overlays.row(a, "Save", false, save);
+        TextView done = overlays.row(a, ui.string(R.string.common_save), false, save);
         done.setGravity(Gravity.CENTER);
         TextView clear =
                 overlays.row(
                         b,
-                        "Clear",
+                        ui.string(R.string.common_clear),
                         false,
                         () -> {
                             field.setText("");

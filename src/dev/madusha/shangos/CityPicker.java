@@ -47,19 +47,13 @@ final class CityPicker {
     /** What the row shows: the chosen city, or Automatic. */
     String label() {
         Places.Place p = Places.pinned(prefs);
-        return p == null ? "Automatic" : p.name;
+        return p == null ? ui.string(R.string.city_automatic) : p.name;
     }
 
     String about() {
         Places.Place pinned = Places.pinned(prefs);
-        if (pinned != null)
-            return "The weather and the sunrise that changes Daybreak are for "
-                    + pinned.full()
-                    + ". Choose Automatic to use the main city of the TV's time zone.";
-        return "Automatic is the main city of the TV's time zone ("
-                + Daylight.city()
-                + "). Or choose your own city from the list built into the app: nothing is looked"
-                + " up and nothing leaves this TV.";
+        if (pinned != null) return ui.string(R.string.city_about_pinned, pinned.full());
+        return ui.string(R.string.city_about_auto, Daylight.city());
     }
 
     /** Opens the picker; {@code done} runs after a choice (not after Back). */
@@ -95,17 +89,13 @@ final class CityPicker {
             lp.topMargin = ui.px(28);
             overlay.addView(panel, lp);
             panel.addView(
-                    ui.text("Your city", 22, Color.WHITE, "sans-serif-medium"),
+                    ui.text(R.string.city_title, 22, Color.WHITE, "sans-serif-medium"),
                     ui.pos(472, 30, 24, 24));
             panel.addView(
-                    ui.text(
-                            "Type a city, or add a country: portland, us. Nothing leaves the TV.",
-                            13,
-                            Theme.white(0xB3),
-                            "sans-serif"),
+                    ui.text(ui.string(R.string.city_hint), 13, Theme.white(0xB3), "sans-serif"),
                     ui.pos(472, 20, 24, 60));
             field.setSingleLine(true);
-            field.setHint("Search for a city");
+            field.setHint(R.string.city_search_hint);
             field.setHintTextColor(Theme.white(0x66));
             field.setTextColor(Color.WHITE);
             field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(17));
@@ -199,7 +189,9 @@ final class CityPicker {
             Places.Place pinned = Places.pinned(prefs), auto = Places.zone(activity);
             overlays.row(
                     list,
-                    auto == null ? "Automatic" : "Automatic  ·  " + auto.name,
+                    auto == null
+                            ? ui.string(R.string.city_automatic)
+                            : ui.string(R.string.city_automatic_with, auto.name),
                     pinned == null,
                     () -> pick(null));
             String status = null;
@@ -208,12 +200,12 @@ final class CityPicker {
             if (q.length() == 0) {
                 if (pinned != null) shown = Collections.singletonList(pinned);
             } else if (failed) {
-                status = "The list of cities is missing from this build.";
+                status = ui.string(R.string.city_error_missing);
             } else if (cities == null) {
-                status = "Loading the cities…";
+                status = ui.string(R.string.city_loading);
             } else {
                 shown = cities.find(q, SHOWN);
-                if (shown.isEmpty()) status = "No city called “" + q + "”";
+                if (shown.isEmpty()) status = ui.string(R.string.city_no_match, q);
             }
             for (Places.Place p : shown)
                 overlays.row(list, p.full(), p.same(pinned), () -> pick(p));

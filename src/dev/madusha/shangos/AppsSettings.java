@@ -1,5 +1,7 @@
 package dev.madusha.shangos;
 
+import android.content.Context;
+
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -7,6 +9,7 @@ import java.util.function.Supplier;
 
 /** Settings, Home: how the Apps tab is ordered, and the apps hidden from Home. */
 final class AppsSettings {
+    private final Context context;
     private final Prefs prefs;
     private final AppRepo repo;
     private final Overlays overlays;
@@ -15,11 +18,13 @@ final class AppsSettings {
 
     /** {@code order}: the saved order of every app; {@code reload} shows Settings again. */
     AppsSettings(
+            Context context,
             Prefs prefs,
             AppRepo repo,
             Overlays overlays,
             Supplier<ArrayList<String>> order,
             Consumer<String> reload) {
+        this.context = context;
         this.prefs = prefs;
         this.repo = repo;
         this.overlays = overlays;
@@ -44,7 +49,9 @@ final class AppsSettings {
 
     // ---- Apps order ----
 
-    private static final String[] SORTS = {"Manual", "A to Z", "Recently used"};
+    private static final int[] SORT_LABELS = {
+        R.string.apps_sort_manual, R.string.apps_sort_az, R.string.apps_sort_recent
+    };
     private static final String[] SORT_KEYS = {AppList.MANUAL, AppList.AZ, AppList.RECENT};
 
     private int sortIndex() {
@@ -53,19 +60,23 @@ final class AppsSettings {
     }
 
     String sortLabel() {
-        return SORTS[sortIndex()];
+        return context.getString(SORT_LABELS[sortIndex()]);
     }
 
     String sortAbout() {
-        return "The order of all apps (the Apps tab, or the panel below Home). Manual is your own"
-                + " order (hold OK on a tile to move it). The others sort the list of all apps"
-                + " only.";
+        return context.getString(R.string.apps_sort_about);
+    }
+
+    private String[] sortLabels() {
+        String[] labels = new String[SORT_LABELS.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = context.getString(SORT_LABELS[i]);
+        return labels;
     }
 
     void sortMenu(String row) {
         overlays.menu(
-                "Apps order",
-                SORTS,
+                context.getString(R.string.settings_row_apps_order_title),
+                sortLabels(),
                 sortIndex(),
                 choice -> {
                     prefs.setAppsSort(SORT_KEYS[choice]);
@@ -77,12 +88,13 @@ final class AppsSettings {
 
     String hiddenLabel() {
         int n = hidden().size();
-        return n == 0 ? "None" : n == 1 ? "1 app" : n + " apps";
+        return n == 0
+                ? context.getString(R.string.common_none)
+                : context.getResources().getQuantityString(R.plurals.common_app_count, n, n);
     }
 
     String hiddenAbout() {
-        return "Apps you hid from Home stay in the list of all apps. Choose one here to show it on"
-                + " Home again.";
+        return context.getString(R.string.apps_hidden_about);
     }
 
     /** Lists them; choosing one shows it on Home again and returns to Settings row {@code row}. */
@@ -90,15 +102,14 @@ final class AppsSettings {
         ArrayList<App> apps = hidden();
         if (apps.isEmpty()) {
             overlays.notice(
-                    "Hidden apps",
-                    "Nothing is hidden. To hide an app from Home, hold OK on its tile and choose"
-                            + " Hide from Home.");
+                    context.getString(R.string.settings_row_hidden_title),
+                    context.getString(R.string.apps_hidden_none));
             return;
         }
         String[] names = new String[apps.size()];
         for (int i = 0; i < names.length; i++) names[i] = AppOrder.label(prefs, apps.get(i));
         overlays.menu(
-                "Show on Home again",
+                context.getString(R.string.apps_hidden_menu_title),
                 names,
                 -1,
                 index -> {

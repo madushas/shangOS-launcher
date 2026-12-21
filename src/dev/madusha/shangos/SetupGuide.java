@@ -145,7 +145,9 @@ final class SetupGuide {
 
     /** "Step 3 of 4" for Settings while the guide is unfinished, otherwise empty. */
     String progress() {
-        return inProgress() ? SetupPlan.progress(resumeStep(), plan().length) : "";
+        return inProgress()
+                ? ui.string(R.string.setup_progress, resumeStep() + 1, plan().length)
+                : "";
     }
 
     /**
@@ -264,11 +266,15 @@ final class SetupGuide {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         o.addView(buttons, ui.pos(584, 44, 40, 466));
         View primary;
-        if (current > 0) overlays.button(buttons, "Back", false, () -> go(step, -1));
+        if (current > 0)
+            overlays.button(buttons, ui.string(R.string.common_back), false, () -> go(step, -1));
         if (current < count - 1) {
-            primary = overlays.button(buttons, "Next", true, () -> go(step, 1));
-            overlays.button(buttons, "Skip setup", false, this::finish);
-        } else primary = overlays.button(buttons, "Done", true, this::finish);
+            primary =
+                    overlays.button(
+                            buttons, ui.string(R.string.common_next), true, () -> go(step, 1));
+            overlays.button(buttons, ui.string(R.string.setup_skip), false, this::finish);
+        } else
+            primary = overlays.button(buttons, ui.string(R.string.common_done), true, this::finish);
         final View focus = primary;
         host.post(
                 () -> {
@@ -282,10 +288,11 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Wallpaper",
+                        ui.string(R.string.settings_row_wallpaper_title),
                         () -> Wallpaper.NAMES[Wallpaper.choice(prefs)],
-                        () -> overlays.menu(
-                                        "Wallpaper",
+                        () ->
+                                overlays.menu(
+                                        ui.string(R.string.settings_row_wallpaper_title),
                                         Wallpaper.names(prefs),
                                         Wallpaper.choice(prefs),
                                         choice -> {
@@ -300,11 +307,11 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Performance",
+                        ui.string(R.string.settings_row_performance_title),
                         host::performanceLabel,
                         () ->
                                 overlays.menu(
-                                        "Performance",
+                                        ui.string(R.string.settings_row_performance_title),
                                         Prefs.PERF_NAMES,
                                         prefs.perf(),
                                         choice -> {
@@ -319,7 +326,7 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "City",
+                        ui.string(R.string.settings_row_city_title),
                         cities::label,
                         () -> cities.show(() -> host.post(again)),
                         null));
@@ -329,14 +336,17 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Weather",
-                        () -> Net.weatherEnabled(prefs) ? "On" : "Off",
+                        ui.string(R.string.privacy_row_weather),
+                        () ->
+                                Net.weatherEnabled(prefs)
+                                        ? ui.string(R.string.common_on)
+                                        : ui.string(R.string.common_off),
                         privacy::toggleWeather,
                         null));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Remote posters",
+                        ui.string(R.string.privacy_row_remote_posters),
                         privacy::postersLabel,
                         () -> privacy.pickPosters(() -> host.post(again)),
                         null));
@@ -346,8 +356,11 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Up Next access",
-                        () -> privacy.granted(WatchNext.LISTINGS) ? "Allowed" : "Not allowed",
+                        ui.string(R.string.privacy_row_up_next_access),
+                        () ->
+                                privacy.granted(WatchNext.LISTINGS)
+                                        ? ui.string(R.string.common_allowed)
+                                        : ui.string(R.string.common_not_allowed),
                         () -> {
                             if (!privacy.granted(WatchNext.LISTINGS)) host.requestListings();
                         },
@@ -355,15 +368,21 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Usage access",
-                        () -> privacy.usageAccess() ? "Allowed" : "Not allowed",
+                        ui.string(R.string.privacy_row_usage_access),
+                        () ->
+                                privacy.usageAccess()
+                                        ? ui.string(R.string.common_allowed)
+                                        : ui.string(R.string.common_not_allowed),
                         () -> privacy.openSystem(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),
                         null));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Notification access",
-                        () -> privacy.notificationAccess() ? "Allowed" : "Not allowed",
+                        ui.string(R.string.privacy_row_notification_access),
+                        () ->
+                                privacy.notificationAccess()
+                                        ? ui.string(R.string.common_allowed)
+                                        : ui.string(R.string.common_not_allowed),
                         () ->
                                 privacy.openSystem(
                                         new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
@@ -374,15 +393,18 @@ final class SetupGuide {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Home screen",
-                        () -> isHome(activity) ? "This app" : "Another app",
+                        ui.string(R.string.settings_row_home_screen_title),
+                        () ->
+                                isHome(activity)
+                                        ? ui.string(R.string.setup_home_screen_value_this)
+                                        : ui.string(R.string.setup_home_screen_value_other),
                         () -> privacy.openSystem(new Intent(Settings.ACTION_HOME_SETTINGS)),
                         null));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "App permissions",
-                        () -> "Open",
+                        ui.string(R.string.setup_app_permissions_label),
+                        () -> ui.string(R.string.common_open),
                         () ->
                                 privacy.openSystem(
                                         new Intent(
@@ -401,12 +423,12 @@ final class SetupGuide {
         ImageView code = new ImageView(activity);
         code.setImageResource(R.drawable.qr_home);
         code.setScaleType(ImageView.ScaleType.FIT_XY);
-        code.setContentDescription("QR code for " + HOME_URL);
+        code.setContentDescription(ui.string(R.string.setup_qr_description, HOME_URL));
         card.addView(code, ui.pos(148, 148, 12, 12));
         o.addView(card, ui.pos(172, 172, 690, 130));
         TextView caption =
                 ui.text(
-                        "Scan it to see how, or open\n" + HOME_URL.replace("https://", ""),
+                        ui.string(R.string.setup_qr_caption, HOME_URL.replace("https://", "")),
                         12,
                         Theme.white(0xC7),
                         "sans-serif");
@@ -415,7 +437,7 @@ final class SetupGuide {
         caption.setLineSpacing(ui.px(3), 1);
         o.addView(caption, ui.pos(240, 40, 656, 312));
         TextView script =
-                ui.text("From a computer:  ./shangos.sh wizard", 12, Theme.white(0x99), "sans-serif");
+                ui.text(ui.string(R.string.setup_qr_script), 12, Theme.white(0x99), "sans-serif");
         script.setGravity(Gravity.CENTER_HORIZONTAL);
         o.addView(script, ui.pos(280, 18, 636, 360));
     }
@@ -430,7 +452,11 @@ final class SetupGuide {
                 ui.text(activity.getString(R.string.app_name), Metrics.CAPTION, Theme.white(0xCC), "sans-serif-medium"),
                 ui.pos(200, 18, 50, 30));
         TextView counter =
-                ui.text((current + 1) + " of " + count, Metrics.CAPTION, Theme.white(0x99), "sans-serif-medium");
+                ui.text(
+                        ui.string(R.string.setup_header_counter, current + 1, count),
+                        Metrics.CAPTION,
+                        Theme.white(0x99),
+                        "sans-serif-medium");
         counter.setGravity(Gravity.RIGHT);
         o.addView(counter, ui.pos(120, 18, 790, 30));
         float gap = 6, total = 860;
@@ -446,102 +472,85 @@ final class SetupGuide {
     private String title(int step) {
         switch (step) {
             case WELCOME:
-                return "Welcome to " + activity.getString(R.string.app_name);
+                return ui.string(R.string.setup_step_welcome_title, ui.string(R.string.app_name));
             case LOOK:
-                return "Pick a wallpaper";
+                return ui.string(R.string.setup_step_look_title);
             case PERFORMANCE:
-                return "Made to fit your TV";
+                return ui.string(R.string.setup_step_performance_title);
             case PRIVACY:
-                return "Your privacy";
+                return ui.string(R.string.setup_step_privacy_title);
             case STYLE:
-                return "How should Home look?";
+                return ui.string(R.string.setup_step_style_title);
             case LAYOUT:
-                return "How big should the tiles be?";
+                return ui.string(R.string.setup_step_layout_title);
             case NAMES:
-                return "Names, and where your apps live";
+                return ui.string(R.string.setup_step_names_title);
             case HOME_ROW:
-                return "Which apps belong on Home?";
+                return ui.string(R.string.setup_step_home_row_title);
             case EXTRAS:
-                return HomeStyle.content(prefs.homeStyle())
-                        ? "The screen saver"
-                        : "Widgets and the screen saver";
+                return ui.string(
+                        HomeStyle.content(prefs.homeStyle())
+                                ? R.string.setup_step_extras_title_content
+                                : R.string.setup_step_extras_title_widgets);
             case PLACE:
-                return "Where is this TV?";
+                return ui.string(R.string.setup_step_place_title);
             case PERMISSIONS:
-                return "Optional permissions";
+                return ui.string(R.string.setup_step_permissions_title);
             default:
-                return "Make it your home screen";
+                return ui.string(R.string.setup_step_home_title);
         }
     }
 
     private String body(int step) {
         switch (step) {
             case WELCOME:
-                return "A calm, fast home screen with no ads, no sponsored rows and no tracking."
-                        + " This takes about a minute, every step can be skipped, and everything"
-                        + " can be changed later in Settings.";
+                return ui.string(R.string.setup_step_welcome_body);
             case LOOK:
-                return "Pick the picture behind Home from the list. Change it any time in Settings.";
+                return ui.string(R.string.setup_step_look_body);
             case PERFORMANCE:
-                return "It checked this TV: "
-                        + Hardware.describe(activity)
-                        + ". "
-                        + recommendation(Hardware.detect(activity))
-                        + " Auto follows that advice; Quality and Light override it. You can change"
-                        + " it any time in Settings.";
+                return ui.string(
+                        R.string.setup_step_performance_body,
+                        Hardware.describe(activity),
+                        recommendation(Hardware.detect(activity)));
             case PRIVACY:
-                return Flavor.NETWORK
-                        ? "It works fully offline. Only two optional features use the internet, and"
-                                + " both can be turned off here. Nothing else ever leaves this TV."
-                        : "This build has no internet permission at all, so the system blocks every"
-                                + " connection. There is nothing to configure here.";
+                return ui.string(
+                        Flavor.NETWORK
+                                ? R.string.setup_step_privacy_body_online
+                                : R.string.setup_step_privacy_body_offline);
             case STYLE:
-                return HomeStyle.about()
-                        + " You can switch any time in Settings, Appearance, Home style.";
+                return ui.string(
+                        R.string.setup_step_style_body, ui.string(R.string.home_style_about));
             case LAYOUT:
-                return "Compact fits 6 apps in a row, Comfortable 5, Cozy 4 (larger and more spaced"
-                        + " out, for big screens or sitting far away). Home starts again with the"
-                        + " new size when this guide closes.";
+                return ui.string(R.string.setup_step_layout_body);
             case NAMES:
-                return "Names under the tiles show on the selected app, or on every app. All apps"
-                        + " can sit below Home (press Down on the last row) or on a tab of their"
-                        + " own; changing that starts Home again when this guide closes.";
+                return ui.string(R.string.setup_step_names_body);
             case HOME_ROW:
-                return "Choose the apps you open most, in the order you want them. Skip it to keep"
-                        + " every app. \"Hide the others\" takes the rest off Home; they stay in"
-                        + " the list of all apps.";
+                return ui.string(R.string.setup_step_home_row_body);
             case EXTRAS:
-                if (HomeStyle.content(prefs.homeStyle()))
-                    return "The screen saver is your wallpaper drifting slowly under a large clock;"
-                            + " many TVs only let a computer choose it.";
-                return "Choose which widgets sit above your apps, and whether Home is widgets and"
-                        + " one row or two rows of apps. The screen saver is your wallpaper"
-                        + " drifting slowly under a large clock; many TVs only let a computer choose it.";
+                return ui.string(
+                        HomeStyle.content(prefs.homeStyle())
+                                ? R.string.setup_step_extras_body_content
+                                : R.string.setup_step_extras_body_widgets);
             case PLACE:
-                return "Choose your city for the weather and the sunrise from a list built into the"
-                        + " app: nothing is looked up and nothing leaves this TV. Skip it to use the main city"
-                        + " of the TV's time zone. You can change it in Settings.";
+                return ui.string(R.string.setup_step_place_body);
             case PERMISSIONS:
-                return "Each one switches on a feature of Home, and none is required. They are"
-                        + " asked for one at a time, and you can take any of them back in"
-                        + " Settings, Privacy.";
+                return ui.string(R.string.setup_step_permissions_body);
             default:
-                return isHome(activity)
-                        ? "All set: this is the app your Home button opens."
-                        : "Not yet. Open Home screen below if your TV offers a choice. If it does"
-                                + " not, scan the code: the page shows how to do it from a phone"
-                                + " and a computer. It is reversible.";
+                return ui.string(
+                        isHome(activity)
+                                ? R.string.setup_step_home_body_done
+                                : R.string.setup_step_home_body_pending);
         }
     }
 
-    private static String recommendation(Hardware.Tier tier) {
+    private String recommendation(Hardware.Tier tier) {
         switch (tier) {
             case LIGHT:
-                return "A still wallpaper keeps it quick and cool, so Light is recommended.";
+                return ui.string(R.string.setup_recommendation_light);
             case QUALITY:
-                return "It has room to spare, so slow gliding light behind Home is on.";
+                return ui.string(R.string.setup_recommendation_quality);
             default:
-                return "It can afford slow gliding light behind Home, kept gentle.";
+                return ui.string(R.string.setup_recommendation_balanced);
         }
     }
 

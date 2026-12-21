@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AppOpsManager;
 import android.app.NotificationManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningInfo;
@@ -63,13 +64,18 @@ final class PrivacyScreen {
     }
 
     /** One line for Settings: what, if anything, this build may send over the network. */
-    static String summary(Prefs prefs) {
-        if (!Flavor.NETWORK) return "No network";
-        if (prefs.offline()) return "Offline mode";
+    static String summary(Context context, Prefs prefs) {
+        if (!Flavor.NETWORK) return context.getString(R.string.privacy_summary_no_network);
+        if (prefs.offline()) return context.getString(R.string.privacy_offline_mode);
         ArrayList<String> uses = new ArrayList<>();
-        if (prefs.weather()) uses.add("Weather");
-        if (prefs.postersMode() != Prefs.POSTERS_OFF) uses.add("Posters");
-        return uses.isEmpty() ? "Idle" : String.join(" + ", uses);
+        if (prefs.weather()) uses.add(context.getString(R.string.privacy_use_weather));
+        if (prefs.postersMode() != Prefs.POSTERS_OFF)
+            uses.add(context.getString(R.string.privacy_use_posters));
+        if (uses.isEmpty()) return context.getString(R.string.privacy_summary_idle);
+        String joined = uses.get(0);
+        for (int i = 1; i < uses.size(); i++)
+            joined = context.getString(R.string.privacy_summary_pair, joined, uses.get(i));
+        return joined;
     }
 
     private TextView paragraph(String text, float size, int color) {
@@ -144,24 +150,27 @@ final class PrivacyScreen {
         try {
             activity.startActivity(intent);
         } catch (RuntimeException e) {
-            Toast.makeText(activity, "This screen is not available on this TV.", Toast.LENGTH_SHORT)
-                    .show();
+            Toast.makeText(activity, R.string.privacy_toast_unavailable, Toast.LENGTH_SHORT).show();
         }
     }
 
     String postersLabel() {
         return !Net.enabled(prefs)
-                ? "Off"
-                : new String[] {"Off", "Wi-Fi and Ethernet", "Always"}[prefs.postersMode()];
+                ? activity.getString(R.string.common_off)
+                : posterOptions()[prefs.postersMode()];
+    }
+
+    private String[] posterOptions() {
+        return new String[] {
+            activity.getString(R.string.common_off),
+            activity.getString(R.string.privacy_posters_wifi_short),
+            activity.getString(R.string.privacy_posters_always)
+        };
     }
 
     boolean networkAvailable() {
         if (Net.enabled(prefs)) return true;
-        Toast.makeText(
-                        activity,
-                        "Network is off in this build or by Offline mode.",
-                        Toast.LENGTH_SHORT)
-                .show();
+        Toast.makeText(activity, R.string.privacy_toast_network_off, Toast.LENGTH_SHORT).show();
         return false;
     }
 
@@ -171,19 +180,19 @@ final class PrivacyScreen {
         boolean on = !prefs.weather();
         prefs.setWeather(on);
         if (on)
-            Toast.makeText(
-                            activity,
-                            "Weather now asks open-meteo.com for the forecast.",
-                            Toast.LENGTH_LONG)
-                    .show();
+            Toast.makeText(activity, R.string.privacy_toast_weather_on, Toast.LENGTH_LONG).show();
     }
 
     /** The posters menu; {@code after} runs once a choice was made. */
     void pickPosters(Runnable after) {
         if (!networkAvailable()) return;
         overlays.menu(
-                "Remote posters",
-                new String[] {"Off", "Wi-Fi and Ethernet only", "Always"},
+                ui.string(R.string.privacy_row_remote_posters),
+                new String[] {
+                    ui.string(R.string.common_off),
+                    ui.string(R.string.privacy_posters_wifi_only),
+                    ui.string(R.string.privacy_posters_always)
+                },
                 prefs.postersMode(),
                 choice -> {
                     prefs.setPostersMode(choice);
@@ -212,16 +221,15 @@ final class PrivacyScreen {
     void show(int focusRow) {
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
-        TextView title = ui.text("Privacy", 34, Color.WHITE, "sans-serif-medium");
+        TextView title = ui.text(R.string.privacy_title, 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 32));
         o.addView(
                 ui.line(
-                        Flavor.NETWORK
-                                ? "What this app can reach, and what you have allowed. Nothing"
-                                        + " leaves this TV except what is listed here."
-                                : "This build has no network permission: Android itself blocks"
-                                        + " every connection.",
+                        ui.string(
+                                Flavor.NETWORK
+                                        ? R.string.privacy_subtitle_network
+                                        : R.string.privacy_subtitle_offline_build),
                         13,
                         Theme.white(0xC7),
                         "sans-serif"),
@@ -245,16 +253,18 @@ final class PrivacyScreen {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Network",
+                        ui.string(R.string.privacy_row_network),
                         () ->
                                 !Flavor.NETWORK
-                                        ? "None in this build"
-                                        : prefs.offline() ? "Offline mode" : "Allowed",
+                                        ? ui.string(R.string.privacy_network_value_none)
+                                        : prefs.offline()
+                                                ? ui.string(R.string.privacy_offline_mode)
+                                                : ui.string(R.string.common_allowed),
                         () -> {
                             if (!Flavor.NETWORK) {
                                 Toast.makeText(
                                                 activity,
-                                                "This build has no network permission.",
+                                                R.string.privacy_toast_no_network_permission,
                                                 Toast.LENGTH_SHORT)
                                         .show();
                                 return;
@@ -263,68 +273,53 @@ final class PrivacyScreen {
                         },
                         () ->
                                 info(
-                                        "Network",
-                                        Flavor.NETWORK
-                                                ? "Only two optional features use the network:"
-                                                      + " Weather and remote posters. There is no"
-                                                      + " analytics, no crash reporting, no account"
-                                                      + " and no update check. Offline mode"
-                                                      + " switches both off at once. OK turns it on"
-                                                      + " or off."
-                                                : "This build was made without the Internet"
-                                                      + " permission, so the system refuses every"
-                                                      + " connection before it starts, whatever the"
-                                                      + " settings say.")));
+                                        ui.string(R.string.privacy_row_network),
+                                        ui.string(
+                                                Flavor.NETWORK
+                                                        ? R.string.privacy_info_network
+                                                        : R.string
+                                                                .privacy_info_network_offline_build))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Weather",
-                        () -> Net.weatherEnabled(prefs) ? "On" : "Off",
+                        ui.string(R.string.privacy_row_weather),
+                        () ->
+                                Net.weatherEnabled(prefs)
+                                        ? ui.string(R.string.common_on)
+                                        : ui.string(R.string.common_off),
                         this::toggleWeather,
                         () ->
                                 info(
-                                        "Weather",
-                                        "Off until you turn it on. When on, the launcher asks"
-                                            + " open-meteo.com for the forecast. That service sees"
-                                            + " this TV's internet address and the rounded"
-                                            + " coordinates of your time zone's main city (about 1"
-                                            + " km), and nothing else: no name, no account, no"
-                                            + " device identifier.")));
+                                        ui.string(R.string.privacy_row_weather),
+                                        ui.string(R.string.privacy_info_weather))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Remote posters",
+                        ui.string(R.string.privacy_row_remote_posters),
                         this::postersLabel,
                         () -> pickPosters(() -> host.post(() -> show(2))),
                         () ->
                                 info(
-                                        "Remote posters",
-                                        "Up Next can show cover pictures that apps publish as web"
-                                            + " links. The launcher fetches them itself, from"
-                                            + " secure links only and never from addresses inside"
-                                            + " your home network. Pictures an app supplies on this"
-                                            + " TV load whatever you choose here.")));
+                                        ui.string(R.string.privacy_row_remote_posters),
+                                        ui.string(R.string.privacy_info_remote_posters))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Network activity",
+                        ui.string(R.string.privacy_row_network_activity),
                         () -> NetReceipt.summaryOf(prefs.netReceipt()),
                         this::showNetworkActivity,
                         () ->
                                 info(
-                                        "Network activity",
-                                        "A local receipt of what shangOS asked the network for:"
-                                            + " host, type, time and outcome. It never stores URLs,"
-                                            + " paths, bodies or tokens, is not uploaded, and Clear"
-                                            + " removes it. OK shows the recent entries.")));
+                                        ui.string(R.string.privacy_row_network_activity),
+                                        ui.string(R.string.privacy_info_network_activity))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Up Next access",
+                        ui.string(R.string.privacy_row_up_next_access),
                         () ->
                                 granted("android.permission.READ_TV_LISTINGS")
-                                        ? "Allowed"
-                                        : "Not allowed",
+                                        ? ui.string(R.string.common_allowed)
+                                        : ui.string(R.string.common_not_allowed),
                         () ->
                                 openSystem(
                                         new Intent(
@@ -332,58 +327,51 @@ final class PrivacyScreen {
                                                 Uri.parse("package:" + activity.getPackageName()))),
                         () ->
                                 info(
-                                        "Up Next access",
-                                        "Lets the launcher read the Continue watching list that"
-                                            + " your apps share with Android TV, for the Up Next"
-                                            + " card and for the line under an app's name on Home."
-                                            + " It only reads, and what it reads stays on this TV."
-                                            + " OK opens this app's permissions.")));
+                                        ui.string(R.string.privacy_row_up_next_access),
+                                        ui.string(R.string.privacy_info_up_next_access))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Usage access",
-                        () -> usageAccess() ? "Allowed" : "Not allowed",
+                        ui.string(R.string.privacy_row_usage_access),
+                        () ->
+                                usageAccess()
+                                        ? ui.string(R.string.common_allowed)
+                                        : ui.string(R.string.common_not_allowed),
                         () -> openSystem(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),
                         () ->
                                 info(
-                                        "Usage access",
-                                        "Optional. Lets Up Next order your recent apps by when you"
-                                                + " really used them. Without it the launcher only"
-                                                + " knows the apps you opened from it. OK opens the"
-                                                + " system screen.")));
+                                        ui.string(R.string.privacy_row_usage_access),
+                                        ui.string(R.string.privacy_info_usage_access))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Notification access",
-                        () -> notificationAccess() ? "Allowed" : "Not allowed",
+                        ui.string(R.string.privacy_row_notification_access),
+                        () ->
+                                notificationAccess()
+                                        ? ui.string(R.string.common_allowed)
+                                        : ui.string(R.string.common_not_allowed),
                         () ->
                                 openSystem(
                                         new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
                         () ->
                                 info(
-                                        "Notification access",
-                                        "Needed only so Now Playing can see and control the music"
-                                            + " or video playing on this TV. It does not read your"
-                                            + " notifications: the service that holds this access"
-                                            + " contains no code at all. OK opens the system"
-                                            + " screen.")));
+                                        ui.string(R.string.privacy_row_notification_access),
+                                        ui.string(R.string.privacy_info_notification_access))));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "This build",
+                        ui.string(R.string.privacy_row_this_build),
                         () -> version(activity),
                         () -> {},
                         () ->
                                 info(
-                                        "This build",
-                                        "Signed with a certificate whose SHA-256 fingerprint"
-                                                + " is:\n\n"
-                                                + signerSha256()
-                                                + "\n\n"
-                                                + "Compare it with the fingerprint published with"
-                                                + " the release before you trust a sideloaded"
-                                                + " file.")));
-        o.addView(ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"), ui.pos(300, 16, 49, 500));
+                                        ui.string(R.string.privacy_row_this_build),
+                                        activity.getString(
+                                                R.string.privacy_info_this_build,
+                                                signerSha256()))));
+        o.addView(
+                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
+                ui.pos(300, 16, 49, 500));
         host.post(() -> rows.get(Math.max(0, Math.min(rows.size() - 1, focusRow))).requestFocus());
     }
 
@@ -396,23 +384,16 @@ final class PrivacyScreen {
         ArrayList<NetReceipt.Entry> entries = new ArrayList<>(receipt.entries());
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> show(NETWORK_ACTIVITY_ROW));
-        TextView title = ui.text("Network activity", 34, Color.WHITE, "sans-serif-medium");
+        TextView title =
+                ui.text(R.string.privacy_activity_title, 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 24));
         TextView intro =
-                paragraph(
-                        "Each attempt and outcome: time, host, type and outcome. Allowed passed"
-                            + " the network rules; blocked was stopped by a rule or setting;"
-                            + " succeeded got a usable response; failed got no usable response."
-                            + " A request may show allowed and then succeeded or failed. These"
-                            + " details stay on this TV, are never uploaded, and Clear removes"
-                            + " them. No URLs, paths, bodies or tokens are stored.",
-                        13,
-                        Theme.white(0xC7));
+                paragraph(ui.string(R.string.privacy_activity_intro), 13, Theme.white(0xC7));
         o.addView(intro, ui.pos(864, 72, 48, 68));
         if (entries.isEmpty()) {
             o.addView(
-                    ui.text("No activity yet", 16, Theme.white(0xD9), "sans-serif"),
+                    ui.text(R.string.privacy_activity_empty, 16, Theme.white(0xD9), "sans-serif"),
                     ui.pos(400, 24, 48, 180));
         } else {
             int firstColumn = Math.min(15, entries.size());
@@ -425,7 +406,9 @@ final class PrivacyScreen {
                 String label =
                         Formats.time(activity, e.time)
                                 + " · "
-                                + (e.host.isEmpty() ? "No host" : e.host)
+                                + (e.host.isEmpty()
+                                        ? ui.string(R.string.privacy_activity_no_host)
+                                        : e.host)
                                 + " · "
                                 + NetReceipt.kindLabel(e.kind)
                                 + " · "
@@ -444,13 +427,14 @@ final class PrivacyScreen {
         TextView clear =
                 overlays.button(
                         buttons,
-                        "Clear",
+                        ui.string(R.string.common_clear),
                         false,
                         () -> {
                             prefs.clearNetReceipt();
                             showNetworkActivity();
                         });
-        TextView hint = ui.text("Back to Privacy", 12, Theme.white(0x80), "sans-serif");
+        TextView hint =
+                ui.text(R.string.privacy_back_to_privacy, 12, Theme.white(0x80), "sans-serif");
         o.addView(hint, ui.pos(300, 16, 620, 482));
         host.post(
                 () -> {

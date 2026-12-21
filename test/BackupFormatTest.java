@@ -150,6 +150,7 @@ public class BackupFormatTest {
                                 "folders",
                                 "glass",
                                 "glass_strength",
+                                "language",
                                 "hidden",
                                 "home_layout",
                                 "home_layout_rows",
@@ -1288,5 +1289,25 @@ public class BackupFormatTest {
         assertFalse(g.contains("p.kid.name"));
         q.setActiveProfile("me");
         assertEquals("Family greeting", q.name());
+    }
+
+    @Test
+    public void languageSettingIsWhitelistedAndRoundTrips() throws Exception {
+        assertEquals(BackupFormat.Kind.STRING, BackupFormat.kindOf("language"));
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        p.setLanguage("en");
+        Map<String, Object> out = BackupFormat.collect(p.backupMap());
+        assertEquals("en", out.get("language"));
+        Map<String, Object> decoded = BackupFormat.decodeSettings(BackupFormat.encodeSettings(out));
+        assertEquals("en", decoded.get("language"));
+        Map<String, Object> unknown = new HashMap<>();
+        unknown.put("language", "xx-unknown");
+        Map<String, Object> back =
+                BackupFormat.decodeSettings(BackupFormat.encodeSettings(unknown));
+        assertEquals("xx-unknown", back.get("language"));
+        Prefs restored = new Prefs(new FakePrefs());
+        restored.restoreSettings(back);
+        assertEquals("", restored.language());
     }
 }

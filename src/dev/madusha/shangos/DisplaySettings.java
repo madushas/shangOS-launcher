@@ -6,13 +6,25 @@ import java.util.function.Consumer;
 
 /** Settings, Appearance: home style, layout size and status icons, and in debug builds the preview size. */
 final class DisplaySettings {
-    private static final String[] SIZES = {"Compact", "Comfortable", "Cozy"};
+    private static final int[] SIZE_LABELS = {
+        R.string.display_size_compact, R.string.display_size_comfortable, R.string.display_size_cozy
+    };
     private static final String[] SIZE_KEYS = {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY};
-    private static final String[] STATUS = {"Always", "Only problems"};
-    private static final String[] HOME = {"Widgets and one row", "Two rows of apps"};
-    private static final String[] ALL = {"Apps tab", "Below Home"};
-    private static final String[] NAMES = {"On focus", "Always"};
-    private static final String[] PREVIEWS = {"Real screen", "1080p", "4K"};
+    private static final int[] STATUS_LABELS = {
+        R.string.display_status_always, R.string.display_status_only_problems
+    };
+    private static final int[] HOME_LABELS = {
+        R.string.display_home_widgets, R.string.display_home_two_rows
+    };
+    private static final int[] ALL_LABELS = {
+        R.string.display_all_apps_tab, R.string.display_all_below_home
+    };
+    private static final int[] NAMES_LABELS = {
+        R.string.display_names_on_focus, R.string.display_names_always
+    };
+    private static final int[] PREVIEW_LABELS = {
+        R.string.display_preview_real, R.string.display_preview_1080, R.string.display_preview_4k
+    };
     private static final int[] PREVIEW_WIDTHS = {0, 1920, 3840};
 
     private final Activity activity;
@@ -28,17 +40,30 @@ final class DisplaySettings {
     }
 
     String styleLabel() {
-        return HomeStyle.label(prefs.homeStyle());
+        return activity.getString(
+                HomeStyle.content(prefs.homeStyle())
+                        ? R.string.home_style_content
+                        : R.string.home_style_widgets);
     }
 
     String styleAbout() {
-        return HomeStyle.about() + " Both keep your apps; the widgets belong to Widgets first.";
+        return activity.getString(
+                R.string.display_style_about, activity.getString(R.string.home_style_about));
+    }
+
+    private String[] labels(int[] ids) {
+        String[] labels = new String[ids.length];
+        for (int i = 0; i < ids.length; i++) labels[i] = activity.getString(ids[i]);
+        return labels;
     }
 
     void styleMenu(String row) {
         overlays.menu(
-                "Home style",
-                HomeStyle.labels(),
+                activity.getString(R.string.settings_row_home_style_title),
+                new String[] {
+                    activity.getString(R.string.home_style_widgets),
+                    activity.getString(R.string.home_style_content)
+                },
                 HomeStyle.index(prefs.homeStyle()),
                 choice -> {
                     prefs.setHomeStyle(HomeStyle.key(choice));
@@ -51,18 +76,17 @@ final class DisplaySettings {
     }
 
     String sizeLabel() {
-        return SIZES[sizeIndex()];
+        return activity.getString(SIZE_LABELS[sizeIndex()]);
     }
 
     String sizeAbout() {
-        return "How many apps share a row: Compact 6, Comfortable 5, Cozy 4, larger and more spaced"
-                + " out, for big screens or sitting far away.";
+        return activity.getString(R.string.display_size_about);
     }
 
     void sizeMenu(String row) {
         overlays.menu(
-                "Layout size",
-                SIZES,
+                activity.getString(R.string.settings_row_size_title),
+                labels(SIZE_LABELS),
                 sizeIndex(),
                 choice -> {
                     prefs.setLayoutSize(SIZE_KEYS[choice]);
@@ -72,18 +96,18 @@ final class DisplaySettings {
     }
 
     String statusLabel() {
-        return prefs.statusMode().equals("alerts") ? STATUS[1] : STATUS[0];
+        return activity.getString(
+                prefs.statusMode().equals("alerts") ? STATUS_LABELS[1] : STATUS_LABELS[0]);
     }
 
     String statusAbout() {
-        return "The icons beside the clock: network, VPN and sound muted. Only problems shows"
-                + " them when something is wrong (no network, a VPN on, sound muted).";
+        return activity.getString(R.string.display_status_about);
     }
 
     void statusMenu(String row) {
         overlays.menu(
-                "Status icons",
-                STATUS,
+                activity.getString(R.string.settings_row_status_title),
+                labels(STATUS_LABELS),
                 prefs.statusMode().equals("alerts") ? 1 : 0,
                 choice -> {
                     prefs.setStatusMode(choice == 1 ? "alerts" : "all");
@@ -96,13 +120,11 @@ final class DisplaySettings {
     }
 
     String allLabel() {
-        return prefs.appsBelow() ? ALL[1] : ALL[0];
+        return activity.getString(prefs.appsBelow() ? ALL_LABELS[1] : ALL_LABELS[0]);
     }
 
     String allAbout() {
-        return "Where every app lives. Below Home (the default) puts them under Home: press Down on"
-                + " the last row to slide down to them, Up or Back to return, and the Apps tab is"
-                + " gone. Apps tab keeps them on a page of their own.";
+        return activity.getString(R.string.display_all_about);
     }
 
     void allMenu() {
@@ -112,8 +134,8 @@ final class DisplaySettings {
     /** Where all apps live: {@code applied} runs once the choice is saved (Home must start over). */
     void allMenu(Runnable applied) {
         overlays.menu(
-                "All apps",
-                ALL,
+                activity.getString(R.string.settings_row_all_apps_title),
+                labels(ALL_LABELS),
                 prefs.appsBelow() ? 1 : 0,
                 choice -> {
                     prefs.setAppsBelow(choice == 1);
@@ -122,19 +144,17 @@ final class DisplaySettings {
     }
 
     String homeLabel() {
-        return HOME[prefs.homeLayoutRows() - 1];
+        return activity.getString(HOME_LABELS[prefs.homeLayoutRows() - 1]);
     }
 
     String homeAbout() {
-        return "What Home shows under the greeting: your widgets with one row of apps (the usual"
-                + " Home), or two rows of apps and no widgets. Every app is on the Apps tab (or"
-                + " below Home) either way. Not used while All apps is below Home.";
+        return activity.getString(R.string.display_home_about);
     }
 
     void homeMenu(String row) {
         overlays.menu(
-                "Home layout",
-                HOME,
+                activity.getString(R.string.settings_row_home_layout_title),
+                labels(HOME_LABELS),
                 prefs.homeLayoutRows() - 1,
                 choice -> {
                     prefs.setHomeLayoutRows(choice + 1);
@@ -143,18 +163,18 @@ final class DisplaySettings {
     }
 
     String namesLabel() {
-        return prefs.namesMode().equals("always") ? NAMES[1] : NAMES[0];
+        return activity.getString(
+                prefs.namesMode().equals("always") ? NAMES_LABELS[1] : NAMES_LABELS[0]);
     }
 
     String namesAbout() {
-        return "Names under the app tiles. On focus shows the name of the selected app only;"
-                + " Always shows every name, softly, so you can read them from the couch.";
+        return activity.getString(R.string.display_names_about);
     }
 
     void namesMenu(String row) {
         overlays.menu(
-                "Names on tiles",
-                NAMES,
+                activity.getString(R.string.settings_row_names_title),
+                labels(NAMES_LABELS),
                 prefs.namesMode().equals("always") ? 1 : 0,
                 choice -> {
                     prefs.setNamesMode(choice == 1 ? "always" : "focus");
@@ -164,19 +184,19 @@ final class DisplaySettings {
 
     String previewLabel() {
         for (int i = 0; i < PREVIEW_WIDTHS.length; i++)
-            if (PREVIEW_WIDTHS[i] == prefs.previewWidth()) return PREVIEWS[i];
-        return PREVIEWS[0];
+            if (PREVIEW_WIDTHS[i] == prefs.previewWidth())
+                return activity.getString(PREVIEW_LABELS[i]);
+        return activity.getString(PREVIEW_LABELS[0]);
     }
 
     String previewAbout() {
-        return "Debug builds only: lays the launcher out at 1080p or 4K and scales it down to this"
-                + " screen, to see how a bigger TV would draw it.";
+        return activity.getString(R.string.display_preview_about);
     }
 
     void previewMenu() {
         overlays.menu(
-                "Preview size",
-                PREVIEWS,
+                activity.getString(R.string.display_preview_size_title),
+                labels(PREVIEW_LABELS),
                 java.util.Arrays.binarySearch(PREVIEW_WIDTHS, prefs.previewWidth()),
                 choice -> {
                     prefs.setPreviewWidth(PREVIEW_WIDTHS[choice]);

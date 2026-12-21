@@ -28,7 +28,11 @@ public class PinRulesTest {
         assertEquals("\u2022", PinRules.mask(1));
         assertEquals("\u2022 \u2022 \u2022", PinRules.mask(3));
         assertFalse(PinRules.mask(4).contains("1"));
-        assertEquals("Too many tries. Wait 30s.", PinRules.throttleMessage(30));
-        assertEquals("Too many tries. Wait 1s.", PinRules.throttleMessage(0));
+        assertEquals(
+                "Too many tries. Wait 30s.",
+                String.format(java.util.Locale.ROOT, TestStrings.get("pin_throttle_message"), 30));
+        assertEquals(
+                "Too many tries. Wait 1s.",
+                String.format(java.util.Locale.ROOT, TestStrings.get("pin_throttle_message"), 1));
     }
 }

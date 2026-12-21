@@ -21,7 +21,7 @@ final class SettingsRow {
         }
     }
 
-    final String id, title;
+    final String id, titleKey;
 
     /** The value shown on the right of a {@link SettingsRows.Kind#VALUE} row; null for a switch. */
     final Supplier<String> value;
@@ -47,7 +47,7 @@ final class SettingsRow {
         if (isSwitch != (toggle != null) || isSwitch == (value != null))
             throw new IllegalArgumentException(id + " is " + spec.kind + " in SettingsRows");
         this.id = id;
-        this.title = spec.title;
+        this.titleKey = spec.titleKey;
         this.value = value;
         this.toggle = toggle;
         this.action = action;

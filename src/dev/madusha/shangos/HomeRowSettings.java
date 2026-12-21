@@ -1,5 +1,7 @@
 package dev.madusha.shangos;
 
+import android.content.Context;
+
 import java.util.ArrayList;
 import java.util.function.Consumer;
 
@@ -10,11 +12,13 @@ import java.util.function.Consumer;
  * rebuild around the row so Content first picks up the change.
  */
 final class HomeRowSettings {
+    private final Context context;
     private final Prefs prefs;
     private final Overlays overlays;
     private final Consumer<String> reload;
 
-    HomeRowSettings(Prefs prefs, Overlays overlays, Consumer<String> reload) {
+    HomeRowSettings(Context context, Prefs prefs, Overlays overlays, Consumer<String> reload) {
+        this.context = context;
         this.prefs = prefs;
         this.overlays = overlays;
         this.reload = reload;
@@ -25,15 +29,7 @@ final class HomeRowSettings {
     }
 
     String about() {
-        return "Which rows Content first Home shows and in which order. Your apps always show."
-                + " Continue watching holds Now Playing and Watch Next programmes, plus the"
-                + " Allow access card when Watch Next listings are not granted (on TVs that"
-                + " offer that permission). Recently opened is a"
-                + " separate row for apps you used recently. When Recently opened is off, recent"
-                + " apps appear at the end of Continue watching (after programmes, before the"
-                + " access card, within the row limits) only if Continue watching is on; with"
-                + " both rails off no card row is shown. With both rails on, Down and Up page"
-                + " between them in the saved order.";
+        return context.getString(R.string.home_rows_about);
     }
 
     void menu(String row) {
@@ -42,24 +38,31 @@ final class HomeRowSettings {
         ArrayList<Runnable> actions = new ArrayList<>();
         final boolean cont = HomeRows.hasContinue(saved);
         final boolean recent = HomeRows.hasRecent(saved);
-        items.add(cont ? "Hide Continue watching row" : "Show Continue watching row");
+        items.add(
+                context.getString(
+                        cont
+                                ? R.string.home_rows_hide_continue
+                                : R.string.home_rows_show_continue));
         actions.add(() -> save(HomeRows.enabled(saved, HomeRows.CONTINUE, !cont), row));
-        items.add(recent ? "Hide Recently opened row" : "Show Recently opened row");
+        items.add(
+                context.getString(
+                        recent ? R.string.home_rows_hide_recent : R.string.home_rows_show_recent));
         actions.add(() -> save(HomeRows.enabled(saved, HomeRows.RECENT, !recent), row));
         if (HomeRows.canSwap(saved)) {
             ArrayList<String> rails = HomeRows.railRows(saved);
             boolean continueFirst =
                     rails.indexOf(HomeRows.CONTINUE) < rails.indexOf(HomeRows.RECENT);
             items.add(
-                    continueFirst
-                            ? "Put Recently opened before Continue watching"
-                            : "Put Continue watching before Recently opened");
+                    context.getString(
+                            continueFirst
+                                    ? R.string.home_rows_put_recent_first
+                                    : R.string.home_rows_put_continue_first));
             actions.add(() -> save(HomeRows.swapRails(saved), row));
         }
-        items.add("Reset to default (Continue + Apps)");
+        items.add(context.getString(R.string.home_rows_reset));
         actions.add(() -> save(HomeRows.reset(), row));
         overlays.menu(
-                "Home rows",
+                context.getString(R.string.settings_row_home_rows_title),
                 items.toArray(new String[0]),
                 -1,
                 choice -> {

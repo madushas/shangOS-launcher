@@ -22,8 +22,9 @@ import org.junit.Test;
 public class SettingsRowsTest {
     private static List<String> titles(Section section, boolean below, boolean animates, boolean debug) {
         ArrayList<String> out = new ArrayList<>();
-        for (SettingsRows.Spec s : SettingsRows.visible(section, new Context(below, animates, debug)))
-            out.add(s.title);
+        for (SettingsRows.Spec s :
+                SettingsRows.visible(section, new Context(below, animates, debug)))
+            out.add(TestStrings.get(s.titleKey));
         return out;
     }
 
@@ -43,20 +44,26 @@ public class SettingsRowsTest {
         assertEquals(
                 Arrays.asList("Appearance", "Motion and sound", "Home", "Privacy", "System"),
                 Arrays.asList(
-                        Section.APPEARANCE.title,
-                        Section.MOTION.title,
-                        Section.HOME.title,
-                        Section.PRIVACY.title,
-                        Section.SYSTEM.title));
-        assertEquals("The wallpaper, glass and the greeting on Home.", Section.APPEARANCE.about);
+                        TestStrings.get(Section.APPEARANCE.titleKey),
+                        TestStrings.get(Section.MOTION.titleKey),
+                        TestStrings.get(Section.HOME.titleKey),
+                        TestStrings.get(Section.PRIVACY.titleKey),
+                        TestStrings.get(Section.SYSTEM.titleKey)));
         assertEquals(
-                "How things move and sound, and how hard the TV works.", Section.MOTION.about);
-        assertEquals("The weather, widgets and how your apps are arranged.", Section.HOME.about);
+                "The wallpaper, glass and the greeting on Home.",
+                TestStrings.get(Section.APPEARANCE.aboutKey));
         assertEquals(
-                "What shangOS can reach, and what never leaves this TV.", Section.PRIVACY.about);
+                "How things move and sound, and how hard the TV works.",
+                TestStrings.get(Section.MOTION.aboutKey));
+        assertEquals(
+                "The weather, widgets and how your apps are arranged.",
+                TestStrings.get(Section.HOME.aboutKey));
+        assertEquals(
+                "What shangOS can reach, and what never leaves this TV.",
+                TestStrings.get(Section.PRIVACY.aboutKey));
         assertEquals(
                 "Profiles, locked apps, screen saver, home screen, setup and about.",
-                Section.SYSTEM.about);
+                TestStrings.get(Section.SYSTEM.aboutKey));
     }
 
     @Test
@@ -66,6 +73,7 @@ public class SettingsRowsTest {
                         "Wallpaper",
                         "Look",
                         "Your name",
+                        "Language",
                         "Clock",
                         "Now Playing chip",
                         "Home style",
@@ -84,6 +92,7 @@ public class SettingsRowsTest {
                         "Wallpaper",
                         "Look",
                         "Your name",
+                        "Language",
                         "Clock",
                         "Now Playing chip",
                         "Home style",
@@ -108,7 +117,7 @@ public class SettingsRowsTest {
         for (SettingsRows.Spec s : SettingsRows.visible(Section.HOME, content)) home.add(s.id);
         assertFalse(home.contains("widgets"));
         assertTrue(home.contains("home-rows"));
-        assertNull(SettingsRows.of("home-rows").siteText);
+        assertNull(SettingsRows.of("home-rows").siteTextKey);
         // Home rows follows Content first everywhere else (below/tab, any tier/debug combination).
         for (boolean below : new boolean[] {false, true})
             for (boolean animates : new boolean[] {false, true})
@@ -131,8 +140,8 @@ public class SettingsRowsTest {
     public void aDebugBuildEndsAppearanceWithThePreviewSize() {
         List<String> shown = titles(Section.APPEARANCE, false, true, true);
         assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
-        assertEquals(13, shown.size());
-        assertEquals(12, titles(Section.APPEARANCE, false, true, false).size());
+        assertEquals(14, shown.size());
+        assertEquals(13, titles(Section.APPEARANCE, false, true, false).size());
     }
 
     @Test
@@ -212,10 +221,11 @@ public class SettingsRowsTest {
         HashSet<String> ids = new HashSet<>(), titles = new HashSet<>();
         for (SettingsRows.Spec s : SettingsRows.all()) {
             assertTrue(s.id, ids.add(s.id));
-            assertTrue(s.title, titles.add(s.title));
-            assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
+            assertTrue(s.titleKey, titles.add(s.titleKey));
+            assertTrue(s.titleKey, s.titleKey.matches("[a-z][a-z0-9_]*"));
+            assertTrue(s.id, TestStrings.has(s.titleKey));
         }
-        assertEquals(36, SettingsRows.all().size());
+        assertEquals(37, SettingsRows.all().size());
     }
 
     @Test
@@ -223,12 +233,43 @@ public class SettingsRowsTest {
         // Dialogs return to a row by id; renaming one breaks them. Never edit this list, extend it.
         assertEquals(
                 Arrays.asList(
-                        "wallpaper", "look", "name", "clock", "now-playing-chip", "home-style",
-                        "size", "tile-shape", "status", "all-apps", "home-layout", "names",
-                        "preview-size", "motion", "living", "lighting", "glass", "glass-strength",
-                        "calm", "performance", "sound", "widgets", "home-rows", "city",
-                        "temperature", "home-screen", "apps-order", "hidden", "privacy", "profile",
-                        "locked-apps", "setup", "screensaver", "backup", "device", "about"),
+                        "wallpaper",
+                        "look",
+                        "name",
+                        "language",
+                        "clock",
+                        "now-playing-chip",
+                        "home-style",
+                        "size",
+                        "tile-shape",
+                        "status",
+                        "all-apps",
+                        "home-layout",
+                        "names",
+                        "preview-size",
+                        "motion",
+                        "living",
+                        "lighting",
+                        "glass",
+                        "glass-strength",
+                        "calm",
+                        "performance",
+                        "sound",
+                        "widgets",
+                        "home-rows",
+                        "city",
+                        "temperature",
+                        "home-screen",
+                        "apps-order",
+                        "hidden",
+                        "privacy",
+                        "profile",
+                        "locked-apps",
+                        "setup",
+                        "screensaver",
+                        "backup",
+                        "device",
+                        "about"),
                 allIds());
     }
 
@@ -252,7 +293,8 @@ public class SettingsRowsTest {
 
     @Test
     public void aRowIsFoundByIdOrNotAtAll() {
-        assertEquals("Temperature", SettingsRows.of(SettingsRows.TEMPERATURE).title);
+        assertEquals(
+                "Temperature", TestStrings.get(SettingsRows.of(SettingsRows.TEMPERATURE).titleKey));
         assertEquals(Section.SYSTEM, SettingsRows.of(SettingsRows.ABOUT).section);
         assertEquals(Section.PRIVACY, SettingsRows.of(SettingsRows.PRIVACY).section);
         assertNull(SettingsRows.of("nothing"));
@@ -263,9 +305,15 @@ public class SettingsRowsTest {
     public void everyIdConstantNamesAListedRow() {
         for (String id :
                 new String[] {
-                    SettingsRows.WALLPAPER, SettingsRows.LOOK, SettingsRows.NAME,
-                    SettingsRows.NOW_PLAYING_CHIP, SettingsRows.SIZE, SettingsRows.TILE_SHAPE,
-                    SettingsRows.STATUS, SettingsRows.HOME_LAYOUT,
+                    SettingsRows.WALLPAPER,
+                    SettingsRows.LOOK,
+                    SettingsRows.NAME,
+                    SettingsRows.LANGUAGE,
+                    SettingsRows.NOW_PLAYING_CHIP,
+                    SettingsRows.SIZE,
+                    SettingsRows.TILE_SHAPE,
+                    SettingsRows.STATUS,
+                    SettingsRows.HOME_LAYOUT,
                     SettingsRows.NAMES,
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,
@@ -280,7 +328,15 @@ public class SettingsRowsTest {
     public void theWebsiteListsTheRowsItListedBefore() {
         ArrayList<String> labels = new ArrayList<>();
         for (SettingsRows.Spec s : SettingsRows.all())
-            if (s.siteText != null) labels.add(SettingsRows.siteLabel(s));
+            if (s.siteTextKey != null) {
+                String title = TestStrings.get(s.titleKey);
+                String section = TestStrings.get(s.section.titleKey);
+                String label =
+                        s.siteLabelKey != null
+                                ? TestStrings.get(s.siteLabelKey)
+                                : section + ": " + title;
+                labels.add(label);
+            }
         assertEquals(
                 new HashSet<>(
                         Arrays.asList(
@@ -313,9 +369,10 @@ public class SettingsRowsTest {
     @Test
     public void everySiteTextIsAWholeSentenceWithoutMarkupFromTheCode() {
         for (SettingsRows.Spec s : SettingsRows.all())
-            if (s.siteText != null) {
-                assertTrue(s.id, s.siteText.endsWith(".") || s.siteText.endsWith(")."));
-                assertTrue(s.id, !s.siteText.contains("<") && !s.siteText.contains("  "));
+            if (s.siteTextKey != null) {
+                String text = TestStrings.get(s.siteTextKey);
+                assertTrue(s.id, text.endsWith(".") || text.endsWith(")."));
+                assertTrue(s.id, !text.contains("<") && !text.contains("  "));
             }
     }
 }

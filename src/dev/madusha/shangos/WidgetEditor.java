@@ -61,7 +61,7 @@ final class WidgetEditor {
         lp.gravity = Gravity.CENTER;
         o.addView(panel, lp);
         panel.addView(
-                ui.text("Home widgets", 24, Color.WHITE, "sans-serif-medium"),
+                ui.text(R.string.settings_row_widgets_title, 24, Color.WHITE, "sans-serif-medium"),
                 ui.pos(420, 32, 28, 26));
         hint = ui.text("", 13, Theme.white(0xB3), "sans-serif");
         hint.setSingleLine(true);
@@ -103,15 +103,18 @@ final class WidgetEditor {
 
     String unavailable(String id) {
         return WidgetCatalog.of(id).needsInputs
-                ? "Only on TVs: a TV stick has no HDMI inputs."
-                : Flavor.NETWORK ? "Offline mode is on." : "Not in the offline build.";
+                ? ui.string(R.string.widget_editor_unavailable_inputs)
+                : Flavor.NETWORK
+                        ? ui.string(R.string.widget_editor_unavailable_offline)
+                        : ui.string(R.string.widget_editor_unavailable_offline_build);
     }
 
     void setHint() {
         hint.setText(
-                moving != null
-                        ? "Up and Down move it. OK puts it down."
-                        : "OK turns a widget on or off. Hold OK to move it.");
+                ui.string(
+                        moving != null
+                                ? R.string.widget_editor_hint_moving
+                                : R.string.widget_editor_hint_idle));
     }
 
     View row(String id) {
@@ -158,74 +161,65 @@ final class WidgetEditor {
                 };
         paints.put(id, paint);
         paint.run();
-        row.setOnFocusChangeListener(
-                (v, f) -> {
-                    paint.run();
-                    lift(row, f);
-                    if (f) host.step(list.indexOfChild(row));
-                });
-        row.setOnClickListener(
-                v -> {
-                    if (moving != null) return;
-                    host.click();
-                    if (!available(id)) {
-                        row.animate().cancel();
-                        row.setTranslationX(0);
-                        if (host.motion())
-                            row.animate()
-                                    .translationX(ui.px(6))
-                                    .setDuration(70)
-                                    .withEndAction(
-                                            () ->
-                                                    row.animate()
-                                                            .translationX(0)
-                                                            .setDuration(320)
-                                                            .setInterpolator(
-                                                                    new OvershootInterpolator(3f))
-                                                            .start())
-                                    .start();
-                        return;
-                    }
-                    if (!off.remove(id)) off.add(id);
-                    save();
-                    paint.run();
-                    drawPages();
-                    if (id.equals("weather") && !off.contains(id))
-                        Toast.makeText(
-                                        activity,
-                                        "Weather now asks open-meteo.com for the forecast.",
-                                        Toast.LENGTH_LONG)
-                                .show();
-                });
-        row.setOnLongClickListener(
-                v -> {
-                    host.click();
-                    moving = id;
-                    ignoreUp = true;
-                    setHint();
-                    paint.run();
-                    lift(row, true);
-                    return true;
-                });
-        row.setOnKeyListener(
-                (v, key, e) -> {
-                    if (!id.equals(moving)) return false;
-                    boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
-                    if (key == KeyEvent.KEYCODE_DPAD_CENTER
-                            || key == KeyEvent.KEYCODE_ENTER
-                            || key == KeyEvent.KEYCODE_BACK) {
-                        if (!down) {
-                            if (ignoreUp && key != KeyEvent.KEYCODE_BACK) ignoreUp = false;
-                            else drop(row);
-                        }
-                        return true;
-                    }
-                    if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (down) move(row, id, key == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
-                        return true;
-                    }
-                    return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
-                });
+        row.setOnFocusChangeListener((v, f) -> {
+            paint.run();
+            lift(row, f);
+            if (f) host.step(list.indexOfChild(row));
+        });
+        row.setOnClickListener(v -> {
+            if (moving != null) return;
+            host.click();
+            if (!available(id)) {
+                row.animate().cancel();
+                row.setTranslationX(0);
+                if (host.motion())
+                    row.animate()
+                            .translationX(ui.px(6))
+                            .setDuration(70)
+                            .withEndAction(() ->
+                                    row.animate()
+                                            .translationX(0)
+                                            .setDuration(320)
+                                            .setInterpolator(new OvershootInterpolator(3f))
+                                            .start())
+                            .start();
+                return;
+            }
+            if (!off.remove(id)) off.add(id);
+            save();
+            paint.run();
+            drawPages();
+            if (id.equals("weather") && !off.contains(id))
+                Toast.makeText(activity, R.string.widget_editor_toast_weather_on, Toast.LENGTH_LONG)
+                        .show();
+        });
+        row.setOnLongClickListener(v -> {
+            host.click();
+            moving = id;
+            ignoreUp = true;
+            setHint();
+            paint.run();
+            lift(row, true);
+            return true;
+        });
+        row.setOnKeyListener((v, key, e) -> {
+            if (!id.equals(moving)) return false;
+            boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+            if (key == KeyEvent.KEYCODE_DPAD_CENTER
+                    || key == KeyEvent.KEYCODE_ENTER
+                    || key == KeyEvent.KEYCODE_BACK) {
+                if (!down) {
+                    if (ignoreUp && key != KeyEvent.KEYCODE_BACK) ignoreUp = false;
+                    else drop(row);
+                }
+                return true;
+            }
+            if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (down) move(row, id, key == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                return true;
+            }
+            return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
+        });
         return row;
     }
 
@@ -289,11 +283,20 @@ final class WidgetEditor {
     void drawPages() {
         pages.removeAllViews();
         pages.addView(
-                ui.text("Your Home", 13, Theme.white(0x99), "sans-serif-medium"), ui.pos(240, 16, 2, 0));
+                ui.text(
+                        R.string.widget_editor_preview_title,
+                        13,
+                        Theme.white(0x99),
+                        "sans-serif-medium"),
+                ui.pos(240, 16, 2, 0));
         ArrayList<ArrayList<String>> layout = WidgetBoard.pages(prefs, inputs);
         if (layout.isEmpty()) {
             TextView t =
-                    ui.text("Only the greeting and your apps.", 12.5f, Theme.white(0x80), "sans-serif");
+                    ui.text(
+                            R.string.widget_editor_preview_empty,
+                            12.5f,
+                            Theme.white(0x80),
+                            "sans-serif");
             pages.addView(t, ui.pos(250, 18, 2, 30));
             return;
         }

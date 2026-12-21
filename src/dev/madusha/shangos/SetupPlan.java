@@ -56,11 +56,6 @@ final class SetupPlan {
         return steps.length - 1;
     }
 
-    /** "Step 3 of 11". {@code position} is 0-based. */
-    static String progress(int position, int count) {
-        return "Step " + (position + 1) + " of " + count;
-    }
-
     private static int orderIndex(int id) {
         for (int i = 0; i < ORDER.length; i++) if (ORDER[i] == id) return i;
         return -1;

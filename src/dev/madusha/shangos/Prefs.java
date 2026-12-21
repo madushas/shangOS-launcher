@@ -57,6 +57,17 @@ final class Prefs {
         return new Prefs(context.getSharedPreferences("shangos", Context.MODE_PRIVATE));
     }
 
+    /**
+     * Reads the saved language tag without constructing or migrating Prefs (for attachBaseContext).
+     */
+    static String readLanguage(Context context) {
+        if (context == null) return "";
+        return LocaleChoice.normalizeTag(
+                context.getSharedPreferences("shangos", Context.MODE_PRIVATE)
+                        .getString("language", ""),
+                Flavor.DEBUG);
+    }
+
     /** Brings older data up to {@link #SCHEMA}; newer data (a downgrade) is left alone. */
     static void migrate(SharedPreferences sp) {
         int version = sp.getInt("v", 0);
@@ -264,6 +275,15 @@ final class Prefs {
 
     void setTileShape(String shape) {
         sp.edit().putString(pkey("tile_shape"), TileShape.normalize(shape)).apply();
+    }
+
+    /** UI language tag: "" system default, "en" English, or debug-only "en-XA" pseudo. */
+    String language() {
+        return LocaleChoice.normalizeTag(sp.getString("language", ""), Flavor.DEBUG);
+    }
+
+    void setLanguage(String tag) {
+        sp.edit().putString("language", LocaleChoice.normalizeTag(tag, Flavor.DEBUG)).apply();
     }
 
     /** Names under the tiles: "focus" (focused tile only) or "always" (dimmed when unfocused). */

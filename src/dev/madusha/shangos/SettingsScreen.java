@@ -214,8 +214,8 @@ final class SettingsScreen {
     /** Fills the panel with the rows of the section shown. */
     private void build() {
         SettingsRows.Section section = SECTIONS[group];
-        title.setText(section.title);
-        about.setText(section.about);
+        title.setText(ui.stringName(section.titleKey));
+        about.setText(ui.stringName(section.aboutKey));
         list.removeAllViews();
         rows = new ArrayList<>();
         rowIds.clear();
@@ -254,8 +254,9 @@ final class SettingsScreen {
     private View sectionItem(int g) {
         FrameLayout item = new FrameLayout(activity);
         ui.focus(item);
-        item.setContentDescription(SECTIONS[g].title);
-        TextView name = ui.text(SECTIONS[g].title, 18, ink(0xFF), "sans-serif-medium");
+        String sectionTitle = ui.stringName(SECTIONS[g].titleKey);
+        item.setContentDescription(sectionTitle);
+        TextView name = ui.text(sectionTitle, 18, ink(0xFF), "sans-serif-medium");
         item.addView(name, ui.pos(RAIL_W - 40, 24, 20, 12));
         item.setOnFocusChangeListener(
                 (v, f) -> {
@@ -329,7 +330,7 @@ final class SettingsScreen {
      * each; the row in focus fills with the same bright pill as the tab bar.
      */
     private View render(LinearLayout parent, SettingsRow def) {
-        String label = def.title;
+        String label = ui.stringName(def.titleKey);
         Supplier<String> value = def.value;
         String toggle = def.toggle;
         FrameLayout row = new FrameLayout(activity);

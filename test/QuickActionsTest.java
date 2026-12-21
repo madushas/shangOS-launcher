@@ -38,28 +38,34 @@ public class QuickActionsTest {
                 ids(stick));
         assertNull(find(stick, QuickActions.INPUTS));
         assertNull(find(stick, QuickActions.SWITCH_PROFILE));
-        assertEquals("Only controls that work on this TV. D-pad to choose, OK to run, Back to close.",
-                QuickActions.SUBTITLE);
+        assertEquals(
+                "Only controls that work on this TV. D-pad to choose, OK to run, Back to close.",
+                TestStrings.get(QuickActions.SUBTITLE));
     }
 
     @Test
     public void movieNightChangesLabelValueAndHonestCopyAndNeverPromisesLights() {
-        QuickActions.Action on = find(QuickActions.actions(0, false, false), QuickActions.MOVIE_NIGHT);
-        QuickActions.Action off = find(QuickActions.actions(0, false, true), QuickActions.MOVIE_NIGHT);
-        assertEquals("Movie night", on.label);
-        assertEquals("Off", on.value);
-        assertTrue(on.detail.contains("Dim the launcher and hide the top bar"));
-        assertTrue(on.detail.contains("Press Menu to open Quick panel and end it"));
-        assertFalse(on.detail.toLowerCase().contains("room light"));
-        assertEquals("End movie night", off.label);
-        assertEquals("On", off.value);
-        assertTrue(off.detail.toLowerCase().contains("restore"));
+        QuickActions.Action on =
+                find(QuickActions.actions(0, false, false), QuickActions.MOVIE_NIGHT);
+        QuickActions.Action off =
+                find(QuickActions.actions(0, false, true), QuickActions.MOVIE_NIGHT);
+        assertEquals("Movie night", TestStrings.get(on.labelKey));
+        assertEquals("Off", TestStrings.get(on.valueKey));
+        String onDetail = TestStrings.get(on.detailKey);
+        assertTrue(onDetail.contains("Dim the launcher and hide the top bar"));
+        assertTrue(onDetail.contains("Press Menu to open Quick panel and end it"));
+        assertFalse(onDetail.toLowerCase().contains("room light"));
+        assertEquals("End movie night", TestStrings.get(off.labelKey));
+        assertEquals("On", TestStrings.get(off.valueKey));
+        assertTrue(TestStrings.get(off.detailKey).toLowerCase().contains("restore"));
     }
 
     @Test
     public void noFakePowerVolumeOrSleepControls() {
         for (QuickActions.Action a : QuickActions.actions(6, true, false)) {
-            String text = (a.id + " " + a.label + " " + a.detail).toLowerCase();
+            String text =
+                    (a.id + " " + TestStrings.get(a.labelKey) + " " + TestStrings.get(a.detailKey))
+                            .toLowerCase();
             assertFalse(text, text.contains("volume"));
             assertFalse(text, text.contains("sleep"));
             assertFalse(text, text.contains("power"));
@@ -68,8 +74,13 @@ public class QuickActionsTest {
 
     @Test
     public void inputsValueShowsCountAndSwitchProfileIsOnlyWhenAvailable() {
-        assertEquals("1 input", find(QuickActions.actions(1, false, false), QuickActions.INPUTS).value);
-        assertEquals("3 inputs", find(QuickActions.actions(3, false, false), QuickActions.INPUTS).value);
+        QuickActions.Action one = find(QuickActions.actions(1, false, false), QuickActions.INPUTS);
+        QuickActions.Action three =
+                find(QuickActions.actions(3, false, false), QuickActions.INPUTS);
+        assertEquals(1, one.valueCount);
+        assertEquals(3, three.valueCount);
+        assertEquals("1 input", TestStrings.plural(one.valueKey, "one"));
+        assertEquals("%1$d inputs", TestStrings.plural(three.valueKey, "other"));
         assertNotNull(find(QuickActions.actions(0, true, false), QuickActions.SWITCH_PROFILE));
         assertNull(find(QuickActions.actions(0, false, false), QuickActions.SWITCH_PROFILE));
     }

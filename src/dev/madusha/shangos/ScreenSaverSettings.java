@@ -18,7 +18,9 @@ final class ScreenSaverSettings {
 
     /** What the row shows. */
     String label() {
-        return active() ? "shangOS Ambient" : "Not set";
+        return active()
+                ? activity.getString(R.string.screensaver_name)
+                : activity.getString(R.string.screensaver_value_not_set);
     }
 
     /**
@@ -40,12 +42,9 @@ final class ScreenSaverSettings {
      * Many TVs hide the screen saver choice: offer the system screen, and the computer route that
      * always works.
      */
-    private static String guidance() {
-        return "Your wallpaper, dimmed and drifting slowly, with a large clock that changes corner"
-                + " every few minutes. Many TVs only let you choose a screen saver from a computer:"
-                + " run ./shangos.sh ambient, or see "
-                + SetupGuide.SETUP_URL.replace("https://", "")
-                + " (Screen saver).";
+    private String guidance() {
+        return activity.getString(
+                R.string.screensaver_guidance, SetupGuide.SETUP_URL.replace("https://", ""));
     }
 
     /** Opens the TV's screen saver settings directly; unavailable TVs get the guidance notice. */
@@ -53,22 +52,23 @@ final class ScreenSaverSettings {
         try {
             activity.startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
         } catch (RuntimeException e) {
-            overlays.notice("shangOS Ambient", guidance());
+            overlays.notice(activity.getString(R.string.screensaver_name), guidance());
         }
     }
 
     void menu() {
         overlays.menu(
-                "Screen saver",
+                activity.getString(R.string.settings_row_screensaver_title),
                 new String[] {
-                    "Open the TV's screen saver settings", "How to choose shangOS Ambient"
+                    activity.getString(R.string.screensaver_menu_open),
+                    activity.getString(R.string.screensaver_menu_how)
                 },
                 -1,
                 choice -> {
                     if (choice == 0) {
                         privacy.openSystem(new Intent(Settings.ACTION_DREAM_SETTINGS));
                     } else {
-                        overlays.notice("shangOS Ambient", guidance());
+                        overlays.notice(activity.getString(R.string.screensaver_name), guidance());
                     }
                 });
     }

@@ -38,20 +38,21 @@ final class LockedAppsSettings {
         int count = 0;
         Set<String> locked = prefs.lockedApps();
         for (String pkg : locked) if (repo.app(pkg) != null) count++;
-        return count == 0 ? "None" : count == 1 ? "1 app" : count + " apps";
+        return count == 0
+                ? activity.getString(R.string.common_none)
+                : activity.getResources()
+                        .getQuantityString(R.plurals.common_app_count, count, count);
     }
 
     String about() {
-        return "Choose apps that ask for this profile's PIN before opening. If no PIN is set, set"
-                + " one in Settings \u2192 Profile first. Locks apply to adult profiles only; a kid"
-                + " profile is limited to its allowed apps.";
+        return activity.getString(R.string.locked_apps_about);
     }
 
     void open(String row) {
         if (!KidPolicy.isAdult(prefs.currentProfile())) {
             overlays.notice(
-                    "Not available in Kids mode",
-                    "Locked apps are for adult profiles; kids are bounded by their allowed apps.");
+                    activity.getString(R.string.common_not_available_kids_mode),
+                    activity.getString(R.string.locked_apps_kids_unavailable));
             return;
         }
         AppChecklist.open(

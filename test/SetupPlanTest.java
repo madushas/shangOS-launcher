@@ -76,10 +76,4 @@ public class SetupPlanTest {
         assertEquals(0, SetupPlan.resume(s, 99));
         assertEquals(0, SetupPlan.resume(s, -1));
     }
-
-    @Test
-    public void progressIsOneBased() {
-        assertEquals("Step 1 of 11", SetupPlan.progress(0, 11));
-        assertEquals("Step 11 of 11", SetupPlan.progress(10, 11));
-    }
 }

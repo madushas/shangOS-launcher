@@ -78,19 +78,11 @@ final class QuickPanel {
         overlays.onCancel(this::cancel);
 
         TextView title =
-                ui.text(
-                        QuickActions.TITLE,
-                        34,
-                        Theme.WHITE,
-                        "sans-serif-medium");
+                ui.text(ui.stringName(QuickActions.TITLE), 34, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 32));
         o.addView(
-                ui.line(
-                        QuickActions.SUBTITLE,
-                        13,
-                        Theme.white(0xC7),
-                        "sans-serif"),
+                ui.line(ui.stringName(QuickActions.SUBTITLE), 13, Theme.white(0xC7), "sans-serif"),
                 ui.pos(820, 20, 49, 80));
 
         LinearLayout list = new LinearLayout(activity);
@@ -109,18 +101,22 @@ final class QuickPanel {
 
         View first = null;
         for (QuickActions.Action action : actions) {
+            final String label = ui.stringName(action.labelKey);
+            final String detail = ui.stringName(action.detailKey);
             View row =
                     overlays.valueRow(
                             list,
-                            action.label,
-                            () -> action.value,
+                            label,
+                            () -> actionValue(action),
                             () -> run(action),
-                            () -> info(action.label, action.detail));
+                            () -> info(label, detail));
             if (first == null) first = row;
         }
-        if (!actions.isEmpty()) info(actions.get(0).label, actions.get(0).detail);
+        if (!actions.isEmpty()) {
+            info(ui.stringName(actions.get(0).labelKey), ui.stringName(actions.get(0).detailKey));
+        }
         o.addView(
-                ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
         final View target = first;
         final FrameLayout opened = o;
@@ -132,6 +128,12 @@ final class QuickPanel {
                             && target != null
                             && target.isAttachedToWindow()) target.requestFocus();
                 });
+    }
+
+    private String actionValue(QuickActions.Action action) {
+        if (action.valueCount >= 0)
+            return ui.pluralName(action.valueKey, action.valueCount, action.valueCount);
+        return ui.stringName(action.valueKey);
     }
 
     private void info(String title, String body) {
@@ -162,7 +164,7 @@ final class QuickPanel {
         for (int i = 0; i < list.size(); i++) names[i] = list.get(i).name;
         detach();
         overlays.menu(
-                "Inputs",
+                ui.string(R.string.quick_inputs_menu_title),
                 names,
                 -1,
                 choice -> {
@@ -176,7 +178,7 @@ final class QuickPanel {
                                 } catch (RuntimeException e) {
                                     Toast.makeText(
                                                     activity,
-                                                    "This can't be opened on this TV.",
+                                                    R.string.quick_toast_unavailable,
                                                     Toast.LENGTH_SHORT)
                                             .show();
                                 }
@@ -209,7 +211,9 @@ final class QuickPanel {
         detach();
         overlays.close(false);
         if (!host.switchProfile()) {
-            overlays.notice("Switch profile", "Profile switching is not available yet.");
+            overlays.notice(
+                    ui.string(R.string.quick_switch_profile_label),
+                    ui.string(R.string.quick_switch_profile_unavailable));
             return;
         }
         overlays.post(() -> focusIfLost(closed));

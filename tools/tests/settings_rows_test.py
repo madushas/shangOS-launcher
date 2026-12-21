@@ -56,6 +56,58 @@ class SettingsRowsTest(unittest.TestCase):
         self.assertIn("*site_rows()", source)
         self.assertEqual(re.findall(r'\["(?:Appearance|Motion and sound|Home|System): ', source), [])
 
+
+    def test_language_row_is_present_unlisted_and_after_your_name(self):
+        ids = [r["id"] for r in self.rows]
+        self.assertIn("language", ids)
+        self.assertEqual(ids.index("language"), ids.index("name") + 1)
+        row = next(r for r in self.rows if r["id"] == "language")
+        self.assertEqual(row["title"], "Language")
+        self.assertEqual(row["kind"], "VALUE")
+        self.assertEqual(row["rule"], "ALWAYS")
+        self.assertIsNone(row["text"])
+        self.assertNotIn("Appearance: Language", dict(settings_rows.site_rows()))
+
+    def test_english_sections_and_appearance_titles_are_preserved(self):
+        self.assertEqual(
+            [v[0] for v in self.sections.values()],
+            ["Appearance", "Motion and sound", "Home", "Privacy", "System"],
+        )
+        appearance = [r["title"] for r in self.rows if r["section"] == "APPEARANCE"]
+        self.assertEqual(
+            appearance[:7],
+            [
+                "Wallpaper", "Look", "Your name", "Language", "Clock",
+                "Now Playing chip", "Home style",
+            ],
+        )
+        privacy = [r["title"] for r in self.rows if r["section"] == "PRIVACY"]
+        self.assertEqual(privacy, ["Privacy and permissions"])
+
+    def test_site_table_has_the_same_22_rows(self):
+        rows = settings_rows.site_rows()
+        self.assertEqual(len(rows), 22)
+        self.assertNotIn("Appearance: Look", dict(rows))
+        self.assertNotIn("Appearance: Language", dict(rows))
+
+    def test_missing_resource_fails_loudly(self):
+        source = settings_rows.JAVA.read_text(encoding="utf-8").replace(
+            '"settings_row_language_title"', '"settings_row_does_not_exist"', 1
+        )
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "SettingsRows.java"
+            path.write_text(source, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                settings_rows.load(path=path)
+
+    def test_every_row_bound_in_the_app(self):
+        pages = (ROOT / "src/dev/madusha/shangos/SettingsPages.java").read_text(encoding="utf-8")
+        consts = re.findall(r"static final String ([A-Z_]+) = ", settings_rows.JAVA.read_text(encoding="utf-8"))
+        for const in consts:
+            self.assertRegex(pages, r"\b(?:SettingsRow\.(?:value|toggle)\(\s*%s\b)" % const, const)
+
+
     def test_every_row_is_bound_in_the_app(self):
         pages = (ROOT / "src/dev/madusha/shangos/SettingsPages.java").read_text(encoding="utf-8")
         consts = re.findall(r"static final String ([A-Z_]+) = ", settings_rows.JAVA.read_text(encoding="utf-8"))

@@ -1,5 +1,7 @@
 package dev.madusha.shangos;
 
+import android.content.Context;
+
 import java.util.function.Consumer;
 
 /**
@@ -7,16 +9,25 @@ import java.util.function.Consumer;
  * CityPicker}, shared with setup.
  */
 final class WeatherSettings {
-    private static final String[] UNITS = {"Automatic", "Celsius", "Fahrenheit"};
+    private static final int[] UNIT_LABELS = {
+        R.string.weather_unit_auto, R.string.weather_unit_c, R.string.weather_unit_f
+    };
     private static final String[] UNIT_KEYS = {"auto", "c", "f"};
 
+    private final Context context;
     private final Prefs prefs;
     private final Overlays overlays;
     private final CityPicker cities;
     private final Consumer<String> reload;
 
     /** {@code reload} shows Settings again with a row selected. */
-    WeatherSettings(Prefs prefs, Overlays overlays, CityPicker cities, Consumer<String> reload) {
+    WeatherSettings(
+            Context context,
+            Prefs prefs,
+            Overlays overlays,
+            CityPicker cities,
+            Consumer<String> reload) {
+        this.context = context;
         this.prefs = prefs;
         this.overlays = overlays;
         this.cities = cities;
@@ -29,18 +40,23 @@ final class WeatherSettings {
     }
 
     String unitLabel() {
-        return UNITS[unitIndex()];
+        return context.getString(UNIT_LABELS[unitIndex()]);
     }
 
     String unitAbout() {
-        return "Weather in Celsius or Fahrenheit. Automatic follows the country of the weather's"
-                + " city.";
+        return context.getString(R.string.weather_unit_about);
+    }
+
+    private String[] unitLabels() {
+        String[] labels = new String[UNIT_LABELS.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = context.getString(UNIT_LABELS[i]);
+        return labels;
     }
 
     void unitMenu(String settingsRow) {
         overlays.menu(
-                "Temperature",
-                UNITS,
+                context.getString(R.string.settings_row_temperature_title),
+                unitLabels(),
                 unitIndex(),
                 choice -> {
                     prefs.setTempUnit(UNIT_KEYS[choice]);

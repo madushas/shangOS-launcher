@@ -39,6 +39,11 @@ public final class MainActivity extends Activity {
     private boolean destroyed, uiBuilt, activityResumed;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(AppLocale.wrap(base));
+    }
+
+    @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
         if (CrashGuard.begin(this)) { // crashed twice just now: the TV's own home takes over
@@ -148,7 +153,7 @@ public final class MainActivity extends Activity {
                                 this, prefs, repo, overlays, screenSaver, root::post),
                         new SetupLink(this, root, prefs, performance, privacy, daylightSync, navigator));
         WeatherSettings weather =
-                new WeatherSettings(prefs, overlays, cityPicker, navigator::reload);
+                new WeatherSettings(this, prefs, overlays, cityPicker, navigator::reload);
         SettingsLink settingsLink =
                 new SettingsLink(content, chrome, navigator, ui, prefs, performance);
         SettingsPages settingsPages =
@@ -169,6 +174,7 @@ public final class MainActivity extends Activity {
                         screenSaver,
                         backup,
                         new AppsSettings(
+                                this,
                                 prefs,
                                 repo,
                                 overlays,
@@ -176,9 +182,8 @@ public final class MainActivity extends Activity {
                                 navigator::reload),
                         new DisplaySettings(this, prefs, overlays, navigator::reload),
                         profileLink);
-        settings =
-                new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
-        edgeToEdge();
+        settings = new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
+        Screen.edgeToEdge(this);
         launcher =
                 new AppLauncher(
                         this,
@@ -210,7 +215,10 @@ public final class MainActivity extends Activity {
                 navigator, repo, pages, chrome, hero, calm, wallpaper, overlays, privacy, setup,
                 daylightSync, whatsNew);
         navigator.showPage("home", false);
-        hideSystemBars();
+        String reopen = getIntent().getStringExtra("reopen_settings_row");
+        getIntent().removeExtra("reopen_settings_row");
+        if (reopen != null && SettingsRows.of(reopen) != null) navigator.reload(reopen);
+        Screen.hideSystemBars(this);
         if (Build.VERSION.SDK_INT >= 33)
             getOnBackInvokedDispatcher()
                     .registerOnBackInvokedCallback(
@@ -219,15 +227,6 @@ public final class MainActivity extends Activity {
         repo.refreshIfNeeded();
         if (repo.loaded()) lifecycle.afterFirstLoad();
         if (activityResumed) lifecycle.onResume();
-    }
-
-    /**
-     * Edge to edge, under any system bar. Deprecated from API 35, where it is the default; it is
-     * still what API 31-34 needs.
-     */
-    @SuppressWarnings("deprecation")
-    private void edgeToEdge() {
-        if (Build.VERSION.SDK_INT < 35) getWindow().setDecorFitsSystemWindows(false);
     }
 
     /** The wallpaper, the dimming shade, the page area and the tab bar, in that order. */
@@ -293,20 +292,8 @@ public final class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) hideSystemBars(); // a system bar that was swiped in goes away again
+        if (focused) Screen.hideSystemBars(this); // a system bar that was swiped in goes away again
         if (wallpaper != null) wallpaper.syncAmbient();
-    }
-
-    /**
-     * Full screen: hide the system bars, and let a swipe from the edge show them for a moment (API
-     * 30+).
-     */
-    private void hideSystemBars() {
-        WindowInsetsController controller = getWindow().getInsetsController();
-        if (controller == null) return;
-        controller.hide(WindowInsets.Type.systemBars());
-        controller.setSystemBarsBehavior(
-                WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
     }
 
     @Override

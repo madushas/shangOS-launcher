@@ -132,7 +132,7 @@ final class TextPrompt {
         TextView cancel =
                 overlays.row(
                         b,
-                        "Cancel",
+                        ui.string(R.string.common_cancel),
                         false,
                         () -> {
                             hideKeyboard.run();

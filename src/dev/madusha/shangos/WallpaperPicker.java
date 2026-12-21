@@ -104,11 +104,7 @@ final class WallpaperPicker {
         credit.setShadowLayer(ui.px(6), 0, ui.px(1), Theme.black(0x66));
         o.addView(credit, ui.pos(700, 22, 49, 362));
         TextView hint =
-                ui.text(
-                        "OK chooses it. Back keeps the current one.",
-                        12,
-                        Theme.white(0x80),
-                        "sans-serif");
+                ui.text(R.string.wallpaper_picker_hint, 12, Theme.white(0x80), "sans-serif");
         o.addView(hint, ui.pos(600, 18, 49, 392));
         android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(context);
         scroller.setHorizontalScrollBarEnabled(false);
@@ -179,7 +175,12 @@ final class WallpaperPicker {
         browseContent.setGravity(android.view.Gravity.CENTER);
         TextView browseIcon = ui.text("＋", 16, Theme.white(0xEE), "sans-serif-medium");
         browseIcon.setGravity(android.view.Gravity.CENTER);
-        TextView browseLabel = ui.text("Browse", 11, Theme.white(0xCC), "sans-serif-medium");
+        TextView browseLabel =
+                ui.text(
+                        R.string.wallpaper_picker_browse,
+                        11,
+                        Theme.white(0xCC),
+                        "sans-serif-medium");
         browseLabel.setGravity(android.view.Gravity.CENTER);
         browseContent.addView(browseIcon);
         browseContent.addView(browseLabel);
@@ -187,25 +188,23 @@ final class WallpaperPicker {
         GradientDrawable browseRing = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
         browseRing.setStroke(ui.px(1.5f), Theme.white(0x33));
         browseCell.setForeground(browseRing);
-        browseCell.setOnFocusChangeListener(
-                (v, f) -> {
-                    GradientDrawable r = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
-                    r.setStroke(ui.px(f ? 2 : 1.5f), f ? Color.WHITE : Theme.white(0x33));
-                    browseCell.setForeground(r);
-                    lift(browseCell, f);
-                    if (f) {
-                        name.setText("Custom photo");
-                        credit.setText("Browse device files or USB storage");
-                    }
-                });
-        browseCell.setOnClickListener(
-                v -> {
-                    screens.click();
-                    overlays.onCancel(null);
-                    overlays.close(false);
-                    fadeBackIn();
-                    browseForPhoto();
-                });
+        browseCell.setOnFocusChangeListener((v, f) -> {
+            GradientDrawable r = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
+            r.setStroke(ui.px(f ? 2 : 1.5f), f ? Color.WHITE : Theme.white(0x33));
+            browseCell.setForeground(r);
+            lift(browseCell, f);
+            if (f) {
+                name.setText(R.string.wallpaper_picker_custom_title);
+                credit.setText(R.string.wallpaper_picker_custom_credit);
+            }
+        });
+        browseCell.setOnClickListener(v -> {
+            screens.click();
+            overlays.onCancel(null);
+            overlays.close(false);
+            fadeBackIn();
+            browseForPhoto();
+        });
         LinearLayout.LayoutParams browseLp =
                 new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
         browseLp.leftMargin = ui.px(9);

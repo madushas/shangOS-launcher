@@ -122,6 +122,7 @@ final class BackupFormat {
         ALLOWED.put("home_layout_rows", Kind.INTEGER);
         ALLOWED.put("home_rows", Kind.STRING);
         ALLOWED.put("home_style", Kind.STRING);
+        ALLOWED.put("language", Kind.STRING);
         ALLOWED.put("layout_size", Kind.STRING);
         ALLOWED.put("look", Kind.STRING);
         ALLOWED.put("motion", Kind.BOOLEAN);

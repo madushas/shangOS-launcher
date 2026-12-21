@@ -94,7 +94,11 @@ final class SetupChoices {
                         });
         rows.add(
                 overlays.valueRow(
-                        list, "Home style", display::styleLabel, () -> display.styleMenu(""), null));
+                        list,
+                        activity.getString(R.string.settings_row_home_style_title),
+                        display::styleLabel,
+                        () -> display.styleMenu(""),
+                        null));
     }
 
     // ---- Layout size ----
@@ -112,7 +116,11 @@ final class SetupChoices {
                         });
         rows.add(
                 overlays.valueRow(
-                        list, "Layout size", display::sizeLabel, () -> display.sizeMenu(""), null));
+                        list,
+                        activity.getString(R.string.settings_row_size_title),
+                        display::sizeLabel,
+                        () -> display.sizeMenu(""),
+                        null));
     }
 
     // ---- Names on tiles, and where all apps live ----
@@ -129,11 +137,15 @@ final class SetupChoices {
                         });
         rows.add(
                 overlays.valueRow(
-                        list, "Names on tiles", display::namesLabel, () -> display.namesMenu(""), null));
+                        list,
+                        activity.getString(R.string.settings_row_names_title),
+                        display::namesLabel,
+                        () -> display.namesMenu(""),
+                        null));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "All apps",
+                        activity.getString(R.string.settings_row_all_apps_title),
                         display::allLabel,
                         () ->
                                 display.allMenu(
@@ -150,18 +162,25 @@ final class SetupChoices {
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Apps on Home",
+                        activity.getString(R.string.setup_home_apps_label),
                         () ->
                                 pick.count() == 0
-                                        ? "Keep as they are"
-                                        : pick.count() == 1 ? "1 chosen" : pick.count() + " chosen",
+                                        ? activity.getString(R.string.setup_home_apps_keep)
+                                        : activity.getResources()
+                                                .getQuantityString(
+                                                        R.plurals.setup_home_apps_chosen,
+                                                        pick.count(),
+                                                        pick.count()),
                         () -> picker(0, again),
                         null));
         rows.add(
                 overlays.valueRow(
                         list,
-                        "Hide the others",
-                        () -> hideRest ? "On" : "Off",
+                        activity.getString(R.string.setup_home_hide_others_label),
+                        () ->
+                                hideRest
+                                        ? activity.getString(R.string.common_on)
+                                        : activity.getString(R.string.common_off),
                         () -> {
                             hideRest = !hideRest;
                             commit();
@@ -178,13 +197,13 @@ final class SetupChoices {
                         AppOrder.label(prefs, a)
                                 .compareToIgnoreCase(AppOrder.label(prefs, b)));
         String[] items = new String[apps.size() + 1];
-        items[0] = "Done (" + pick.count() + " chosen)";
+        items[0] = activity.getString(R.string.setup_home_picker_done, pick.count());
         for (int i = 0; i < apps.size(); i++)
             items[i + 1] =
                     (pick.has(apps.get(i).pkg) ? "✓  " : "      ")
                             + AppOrder.label(prefs, apps.get(i));
         overlays.menu(
-                "Choose the apps for Home",
+                activity.getString(R.string.setup_home_picker_title),
                 items,
                 focus,
                 choice -> {
@@ -220,16 +239,17 @@ final class SetupChoices {
         boolean widgets = !HomeStyle.content(prefs.homeStyle());
         if (widgets)
             rows.add(
-                overlays.valueRow(
-                        list,
-                        "Widgets",
-                        () -> {
-                            int on = 0;
-                            for (String id : WidgetBoard.IDS) if (WidgetBoard.on(prefs, id)) on++;
-                            return on + " on";
-                        },
-                        () -> widgets(0, again),
-                        null));
+                    overlays.valueRow(
+                            list,
+                            activity.getString(R.string.setup_extras_widgets_label),
+                            () -> {
+                                int on = 0;
+                                for (String id : WidgetBoard.IDS)
+                                    if (WidgetBoard.on(prefs, id)) on++;
+                                return activity.getString(R.string.settings_widgets_on_count, on);
+                            },
+                            () -> widgets(0, again),
+                            null));
         if (widgets && !prefs.appsBelow()) {
             DisplaySettings display =
                     new DisplaySettings(
@@ -242,20 +262,30 @@ final class SetupChoices {
                             });
             rows.add(
                     overlays.valueRow(
-                            list, "Home layout", display::homeLabel, () -> display.homeMenu(""), null));
+                            list,
+                            activity.getString(R.string.settings_row_home_layout_title),
+                            display::homeLabel,
+                            () -> display.homeMenu(""),
+                            null));
         }
-        rows.add(overlays.valueRow(list, "Screen saver", saver::label, saver::menu, null));
+        rows.add(
+                overlays.valueRow(
+                        list,
+                        activity.getString(R.string.settings_row_screensaver_title),
+                        saver::label,
+                        saver::menu,
+                        null));
     }
 
     /** Every widget by name with a tick when it is on; choosing one flips it. No pictures. */
     private void widgets(int focus, Runnable again) {
         String[] ids = WidgetBoard.IDS;
         String[] items = new String[ids.length + 1];
-        items[0] = "Done";
+        items[0] = activity.getString(R.string.common_done);
         for (int i = 0; i < ids.length; i++)
             items[i + 1] = (WidgetBoard.on(prefs, ids[i]) ? "✓  " : "      ") + WidgetBoard.title(ids[i]);
         overlays.menu(
-                "Widgets on Home",
+                activity.getString(R.string.setup_widgets_menu_title),
                 items,
                 focus,
                 choice -> {

@@ -39,9 +39,4 @@ final class PinRules {
         }
         return out.toString();
     }
-
-    /** Honest cooldown message for {@code seconds} remaining (at least one). */
-    static String throttleMessage(long seconds) {
-        return "Too many tries. Wait " + Math.max(1L, seconds) + "s.";
-    }
 }

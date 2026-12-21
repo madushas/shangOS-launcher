@@ -23,19 +23,19 @@ final class LookSettings {
     }
 
     String lookLabel() {
-        return LookPreset.label(prefs.look());
+        return LookPreset.from(prefs.look()).isOled()
+                ? ui.string(R.string.look_oled)
+                : ui.string(R.string.look_original);
     }
 
     String lookAbout() {
-        return "Original shows your wallpaper. OLED / Midnight draws pure black without a photo,"
-                + " dims glass and cards and turns the screen saver black, for OLED TVs and dark"
-                + " rooms.";
+        return ui.string(R.string.look_about);
     }
 
     void lookMenu(String row) {
         overlays.menu(
-                "Look",
-                LookPreset.labels(),
+                ui.string(R.string.settings_row_look_title),
+                new String[] {ui.string(R.string.look_original), ui.string(R.string.look_oled)},
                 LookPreset.index(prefs.look()),
                 choice -> {
                     prefs.setLook(LookPreset.key(choice));
@@ -45,18 +45,33 @@ final class LookSettings {
     }
 
     String tileShapeLabel() {
-        return TileShape.label(prefs.tileShape());
+        TileShape shape = TileShape.from(prefs.tileShape());
+        int id;
+        switch (shape) {
+            case SOFT:
+                id = R.string.tile_shape_soft;
+                break;
+            case SQUIRCLE:
+                id = R.string.tile_shape_squircle;
+                break;
+            default:
+                id = R.string.tile_shape_standard;
+        }
+        return ui.string(id);
     }
 
     String tileShapeAbout() {
-        return "The corner shape of app tiles: Soft, Standard (the default) or Squircle. Applies"
-                + " to Home, the Apps grid, folders and search; Standard keeps the original shape.";
+        return ui.string(R.string.tile_shape_about);
     }
 
     void tileShapeMenu(String row) {
         overlays.menu(
-                "Tile shape",
-                TileShape.labels(),
+                ui.string(R.string.settings_row_tile_shape_title),
+                new String[] {
+                    ui.string(R.string.tile_shape_soft),
+                    ui.string(R.string.tile_shape_standard),
+                    ui.string(R.string.tile_shape_squircle)
+                },
                 TileShape.index(prefs.tileShape()),
                 choice -> {
                     prefs.setTileShape(TileShape.key(choice));

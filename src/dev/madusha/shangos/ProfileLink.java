@@ -54,7 +54,9 @@ final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host {
         if (overlays.isOpen()) return;
         Profiles.Profile current = prefs.currentProfile();
         if (!ProfileRules.canOpenProfileSwitch(current)) {
-            overlays.notice("Switch profile", "Profiles are not available right now.");
+            overlays.notice(
+                    ui.string(R.string.profile_switch_title),
+                    ui.string(R.string.profile_link_unavailable));
             return;
         }
         new ProfileSwitch(activity, ui, prefs, overlays, this).open();

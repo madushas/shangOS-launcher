@@ -33,7 +33,8 @@ final class AppChecklist {
             Runnable onDone) {
         if (activity.isDestroyed() || activity.isFinishing()) return;
         Profiles.Profile profile = Profiles.find(prefs.profiles(), profileId);
-        String name = profile == null ? "this profile" : profile.name;
+        String name =
+                profile == null ? ui.string(R.string.profile_settings_this_profile) : profile.name;
         Set<String> selected =
                 new LinkedHashSet<>(kidAllowed ? prefs.kidAllowed(profileId) : prefs.lockedApps(profileId));
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
@@ -44,7 +45,9 @@ final class AppChecklist {
 
         o.addView(
                 ui.line(
-                        kidAllowed ? "Allowed apps for " + name : "Locked apps",
+                        kidAllowed
+                                ? ui.string(R.string.checklist_allowed_title, name)
+                                : ui.string(R.string.checklist_locked_title),
                         32,
                         Theme.WHITE,
                         "sans-serif-medium"),
@@ -52,9 +55,8 @@ final class AppChecklist {
         o.addView(
                 ui.line(
                         kidAllowed
-                                ? "Choose the apps " + name + " can see and open. OK toggles."
-                                : "Choose apps that ask for " + name + "'s PIN before opening."
-                                        + " OK toggles.",
+                                ? ui.string(R.string.checklist_allowed_subtitle, name)
+                                : ui.string(R.string.checklist_locked_subtitle, name),
                         13,
                         Theme.white(0xC7),
                         "sans-serif"),
@@ -104,7 +106,11 @@ final class AppChecklist {
                         row.setTextColor(focused ? Theme.PANEL_FOCUS_INK : Theme.WHITE);
                         row.setText((checked ? "\u2713  " : "    ") + label);
                         row.setContentDescription(
-                                label + (checked ? ", selected" : ", not selected"));
+                                ui.string(
+                                        checked
+                                                ? R.string.checklist_row_selected
+                                                : R.string.checklist_row_unselected,
+                                        label));
                     };
             paint.run();
             row.setOnFocusChangeListener(
@@ -137,7 +143,7 @@ final class AppChecklist {
         if (apps.isEmpty()) {
             list.addView(
                     ui.text(
-                            "No installed apps found.",
+                            R.string.checklist_empty,
                             Metrics.BODY,
                             Theme.white(0xC7),
                             "sans-serif"));
@@ -148,7 +154,9 @@ final class AppChecklist {
         o.addView(card, ui.pos(300, 258, 610, 108));
         card.addView(
                 ui.text(
-                        kidAllowed ? "Kids mode" : "Locked apps",
+                        kidAllowed
+                                ? ui.string(R.string.checklist_card_kids_title)
+                                : ui.string(R.string.checklist_locked_title),
                         17,
                         Theme.WHITE,
                         "sans-serif-medium"),
@@ -156,15 +164,10 @@ final class AppChecklist {
         TextView body =
                 ui.text(
                         kidAllowed
-                                ? "A kid profile sees and opens only the apps checked here. Hidden"
-                                        + " apps are not listed and stay hidden. Its Home, folders"
-                                        + " and app lists show the same list.\n\nKids mode limits"
-                                        + " this launcher only; Android, other launchers or ADB can"
-                                        + " bypass it."
-                                : "A locked app asks for this profile's PIN when opened. If no"
-                                        + " PIN is set, set one in Settings \u2192 Profile first."
-                                        + " Locks apply to adult profiles only; kids are bounded"
-                                        + " by their allowed apps.\n\n" + PinPad.HELP,
+                                ? ui.string(R.string.checklist_kids_about)
+                                : ui.string(
+                                        R.string.checklist_locked_about,
+                                        ui.string(R.string.pin_help)),
                         12.5f,
                         Theme.white(0xC7),
                         "sans-serif");
@@ -172,13 +175,14 @@ final class AppChecklist {
         body.setLineSpacing(ui.px(3), 1);
         card.addView(body, ui.pos(260, 204, 20, 46));
         o.addView(
-                ui.text("Back saves and closes", 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.checklist_hint, 12, Theme.white(0x80), "sans-serif"),
                 ui.pos(400, 16, 49, 484));
 
-        TextView save = ui.line("Save", Metrics.BODY, Theme.WHITE, "sans-serif-medium");
+        TextView save =
+                ui.line(R.string.common_save, Metrics.BODY, Theme.WHITE, "sans-serif-medium");
         save.setGravity(Gravity.CENTER);
         ui.focus(save);
-        save.setContentDescription("Save and close");
+        save.setContentDescription(ui.string(R.string.checklist_save_description));
         Runnable paintSave =
                 () -> {
                     boolean focused = save.hasFocus();

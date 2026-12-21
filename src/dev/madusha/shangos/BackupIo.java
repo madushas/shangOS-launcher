@@ -69,12 +69,6 @@ final class BackupIo {
         }
     }
 
-    private static final String MSG_UNCHANGED =
-            "Could not restore the backup. Your settings and pictures were left unchanged.";
-    private static final String MSG_RESTART =
-            "Could not restore the backup. Restart shangOS to finish restoring your previous"
-                    + " settings and pictures.";
-
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static final ExecutorService IO =
@@ -214,21 +208,20 @@ final class BackupIo {
         final ArrayList<String> packages = new ArrayList<>();
         if (installed != null) packages.addAll(installed);
         try {
-            IO.execute(
-                    () -> {
-                        String message = null;
-                        try {
-                            message = exportNow(app, uri, prefs, packages, appVersion);
-                        } catch (RuntimeException | OutOfMemoryError e) {
-                            Dbg.d("backup", "export failed: " + e.getClass().getSimpleName());
-                            message = "Could not back up your settings. Nothing was changed.";
-                        }
-                        final String error = message;
-                        post(() -> callback.done(error == null, error));
-                    });
+            IO.execute(() -> {
+                String message = null;
+                try {
+                    message = exportNow(app, uri, prefs, packages, appVersion);
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    Dbg.d("backup", "export failed: " + e.getClass().getSimpleName());
+                    message = app.getString(R.string.backup_io_export_failed);
+                }
+                final String error = message;
+                post(() -> callback.done(error == null, error));
+            });
         } catch (RuntimeException e) {
             Dbg.d("backup", "export start failed: " + e.getClass().getSimpleName());
-            callback.done(false, "Could not start the backup.");
+            callback.done(false, app.getString(R.string.backup_io_export_start_failed));
         }
     }
 
@@ -237,35 +230,29 @@ final class BackupIo {
             Context context, Uri uri, Prefs prefs, PrepareCallback callback) {
         final Context app = context.getApplicationContext();
         try {
-            IO.execute(
-                    () -> {
-                        Staged staged = null;
-                        String error = null;
-                        try {
-                            // Recover any unfinished earlier transaction before creating a new
-                            // stage (no new stage exists yet, so orphan sweep cannot touch it).
-                            if (RestoreTxn.markerFile(app.getFilesDir()).exists())
-                                recoverNow(app, prefs);
-                            staged = prepareNow(app, uri);
-                        } catch (BackupFormat.Invalid e) {
-                            error = e.getMessage();
-                        } catch (IOException e) {
-                            Dbg.d("backup", "restore read failed: " + e.getClass().getSimpleName());
-                            error =
-                                    "Could not prepare the backup file. It may be damaged,"
-                                            + " incomplete or too large.";
-                        } catch (RuntimeException | OutOfMemoryError e) {
-                            Dbg.d(
-                                    "backup",
-                                    "restore prepare failed: " + e.getClass().getSimpleName());
-                            error = "Could not read the backup file.";
-                        }
-                        final Staged result = staged;
-                        final String message = error;
-                        post(() -> callback.done(result, message));
-                    });
+            IO.execute(() -> {
+                Staged staged = null;
+                String error = null;
+                try {
+                    // Recover any unfinished earlier transaction before creating a new
+                    // stage (no new stage exists yet, so orphan sweep cannot touch it).
+                    if (RestoreTxn.markerFile(app.getFilesDir()).exists()) recoverNow(app, prefs);
+                    staged = prepareNow(app, uri);
+                } catch (BackupFormat.Invalid e) {
+                    error = localize(app, e.getMessage());
+                } catch (IOException e) {
+                    Dbg.d("backup", "restore read failed: " + e.getClass().getSimpleName());
+                    error = app.getString(R.string.backup_io_prepare_failed);
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    Dbg.d("backup", "restore prepare failed: " + e.getClass().getSimpleName());
+                    error = app.getString(R.string.backup_io_read_failed);
+                }
+                final Staged result = staged;
+                final String message = error;
+                post(() -> callback.done(result, message));
+            });
         } catch (RuntimeException e) {
-            callback.done(null, "Could not start the restore.");
+            callback.done(null, app.getString(R.string.backup_io_restore_start_failed));
         }
     }
 
@@ -280,20 +267,19 @@ final class BackupIo {
         final ArrayList<String> packages = new ArrayList<>();
         if (installed != null) packages.addAll(installed);
         try {
-            IO.execute(
-                    () -> {
-                        String error = null;
-                        try {
-                            error = applyNow(app, prefs, staged, packages);
-                        } catch (RuntimeException | IOException | OutOfMemoryError e) {
-                            Dbg.d("backup", "restore apply failed: " + e.getClass().getSimpleName());
-                            error = MSG_RESTART;
-                        }
-                        final String message = error;
-                        post(() -> callback.done(message == null, message));
-                    });
+            IO.execute(() -> {
+                String error = null;
+                try {
+                    error = applyNow(app, prefs, staged, packages);
+                } catch (RuntimeException | IOException | OutOfMemoryError e) {
+                    Dbg.d("backup", "restore apply failed: " + e.getClass().getSimpleName());
+                    error = app.getString(R.string.backup_io_restart);
+                }
+                final String message = error;
+                post(() -> callback.done(message == null, message));
+            });
         } catch (RuntimeException e) {
-            callback.done(false, "Could not start the restore.");
+            callback.done(false, app.getString(R.string.backup_io_restore_start_failed));
         }
     }
 
@@ -314,7 +300,7 @@ final class BackupIo {
             Context app, Uri uri, Prefs prefs, Collection<String> installed, String appVersion) {
         File base = app.getFilesDir();
         File temp = RestoreTxn.tempFile(base, RestoreTxn.newTxn());
-        if (temp == null) return "Could not back up your settings. Nothing was changed.";
+        if (temp == null) return app.getString(R.string.backup_io_export_failed);
         try {
             Map<String, Object> settings = BackupFormat.collect(prefs.backupMap());
             File photoFile = PhotoStore.file(app);
@@ -326,10 +312,10 @@ final class BackupIo {
             if (hasPhoto) {
                 long cap = Math.min(BackupFormat.MAX_PHOTO_BYTES, BackupFormat.MAX_ARCHIVE_BYTES);
                 if (photoFile.length() <= 0 || photoFile.length() > cap)
-                    return "The photo is too large for a backup (10 MB maximum).";
+                    return app.getString(R.string.backup_io_photo_large);
                 photo = readFile(photoFile, cap);
                 if (photo == null || photo.length == 0)
-                    return "Could not read the photo to back it up.";
+                    return app.getString(R.string.backup_io_photo_read);
             }
             if (photo != null) settings.put("photo", Boolean.TRUE);
             else settings.remove("photo");
@@ -347,16 +333,16 @@ final class BackupIo {
                     File file = new File(tileDir, name);
                     if (!file.isFile()) continue;
                     if (!TileArtFiles.isInside(tileDir, file))
-                        return "Could not back up your tile pictures.";
+                        return app.getString(R.string.backup_io_tiles_failed);
                     long length = file.length();
                     if (length <= 0 || length > BackupFormat.MAX_TILE_ART_BYTES)
-                        return "A tile picture is too large to back up.";
+                        return app.getString(R.string.backup_io_tile_large);
                     if (length > BackupFormat.MAX_ARCHIVE_BYTES - rawBytes)
-                        return "The backup is too large (10 MB maximum).";
+                        return app.getString(R.string.backup_io_too_large);
                     rawBytes += length;
                     byte[] data = readFile(file, BackupFormat.MAX_TILE_ART_BYTES);
                     if (data == null || data.length == 0)
-                        return "Could not read a tile picture to back it up.";
+                        return app.getString(R.string.backup_io_tile_read);
                     tileArt.put(BackupFormat.TILE_ENTRY_PREFIX + name, data);
                 }
             }
@@ -377,7 +363,7 @@ final class BackupIo {
                 return BackupFormat.ERROR_TOO_LARGE;
             try (InputStream in = new BufferedInputStream(new FileInputStream(temp));
                     OutputStream out = app.getContentResolver().openOutputStream(uri)) {
-                if (out == null) return "This TV could not open the file for writing.";
+                if (out == null) return app.getString(R.string.backup_io_file_write_open);
                 byte[] buffer = new byte[8192];
                 int n;
                 while ((n = in.read(buffer)) != -1) if (n > 0) out.write(buffer, 0, n);
@@ -385,10 +371,10 @@ final class BackupIo {
             }
             return null;
         } catch (BackupFormat.Invalid e) {
-            return e.getMessage();
+            return localize(app, e.getMessage());
         } catch (IOException e) {
             Dbg.d("backup", "export io failed: " + e.getClass().getSimpleName());
-            return "Could not write the backup file. Check the storage and try again.";
+            return app.getString(R.string.backup_io_write_failed);
         } finally {
             RestoreTxn.deleteTree(temp);
         }
@@ -408,7 +394,7 @@ final class BackupIo {
             try (InputStream in = app.getContentResolver().openInputStream(uri);
                     OutputStream out = new BufferedOutputStream(new FileOutputStream(temp))) {
                 if (in == null)
-                    throw new BackupFormat.Invalid("Could not open the backup file.");
+                    throw new BackupFormat.Invalid(app.getString(R.string.backup_io_open_failed));
                 BackupFormat.copyCapped(in, out, BackupFormat.MAX_ARCHIVE_BYTES);
                 out.flush();
             }
@@ -422,9 +408,9 @@ final class BackupIo {
             } catch (IllegalArgumentException e) {
                 throw new BackupFormat.Invalid(BackupFormat.ERROR_INVALID);
             }
-            if (archive.photo != null) validatePhoto(archive.photo);
+            if (archive.photo != null) validatePhoto(app, archive.photo);
             for (Map.Entry<String, byte[]> e : archive.tileArt.entrySet())
-                validateTileArt(e.getValue());
+                validateTileArt(app, e.getValue());
 
             if (!stage.mkdirs() && !stage.isDirectory()) throw new IOException("stage failed");
             if (!TileArtFiles.isInside(base, stage)) throw new IOException("unsafe stage");
@@ -457,11 +443,9 @@ final class BackupIo {
         }
     }
 
-    private static void validatePhoto(byte[] data) throws BackupFormat.Invalid {
-        if (data == null
-                || data.length == 0
-                || data.length > BackupFormat.MAX_PHOTO_BYTES)
-            throw new BackupFormat.Invalid("The backup's photo is not a valid picture.");
+    private static void validatePhoto(Context app, byte[] data) throws BackupFormat.Invalid {
+        if (data == null || data.length == 0 || data.length > BackupFormat.MAX_PHOTO_BYTES)
+            throw new BackupFormat.Invalid(app.getString(R.string.backup_io_photo_invalid));
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
@@ -469,25 +453,24 @@ final class BackupIo {
             if (bounds.outWidth <= 0
                     || bounds.outHeight <= 0
                     || (long) bounds.outWidth * bounds.outHeight > Images.MAX_PIXELS)
-                throw new BackupFormat.Invalid("The backup's photo is not a valid picture.");
+                throw new BackupFormat.Invalid(app.getString(R.string.backup_io_photo_invalid));
         } catch (RuntimeException e) {
-            throw new BackupFormat.Invalid("The backup's photo is not a valid picture.");
+            throw new BackupFormat.Invalid(app.getString(R.string.backup_io_photo_invalid));
         }
     }
 
-    private static void validateTileArt(byte[] data) throws BackupFormat.Invalid {
+    private static void validateTileArt(Context app, byte[] data) throws BackupFormat.Invalid {
         if (data == null || data.length == 0 || data.length > BackupFormat.MAX_TILE_ART_BYTES)
-            throw new BackupFormat.Invalid("A tile picture in this backup is not a valid picture.");
+            throw new BackupFormat.Invalid(app.getString(R.string.backup_io_tile_invalid));
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
             if (!TileArtFiles.validBounds(bounds.outWidth, bounds.outHeight)
                     || (long) bounds.outWidth * bounds.outHeight > Images.MAX_PIXELS)
-                throw new BackupFormat.Invalid(
-                        "A tile picture in this backup is not a valid picture.");
+                throw new BackupFormat.Invalid(app.getString(R.string.backup_io_tile_invalid));
         } catch (RuntimeException e) {
-            throw new BackupFormat.Invalid("A tile picture in this backup is not a valid picture.");
+            throw new BackupFormat.Invalid(app.getString(R.string.backup_io_tile_invalid));
         }
     }
 
@@ -503,7 +486,7 @@ final class BackupIo {
             Context app, Prefs prefs, Staged staged, Collection<String> installed)
             throws IOException {
         if (staged == null || staged.txn == null)
-            return "The backup is no longer available. Choose it again.";
+            return app.getString(R.string.backup_io_unavailable);
         File base = app.getFilesDir();
         File expectedStage = RestoreTxn.stageDir(base, staged.txn);
         if (staged.dir == null
@@ -511,9 +494,9 @@ final class BackupIo {
                 || !expectedStage.equals(staged.dir)
                 || !expectedStage.isDirectory()
                 || !TileArtFiles.isInside(base, expectedStage))
-            return "The backup is no longer available. Choose it again.";
+            return app.getString(R.string.backup_io_unavailable);
         if (RestoreTxn.markerFile(base).exists())
-            return "A previous restore needs shangOS to restart first.";
+            return app.getString(R.string.backup_io_restart_first);
         final Map<String, Object> oldSettings = BackupFormat.collect(prefs.backupMap());
 
         RestoreTxn.ApplyResult result;
@@ -571,11 +554,25 @@ final class BackupIo {
             }
             return null;
         }
-        if (result.needsRecovery) return MSG_RESTART;
-        if (result.commitFailed && !reverted)
-            return "Could not restore the backup. Some settings may not have been restored;"
-                    + " restart shangOS to finish.";
-        return MSG_UNCHANGED;
+        if (result.needsRecovery) return app.getString(R.string.backup_io_restart);
+        if (result.commitFailed && !reverted) return app.getString(R.string.backup_io_partial);
+        return app.getString(R.string.backup_io_unchanged);
+    }
+
+    /**
+     * Known BackupFormat messages (pure constants) as localized text; other messages pass through.
+     */
+    static String localize(Context context, String message) {
+        if (message == null) return null;
+        if (BackupFormat.ERROR_INVALID.equals(message))
+            return context.getString(R.string.backup_error_invalid);
+        if (BackupFormat.ERROR_NEWER.equals(message))
+            return context.getString(R.string.backup_error_newer);
+        if (BackupFormat.ERROR_TOO_LARGE.equals(message))
+            return context.getString(R.string.backup_error_archive_too_large);
+        if (BackupFormat.ERROR_UNSAFE.equals(message))
+            return context.getString(R.string.backup_error_unsafe);
+        return message;
     }
 
     // ---- file helpers ----
