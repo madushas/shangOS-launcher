@@ -1328,6 +1328,8 @@ final class StringTable {
                 return R.string.update_check_result_offline_mode;
             case "update_check_result_network":
                 return R.string.update_check_result_network;
+            case "update_check_result_installed":
+                return R.string.update_check_result_installed;
             case "update_check_result_response":
                 return R.string.update_check_result_response;
             case "net_receipt_no_activity":

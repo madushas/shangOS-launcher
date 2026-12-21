@@ -77,7 +77,7 @@
     <string name="privacy_row_network">Network</string>
     <string name="privacy_network_value_none">None in this build</string>
     <string name="privacy_toast_no_network_permission">This build has no network permission.</string>
-    <string name="privacy_info_network">Only three optional features use the network: Weather (api.open-meteo.com), remote posters, and Check for updates (api.github.com). There is no analytics, no crash reporting and no account. The update check is off until you choose Check now, reads only the latest release tag, and never downloads or opens a browser. Offline mode switches all three off at once. OK turns it on or off.</string>
+    <string name="privacy_info_network">Only three optional features use the network: Weather (api.open-meteo.com), Check for updates (api.github.com) and remote posters. Weather and Check for updates are off until you choose them. Remote posters default to Wi-Fi and Ethernet only and can be set to Off or Always. The update check reads only the latest release tag and never downloads or opens a browser. There is no analytics, no crash reporting and no account. Offline mode switches all three off at once. OK turns it on or off.</string>
     <string name="privacy_info_network_offline_build">This build was made without the Internet permission, so the system refuses every connection before it starts, whatever the settings say.</string>
     <string name="privacy_row_weather">Weather</string>
     <string name="privacy_info_weather">Off until you turn it on. When on, the launcher asks open-meteo.com for the forecast. That service sees this TV\'s internet address and the rounded coordinates of your time zone\'s main city (about 1 km), and nothing else: no name, no account, no device identifier.</string>
@@ -224,7 +224,7 @@
     <string name="setup_step_performance_title">Made to fit your TV</string>
     <string name="setup_step_performance_body">It checked this TV: %1$s. %2$s Auto follows that advice; Quality and Light override it. You can change it any time in Settings.</string>
     <string name="setup_step_privacy_title">Your privacy</string>
-    <string name="setup_step_privacy_body_online">It works fully offline. Only three optional features use the internet: weather, remote posters and the update check. Each is off unless you choose it, and nothing else ever leaves this TV.</string>
+    <string name="setup_step_privacy_body_online">It works fully offline. Only three optional features use the internet: weather and the update check are off until you choose them, and remote posters default to Wi-Fi and Ethernet only, with Off and Always in Settings. Nothing else ever leaves this TV.</string>
     <string name="setup_step_privacy_body_offline">This build has no internet permission at all, so the system blocks every connection. There is nothing to configure here.</string>
     <string name="setup_step_style_title">How should Home look?</string>
     <string name="setup_step_style_body">%1$s You can switch any time in Settings, Appearance, Home style.</string>
@@ -773,6 +773,7 @@
     <string name="update_check_result_offline_build">Unavailable in this offline build. This build has no internet permission, so nothing was sent to api.github.com.</string>
     <string name="update_check_result_offline_mode">Unavailable while Offline mode is on. Turn Offline mode off in Settings, Privacy to ask api.github.com for the latest release tag; nothing was sent.</string>
     <string name="update_check_result_network">Could not check for updates: api.github.com could not be reached or returned an error. Nothing was downloaded; try Check again later.</string>
+    <string name="update_check_result_installed">Could not read this build\'s version, so the latest release tag from api.github.com could not be compared with it. Nothing was downloaded.</string>
     <string name="update_check_result_response">Could not read a valid release tag from api.github.com. Nothing was downloaded; try Check again later.</string>
 
     <!-- Network receipt labels. -->

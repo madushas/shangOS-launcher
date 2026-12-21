@@ -133,7 +133,7 @@
 <section class="reg" id="privacy" aria-labelledby="priv-h">
   <div class="wrap">
     <div class="reg__head">
-      <h2 class="h2" id="priv-h">Two things can touch the network. Both are yours to control.</h2>
+      <h2 class="h2" id="priv-h">Three optional things can touch the network. All are yours to control.</h2>
       <p class="body">Everything else stays on the TV. The Offline build has no internet permission at all, so Android itself refuses it.</p>
     </div>
     <div class="tbl-wrap"><table class="tbl">
@@ -141,6 +141,7 @@
       <tbody>
         <tr><th scope="row" class="rowh">Weather</th><td>Only if you turn it on.</td><td>A request to <code>api.open-meteo.com</code> with the rough position of the city you chose. Never from GPS.</td></tr>
         <tr><th scope="row" class="rowh">Poster pictures</th><td>Wi-Fi and Ethernet by default. Off or Always if you prefer.</td><td>The picture is fetched from the address your streaming app published for that item.</td></tr>
+        <tr><th scope="row" class="rowh">Update check</th><td>Only when you choose Check now. Off by default.</td><td>A request to <code>api.github.com</code> for the latest release tag only. Never downloads or opens a browser.</td></tr>
       </tbody></table></div>
     <p class="small mt">Open source under the MIT licence. <a href="/privacy/">Full privacy page</a> and <a href="https://github.com/madushas/shangos-launcher" rel="noopener">the code</a>.</p>
   </div>
@@ -158,9 +159,9 @@
       <li><h3 class="h3">Press Home</h3><p>Follow the prompts. When it’s done, shangOS is your home screen. The TV’s own home stays installed as a fallback.</p></li>
     </ol>
     <div class="dl">
-      <div><h3 class="h3">Standard</h3><p>Weather and poster pictures can use the network, under your control. Right for most people.</p>
+      <div><h3 class="h3">Standard</h3><p>Weather, poster pictures and the opt-in update check can use the network, under your control. Right for most people.</p>
         <a class="btn btn--fill" href="https://github.com/madushas/shangos-launcher/releases/latest/download/shangos-release.apk" download><span>Download version <span data-rel="version">0.8.4</span></span></a></div>
-      <div><h3 class="h3">Offline</h3><p>Compiled without the internet permission. No weather, no posters, and nothing leaves the TV.</p>
+      <div><h3 class="h3">Offline</h3><p>Compiled without the internet permission. No weather, no posters, no update check, and nothing leaves the TV.</p>
         <a class="btn btn--line" href="https://github.com/madushas/shangos-launcher/releases/latest/download/shangos-offline.apk" download>Download Offline build</a></div>
     </div>
     <p class="note body"><strong>Check what you download.</strong> Every release is signed and ships with a <code>SHA256SUMS</code> file; the signing fingerprint is in the <a href="https://github.com/madushas/shangos-launcher/releases/latest" rel="noopener">release notes</a>. To go back, run the setup again and choose <em>Remove shangOS</em>. <a href="/setup/#what-changes">See exactly what changes</a>.</p>

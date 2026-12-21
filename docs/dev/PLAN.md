@@ -28,7 +28,7 @@ small native launcher that needs no computer after setup), but it taught us:
 - **Quick buttons** worth having in the quick panel (0.9): sleep timer, screen saver, input switcher with names, and soundscapes made by a
   small noise generator (rain, brown noise) rather than audio files.
 - **Languages** are a feature, not a chore: couch-tv ships several. Translations move up to 0.7.
-- **Opt-in update check** from GitHub releases with a one-tap install (0.9, as a third optional network feature, off by default).
+- **Opt-in update check** from GitHub releases, check only: no download, install permission or browser launch (0.9, as a third optional network feature, off by default).
 - **Home-button redirect**: couch-tv uses an accessibility service to get Home back. For us it is now the *non-destructive* way to make Home
   open shangOS on Google TVs, since we no longer switch their launcher off. Moves up to 0.7, opt-in and clearly explained.
 
@@ -47,7 +47,7 @@ Not adopting: web-tech UI, a required computer bridge, AI control of the TV, oth
 
 ## Rules for every feature
 1. Must run on the Light tier, or be off there. 2. No new permission unless it is the point (and then documented and audited).
-3. Nothing leaves the TV except the two optional features. 4. One class, one job; `MainActivity` stays under 800 lines (lint).
+3. Nothing leaves the TV except the three optional network features (weather, remote posters and the opt-in update check). 4. One class, one job; `MainActivity` stays under 800 lines (lint).
 5. Pure logic gets unit tests. 6. Every claim in the UI or docs is true. 7. Each release has a checklist in `TESTING.md`.
 
 ## Animation decision: no Lottie library

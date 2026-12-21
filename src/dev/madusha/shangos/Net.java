@@ -26,7 +26,8 @@ import javax.net.ssl.HttpsURLConnection;
  * #MAX_REDIRECTS}); the response must have the expected content type and stay under a byte cap;
  * fixed timeouts; one generic User-Agent shared by every install. JSON is fetched only from {@link
  * #JSON_HOSTS}, and each JSON host has a fixed path policy ({@link #jsonPathAllowed}): the weather
- * forecast path on api.open-meteo.com, or the single latest-release path on api.github.com.
+ * forecast path on api.open-meteo.com, or the single latest-release path on api.github.com. JSON
+ * redirects must stay on their original host ({@link #redirectHostAllowed}).
  *
  * <p>Known limit: DNS is resolved once for the check and again by the HTTP stack when it connects,
  * so a hostile DNS server could answer differently the second time (DNS rebinding). The impact is
@@ -82,6 +83,15 @@ final class Net {
         if ("api.github.com".equalsIgnoreCase(host)) return GITHUB_LATEST_PATH.equals(path);
         if ("api.open-meteo.com".equalsIgnoreCase(host)) return "/v1/forecast".equals(path);
         return false;
+    }
+
+    /**
+     * JSON redirects must stay on the original host (no api.github.com <-> api.open-meteo.com or
+     * cross-host hops); image redirects keep the existing public-address rules on every hop.
+     */
+    static boolean redirectHostAllowed(Kind kind, String originHost, String nextHost) {
+        if (kind != Kind.JSON) return true;
+        return originHost != null && originHost.equalsIgnoreCase(nextHost);
     }
 
     /** Receives one bounded local receipt event per policy/fetch outcome; never bodies or paths. */
@@ -271,6 +281,7 @@ final class Net {
             trace(link, kind, outcomeOf(e));
             throw e;
         }
+        final String originHost = url.getHost();
         String receiptLink = url.toString();
         trace(receiptLink, kind, NetReceipt.Outcome.ALLOWED);
         try {
@@ -291,6 +302,8 @@ final class Net {
                         String next = new URL(url, loc).toString();
                         receiptLink = next;
                         url = checkQuiet(next, kind, resolver); // same rules on every hop
+                        if (!redirectHostAllowed(kind, originHost, url.getHost()))
+                            throw new Blocked("redirect host");
                         continue;
                     }
                     if (code != 200) throw new IOException("http " + code);

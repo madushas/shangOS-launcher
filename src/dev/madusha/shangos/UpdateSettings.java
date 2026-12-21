@@ -67,12 +67,12 @@ final class UpdateSettings {
                         if (choice == 0) {
                             overlays.post(this::checkNow);
                         } else if (choice == 1) {
-                            prefs.setUpdateCheck(false);
+                            disable();
                             reload.accept(row);
                         }
                     } else {
                         if (choice == 0) {
-                            prefs.setUpdateCheck(false);
+                            disable();
                             reload.accept(row);
                         } else if (choice == 1) {
                             prefs.setUpdateCheck(true);
@@ -81,6 +81,14 @@ final class UpdateSettings {
                         }
                     }
                 });
+    }
+
+    /** Turns the opt-in off and invalidates any in-flight result so it cannot show afterwards. */
+    private void disable() {
+        synchronized (lock) {
+            generation++;
+        }
+        prefs.setUpdateCheck(false);
     }
 
     /**
@@ -128,6 +136,7 @@ final class UpdateSettings {
         synchronized (lock) {
             if (ticket != generation) return;
         }
+        if (!UpdateCheck.shouldShow(outcome, prefs.updateCheck())) return;
         overlays.notice(ui.string(R.string.settings_row_update_check_title), body(outcome));
     }
 
@@ -147,6 +156,8 @@ final class UpdateSettings {
                         return ui.string(R.string.update_check_result_offline_mode);
                     case NETWORK:
                         return ui.string(R.string.update_check_result_network);
+                    case INSTALLED:
+                        return ui.string(R.string.update_check_result_installed);
                     default:
                         return ui.string(R.string.update_check_result_response);
                 }

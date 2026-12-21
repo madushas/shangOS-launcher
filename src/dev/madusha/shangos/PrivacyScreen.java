@@ -215,7 +215,7 @@ final class PrivacyScreen {
     }
 
     /**
-     * Everything this app can reach, in one place: the network, the two opt-in features, each
+     * Everything this app can reach, in one place: the network, the three optional features, each
      * permission with its state, and the fingerprint of this build. OK on a row changes it or opens
      * the matching system screen.
      */

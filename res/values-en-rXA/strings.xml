@@ -78,7 +78,7 @@
     <string name="privacy_row_network">[Ñétwörk]</string>
     <string name="privacy_network_value_none">[Ñöñé îñ thîs büîld]</string>
     <string name="privacy_toast_no_network_permission">[Thîs büîld hás ñö ñétwörk pérmîssîöñ.]</string>
-    <string name="privacy_info_network">[Öñlý thréé öptîöñál féátürés üsé thé ñétwörk: Wéáthér (ápî.öpéñ-météö.çöm), rémöté pöstérs, áñd Çhéçk för üpdátés (ápî.gîthüb.çöm). Théré îs ñö áñálýtîçs, ñö çrásh répörtîñg áñd ñö áççöüñt. Thé üpdáté çhéçk îs öff üñtîl ýöü çhöösé Çhéçk ñöw, réáds öñlý thé látést réléásé tág, áñd ñévér döwñlöáds ör öpéñs á bröwsér. Öfflîñé mödé swîtçhés áll thréé öff át öñçé. ÖK türñs ît öñ ör öff.]</string>
+    <string name="privacy_info_network">[Öñlý thréé öptîöñál féátürés üsé thé ñétwörk: Wéáthér (ápî.öpéñ-météö.çöm), Çhéçk för üpdátés (ápî.gîthüb.çöm) áñd rémöté pöstérs. Wéáthér áñd Çhéçk för üpdátés áré öff üñtîl ýöü çhöösé thém. Rémöté pöstérs défáült tö Wî-Fî áñd Éthérñét öñlý áñd çáñ bé sét tö Öff ör Álwáýs. Thé üpdáté çhéçk réáds öñlý thé látést réléásé tág áñd ñévér döwñlöáds ör öpéñs á bröwsér. Théré îs ñö áñálýtîçs, ñö çrásh répörtîñg áñd ñö áççöüñt. Öfflîñé mödé swîtçhés áll thréé öff át öñçé. ÖK türñs ît öñ ör öff.]</string>
     <string name="privacy_info_network_offline_build">[Thîs büîld wás mádé wîthöüt thé Îñtérñét pérmîssîöñ, sö thé sýstém réfüsés évérý çöññéçtîöñ béföré ît stárts, whátévér thé séttîñgs sáý.]</string>
     <string name="privacy_row_weather">[Wéáthér]</string>
     <string name="privacy_info_weather">[Öff üñtîl ýöü türñ ît öñ. Whéñ öñ, thé láüñçhér ásks öpéñ-météö.çöm för thé föréçást. Thát sérvîçé séés thîs TV\'s îñtérñét áddréss áñd thé röüñdéd çöördîñátés öf ýöür tîmé zöñé\'s máîñ çîtý (áböüt 1 km), áñd ñöthîñg élsé: ñö ñámé, ñö áççöüñt, ñö dévîçé îdéñtîfîér.]</string>
@@ -225,7 +225,7 @@
     <string name="setup_step_performance_title">[Mádé tö fît ýöür TV]</string>
     <string name="setup_step_performance_body">[Ît çhéçkéd thîs TV: %1$s. %2$s Áütö föllöws thát ádvîçé; Qüálîtý áñd Lîght övérrîdé ît. Ýöü çáñ çháñgé ît áñý tîmé îñ Séttîñgs.]</string>
     <string name="setup_step_privacy_title">[Ýöür prîváçý]</string>
-    <string name="setup_step_privacy_body_online">[Ît wörks füllý öfflîñé. Öñlý thréé öptîöñál féátürés üsé thé îñtérñét: wéáthér, rémöté pöstérs áñd thé üpdáté çhéçk. Éáçh îs öff üñléss ýöü çhöösé ît, áñd ñöthîñg élsé évér léávés thîs TV.]</string>
+    <string name="setup_step_privacy_body_online">[Ît wörks füllý öfflîñé. Öñlý thréé öptîöñál féátürés üsé thé îñtérñét: wéáthér áñd thé üpdáté çhéçk áré öff üñtîl ýöü çhöösé thém, áñd rémöté pöstérs défáült tö Wî-Fî áñd Éthérñét öñlý, wîth Öff áñd Álwáýs îñ Séttîñgs. Ñöthîñg élsé évér léávés thîs TV.]</string>
     <string name="setup_step_privacy_body_offline">[Thîs büîld hás ñö îñtérñét pérmîssîöñ át áll, sö thé sýstém blöçks évérý çöññéçtîöñ. Théré îs ñöthîñg tö çöñfîgüré héré.]</string>
     <string name="setup_step_style_title">[Höw shöüld Hömé löök?]</string>
     <string name="setup_step_style_body">[%1$s Ýöü çáñ swîtçh áñý tîmé îñ Séttîñgs, Áppéáráñçé, Hömé stýlé.]</string>
@@ -774,6 +774,7 @@
     <string name="update_check_result_offline_build">[Üñáváîláblé îñ thîs öfflîñé büîld. Thîs büîld hás ñö îñtérñét pérmîssîöñ, sö ñöthîñg wás séñt tö ápî.gîthüb.çöm.]</string>
     <string name="update_check_result_offline_mode">[Üñáváîláblé whîlé Öfflîñé mödé îs öñ. Türñ Öfflîñé mödé öff îñ Séttîñgs, Prîváçý tö ásk ápî.gîthüb.çöm för thé látést réléásé tág; ñöthîñg wás séñt.]</string>
     <string name="update_check_result_network">[Çöüld ñöt çhéçk för üpdátés: ápî.gîthüb.çöm çöüld ñöt bé réáçhéd ör rétürñéd áñ érrör. Ñöthîñg wás döwñlöádéd; trý Çhéçk ágáîñ látér.]</string>
+    <string name="update_check_result_installed">[Çöüld ñöt réád thîs büîld\'s vérsîöñ, sö thé látést réléásé tág fröm ápî.gîthüb.çöm çöüld ñöt bé çömpáréd wîth ît. Ñöthîñg wás döwñlöádéd.]</string>
     <string name="update_check_result_response">[Çöüld ñöt réád á válîd réléásé tág fröm ápî.gîthüb.çöm. Ñöthîñg wás döwñlöádéd; trý Çhéçk ágáîñ látér.]</string>
 
     <!-- Network receipt labels. -->

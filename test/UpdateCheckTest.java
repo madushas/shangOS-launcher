@@ -146,6 +146,35 @@ public class UpdateCheckTest {
     }
 
     @Test
+    public void shouldShowDropsRemoteResultsAfterOptOutButKeepsGuardNotices() {
+        UpdateCheck.Outcome available =
+                new UpdateCheck.Outcome(
+                        UpdateCheck.Result.UPDATE_AVAILABLE, UpdateCheck.Reason.NONE, "1.2.3");
+        UpdateCheck.Outcome upToDate =
+                new UpdateCheck.Outcome(
+                        UpdateCheck.Result.UP_TO_DATE, UpdateCheck.Reason.NONE, "1.2.3");
+        UpdateCheck.Outcome failed = UpdateCheck.unavailable(UpdateCheck.Reason.NETWORK);
+        UpdateCheck.Outcome badResponse = UpdateCheck.unavailable(UpdateCheck.Reason.RESPONSE);
+        UpdateCheck.Outcome badInstalled = UpdateCheck.unavailable(UpdateCheck.Reason.INSTALLED);
+        assertTrue(UpdateCheck.shouldShow(available, true));
+        assertTrue(UpdateCheck.shouldShow(upToDate, true));
+        assertTrue(UpdateCheck.shouldShow(failed, true));
+        assertFalse(UpdateCheck.shouldShow(available, false));
+        assertFalse(UpdateCheck.shouldShow(upToDate, false));
+        assertFalse(UpdateCheck.shouldShow(failed, false));
+        assertFalse(UpdateCheck.shouldShow(badResponse, false));
+        assertFalse(UpdateCheck.shouldShow(badInstalled, false));
+        assertTrue(UpdateCheck.shouldShow(UpdateCheck.unavailable(UpdateCheck.Reason.OFF), false));
+        assertTrue(
+                UpdateCheck.shouldShow(
+                        UpdateCheck.unavailable(UpdateCheck.Reason.OFFLINE_BUILD), false));
+        assertTrue(
+                UpdateCheck.shouldShow(
+                        UpdateCheck.unavailable(UpdateCheck.Reason.OFFLINE_MODE), false));
+        assertFalse(UpdateCheck.shouldShow(null, true));
+    }
+
+    @Test
     public void malformedInstalledVersionOrResponseIsUnavailableAndNeverRendersHtml() {
         UpdateCheck.Outcome badResponse =
                 UpdateCheck.fromJson("0.9.2", "{\"tag_name\":\"<b>1.2.3</b>\"}");
@@ -154,7 +183,7 @@ public class UpdateCheckTest {
         assertEquals("", badResponse.version);
         UpdateCheck.Outcome badInstalled = UpdateCheck.fromJson("dev-build", TAG_V123);
         assertEquals(UpdateCheck.Result.UNAVAILABLE, badInstalled.result);
-        assertEquals(UpdateCheck.Reason.RESPONSE, badInstalled.reason);
+        assertEquals(UpdateCheck.Reason.INSTALLED, badInstalled.reason);
         UpdateCheck.Outcome htmlPage = UpdateCheck.fromJson("0.9.2", "<html>v1.2.3</html>");
         assertEquals(UpdateCheck.Result.UNAVAILABLE, htmlPage.result);
         assertEquals("", htmlPage.version);

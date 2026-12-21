@@ -176,6 +176,22 @@ public class NetTest {
         assertFalse(Net.jsonPathAllowed("evil.example.com", "/v1/forecast"));
         assertFalse(Net.jsonPathAllowed(null, "/v1/forecast"));
         assertFalse(Net.jsonPathAllowed("api.github.com", null));
+        assertTrue(Net.redirectHostAllowed(Net.Kind.JSON, "api.github.com", "api.github.com"));
+        assertTrue(Net.redirectHostAllowed(Net.Kind.JSON, "API.GITHUB.COM", "api.github.com"));
+        assertTrue(
+                Net.redirectHostAllowed(Net.Kind.JSON, "api.open-meteo.com", "api.open-meteo.com"));
+        assertFalse(
+                Net.redirectHostAllowed(
+                        Net.Kind.JSON, "api.github.com", "api.open-meteo.com"));
+        assertFalse(
+                Net.redirectHostAllowed(
+                        Net.Kind.JSON, "api.open-meteo.com", "api.github.com"));
+        assertFalse(
+                Net.redirectHostAllowed(
+                        Net.Kind.JSON, "api.github.com", "api.github.com.evil.example.com"));
+        assertFalse(Net.redirectHostAllowed(Net.Kind.JSON, "api.github.com", null));
+        assertFalse(Net.redirectHostAllowed(Net.Kind.JSON, null, "api.github.com"));
+        assertTrue(Net.redirectHostAllowed(Net.Kind.IMAGE, "img.example.com", "cdn.example.com"));
         assertNotNull(
                 Net.check(
                         "https://api.github.com/repos/madushas/shangos-launcher/releases/latest",

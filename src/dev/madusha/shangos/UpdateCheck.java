@@ -30,6 +30,7 @@ final class UpdateCheck {
         OFFLINE_BUILD,
         OFFLINE_MODE,
         NETWORK,
+        INSTALLED,
         RESPONSE
     }
 
@@ -93,10 +94,23 @@ final class UpdateCheck {
         String latest = parseTag(json);
         if (latest == null) return unavailable(Reason.RESPONSE);
         ReleaseVersion installed = ReleaseVersion.parse(installedVersion);
-        if (installed == null) return unavailable(Reason.RESPONSE);
+        if (installed == null) return unavailable(Reason.INSTALLED);
         if (ReleaseVersion.isNewer(installedVersion, latest))
             return new Outcome(Result.UPDATE_AVAILABLE, Reason.NONE, latest);
         return new Outcome(Result.UP_TO_DATE, Reason.NONE, latest);
+    }
+
+    /**
+     * True if an outcome should still be shown: guard-blocked notices may show even when the
+     * preference is off, but a completed/attempted remote check never shows after opt-out.
+     */
+    static boolean shouldShow(Outcome outcome, boolean optedIn) {
+        if (outcome == null) return false;
+        if (optedIn) return true;
+        if (outcome.result != Result.UNAVAILABLE) return false;
+        return outcome.reason == Reason.OFF
+                || outcome.reason == Reason.OFFLINE_BUILD
+                || outcome.reason == Reason.OFFLINE_MODE;
     }
 
     /** Full pure decision: guard first, then response mapping. */

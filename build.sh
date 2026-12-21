@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build: ./build.sh [debug|release|offline]      (default: release)
 #   debug    debuggable, logger and QA/demo hooks ON. Dex only: no shrinking, so builds stay fast.
-#   release  silent, minimal; has the INTERNET permission (weather, posters; both off or opt-in).
+#   release  silent, minimal; has the INTERNET permission (weather and update check off by default, posters Wi-Fi/Ethernet only by default).
 #   offline  release WITHOUT the INTERNET permission: the OS blocks every socket. Provable privacy.
 # Needs: JDK 17+, Android SDK (build-tools + platforms;android-34), python3, zip.
 # Env (all optional):
