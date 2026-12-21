@@ -1309,5 +1309,15 @@ public class BackupFormatTest {
         Prefs restored = new Prefs(new FakePrefs());
         restored.restoreSettings(back);
         assertEquals("", restored.language());
+        Map<String, Object> english = new HashMap<>();
+        english.put("language", "en");
+        Prefs restoredEnglish = new Prefs(new FakePrefs());
+        restoredEnglish.restoreSettings(english);
+        assertEquals("en", restoredEnglish.language());
+        Map<String, Object> pseudo = new HashMap<>();
+        pseudo.put("language", "en-XA");
+        Prefs restoredPseudo = new Prefs(new FakePrefs());
+        restoredPseudo.restoreSettings(pseudo);
+        assertEquals("pseudo stays debug-only and falls back to system in release", "", restoredPseudo.language());
     }
 }

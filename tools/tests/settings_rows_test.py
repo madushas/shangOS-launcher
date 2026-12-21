@@ -108,12 +108,6 @@ class SettingsRowsTest(unittest.TestCase):
             self.assertRegex(pages, r"\b(?:SettingsRow\.(?:value|toggle)\(\s*%s\b)" % const, const)
 
 
-    def test_every_row_is_bound_in_the_app(self):
-        pages = (ROOT / "src/dev/madusha/shangos/SettingsPages.java").read_text(encoding="utf-8")
-        consts = re.findall(r"static final String ([A-Z_]+) = ", settings_rows.JAVA.read_text(encoding="utf-8"))
-        for const in consts:
-            self.assertRegex(pages, r"\b(?:SettingsRow\.(?:value|toggle)\(\s*%s\b)" % const, const)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -30,6 +30,11 @@ final class PinRules {
         return validPin(first) && first.equals(second);
     }
 
+    /** Cooldown seconds shown in the message, never less than one. */
+    static long throttleSeconds(long remainingSeconds) {
+        return Math.max(1L, remainingSeconds);
+    }
+
     /** Masked dots for {@code digits} entered digits; empty when none. */
     static String mask(int digits) {
         StringBuilder out = new StringBuilder();

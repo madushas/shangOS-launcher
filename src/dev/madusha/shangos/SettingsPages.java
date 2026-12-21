@@ -579,7 +579,7 @@ final class SettingsPages {
                 LocaleChoice.indexOf(prefs.language(), Flavor.DEBUG),
                 choice -> {
                     prefs.setLanguage(choices[choice].tag);
-                    AppLocale.apply(prefs);
+                    AppLocale.apply(activity, prefs);
                     activity.getIntent().putExtra("reopen_settings_row", row);
                     activity.recreate();
                 });

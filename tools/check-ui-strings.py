@@ -32,7 +32,8 @@ A1_EXTRACTED = {
     "LocaleChoice.java", "AppLocale.java",
 }
 
-# Literal technical values that are never translated.
+# Literal technical values that are never translated. Single lowercase words like "off" or
+# "save" are deliberately NOT allowed: those are user-visible words that must be resources.
 TECHNICAL = [
     re.compile(r"^(?:application|image|audio|text|video)/[\w.+*-]+$"),
     re.compile(r"^\*/\*$"),
@@ -40,23 +41,91 @@ TECHNICAL = [
     re.compile(r"^package:.*$"),
     re.compile(r"^https?://[^\s]+$"),
     re.compile(r"^(?:sans-serif|serif|monospace)(?:-[a-z]+)?$"),
-    re.compile(r"^[a-z0-9_.]+$"),  # keys, tags, single technical identifiers
 ]
+TECHNICAL_TOKENS = {
+    "sans-serif",
+    "sans-serif-medium",
+    "serif",
+    "monospace",
+}
 
+STR = r'"(?:[^"\\]|\\.)*"'
 CALL_PATTERNS = [
-    re.compile(r"\b(?:ui|Ui)\.(?:text|line)\(\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\bUi\.string\(\s*[^,]+,\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.setText\(\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.setContentDescription\(\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.notice\(\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.menu\(\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\bToast\.makeText\(\s*[^,]+,\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.button\(\s*[^,]+,\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.row\(\s*[^,]+,\s*(\"(?:[^\"\\]|\\.)*\")"),
-    re.compile(r"\.row\(\s*[^,]+,\s*[^,]+,.*?,\s*(\"(?:[^\"\\]|\\.)*\")"),
+    re.compile(r"\b(?:ui|Ui)\.(?:text|line)\(\s*(" + STR + ")"),
+    re.compile(r"\bUi\.(?:string|plural|stringName|pluralName)\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\bui\.(?:string|plural|stringName|pluralName)\(\s*(" + STR + ")"),
+    re.compile(r"\.setText\(\s*(" + STR + ")"),
+    re.compile(r"\.setContentDescription\(\s*(" + STR + ")"),
+    re.compile(r"\.notice\(\s*(" + STR + ")"),
+    re.compile(r"\.notice\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\.menu\(\s*(" + STR + ")"),
+    re.compile(r"\bToast\.makeText\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\.button\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\.row\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\.row\(\s*[^,]+,\s*[^,]+,.*?,\s*(" + STR + ")"),
 ]
 ARRAY_RE = re.compile(r"new\s+String\s*\[\s*\]\s*\{([^}]*)\}", re.S)
-LIT_RE = re.compile(r"\"((?:[^\"\\]|\\.)*)\"")
+LIT_RE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def strip_comments(text):
+    """Removes // and /* */ comments while leaving string and char literals intact, so comments
+    are not scanned and a URL like "https://..." does not truncate the rest of its line."""
+    out = []
+    i, n = 0, len(text)
+    state = "code"
+    while i < n:
+        c = text[i]
+        if state == "line":
+            if c == "\n":
+                out.append(c)
+                state = "code"
+            i += 1
+        elif state == "block":
+            if c == "*" and i + 1 < n and text[i + 1] == "/":
+                state = "code"
+                i += 2
+            else:
+                if c == "\n":
+                    out.append(c)
+                i += 1
+        elif state == "string":
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == '"':
+                state = "code"
+            i += 1
+        elif state == "char":
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if c == "'":
+                state = "code"
+            i += 1
+        else:
+            if c == '"':
+                state = "string"
+                out.append(c)
+                i += 1
+            elif c == "'":
+                state = "char"
+                out.append(c)
+                i += 1
+            elif c == "/" and i + 1 < n and text[i + 1] == "/":
+                state = "line"
+                i += 2
+            elif c == "/" and i + 1 < n and text[i + 1] == "*":
+                state = "block"
+                i += 2
+            else:
+                out.append(c)
+                i += 1
+    return "".join(out)
 
 
 def unescape(lit):
@@ -66,14 +135,13 @@ def unescape(lit):
 def is_technical(lit):
     if not re.search(r"[A-Za-z]", lit):
         return True
+    if lit in TECHNICAL_TOKENS:
+        return True
     return any(p.match(lit) for p in TECHNICAL)
 
 
 def scan_file(path):
-    text = path.read_text(encoding="utf-8")
-    # Drop line comments and block comments so examples in comments are ignored.
-    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
-    text = re.sub(r"//[^\n]*", "", text)
+    text = strip_comments(path.read_text(encoding="utf-8"))
     findings = []
     for pattern in CALL_PATTERNS:
         for m in pattern.finditer(text):

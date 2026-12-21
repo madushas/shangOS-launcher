@@ -295,6 +295,16 @@
     <string name="backup_error_newer">This backup was made by a newer version of shangOS.</string>
     <string name="backup_error_archive_too_large">This backup is too large.</string>
     <string name="backup_error_unsafe">This backup contains an unsafe file name.</string>
+    <string name="backup_archive_damaged">This backup is damaged or incomplete.</string>
+    <string name="backup_archive_too_many_files">This backup has too many files.</string>
+    <string name="backup_archive_duplicate_entries">This backup has duplicate entries.</string>
+    <string name="backup_archive_file_too_large">A file in this backup is too large.</string>
+    <string name="backup_archive_missing_manifest">This backup is missing its manifest.</string>
+    <string name="backup_archive_missing_settings">This backup is missing its settings.</string>
+    <string name="backup_archive_files_mismatch_this">This backup\'s files do not match its manifest.</string>
+    <string name="backup_archive_files_mismatch_the">The backup\'s files do not match its manifest.</string>
+    <string name="backup_archive_photo_mismatch_this">This backup\'s photo does not match its settings.</string>
+    <string name="backup_archive_photo_mismatch_the">The backup\'s photo does not match its settings.</string>
 
     <!-- What's new. -->
     <string name="whats_new_title">What\'s new</string>

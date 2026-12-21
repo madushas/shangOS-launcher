@@ -296,6 +296,16 @@
     <string name="backup_error_newer">[Thîs báçküp wás mádé bý á ñéwér vérsîöñ öf sháñgÖS.]</string>
     <string name="backup_error_archive_too_large">[Thîs báçküp îs töö lárgé.]</string>
     <string name="backup_error_unsafe">[Thîs báçküp çöñtáîñs áñ üñsáfé fîlé ñámé.]</string>
+    <string name="backup_archive_damaged">[Thîs báçküp îs dámágéd ör îñçömplété.]</string>
+    <string name="backup_archive_too_many_files">[Thîs báçküp hás töö máñý fîlés.]</string>
+    <string name="backup_archive_duplicate_entries">[Thîs báçküp hás düplîçáté éñtrîés.]</string>
+    <string name="backup_archive_file_too_large">[Á fîlé îñ thîs báçküp îs töö lárgé.]</string>
+    <string name="backup_archive_missing_manifest">[Thîs báçküp îs mîssîñg îts máñîfést.]</string>
+    <string name="backup_archive_missing_settings">[Thîs báçküp îs mîssîñg îts séttîñgs.]</string>
+    <string name="backup_archive_files_mismatch_this">[Thîs báçküp\'s fîlés dö ñöt mátçh îts máñîfést.]</string>
+    <string name="backup_archive_files_mismatch_the">[Thé báçküp\'s fîlés dö ñöt mátçh îts máñîfést.]</string>
+    <string name="backup_archive_photo_mismatch_this">[Thîs báçküp\'s phötö döés ñöt mátçh îts séttîñgs.]</string>
+    <string name="backup_archive_photo_mismatch_the">[Thé báçküp\'s phötö döés ñöt mátçh îts séttîñgs.]</string>
 
     <!-- What's new. -->
     <string name="whats_new_title">[Whát\'s ñéw]</string>

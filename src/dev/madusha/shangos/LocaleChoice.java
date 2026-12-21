@@ -69,6 +69,15 @@ final class LocaleChoice {
         return isSystem() ? null : Locale.forLanguageTag(tag);
     }
 
+    /**
+     * The primary locale of a configuration's locale list ({@code getLocales().get(0)}), or
+     * {@code fallback} (then {@link Locale#ROOT}) when the list is missing or empty.
+     */
+    static Locale primaryLocale(Locale[] locales, Locale fallback) {
+        if (locales != null && locales.length > 0 && locales[0] != null) return locales[0];
+        return fallback != null ? fallback : Locale.ROOT;
+    }
+
     /** The {@code R.string} resource name of this choice's picker label. */
     String labelKey() {
         if (isPseudo()) return "language_pseudo";

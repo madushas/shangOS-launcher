@@ -528,6 +528,26 @@ final class StringTable {
                 return R.string.backup_error_archive_too_large;
             case "backup_error_unsafe":
                 return R.string.backup_error_unsafe;
+            case "backup_archive_damaged":
+                return R.string.backup_archive_damaged;
+            case "backup_archive_too_many_files":
+                return R.string.backup_archive_too_many_files;
+            case "backup_archive_duplicate_entries":
+                return R.string.backup_archive_duplicate_entries;
+            case "backup_archive_file_too_large":
+                return R.string.backup_archive_file_too_large;
+            case "backup_archive_missing_manifest":
+                return R.string.backup_archive_missing_manifest;
+            case "backup_archive_missing_settings":
+                return R.string.backup_archive_missing_settings;
+            case "backup_archive_files_mismatch_this":
+                return R.string.backup_archive_files_mismatch_this;
+            case "backup_archive_files_mismatch_the":
+                return R.string.backup_archive_files_mismatch_the;
+            case "backup_archive_photo_mismatch_this":
+                return R.string.backup_archive_photo_mismatch_this;
+            case "backup_archive_photo_mismatch_the":
+                return R.string.backup_archive_photo_mismatch_the;
             case "whats_new_title":
                 return R.string.whats_new_title;
             case "whats_new_changelog_unreadable":

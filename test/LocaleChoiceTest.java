@@ -61,6 +61,22 @@ public class LocaleChoiceTest {
     }
 
     @Test
+    public void primaryLocaleUsesFirstConfigurationLocaleAndSafeFallback() {
+        assertEquals(
+                Locale.forLanguageTag("fr-FR"),
+                LocaleChoice.primaryLocale(new Locale[] {Locale.forLanguageTag("fr-FR")}, Locale.ROOT));
+        assertEquals(
+                Locale.forLanguageTag("de"),
+                LocaleChoice.primaryLocale(
+                        new Locale[] {Locale.forLanguageTag("de"), Locale.forLanguageTag("en")},
+                        Locale.ROOT));
+        assertEquals(Locale.UK, LocaleChoice.primaryLocale(null, Locale.UK));
+        assertEquals(Locale.UK, LocaleChoice.primaryLocale(new Locale[0], Locale.UK));
+        assertEquals(Locale.ROOT, LocaleChoice.primaryLocale(null, null));
+        assertEquals(Locale.UK, LocaleChoice.primaryLocale(new Locale[] {null}, Locale.UK));
+    }
+
+    @Test
     public void indexAndAtFollowTheSupportedOrder() {
         assertEquals(0, LocaleChoice.indexOf("", false));
         assertEquals(1, LocaleChoice.indexOf("en", false));

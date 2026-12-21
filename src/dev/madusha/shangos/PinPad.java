@@ -54,7 +54,7 @@ final class PinPad extends FrameLayout {
                     int seconds = throttle.remainingSeconds(now());
                     if (seconds > 0) {
                         setMessage(
-                                ui.string(R.string.pin_throttle_message, Math.max(1, seconds)),
+                                ui.string(R.string.pin_throttle_message, PinRules.throttleSeconds(seconds)),
                                 true);
                         refreshInputState();
                         handler.postDelayed(this, 500);
@@ -309,7 +309,7 @@ final class PinPad extends FrameLayout {
         handler.removeCallbacks(cooldownTick);
         int seconds = throttle.remainingSeconds(now());
         if (seconds <= 0) return;
-        setMessage(ui.string(R.string.pin_throttle_message, Math.max(1, seconds)), true);
+        setMessage(ui.string(R.string.pin_throttle_message, PinRules.throttleSeconds(seconds)), true);
         handler.postDelayed(cooldownTick, 500);
     }
 

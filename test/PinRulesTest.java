@@ -34,5 +34,9 @@ public class PinRulesTest {
         assertEquals(
                 "Too many tries. Wait 1s.",
                 String.format(java.util.Locale.ROOT, TestStrings.get("pin_throttle_message"), 1));
+        assertEquals(1L, PinRules.throttleSeconds(0));
+        assertEquals(1L, PinRules.throttleSeconds(-5));
+        assertEquals(1L, PinRules.throttleSeconds(1));
+        assertEquals(30L, PinRules.throttleSeconds(30));
     }
 }
