@@ -1,12 +1,13 @@
 # shangOS 0.9.4: what to check on a TV
 
-Scaffold for the 0.9.4 TV run. Release version **0.9.4 (versionCode 35)**. Planned device: the same
-onn. Full HD Streaming Device (Android 14, 1280x720) used for 0.8.4; record the actual device and
-date with the results. Earlier checklists still apply: `docs/dev/TV-CHECKS-0.8.4.md` (Content first
+Release checks for the 0.9.4 TV run. Release version **0.9.4 (versionCode 35)**. Device: the same
+onn. Full HD Streaming Device (Android 14, 1280x720) used for 0.8.4; results and date are below. Earlier checklists still apply: `docs/dev/TV-CHECKS-0.8.4.md` (Content first
 basics, Now Playing, top chrome and cards) and `docs/dev/TV-CHECKS-0.8.1.md` and earlier.
 
-The TV checks below are unchecked: no TV or benchmark result has been recorded for 0.9.4 yet. The
-lead fills the results after the TV run and appends the TV/benchmark paragraph to `CHANGELOG.md`.
+The TV run was performed on 2026-12-21 on the onn. Full HD Streaming Device; the results and the
+items not exercised on the TV are recorded under "Results on the TV" at the end of this file. The
+individual checklist boxes below are kept as the full checklist (key items are repeated as verified
+in the results section).
 
 ## Release and off-device gates
 - [x] `./test/run.sh` (546 tests, including `BackupFixtureTest`, `PropertyCodecsTest` and `PropertyCapsTest`)
@@ -16,8 +17,8 @@ lead fills the results after the TV run and appends the TV/benchmark paragraph t
 - [x] `python3 tools/build-site.py --check`, `python3 tools/tests/settings_rows_test.py`, `python3 tools/tests/strings_tools_test.py`, `python3 tools/tests/check_ui_strings_test.py`
 - [x] `cmp -s CHANGELOG.md res/raw/changelog`, `python3 tools/pseudo-strings.py --check`, `python3 tools/strings-table.py --check`, `python3 tools/check-ui-strings.py --strict`
 - [x] `git diff --check`
-- [ ] TV run (below) and `docs/dev/TV-CHECKS-0.9.4.md` results filled
-- [ ] Benchmark (`tools/bench.sh -s onntv.lan:5555 --out docs/data/bench.json`) and `docs/data/bench.json` + site updated
+- [x] TV run (below) and `docs/dev/TV-CHECKS-0.9.4.md` results filled
+- [x] Benchmark (`tools/bench.sh -s onntv.lan:5555 --perf light --out docs/data/bench.json`) and `docs/data/bench.json` + site updated
 
 ## Upgrade from 0.8.4 (in place)
 1. Install the 0.9.4 build over an existing 0.8.4 install with the same signing key; no settings are reset and the app opens.
@@ -139,3 +140,100 @@ Before the run, record: original default Home component, screen-off timeout
 ## Results on the TV (to be filled by the lead after the run)
 Device, date, build variants and exact results go here; do not paste results until the run has actually
 been done.
+
+
+## Results on the TV (run 2026-12-21)
+
+Device: onn. Full HD Streaming Device (Android 14, 1280x720, API 34), connected as
+`onntv.lan:5555`. Installed first as the debug 0.9.4/35 build over the existing 0.8.4/30 install
+(same local dev signing key, no data reset), then the release 0.9.4/35 build over the debug build.
+The TV's stock Home and setup apps stayed enabled; the test PIN, test Kid profile, test backup and
+test Spotify/Free TV sessions were removed/closed, and Look returned to Original, Tile shape to
+Standard, Home rows to Continue + Apps and Check for updates to Off afterwards.
+
+What was checked on the TV:
+- **Upgrade in place from 0.8.4:** prefs migrated to schema 4 with a seeded Adult profile `me`
+  ("Me") owning the existing personalisation; Content first, app order, recent apps, weather cache
+  and wallpaper/theme data stayed; What's new opened after the update. With the 0.9.4 CHANGELOG
+  bundled, What's new showed the 0.9.4 notes (scrollable, closes with Back and records the version
+  seen). A visual bug where the notes text drew below the panel and collided with the scroll hint
+  was found on the TV and fixed in `WhatsNew` (`setClipChildren(true)`/`setClipToOutline(true)`);
+  rechecked on the TV with the fixed build.
+- **Content first, top chrome, Search, Home rows and compact hero:** Content first Home rendered
+  with the two top pills (tabs left; clock/status/quick/power right), no overlap at 1280x720. The
+  Search key opened the Search overlay on Home with All apps below (44 apps); typing `spot`
+  filtered live to 1 app (Spotify), with the IME and Back returning to Home. Tapping the Home tab
+  returned to the all-apps panel; the panel showed its Search pill and the `1 of 44 · SmartTube
+  beta` counter with Squircle/Soft/Standard tile corners visibly changing. Settings, Home, Home
+  rows changed from "Continue + Apps" to "Continue + Recently + Apps"; Down from a Continue card
+  paged to the separate "Recently opened" row with the compact hero band, and Reset restored the
+  default.
+- **Now Playing and top-bar chip:** started Spotify playback ("Homebody", Rob49). On returning to
+  Content first, the top-bar Now Playing chip showed Previous/Play-Pause/Next + "Homebody"; the
+  hero switched to the source/title/artist, Pause/Previous/Next, progress bar and `0:12 / 2:01`;
+  Continue watching's first card was the live Now Playing artwork with a progress bar. Paused from
+  the media key and confirmed the paused state; the widget/hero used the shared session (no
+  duplicate service or new permission).
+- **Profiles, PIN and Kids mode:** set a 4-digit PIN through the D-pad PinPad (dots, Next, repeat,
+  "PIN set"; only a salted PBKDF2 hash was stored in prefs, no plaintext); added a Kid profile with
+  one allowed app (ABC News Live); switched Me -> Kid with the Adult PIN (Activity recreated) and
+  confirmed Kid Home showed only that allowed app, a profile `K` button, and blocked Settings,
+  Search, Menu/Quick panel and menus with the "Not available in Kids mode" notices; switched
+  Kid -> Me with the PIN and confirmed the Adult profile restored. Removed the PIN and deleted the
+  test Kid profile afterwards. (Edge observation: pressing the hardware Search key while a noticed
+  overlay was already open let Google TV's system search open; the app itself never stacked its
+  own search overlay.)
+- **Quick panel and Movie night:** the Quick panel opened from the Menu key and listed only
+  Screen saver, Movie night, Settings and Switch profile (inputs absent on this TV); choosing Movie
+  night hid the whole top bar and dimmed Home with no bar controls focusable; Menu opened the
+  panel with "End movie night", and ending it restored the bar and focus to the focused tile.
+- **OLED / Midnight and tile shapes:** switching Look to OLED / Midnight made Settings/Home pure
+  black with dimmed glass/cards and no wallpaper hero backdrop; switching back to Original restored
+  the Aurora wallpaper and normal wallpaper rendering (wallpaper photo kept). Tile shape changed
+  visibly between Standard, Squircle and Soft and persisted in the active profile; restored to
+  Standard.
+- **Language / pseudo:** the Language menu showed System default, English and (debug build only)
+  Pseudo (test). Pseudo bracketed/accented the Settings labels, tabs and buttons across the screen
+  with placeholders intact; returning to System default restored English and the TV locale. The
+  clock in the debug pseudo locale rendered its AM/PM suffix with a visible pseudo artifact; not
+  present in English/System default (debug-only pseudo path).
+- **Check for updates (live):** Settings, System, Check for updates showed Off by default; choosing
+  Check now persisted `update_check=true`, made one background request to `api.github.com`, and
+  showed "You are up to date. The latest release tag on api.github.com is 0.8.3; nothing was
+  downloaded." (the local 0.9.4 build is newer than the published tag); no browser, install prompt
+  or download opened. Privacy then showed "Weather + Posters + Update check" and Network activity
+  listed `api.github.com · JSON · Allowed/Succeeded` with host only (no path); choosing Turn off
+  later persisted `update_check=false`.
+- **Privacy and network receipt:** Privacy showed Network Allowed, Weather On, Remote posters
+  Wi-Fi and Ethernet, Network activity (entries), Up Next/Usage/Notification access, and This
+  build 0.9.4; Network activity listed host/kind/outcome entries for api.github.com and
+  api.open-meteo.com and CloudFront images with no paths or queries, and Clear was focused.
+- **Backup and restore (SAF):** Settings, System, Backup & restore -> Back up settings opened
+  Android's resolver (selected MiXplorer with Just once, since this TV has no DocumentsUI) and
+  saved `shangos-backup.zip` (1,492 bytes) in Download with the "Backup saved ... not encrypted"
+  notice. The ZIP contained format 1 / schema 4 settings with profiles, Home rows, look/tile
+  shape and no PIN hash, receipt or restore keys. After changing Look to OLED and Tile shape to
+  Soft, Restore from file picked the same ZIP through MiXplorer, showed "Restore settings? This
+  replaces your current shangOS settings and pictures." with Cancel focused, and confirming
+  recreated the Activity with Tile shape back to Squircle / Look Original while the existing
+  PIN hash was preserved (PINs are excluded from backups). Test backup removed afterwards.
+- **Benchmark (release 0.9.4/35 installed, Performance Light as set on the TV, saved Content
+  first Home, `tools/bench.sh -s onntv.lan:5555 --perf light --out docs/data/bench.json`):**
+  shangOS 0.9.4 - 101.4 MB idle PSS, 129.7 MB after 10 returns, 0.2 % idle CPU, 515 ms median
+  first frame, 227 ms median return; Google TV Home 1.0.1041211748 - 129.7/133.6 MB, 0.2 %,
+  992 ms, 132 ms; Luma TV 2.5 - 79.3/136.4 MB, 4.4 %, 622 ms, 132 ms. `tools/bench-json.py
+  --check` passed and the site was regenerated from `docs/data/bench.json`; the script restored
+  the TV's original Home (`com.google.android.apps.tv.launcherx/.home.HomeActivity`).
+
+Not exercised on the TV in this run (covered by unit tests/build gates or deferred): creating/renaming
+folders, app rename and custom tile-picture picking/import/reset through the picker; locking an app
+and unlocking it with the PIN from every surface; the PIN cooldown countdown; Inputs/Screen saver
+actions in the Quick panel; right-to-left/TalkBack/high-contrast checks (1.0 work); offline build on
+a TV; 1080p/4K preview sizes (debug preview sizes remain off-device). The local `tools/audit.sh`
+and `docs/TESTING.md` are excluded developer artifacts and stay uncommitted.
+
+TV state restoration at the end of the run: TV's original Home component restored by the bench
+script, stock launchers/setup app re-enabled, accessibility services restored to the original
+`dev.vodik7.tvquickactions.free/...KeyAccessibilityService` state, screen-off timeout 600000,
+Bluetooth re-enabled (it had been turned off temporarily because the Onn remote was emitting
+repeated POWER/CHANNEL_DOWN key events during the test), and the 0.9.4 release build left installed.

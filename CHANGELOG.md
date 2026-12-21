@@ -143,6 +143,24 @@ three stay under the privacy controls in Settings, Privacy.
   Intent/download/install/browser tokens in the update-check classes, `BackupFormat`/`ProfileKeys`
   PIN/exclusion rules, and the privacy claims in `README.md`, `tools/build-site.py`, the generated
   privacy page and `res/values/strings.xml`; it ends by running `tools/privacy-scan.sh`.
+- **TV pass and benchmark (2026-12-21).** Checked on the same onn. Full HD Streaming Device
+  (Android 14, 1280x720) with the debug 0.9.4/35 build installed over the existing 0.8.4/30
+  install and then the release 0.9.4/35 build: upgrade/prefs migration to schema 4 kept Content
+  first, order, recent apps, weather and wallpaper; What's new showed the 0.9.4 notes once; the
+  top chrome, Content first, Search overlay, Home rows/compact hero, Now Playing chip/hero/card
+  with live Spotify playback, profiles/PIN/Kids restrictions and switching, Quick panel/Movie
+  night, OLED/Midnight and tile shapes (restoring Original/Aurora), Language/pseudo and back,
+  live Check for updates (one request to `api.github.com`; up to date against the published 0.8.3
+  tag; receipt host-only), Privacy/Network activity, and SAF backup plus restore (PINs excluded
+  from the ZIP and preserved after restore) were all exercised. A What's new text-overflow bug
+  found on the TV (notes drew below the panel over the hint) was fixed in `WhatsNew` with scroll
+  clipping and rechecked. Details in `docs/dev/TV-CHECKS-0.9.4.md`. Release benchmark
+  (`tools/bench.sh -s onntv.lan:5555 --perf light --out docs/data/bench.json`, release build,
+  Performance Light as set on the TV, saved Content first Home with hero/poster loading):
+  shangOS 0.9.4 - 101.4 MB idle PSS, 129.7 MB after 10 returns, 0.2 % idle CPU, 515 ms median
+  first frame, 227 ms median return; Google TV Home 1.0.1041211748 - 129.7/133.6 MB, 0.2 %,
+  992 ms, 132 ms; Luma TV 2.5 - 79.3/136.4 MB, 4.4 %, 622 ms, 132 ms. The website table is
+  generated from this run.
 - **Accessibility and responsive notes.** Every control stays reachable with the D-pad and OK; all
   new overlays (folder panel, search, Quick panel, profile switch, PIN pad, app checklists) trap
   focus, keep Back/cancel safe and restore focus to a live target. Copy is in string resources
@@ -155,8 +173,8 @@ three stay under the privacy controls in Settings, Privacy.
   TV settings or another home screen can bypass them; the PIN throttle resets on force-stop);
   backups are local, unencrypted copies that exclude PINs and the listed transient data; the Quick
   panel offers only actions that work on the TV (no fake power/volume/sleep controls). The 0.9.4 TV
-  checklist is `docs/dev/TV-CHECKS-0.9.4.md`; TV checks and the benchmark are still to be run, and
-  this entry claims no TV or benchmark result.
+  results and checklist are in `docs/dev/TV-CHECKS-0.9.4.md`, which records what was and was not
+  exercised on the TV.
 - **Off-device verification.** `./test/run.sh` (546 tests), `tools/lint.sh` (including
   `tools/verify-claims.sh` and the strict UI string check), `./build.sh debug`, `./build.sh release`
   and `./build.sh offline` (zero source warnings), `tools/privacy-scan.sh`, `./tools/audit.sh`, `git diff --check`,

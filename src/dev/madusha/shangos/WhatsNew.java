@@ -135,6 +135,8 @@ final class WhatsNew {
         scroll.setBackground(ui.shape(Theme.white(0x14), 18));
         scroll.setPadding(ui.px(20), ui.px(16), ui.px(20), ui.px(16));
         scroll.setClipToPadding(false);
+        scroll.setClipChildren(true);
+        scroll.setClipToOutline(true);
         scroll.setContentDescription(ui.string(R.string.whats_new_scroll_description));
         TextView text = ui.text(body, 14, Theme.white(0xD9), "sans-serif");
         text.setSingleLine(false);
