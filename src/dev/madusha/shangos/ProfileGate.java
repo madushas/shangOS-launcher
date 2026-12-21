@@ -53,7 +53,7 @@ final class ProfileGate {
             return false;
         }
         final PinThrottle throttle = PinThrottle.shared("profile:" + profileId);
-        final String title = ui.string(R.string.profile_gate_title, target.name);
+        final String title = ui.string(R.string.profile_gate_title, Profiles.displayName(target, ui));
         final String action =
                 actionTitle == null || actionTitle.isEmpty()
                         ? ui.string(R.string.profile_gate_enter_pin)

@@ -101,7 +101,9 @@ final class AppLauncher {
             case PIN_NOT_SET:
                 overlays.notice(
                         ui.string(R.string.pin_set_first_title),
-                        ui.string(R.string.pin_set_first_message, current.name));
+                        ui.string(
+                                R.string.pin_set_first_message,
+                                Profiles.displayName(current, ui)));
                 return;
             case BLOCKED:
             default:
@@ -186,7 +188,9 @@ final class AppLauncher {
             case PIN_NOT_SET:
                 overlays.notice(
                         ui.string(R.string.pin_set_first_title),
-                        ui.string(R.string.pin_set_first_message, current.name));
+                        ui.string(
+                                R.string.pin_set_first_message,
+                                Profiles.displayName(current, ui)));
                 return;
             case BLOCKED:
             default:

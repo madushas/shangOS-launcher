@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import dev.madusha.shangos.Hardware.Tier;
 
+import java.util.Locale;
+
 import org.junit.Test;
 
 public class HardwareTest {
@@ -51,5 +53,45 @@ public class HardwareTest {
         assertTrue(Tier.BALANCED.animates() && Tier.QUALITY.animates());
         assertEquals(0, Tier.LIGHT.idleLimitMillis());
         assertTrue(Tier.QUALITY.idleLimitMillis() > Tier.BALANCED.idleLimitMillis());
+    }
+
+    @Test
+    public void describeUsesDotDecimalRegardlessOfSystemLocaleAndLocalizedWords() {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.GERMANY);
+            assertEquals(
+                    "1.4 GB memory, 32-bit, 2 cores",
+                    Hardware.describe(TestStrings.words(), (long) (1.4 * GB), false, 2));
+            assertEquals(
+                    "1.4 GB memory, 64-bit, 4 cores",
+                    Hardware.describe(TestStrings.words(), (long) (1.4 * GB), true, 4));
+        } finally {
+            Locale.setDefault(previous);
+        }
+        Words pseudo =
+                new Words() {
+                    @Override
+                    public String stringName(String name, Object... args) {
+                        if ("hardware_describe".equals(name))
+                            return "["
+                                    + args[0]
+                                    + "] GB memory, "
+                                    + args[1]
+                                    + ", "
+                                    + args[2]
+                                    + " cores-pseudo";
+                        if ("hardware_arch_64".equals(name)) return "64-bit-pseudo";
+                        return TestStrings.words().stringName(name, args);
+                    }
+
+                    @Override
+                    public String pluralName(String name, int quantity, Object... args) {
+                        return TestStrings.words().pluralName(name, quantity, args);
+                    }
+                };
+        assertEquals(
+                "[1.4] GB memory, 64-bit-pseudo, 4 cores-pseudo",
+                Hardware.describe(pseudo, (long) (1.4 * GB), true, 4));
     }
 }

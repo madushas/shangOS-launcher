@@ -28,7 +28,6 @@ final class Promo {
     static final String[] ORDER = {"upnext", "weather", "inputs", "music", "control"};
 
     static final double[] MIAMI = {25.77, -80.19};
-    static final String CITY_KEY = "promo_city";
 
     /** {title, line, detail, wallpaper, progress} */
     static final Object[][] VIDEOS = {

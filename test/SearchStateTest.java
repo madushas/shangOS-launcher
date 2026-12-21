@@ -64,7 +64,7 @@ public class SearchStateTest {
 
     @Test
     public void statusShowsLoadingCountAndLeavesQueryMissesToTheGrid() {
-        assertEquals(TestStrings.get("search_loading"), SearchState.status(W, false, "", 0));
+        assertEquals("Loading apps…", SearchState.status(W, false, "", 0));
         assertEquals("0 apps", SearchState.status(W, true, "", 0));
         assertEquals("2 apps", SearchState.status(W, true, "tv", 2));
         assertEquals("", SearchState.status(W, true, "zzz", 0));

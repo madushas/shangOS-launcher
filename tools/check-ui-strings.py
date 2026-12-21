@@ -8,8 +8,9 @@ Every Java file under src/dev/madusha/shangos is scanned (no pending-file skip l
 technical values are allowed explicitly below and only for narrow, documented reasons: font
 families, MIME types, permissions, package: URIs, http(s) URLs, internal hero-card keys
 ("music:...", "tile:...") and stable resource-name identifiers already defined in
-res/values/strings.xml (passed to Ui/Words stringName/pluralName). Single lowercase words such as
-"off" or "save" are deliberately NOT allowed: they are user-visible copy and must be resources.
+res/values/strings.xml, accepted ONLY when passed to Ui/Words stringName/pluralName. Resource-name
+literals in any other call (setText, Toast, ui.string, Ui.string, ui.stringName text, arrays) are
+rejected as copy. Single lowercase words such as "off" or "save" are deliberately NOT allowed.
 The check runs from tools/lint.sh and tools/tests/check_ui_strings_test.py guards the allowlist.
 """
 import pathlib
@@ -21,7 +22,8 @@ SRC = ROOT / "src" / "dev" / "madusha" / "shangos"
 VALUES = ROOT / "res" / "values" / "strings.xml"
 
 # Stable string/plural resource names used by pure logic through Ui/Words stringName/pluralName.
-# They are lookup identifiers, not copy; every other literal still has to pass the rules below.
+# Accepted only in RESOURCE_CALL_PATTERNS below; everywhere else they are treated as ordinary
+# literals and must pass the technical rules (normally failing as user-visible copy).
 RESOURCE_NAMES = set()
 if VALUES.exists():
     RESOURCE_NAMES = set(re.findall(r'<(?:string|plurals)\s+name="([a-z0-9_]+)"', VALUES.read_text(encoding="utf-8")))
@@ -48,11 +50,17 @@ TECHNICAL_TOKENS = {
 }
 
 STR = r'"(?:[^"\\]|\\.)*"'
+# Calls whose literal argument is a stable resource name, not displayed copy.
+RESOURCE_CALL_PATTERNS = [
+    re.compile(r"\bUi\.(?:stringName|pluralName)\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\bui\.(?:stringName|pluralName)\(\s*(" + STR + ")"),
+    re.compile(r"\bwords\.(?:stringName|pluralName)\(\s*(" + STR + ")"),
+]
+# Calls whose literal argument is displayed copy or must otherwise be a technical value.
 CALL_PATTERNS = [
     re.compile(r"\b(?:ui|Ui)\.(?:text|line)\(\s*(" + STR + ")"),
-    re.compile(r"\bUi\.(?:string|plural|stringName|pluralName)\(\s*[^,]+,\s*(" + STR + ")"),
-    re.compile(r"\bui\.(?:string|plural|stringName|pluralName)\(\s*(" + STR + ")"),
-    re.compile(r"\bwords\.(?:stringName|pluralName)\(\s*(" + STR + ")"),
+    re.compile(r"\bUi\.(?:string|plural)\(\s*[^,]+,\s*(" + STR + ")"),
+    re.compile(r"\bui\.(?:string|plural)\(\s*(" + STR + ")"),
     re.compile(r"\.setText\(\s*(" + STR + ")"),
     re.compile(r"\.setContentDescription\(\s*(" + STR + ")"),
     re.compile(r"\.notice\(\s*(" + STR + ")"),
@@ -134,14 +142,29 @@ def unescape(lit):
 def is_technical(lit):
     if not re.search(r"[A-Za-z]", lit):
         return True
-    if lit in TECHNICAL_TOKENS or lit in RESOURCE_NAMES:
+    if lit in TECHNICAL_TOKENS:
         return True
     return any(p.match(lit) for p in TECHNICAL)
+
+
+def blank_literal_argument(match):
+    """Replaces the matched literal argument with an empty string literal (same length/context)."""
+    whole = match.group(0)
+    start = match.start(1) - match.start(0)
+    end = match.end(1) - match.start(0)
+    return whole[:start] + '""' + whole[end:]
 
 
 def scan_file(path):
     text = strip_comments(path.read_text(encoding="utf-8"))
     findings = []
+    for pattern in RESOURCE_CALL_PATTERNS:
+        for m in pattern.finditer(text):
+            raw = m.group(1)[1:-1]
+            lit = unescape(raw)
+            if lit not in RESOURCE_NAMES and not is_technical(lit):
+                line = text.count("\n", 0, m.start()) + 1
+                findings.append((line, lit))
     for pattern in CALL_PATTERNS:
         for m in pattern.finditer(text):
             raw = m.group(1)[1:-1]
@@ -151,6 +174,10 @@ def scan_file(path):
                 findings.append((line, lit))
     for m in ARRAY_RE.finditer(text):
         body = m.group(1)
+        # Ignore literals that are arguments of nested calls already checked by the call patterns
+        # (for example words.stringName("common_done") inside a String[] element expression).
+        for pattern in RESOURCE_CALL_PATTERNS + CALL_PATTERNS:
+            body = pattern.sub(blank_literal_argument, body)
         # Only arrays that look like menu text choices, not type/mime lists.
         for lm in LIT_RE.finditer(body):
             lit = unescape(lm.group(1))

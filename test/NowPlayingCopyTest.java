@@ -11,11 +11,11 @@ import org.junit.Test;
 public class NowPlayingCopyTest {
     private static final Words W = TestStrings.words();
     private static Profiles.Profile kid() {
-        return new Profiles.Profile("kid", "Kid", Profiles.Kind.KID);
+        return new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID);
     }
 
     private static Profiles.Profile adult() {
-        return new Profiles.Profile("me", "Me", Profiles.Kind.ADULT);
+        return new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT);
     }
 
     @Test

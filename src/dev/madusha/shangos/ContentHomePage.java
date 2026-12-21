@@ -594,7 +594,12 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         }
         App app = repo.app(item.pkg);
         if (app != null) host.launch(app, origin);
-        else Toast.makeText(activity, ui.string(R.string.content_toast_not_installed), Toast.LENGTH_SHORT).show();
+        else
+            Toast.makeText(
+                            activity,
+                            ui.string(R.string.content_toast_not_installed),
+                            Toast.LENGTH_SHORT)
+                    .show();
     }
 
     /** The system's permission dialog the first time, the app's settings page after a refusal. */

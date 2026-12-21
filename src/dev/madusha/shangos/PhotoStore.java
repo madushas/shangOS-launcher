@@ -109,7 +109,7 @@ final class PhotoStore {
                 part.delete();
                 return false;
             }
-            Prefs prefs = Prefs.of(context);
+            Prefs prefs = Prefs.of(context, Ui.words(context));
             prefs.setHasPhoto(true);
             prefs.setWallpaper(Wallpaper.PHOTO);
         } finally {
@@ -165,7 +165,7 @@ final class PhotoStore {
         try {
             //noinspection ResultOfMethodCallIgnored
             file(context).delete();
-            Prefs prefs = Prefs.of(context);
+            Prefs prefs = Prefs.of(context, Ui.words(context));
             prefs.setHasPhoto(false);
             if (prefs.wallpaper() == Wallpaper.PHOTO) prefs.setWallpaper(Prefs.DEFAULT_WALLPAPER);
         } finally {

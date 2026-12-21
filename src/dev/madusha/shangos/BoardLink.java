@@ -117,7 +117,12 @@ final class BoardLink implements WidgetBoard.Host {
     public void launch(String pkg) {
         App a = repo.app(pkg);
         if (a != null) host.launch(a, null);
-        else Toast.makeText(activity, ui.string(R.string.content_toast_not_installed), Toast.LENGTH_SHORT).show();
+        else
+            Toast.makeText(
+                            activity,
+                            ui.string(R.string.content_toast_not_installed),
+                            Toast.LENGTH_SHORT)
+                    .show();
     }
 
     @Override

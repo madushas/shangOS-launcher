@@ -57,8 +57,10 @@ final class ProfileSettings {
     String label() {
         Profiles.Profile current = prefs.currentProfile();
         return KidPolicy.isKid(current)
-                ? ui.string(R.string.profile_settings_label_kid, current.name)
-                : current.name;
+                ? ui.string(
+                        R.string.profile_settings_label_kid,
+                        Profiles.displayName(current, ui))
+                : Profiles.displayName(current, ui);
     }
 
     String about() {
@@ -105,7 +107,7 @@ final class ProfileSettings {
                         kid
                                 ? R.string.profile_settings_menu_title_kid
                                 : R.string.profile_settings_menu_title_adult,
-                        current.name),
+                        Profiles.displayName(current, ui)),
                 labels.toArray(new String[0]),
                 -1,
                 index -> {
@@ -123,7 +125,9 @@ final class ProfileSettings {
 
     private String profileName(String id) {
         Profiles.Profile p = Profiles.find(prefs.profiles(), id);
-        return p == null ? ui.string(R.string.profile_settings_this_profile) : p.name;
+        return p == null
+                    ? ui.string(R.string.profile_settings_this_profile)
+                    : Profiles.displayName(p, ui);
     }
 
     // ---- Kids mode ----
@@ -147,7 +151,7 @@ final class ProfileSettings {
         for (Profiles.Profile p : prefs.profiles())
             if (p != null && KidPolicy.isKid(p)) {
                 kids.add(p);
-                names.add(p.name);
+                names.add(Profiles.displayName(p, ui));
             }
         if (kids.isEmpty()) {
             overlays.notice(
@@ -174,7 +178,9 @@ final class ProfileSettings {
         if (action == ProfileRules.Switch.BLOCK_CURRENT_NO_PIN) {
             overlays.notice(
                     ui.string(R.string.profile_settings_set_parent_pin_title),
-                    ui.string(R.string.profile_settings_set_parent_pin_message, current.name));
+                    ui.string(
+                            R.string.profile_settings_set_parent_pin_message,
+                            Profiles.displayName(current, ui)));
             return;
         }
         if (action == ProfileRules.Switch.VERIFY_CURRENT) {
@@ -201,7 +207,7 @@ final class ProfileSettings {
         for (Profiles.Profile p : prefs.profiles())
             if (p != null && KidPolicy.isAdult(p) && hasPin(p.id)) {
                 adults.add(p);
-                names.add(p.name);
+                names.add(Profiles.displayName(p, ui));
             }
         if (adults.isEmpty()) {
             overlays.notice(
@@ -236,7 +242,9 @@ final class ProfileSettings {
         }
         overlays.notice(
                 ui.string(R.string.profile_settings_leave_kids_title),
-                ui.string(R.string.profile_settings_leave_ask_adult_pin, adult.name));
+                ui.string(
+                        R.string.profile_settings_leave_ask_adult_pin,
+                        Profiles.displayName(adult, ui)));
     }
 
     // ---- Manage profiles ----
@@ -291,7 +299,10 @@ final class ProfileSettings {
             boolean current = p.id.equals(activeId);
             labels[i] =
                     (current ? "\u2713 " : "")
-                            + ui.string(R.string.profile_settings_profile_label, p.name, kind);
+                            + ui.string(
+                                    R.string.profile_settings_profile_label,
+                                    Profiles.displayName(p, ui),
+                                    kind);
         }
         return labels;
     }
@@ -332,7 +343,7 @@ final class ProfileSettings {
                                 return;
                             }
                             boolean ok =
-                                    prefs.createProfile(new Profiles.Profile(id, clean, kind));
+                                    prefs.createProfile(new Profiles.Profile(ui, id, clean, kind));
                             if (!ok) {
                                 overlays.notice(
                                         ui.string(R.string.profile_settings_add_error_title),
@@ -371,9 +382,11 @@ final class ProfileSettings {
         new TextPrompt(activity, ui, overlays)
                 .show(
                         ui.string(R.string.profile_settings_rename_title),
-                        ui.string(R.string.profile_settings_rename_message, target.name),
+                        ui.string(
+                                R.string.profile_settings_rename_message,
+                                Profiles.displayName(target, ui)),
                         ui.string(R.string.profile_settings_name_hint),
-                        target.name,
+                        Profiles.displayName(target, ui),
                         Profiles.MAX_NAME,
                         ui.string(R.string.common_save),
                         text ->
@@ -413,7 +426,9 @@ final class ProfileSettings {
 
     private void confirmDelete(final Profiles.Profile target) {
         overlays.menu(
-                ui.string(R.string.profile_settings_delete_confirm_title, target.name),
+                ui.string(
+                        R.string.profile_settings_delete_confirm_title,
+                        Profiles.displayName(target, ui)),
                 new String[] {ui.string(R.string.common_delete), ui.string(R.string.common_cancel)},
                 -1,
                 choice -> {
@@ -437,7 +452,7 @@ final class ProfileSettings {
         for (Profiles.Profile p : prefs.profiles())
             if (p != null && KidPolicy.isKid(p)) {
                 kids.add(p);
-                names.add(p.name);
+                names.add(Profiles.displayName(p, ui));
             }
         if (kids.isEmpty()) {
             overlays.notice(
@@ -477,7 +492,7 @@ final class ProfileSettings {
         final Profiles.Profile current = prefs.currentProfile();
         if (activity.isDestroyed() || activity.isFinishing()) return;
         final String profileId = current.id;
-        final String profileName = current.name;
+        final String profileName = Profiles.displayName(current, ui);
         final int token = ++pinGeneration;
         final FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         pinOverlay = o;
@@ -589,7 +604,9 @@ final class ProfileSettings {
         if (!PinHash.isValid(prefs.pinHash(current.id))) {
             overlays.notice(
                     ui.string(R.string.profile_settings_remove_pin_title),
-                    ui.string(R.string.profile_settings_no_pin_for, current.name));
+                    ui.string(
+                            R.string.profile_settings_no_pin_for,
+                            Profiles.displayName(current, ui)));
             return;
         }
         host.verify(
@@ -599,7 +616,9 @@ final class ProfileSettings {
                     prefs.setPinHash(current.id, "");
                     overlays.notice(
                             ui.string(R.string.profile_settings_pin_removed_title),
-                            ui.string(R.string.profile_settings_pin_removed_message, current.name));
+                            ui.string(
+                                R.string.profile_settings_pin_removed_message,
+                                Profiles.displayName(current, ui)));
                 },
                 null);
     }

@@ -64,14 +64,14 @@ class CheckUiStringsTest(unittest.TestCase):
             "Error",
             "Back",
             "Done",
+            "language_system",
             "literal",
             "literal plural",
             "Add",
             "Remove",
         ]:
             self.assertIn(expected, found)
-        # Stable resource names passed to stringName/pluralName are identifiers, not copy.
-        self.assertNotIn("language_system", found)
+        # Only stringName/pluralName treat a defined resource name as an identifier.
         self.assertNotIn("backup_saved_title", found)
 
     def test_lowercase_single_tokens_are_not_blanket_allowlisted(self):
@@ -86,7 +86,7 @@ class CheckUiStringsTest(unittest.TestCase):
         self.assertTrue(tool.is_technical("package:com.example"))
         self.assertTrue(tool.is_technical("https://example.com/a//b"))
         self.assertTrue(tool.is_technical("✓"))  # glyph, no letters
-        self.assertTrue(tool.is_technical("language_system"))  # defined resource name
+        self.assertFalse(tool.is_technical("language_system"))  # resource names are call-specific
         self.assertTrue(tool.is_technical("music:blocked"))  # internal hero key
         self.assertTrue(tool.is_technical("tile:"))  # internal widget key
         self.assertFalse(tool.is_technical("music"))
@@ -124,21 +124,41 @@ class CheckUiStringsTest(unittest.TestCase):
         """
         self.assertEqual(self.scan(source), [])
 
-    def test_resource_names_and_hero_keys_are_allowed_but_unknown_words_are_flagged(self):
+    def test_resource_names_are_only_allowed_for_string_name_calls_and_hero_keys_are_allowed(self):
         source = """
         class Sample {
             String build(Words words) {
                 ui.stringName("language_system");
+                Ui.stringName(context, "backup_saved_title");
                 words.stringName("common_done");
                 words.stringName("Not a resource");
                 ui.stringName("Off");
+                ui.string("language_system");
+                Ui.string(context, "greeting");
+                view.setText("greeting");
+                Toast.makeText(activity, "common_done", Toast.LENGTH_SHORT).show();
                 view.setText("save");
+                new String[] {"language_system", "music:blocked", "tile:"};
                 return "music:blocked" + "tile:";
             }
         }
         """
         found = set(self.scan(source))
-        self.assertEqual(found, {"Not a resource", "Off", "save"})
+        self.assertEqual(
+            found,
+            {
+                "Not a resource",
+                "Off",
+                "language_system",
+                "greeting",
+                "common_done",
+                "save",
+            },
+        )
+        # Defined resource names used as plain copy are rejected, not hidden by the allowlist.
+        self.assertTrue(tool.is_technical("music:blocked"))
+        self.assertTrue(tool.is_technical("tile:"))
+        self.assertFalse(tool.is_technical("greeting"))
         self.assertFalse(hasattr(tool, "A1_EXTRACTED"))
 
     def test_every_source_file_is_scanned(self):

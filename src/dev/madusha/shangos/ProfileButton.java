@@ -79,7 +79,9 @@ final class ProfileButton extends FrameLayout {
         Profiles.Profile current = prefs.currentProfile();
         boolean show = ProfileRules.showProfileButton(prefs.profiles(), current);
         String name =
-                current == null ? ui.string(R.string.profile_button_fallback_name) : current.name;
+                current == null
+                        ? ui.string(R.string.profile_button_fallback_name)
+                        : Profiles.displayName(current, ui);
         String initial = initialOf(name);
         if (!glyph.getText().toString().equals(initial)) glyph.setText(initial);
         String description = ui.string(R.string.profile_button_description, name);

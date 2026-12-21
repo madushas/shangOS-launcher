@@ -46,11 +46,11 @@ public final class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        if (CrashGuard.begin(this)) { // crashed twice just now: the TV's own home takes over
+        if (CrashGuard.begin(this, Ui.words(this))) { // crashed twice just now: the TV's own home takes over
             finish();
             return;
         }
-        Prefs prefs = Prefs.of(this);
+        Prefs prefs = Prefs.of(this, Ui.words(this));
         // Build nothing that reads assets until interrupted-restore recovery is done off-main;
         // the callback runs on the main thread exactly once per process.
         BackupIo.recover(

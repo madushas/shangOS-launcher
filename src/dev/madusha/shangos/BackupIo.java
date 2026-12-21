@@ -412,7 +412,7 @@ final class BackupIo {
             }
             BackupFormat.checkSchema(archive.manifest, Prefs.SCHEMA);
             try {
-                RestoreSettings.normalize(archive.settings);
+                RestoreSettings.normalize(Ui.words(ui), archive.settings);
             } catch (IllegalArgumentException e) {
                 throw new BackupFormat.Invalid(BackupFormat.ERROR_INVALID);
             }

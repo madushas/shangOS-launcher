@@ -17,7 +17,7 @@ import java.util.TreeMap;
 final class RestoreSettings {
     private RestoreSettings() {}
 
-    static TreeMap<String, Object> normalize(Map<String, Object> values) {
+    static TreeMap<String, Object> normalize(Words words, Map<String, Object> values) {
         if (values == null) throw new IllegalArgumentException("missing settings");
         for (Map.Entry<String, Object> e : values.entrySet()) {
             String key = e.getKey();
@@ -30,9 +30,9 @@ final class RestoreSettings {
         List<Profiles.Profile> registry = null;
         if (values.containsKey(ProfileKeys.PROFILES)) {
             String encoded = (String) values.get(ProfileKeys.PROFILES);
-            if (!Profiles.isCanonical(encoded))
+            if (!Profiles.isCanonical(words, encoded))
                 throw new IllegalArgumentException("malformed profiles registry");
-            registry = Profiles.parse(encoded);
+            registry = Profiles.parse(words, encoded);
         }
         String active = null;
         if (values.containsKey(ProfileKeys.ACTIVE_PROFILE)) {

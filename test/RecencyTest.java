@@ -42,4 +42,44 @@ public class RecencyTest {
     public void aPackageIsNotMatchedByPrefix() {
         assertEquals(0, Recency.lastOpened("com.example.app:5000", "com.example"));
     }
+
+    private static final class RecordingWords implements Words {
+        final Words base = TestStrings.words();
+        String pluralName;
+        int quantity = -1;
+
+        @Override
+        public String stringName(String name, Object... args) {
+            return base.stringName(name, args);
+        }
+
+        @Override
+        public String pluralName(String name, int quantity, Object... args) {
+            this.pluralName = name;
+            this.quantity = quantity;
+            return base.pluralName(name, quantity, args);
+        }
+    }
+
+    @Test
+    public void upNextHourPluralQuantityIsWholeHoursNotMinutes() {
+        long now = 10 * D;
+        RecordingWords w = new RecordingWords();
+        assertEquals("2 h ago", Recency.upNextAgo(w, now, now - 125 * M));
+        assertEquals("upnext_hour_ago", w.pluralName);
+        assertEquals(2, w.quantity);
+        assertEquals("1 h ago", Recency.upNextAgo(w, now, now - 60 * M));
+        assertEquals(1, w.quantity);
+        assertEquals("12 min ago", Recency.upNextAgo(w, now, now - 12 * M));
+        assertEquals("upnext_min_ago", w.pluralName);
+        assertEquals(12, w.quantity);
+        assertEquals("5 days ago", Recency.upNextAgo(w, now, now - 5 * D - 5 * H));
+        assertEquals("upnext_days_ago", w.pluralName);
+        assertEquals(5, w.quantity);
+        assertEquals("Yesterday", Recency.upNextAgo(w, now, now - 30 * H));
+        assertEquals("Just now", Recency.upNextAgo(w, now, now - 20_000));
+        assertEquals("Opened 2 h ago", Recency.upNextOpened(w, now, now - 125 * M));
+        assertEquals("Opened just now", Recency.upNextOpened(w, now, now - 20_000));
+        assertEquals("Opened yesterday", Recency.upNextOpened(w, now, now - 30 * H));
+    }
 }

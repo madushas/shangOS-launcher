@@ -18,7 +18,7 @@ The look of the app, in one page. Every colour is a token in `Theme`, every corn
 - **Corners:** tiles use the saved `TileShape` preset over their base radius (Standard keeps 24; Soft 30 and Squircle 33 for a 24-unit base; Content first shelf tiles start from 12), never more than half the shorter side, glass surfaces 24, rows and Content first cards 12, the tab marker 18, buttons and switches fully round.
 - **Typeface:** Inter, bundled (res/font), Regular, Medium and SemiBold (SemiBold for the Content first hero title and row headings).
 - **Plain words:** sentence case, short.
-- **Strings:** every user-visible word is an English string resource in `res/values/strings.xml` (positional formats, `<plurals>` for counts, escaped apostrophes/quotes), read through `Ui` or a `Words` lookup; screens never hard-code copy. `tools/lint.sh` runs `tools/check-ui-strings.py --strict` over every source file with a narrow technical allowlist, and `tools/strings-table.py`/`tools/pseudo-strings.py` keep the pure-logic lookup table and debug pseudo locale in step.
+- **Strings:** every user-visible word is an English string resource in `res/values/strings.xml` (positional formats, `<plurals>` for counts, escaped apostrophes/quotes), read through `Ui` or a `Words` lookup; screens never hard-code copy, and stored user profile names are user data while new default/fallback profile names come from resources. `tools/lint.sh` runs `tools/check-ui-strings.py --strict` over every source file with a narrow technical allowlist (resource-name identifiers are accepted only in `stringName`/`pluralName` calls), and `tools/strings-table.py`/`tools/pseudo-strings.py` keep the pure-logic lookup table and debug pseudo locale in step.
 
 ## Tokens
 | Token | Value | Use |

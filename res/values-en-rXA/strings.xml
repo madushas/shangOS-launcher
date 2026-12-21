@@ -15,6 +15,10 @@
     <string name="app_name">[sháñgÖS]</string>
     <string name="power_service_description">[Léts thé sháñgÖS pöwér büttöñ öpéñ thé TV\'s öwñ pöwér dîálög. Ît döés ñöt réád thé sçrééñ áñd îs ñöt ñéédéd för áñýthîñg élsé.]</string>
 
+    <!-- Profile names seeded at creation; existing stored profile names remain user data. -->
+    <string name="profiles_default_name">[Mé]</string>
+    <string name="profiles_fallback_name">[Pröfîlé]</string>
+
     <!-- Common words shared by several screens. -->
     <string name="common_add">[Ádd]</string>
     <string name="common_allowed">[Állöwéd]</string>
@@ -631,7 +635,7 @@
     <string name="content_allow_description">[Állöw sháñgÖS tö réád thé Çöñtîñüé wátçhîñg lîst thát ýöür ápps sháré wîth Áñdröîd TV.]</string>
 
     <!-- Hardware, performance and widgets. -->
-    <string name="hardware_describe">[%1$.1f GB mémörý, %2$s, %3$d çörés]</string>
+    <string name="hardware_describe">[%1$s GB mémörý, %2$s, %3$d çörés]</string>
     <string name="hardware_arch_64">[64-bît]</string>
     <string name="hardware_arch_32">[32-bît]</string>
     <string name="performance_auto">[Áütö]</string>
@@ -665,7 +669,6 @@
     <string name="apps_empty_find_tab">[Ýöür hömé îs émptý. Fîñd ýöür ápps îñ thé Ápps táb.]</string>
     <string name="folder_empty">[Thîs földér îs émptý.]</string>
     <string name="apps_drag_move">[Árröws mövé ît, ÖK püts ît döwñ.]</string>
-    <string name="app_tile_organize_description">[%1$s földér, %2$d ápps. ÖK: öpéñ. Méñü: földér öptîöñs.]</string>
     <string name="app_tile_open_description">[%1$s. ÖK: öpéñ. Höld ÖK: örgáñîzé ápp.]</string>
     <string name="app_tile_move_ok">[Mövé · ÖK tö pláçé]</string>
     <string name="app_tile_folder_description">[%1$s, földér, %2$d ápps. ÖK: öpéñ. Méñü: földér öptîöñs.]</string>

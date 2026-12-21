@@ -14,6 +14,10 @@
     <string name="app_name">shangOS</string>
     <string name="power_service_description">Lets the shangOS power button open the TV\'s own power dialog. It does not read the screen and is not needed for anything else.</string>
 
+    <!-- Profile names seeded at creation; existing stored profile names remain user data. -->
+    <string name="profiles_default_name">Me</string>
+    <string name="profiles_fallback_name">Profile</string>
+
     <!-- Common words shared by several screens. -->
     <string name="common_add">Add</string>
     <string name="common_allowed">Allowed</string>
@@ -630,7 +634,7 @@
     <string name="content_allow_description">Allow shangOS to read the Continue watching list that your apps share with Android TV.</string>
 
     <!-- Hardware, performance and widgets. -->
-    <string name="hardware_describe">%1$.1f GB memory, %2$s, %3$d cores</string>
+    <string name="hardware_describe">%1$s GB memory, %2$s, %3$d cores</string>
     <string name="hardware_arch_64">64-bit</string>
     <string name="hardware_arch_32">32-bit</string>
     <string name="performance_auto">Auto</string>
@@ -664,7 +668,6 @@
     <string name="apps_empty_find_tab">Your home is empty. Find your apps in the Apps tab.</string>
     <string name="folder_empty">This folder is empty.</string>
     <string name="apps_drag_move">Arrows move it, OK puts it down.</string>
-    <string name="app_tile_organize_description">%1$s folder, %2$d apps. OK: open. Menu: folder options.</string>
     <string name="app_tile_open_description">%1$s. OK: open. Hold OK: organize app.</string>
     <string name="app_tile_move_ok">Move · OK to place</string>
     <string name="app_tile_folder_description">%1$s, folder, %2$d apps. OK: open. Menu: folder options.</string>

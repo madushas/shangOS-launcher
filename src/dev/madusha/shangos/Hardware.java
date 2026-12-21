@@ -3,6 +3,8 @@ package dev.madusha.shangos;
 import android.app.ActivityManager;
 import android.content.Context;
 
+import java.util.Locale;
+
 /**
  * Decides how much visual effort this TV can afford. The classification is a pure function so its
  * thresholds are explicit and tested; {@link #detect} only gathers the facts. The user can always
@@ -60,6 +62,18 @@ final class Hardware {
             return Tier.LIGHT; // 32-bit under 2 GB: the 1.4 GB stick
         if (totalRamBytes >= 3 * GB && is64Bit && cores >= 4) return Tier.QUALITY;
         return Tier.BALANCED;
+    }
+
+    /**
+     * "1.4 GB memory, 32-bit, 4 cores" with a dot decimal regardless of system Locale; pure so the
+     * format and localized words are unit tested.
+     */
+    static String describe(Words words, long totalRamBytes, boolean is64Bit, int cores) {
+        return words.stringName(
+                "hardware_describe",
+                String.format(Locale.US, "%.1f", totalRamBytes / (double) GB),
+                words.stringName(is64Bit ? "hardware_arch_64" : "hardware_arch_32"),
+                cores);
     }
 
     static Tier detect(Context context) {

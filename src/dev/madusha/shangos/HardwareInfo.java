@@ -7,8 +7,6 @@ import android.content.Context;
 final class HardwareInfo {
     private HardwareInfo() {}
 
-    private static final long GB = 1L << 30;
-
     private static long totalRam(Context context) {
         ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
         ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(info);
@@ -20,15 +18,10 @@ final class HardwareInfo {
      * setup guide.
      */
     static String describe(Context context) {
-        return Ui.string(
-                context,
-                R.string.hardware_describe,
-                totalRam(context) / (double) GB,
-                Ui.string(
-                        context,
-                        android.os.Process.is64Bit()
-                                ? R.string.hardware_arch_64
-                                : R.string.hardware_arch_32),
+        return Hardware.describe(
+                Ui.words(context),
+                totalRam(context),
+                android.os.Process.is64Bit(),
                 Runtime.getRuntime().availableProcessors());
     }
 }

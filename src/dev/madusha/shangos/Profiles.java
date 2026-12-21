@@ -15,7 +15,10 @@ import java.util.TreeSet;
  * {@link #MAX_PROFILES}. Saved as one record per line, fields percent-escaped for {@code % | , CR
  * LF}: {@code id|name|kind|order|hidden|folders|homeStyle|layoutSize|wallpaper|greeting}.
  * Malformed, duplicate, unknown-kind or extra records are dropped safely; a registry with no valid
- * adult falls back to the default "Me" profile without touching any stored per-profile keys.
+ * adult falls back to the default profile (resource {@code profiles_default_name}, "Me" in English)
+ * without touching any stored per-profile keys. User-chosen names, including older stored "Me"
+ * defaults, are persisted user data and are not renamed. Fallback names are always passed in
+ * through {@link Words} so pure code has no localized literals.
  */
 final class Profiles {
     private Profiles() {}
@@ -25,7 +28,29 @@ final class Profiles {
     static final int MAX_ID = 24;
     static final int MAX_FIELD = 16384;
     static final String DEFAULT_ID = "me";
-    static final String DEFAULT_NAME = "Me";
+
+    /** The localized default name seeded for a fresh default profile ("Me" in English). */
+    static String defaultName(Words words) {
+        return words.stringName("profiles_default_name");
+    }
+
+    /** The localized fallback when a non-default profile's stored name is missing or invalid. */
+    static String fallbackName(Words words) {
+        return words.stringName("profiles_fallback_name");
+    }
+
+    private static String fallbackName(Words words, String id) {
+        return id != null && DEFAULT_ID.equals(id) ? defaultName(words) : fallbackName(words);
+    }
+
+    /**
+     * The name to display for a profile: its cleaned stored name, or the localized fallback when
+     * the stored value is blank/control-only. Stored user names are never overwritten here.
+     */
+    static String displayName(Profile profile, Words words) {
+        if (profile == null) return fallbackName(words);
+        return cleanName(profile.name, fallbackName(words, profile.id));
+    }
 
     enum Kind {
         ADULT("adult"),
@@ -57,11 +82,12 @@ final class Profiles {
         final int wallpaper;
         final String greeting;
 
-        Profile(String id, String name, Kind kind) {
-            this(id, name, kind, "", Collections.emptySet(), "", null, null, 0, "");
+        Profile(Words words, String id, String name, Kind kind) {
+            this(words, id, name, kind, "", Collections.emptySet(), "", null, null, 0, "");
         }
 
         Profile(
+                Words words,
                 String id,
                 String name,
                 Kind kind,
@@ -72,9 +98,34 @@ final class Profiles {
                 String layoutSize,
                 int wallpaper,
                 String greeting) {
+            this(
+                    id,
+                    name,
+                    kind,
+                    order,
+                    hidden,
+                    folders,
+                    homeStyle,
+                    layoutSize,
+                    wallpaper,
+                    greeting,
+                    fallbackName(words, id));
+        }
+
+        private Profile(
+                String id,
+                String name,
+                Kind kind,
+                String order,
+                Set<String> hidden,
+                String folders,
+                String homeStyle,
+                String layoutSize,
+                int wallpaper,
+                String greeting,
+                String fallbackName) {
             this.id = id;
-            this.name =
-                    cleanName(name, id != null && DEFAULT_ID.equals(id) ? DEFAULT_NAME : "Profile");
+            this.name = cleanName(name, fallbackName);
             // Unknown/missing kind fails closed to the most restrictive profile kind.
             this.kind = kind == null ? Kind.KID : kind;
             this.order = safeText(order, 4096);
@@ -97,7 +148,8 @@ final class Profiles {
                     homeStyle,
                     layoutSize,
                     wallpaper,
-                    greeting);
+                    greeting,
+                    name);
         }
 
         Profile withKind(Kind next) {
@@ -112,7 +164,8 @@ final class Profiles {
                     homeStyle,
                     layoutSize,
                     wallpaper,
-                    greeting);
+                    greeting,
+                    name);
         }
 
         @Override
@@ -268,21 +321,21 @@ final class Profiles {
         return Collections.unmodifiableSet(out);
     }
 
-    /** A fresh default adult profile, id "me", name "Me". */
-    static Profile defaultProfile() {
-        return new Profile(DEFAULT_ID, DEFAULT_NAME, Kind.ADULT);
+    /** A fresh default adult profile, id "me", localized name from {@link Words}. */
+    static Profile defaultProfile(Words words) {
+        return new Profile(words, DEFAULT_ID, defaultName(words), Kind.ADULT);
     }
 
-    static ArrayList<Profile> defaultRegistry() {
+    static ArrayList<Profile> defaultRegistry(Words words) {
         ArrayList<Profile> out = new ArrayList<>();
-        out.add(defaultProfile());
+        out.add(defaultProfile(words));
         return out;
     }
 
     /** True when a saved registry is already canonical (strict, no dropped/duplicate records). */
-    static boolean isCanonical(String saved) {
+    static boolean isCanonical(Words words, String saved) {
         if (saved == null || saved.isEmpty()) return false;
-        return encode(parse(saved)).equals(saved);
+        return encode(words, parse(words, saved)).equals(saved);
     }
 
     /**
@@ -300,23 +353,23 @@ final class Profiles {
     }
 
     /** Parses a registry; malformed/duplicate/unknown-kind/over-cap records are dropped. */
-    static ArrayList<Profile> parse(String saved) {
-        if (saved == null || saved.isEmpty()) return defaultRegistry();
+    static ArrayList<Profile> parse(Words words, String saved) {
+        if (saved == null || saved.isEmpty()) return defaultRegistry(words);
         ArrayList<Profile> raw = new ArrayList<>();
         for (String line : saved.split("\n", -1)) {
             if (line.endsWith("\r")) line = line.substring(0, line.length() - 1);
             if (line.isEmpty()) continue;
-            Profile profile = parseRecord(line);
+            Profile profile = parseRecord(words, line);
             if (profile != null) raw.add(profile);
         }
-        return sanitize(raw);
+        return sanitize(words, raw);
     }
 
     /**
      * Encodes the valid profiles canonically; an invalid list falls back to the default registry.
      */
-    static String encode(List<Profile> profiles) {
-        ArrayList<Profile> clean = sanitize(profiles);
+    static String encode(Words words, List<Profile> profiles) {
+        ArrayList<Profile> clean = sanitize(words, profiles);
         StringBuilder out = new StringBuilder();
         for (Profile p : clean) {
             if (out.length() > 0) out.append('\n');
@@ -348,7 +401,7 @@ final class Profiles {
         return out.toString();
     }
 
-    private static ArrayList<Profile> sanitize(List<Profile> profiles) {
+    private static ArrayList<Profile> sanitize(Words words, List<Profile> profiles) {
         ArrayList<Profile> out = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         boolean adult = false;
@@ -360,11 +413,11 @@ final class Profiles {
                 if (p.kind == Kind.ADULT) adult = true;
             }
         }
-        if (!adult) return defaultRegistry();
+        if (!adult) return defaultRegistry(words);
         return out;
     }
 
-    private static Profile parseRecord(String line) {
+    private static Profile parseRecord(Words words, String line) {
         String[] fields = line.split("\\|", -1);
         if (fields.length != 10) return null;
         String id = unescape(fields[0]);
@@ -406,8 +459,9 @@ final class Profiles {
             }
         }
         return new Profile(
+                words,
                 id,
-                cleanName(name, id.equals(DEFAULT_ID) ? DEFAULT_NAME : "Profile"),
+                name,
                 kind,
                 order,
                 hidden,
@@ -432,8 +486,8 @@ final class Profiles {
     }
 
     /** Appends a valid, unique profile; returns an unchanged copy on any invalid/over-cap add. */
-    static ArrayList<Profile> add(List<Profile> profiles, Profile profile) {
-        ArrayList<Profile> out = sanitize(profiles);
+    static ArrayList<Profile> add(Words words, List<Profile> profiles, Profile profile) {
+        ArrayList<Profile> out = sanitize(words, profiles);
         if (profile == null || out.size() >= MAX_PROFILES) return out;
         if (!validId(profile.id) || find(out, profile.id) != null) return out;
         out.add(profile);
@@ -441,8 +495,8 @@ final class Profiles {
     }
 
     /** Renames a profile; invalid id/name leaves the registry unchanged. */
-    static ArrayList<Profile> rename(List<Profile> profiles, String id, String name) {
-        ArrayList<Profile> out = sanitize(profiles);
+    static ArrayList<Profile> rename(Words words, List<Profile> profiles, String id, String name) {
+        ArrayList<Profile> out = sanitize(words, profiles);
         String cleaned = cleanName(name);
         if (cleaned == null) return out;
         for (int i = 0; i < out.size(); i++)
@@ -451,19 +505,19 @@ final class Profiles {
     }
 
     /** Deletes a profile; refuses to remove the last adult, leaving the registry unchanged. */
-    static ArrayList<Profile> delete(List<Profile> profiles, String id) {
-        ArrayList<Profile> out = sanitize(profiles);
+    static ArrayList<Profile> delete(Words words, List<Profile> profiles, String id) {
+        ArrayList<Profile> out = sanitize(words, profiles);
         Profile target = find(out, id);
         if (target == null) return out;
         if (target.kind == Kind.ADULT && adultCount(out) <= 1) return out;
         out.remove(target);
-        if (adultCount(out) == 0) return sanitize(out);
+        if (adultCount(out) == 0) return sanitize(words, out);
         return out;
     }
 
     /** Updates a profile's fields/kind; refuses unknown ids and removing the last adult. */
-    static ArrayList<Profile> update(List<Profile> profiles, Profile updated) {
-        ArrayList<Profile> out = sanitize(profiles);
+    static ArrayList<Profile> update(Words words, List<Profile> profiles, Profile updated) {
+        ArrayList<Profile> out = sanitize(words, profiles);
         if (updated == null || !validId(updated.id)) return out;
         int index = -1;
         for (int i = 0; i < out.size(); i++) if (updated.id.equals(out.get(i).id)) index = i;
@@ -475,11 +529,11 @@ final class Profiles {
     }
 
     /** Changes one profile's kind through {@link #update}, keeping the last-adult invariant. */
-    static ArrayList<Profile> setKind(List<Profile> profiles, String id, Kind kind) {
-        ArrayList<Profile> out = sanitize(profiles);
+    static ArrayList<Profile> setKind(Words words, List<Profile> profiles, String id, Kind kind) {
+        ArrayList<Profile> out = sanitize(words, profiles);
         Profile target = find(out, id);
         if (target == null || kind == null) return out;
-        return update(out, target.withKind(kind));
+        return update(words, out, target.withKind(kind));
     }
 
     static int adultCount(List<Profile> profiles) {

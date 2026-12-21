@@ -42,7 +42,7 @@ final class PrefsMigration {
         }
     }
 
-    static Plan plan(int version, Map<String, ?> snapshot) {
+    static Plan plan(Words words, int version, Map<String, ?> snapshot) {
         Plan p = new Plan();
         if (version >= SCHEMA) return p;
         HashMap<String, Object> snap = new HashMap<>();
@@ -87,12 +87,13 @@ final class PrefsMigration {
                 snap.put("home_layout", layout);
             }
         }
-        if (version < 4) migrateProfiles(p, snap);
+        if (version < 4) migrateProfiles(words, p, snap);
         p.put("v", SCHEMA);
         return p;
     }
 
-    private static void migrateProfiles(Plan p, Map<String, Object> snap) {
+    private static void migrateProfiles(
+            Words words, Plan p, Map<String, Object> snap) {
         HashMap<String, Object> base = new HashMap<>();
         for (String key : ProfileKeys.PERSONAL_KEYS) {
             if (!snap.containsKey(key)) continue;
@@ -110,8 +111,9 @@ final class PrefsMigration {
         if (!(saved instanceof String) || ((String) saved).trim().isEmpty()) {
             Profiles.Profile me =
                     new Profiles.Profile(
+                            words,
                             Profiles.DEFAULT_ID,
-                            Profiles.DEFAULT_NAME,
+                            Profiles.defaultName(words),
                             Profiles.Kind.ADULT,
                             strVal(base.get("order"), ""),
                             setVal(base.get("hidden")),
@@ -120,7 +122,7 @@ final class PrefsMigration {
                             strVal(base.get("layout_size"), null),
                             intVal(base.get("wallpaper"), DEFAULT_WALLPAPER),
                             strVal(base.get("name"), ""));
-            String encoded = Profiles.encode(Collections.singletonList(me));
+            String encoded = Profiles.encode(words, Collections.singletonList(me));
             p.put(ProfileKeys.PROFILES, encoded);
             snap.put(ProfileKeys.PROFILES, encoded);
         }

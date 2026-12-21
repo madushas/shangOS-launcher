@@ -111,8 +111,15 @@ final class UpNextWidget extends Widget {
             i.key = "app:" + pkg;
             i.title = AppOrder.label(host.prefs(), a);
             long at = recent.at;
-            i.line = at > 0 ? ago(words, at) : words.stringName("recent_recently_used");
-            i.detail = at > 0 ? opened(words, at) : words.stringName("recent_recently_used");
+            long now = System.currentTimeMillis();
+            i.line =
+                    at > 0
+                            ? Recency.upNextAgo(words, now, at)
+                            : words.stringName("recent_recently_used");
+            i.detail =
+                    at > 0
+                            ? Recency.upNextOpened(words, now, at)
+                            : words.stringName("recent_recently_used");
             items.add(i);
             room--;
         }
@@ -167,24 +174,6 @@ final class UpNextWidget extends Widget {
 
     static String join(String a, String b) {
         return Resume.join(a, b);
-    }
-
-    static String ago(Words words, long at) {
-        long m = Math.max(0, (System.currentTimeMillis() - at) / 60000);
-        if (m < 2) return words.stringName("upnext_just_now");
-        if (m < 60) return words.pluralName("upnext_min_ago", (int) m, m);
-        if (m < 1440) return words.pluralName("upnext_hour_ago", (int) m, m / 60);
-        long d = m / 1440;
-        return d == 1
-                ? words.stringName("upnext_yesterday")
-                : words.pluralName("upnext_days_ago", (int) d, d);
-    }
-
-    static String opened(Words words, long at) {
-        long m = Math.max(0, (System.currentTimeMillis() - at) / 60000);
-        if (m < 2) return words.stringName("upnext_opened_just_now");
-        if (m < 2880) return words.stringName("upnext_opened_yesterday");
-        return words.stringName("upnext_opened_ago", ago(words, at));
     }
 
     /** Rebuilds the cards only when the list changed, and keeps focus on the same slot. */

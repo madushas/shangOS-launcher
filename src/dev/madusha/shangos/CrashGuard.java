@@ -65,8 +65,8 @@ final class CrashGuard {
      * Call first in {@code onCreate}. Starts writing crashes down and, if shangOS crashed too often
      * just now, opens the TV's own home instead; true then means: finish and do nothing else.
      */
-    static boolean begin(Activity activity) {
-        Prefs prefs = Prefs.of(activity);
+    static boolean begin(Activity activity, Words words) {
+        Prefs prefs = Prefs.of(activity, words);
         if (!installed) {
             installed = true;
             final Thread.UncaughtExceptionHandler previous =

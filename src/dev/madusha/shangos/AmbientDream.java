@@ -100,7 +100,7 @@ public class AmbientDream extends DreamService {
 
     private void build() {
         int width = getResources().getDisplayMetrics().widthPixels;
-        Prefs prefs = Prefs.of(this);
+        Prefs prefs = Prefs.of(this, Ui.words(this));
         LookPreset look = LookPreset.from(prefs.look());
         Ui ui = new Ui(this, 960f, look); // 960 design units across, as everywhere
         root = new FrameLayout(this);

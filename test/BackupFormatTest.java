@@ -14,6 +14,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 public class BackupFormatTest {
+    private static final Words W = TestStrings.words();
     private static Set<String> set(String... values) {
         return new HashSet<>(Arrays.asList(values));
     }
@@ -27,10 +28,10 @@ public class BackupFormatTest {
     private static Map<String, Object> sampleSettings() {
         TreeMap<String, Object> map = new TreeMap<>();
         ArrayList<Profiles.Profile> profiles = new ArrayList<>();
-        profiles.add(new Profiles.Profile("me", "Me", Profiles.Kind.ADULT));
-        profiles.add(new Profiles.Profile("kid1", "Kids", Profiles.Kind.KID));
+        profiles.add(new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT));
+        profiles.add(new Profiles.Profile(W, "kid1", "Kids", Profiles.Kind.KID));
         map.put("active_profile", "me");
-        map.put("profiles", Profiles.encode(profiles));
+        map.put("profiles", Profiles.encode(W, profiles));
         map.put("ambient", Boolean.FALSE);
         map.put("clock", Boolean.FALSE);
         map.put("motion", Boolean.TRUE);
@@ -863,9 +864,9 @@ public class BackupFormatTest {
     public void restoreSettingsIsExactForWhitelistedKeysAndPreservesExcludedData() {
         FakePrefs f = new FakePrefs();
         String meRegistry =
-                Profiles.encode(
+                Profiles.encode(W,
                         Collections.singletonList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT)));
+                                new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT)));
         f.data.put("v", Prefs.SCHEMA);
         f.data.put("profiles", meRegistry);
         f.data.put("active_profile", "me");
@@ -886,7 +887,7 @@ public class BackupFormatTest {
         f.data.put("asked_listings", true);
         f.data.put("last_seen_version", "0.8.3");
         f.data.put("restore_txn", "old-txn");
-        Prefs p = new Prefs(f);
+        Prefs p = new Prefs(W, f);
         Map<String, Object> backup = new TreeMap<>();
         backup.put("profiles", meRegistry);
         backup.put("active_profile", "me");
@@ -932,7 +933,7 @@ public class BackupFormatTest {
         f.data.put("v", Prefs.SCHEMA);
         f.data.put("p.me.name", "Keep");
         f.data.put("crashes", "1234");
-        Prefs p = new Prefs(f);
+        Prefs p = new Prefs(W, f);
         HashMap<String, Object> before = new HashMap<>(f.data);
         HashMap<String, Object> excluded = new HashMap<>();
         excluded.put("p.me.name", "Changed");
@@ -981,15 +982,15 @@ public class BackupFormatTest {
         f.data.put("v", Prefs.SCHEMA);
         f.data.put(
                 "profiles",
-                Profiles.encode(
+                Profiles.encode(W,
                         Collections.singletonList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT))));
+                                new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT))));
         f.data.put("active_profile", "me");
         f.data.put("p.me.name", "Existing");
         f.data.put("p.me.hidden", set("keep"));
         f.data.put("clock", false);
         f.data.put("recent", "pkg:5");
-        Prefs p = new Prefs(f);
+        Prefs p = new Prefs(W, f);
         HashMap<String, Object> before = new HashMap<>(f.data);
         // Malformed settings text never reaches Prefs.restoreSettings.
         try {
@@ -1029,7 +1030,7 @@ public class BackupFormatTest {
     @Test
     public void prefsBackupRoundTripRestoresAccessors() throws Exception {
         FakePrefs sourcePrefs = new FakePrefs();
-        Prefs source = new Prefs(sourcePrefs);
+        Prefs source = new Prefs(W, sourcePrefs);
         source.setName("Alex ✓");
         source.setFlag(Prefs.CLOCK, false);
         source.setWallpaper(5);
@@ -1060,7 +1061,7 @@ public class BackupFormatTest {
         source.setLastSeenVersion("0.8.3");
         source.setPinHash("me", "never-backed-up");
         Profiles.Profile kid =
-                new Profiles.Profile(
+                new Profiles.Profile(W,
                         "kid1",
                         "Kids",
                         Profiles.Kind.KID,
@@ -1095,7 +1096,7 @@ public class BackupFormatTest {
         FakePrefs destPrefs = new FakePrefs();
         destPrefs.data.put("recent", "old:9");
         destPrefs.data.put("crashes", "999");
-        Prefs dest = new Prefs(destPrefs);
+        Prefs dest = new Prefs(W, destPrefs);
         dest.restoreSettings(decoded);
         assertEquals("Alex ✓", dest.name());
         assertFalse(dest.clock());
@@ -1159,7 +1160,7 @@ public class BackupFormatTest {
         String text = BackupFormat.encodeSettings(legacy);
         Map<String, Object> decoded = BackupFormat.decodeSettings(text);
         FakePrefs destPrefs = new FakePrefs();
-        Prefs dest = new Prefs(destPrefs);
+        Prefs dest = new Prefs(W, destPrefs);
         dest.restoreSettings(decoded);
         assertEquals("Old name", dest.name());
         assertEquals(set("com.old.pkg"), dest.hidden());
@@ -1174,15 +1175,15 @@ public class BackupFormatTest {
     @Test
     public void restoreRejectsMalformedProfileStateAndLegacyHybridsBeforeChanges() {
         String meRegistry =
-                Profiles.encode(
+                Profiles.encode(W,
                         Collections.singletonList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT)));
+                                new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT)));
         String registry =
-                Profiles.encode(
+                Profiles.encode(W,
                         Arrays.asList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT),
-                                new Profiles.Profile("alex", "Alex", Profiles.Kind.ADULT),
-                                new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+                                new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT),
+                                new Profiles.Profile(W, "alex", "Alex", Profiles.Kind.ADULT),
+                                new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
         String kidOnly = "kid|Kid|kid||||widgets|comfortable|0|";
         StringBuilder overCap = new StringBuilder(meRegistry);
         for (int i = 1; i <= Profiles.MAX_PROFILES + 2; i++)
@@ -1196,7 +1197,7 @@ public class BackupFormatTest {
         f.data.put("profiles", meRegistry);
         f.data.put("active_profile", "me");
         f.data.put("p.me.name", "Keep");
-        Prefs p = new Prefs(f);
+        Prefs p = new Prefs(W, f);
         HashMap<String, Object> before = new HashMap<>(f.data);
         ArrayList<Map<String, Object>> bad = new ArrayList<>();
         bad.add(map("profiles", meRegistry, "active_profile", "ME"));
@@ -1245,11 +1246,11 @@ public class BackupFormatTest {
     @Test
     public void legacyKeysMapToRestoredRegistryActiveAdult() {
         String registry =
-                Profiles.encode(
+                Profiles.encode(W,
                         Arrays.asList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT),
-                                new Profiles.Profile("alex", "Alex", Profiles.Kind.ADULT),
-                                new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+                                new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT),
+                                new Profiles.Profile(W, "alex", "Alex", Profiles.Kind.ADULT),
+                                new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
         Map<String, Object> values =
                 map(
                         "profiles",
@@ -1263,7 +1264,7 @@ public class BackupFormatTest {
                         "wallpaper",
                         3);
         FakePrefs f = new FakePrefs();
-        Prefs p = new Prefs(f);
+        Prefs p = new Prefs(W, f);
         p.restoreSettings(values);
         assertEquals("alex", p.activeProfile());
         assertEquals("Alex", p.currentProfile().name);
@@ -1275,14 +1276,14 @@ public class BackupFormatTest {
         assertFalse(f.contains("name"));
         // With a kid active, legacy personalisation still maps to the restored adult profile.
         String kidActive =
-                Profiles.encode(
+                Profiles.encode(W,
                         Arrays.asList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT),
-                                new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+                                new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT),
+                                new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
         Map<String, Object> kidValues =
                 map("profiles", kidActive, "active_profile", "kid", "name", "Family greeting");
         FakePrefs g = new FakePrefs();
-        Prefs q = new Prefs(g);
+        Prefs q = new Prefs(W, g);
         q.restoreSettings(kidValues);
         assertEquals("kid", q.activeProfile());
         assertEquals("Family greeting", g.getString("p.me.name", ""));
@@ -1295,7 +1296,7 @@ public class BackupFormatTest {
     public void languageSettingIsWhitelistedAndRoundTrips() throws Exception {
         assertEquals(BackupFormat.Kind.STRING, BackupFormat.kindOf("language"));
         FakePrefs f = new FakePrefs();
-        Prefs p = new Prefs(f);
+        Prefs p = new Prefs(W, f);
         p.setLanguage("en");
         Map<String, Object> out = BackupFormat.collect(p.backupMap());
         assertEquals("en", out.get("language"));
@@ -1306,17 +1307,17 @@ public class BackupFormatTest {
         Map<String, Object> back =
                 BackupFormat.decodeSettings(BackupFormat.encodeSettings(unknown));
         assertEquals("xx-unknown", back.get("language"));
-        Prefs restored = new Prefs(new FakePrefs());
+        Prefs restored = new Prefs(W, new FakePrefs());
         restored.restoreSettings(back);
         assertEquals("", restored.language());
         Map<String, Object> english = new HashMap<>();
         english.put("language", "en");
-        Prefs restoredEnglish = new Prefs(new FakePrefs());
+        Prefs restoredEnglish = new Prefs(W, new FakePrefs());
         restoredEnglish.restoreSettings(english);
         assertEquals("en", restoredEnglish.language());
         Map<String, Object> pseudo = new HashMap<>();
         pseudo.put("language", "en-XA");
-        Prefs restoredPseudo = new Prefs(new FakePrefs());
+        Prefs restoredPseudo = new Prefs(W, new FakePrefs());
         restoredPseudo.restoreSettings(pseudo);
         assertEquals("pseudo stays debug-only and falls back to system in release", "", restoredPseudo.language());
     }

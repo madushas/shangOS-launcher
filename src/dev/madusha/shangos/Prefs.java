@@ -32,17 +32,17 @@ final class Prefs {
     private static final String FRESH_INSTALL = "fresh_install";
 
     private final SharedPreferences sp;
+    private final Words words;
     private final boolean priorState;
 
-    Prefs(SharedPreferences sp) {
+    Prefs(Words words, SharedPreferences sp) {
         this.sp = sp;
+        this.words = words;
         this.priorState = detectPriorState(sp);
-        migrate(sp);
+        migrate(sp, words);
     }
 
-    boolean hasPriorState() {
-        return priorState;
-    }
+    boolean hasPriorState() { return priorState; }
 
     private static boolean detectPriorState(SharedPreferences sp) {
         Map<String, ?> all = sp.getAll();
@@ -53,8 +53,8 @@ final class Prefs {
         return !all.containsKey(FRESH_INSTALL);
     }
 
-    static Prefs of(Context context) {
-        return new Prefs(context.getSharedPreferences("shangos", Context.MODE_PRIVATE));
+    static Prefs of(Context context, Words words) {
+        return new Prefs(words, context.getSharedPreferences("shangos", Context.MODE_PRIVATE));
     }
 
     /**
@@ -69,10 +69,10 @@ final class Prefs {
     }
 
     /** Brings older data up to {@link #SCHEMA}; newer data (a downgrade) is left alone. */
-    static void migrate(SharedPreferences sp) {
+    static void migrate(SharedPreferences sp, Words words) {
         int version = sp.getInt("v", 0);
         if (version >= SCHEMA) return;
-        PrefsMigration.Plan plan = PrefsMigration.plan(version, sp.getAll());
+        PrefsMigration.Plan plan = PrefsMigration.plan(words, version, sp.getAll());
         SharedPreferences.Editor e = sp.edit();
         for (String key : plan.removes) e.remove(key);
         for (Map.Entry<String, Object> entry : plan.puts.entrySet())
@@ -469,19 +469,21 @@ final class Prefs {
     // ---- Profiles (schema 4; pure model/codec in Profiles) ----
     List<Profiles.Profile> profiles() {
         String saved = sp.getString(ProfileKeys.PROFILES, "");
-        List<Profiles.Profile> hydrated = ProfileKeys.hydrate(sp.getAll(), Profiles.parse(saved));
-        String encoded = Profiles.encode(hydrated);
+        List<Profiles.Profile> hydrated =
+                ProfileKeys.hydrate(sp.getAll(), Profiles.parse(words, saved), words);
+        String encoded = Profiles.encode(words, hydrated);
         if (!encoded.equals(saved)) sp.edit().putString(ProfileKeys.PROFILES, encoded).apply();
         return hydrated;
     }
 
     void saveProfiles(List<Profiles.Profile> profiles) {
         boolean deliberate = Profiles.isValid(profiles);
-        String encoded = Profiles.encode(profiles);
+        String encoded = Profiles.encode(words, profiles);
         SharedPreferences.Editor e = sp.edit().putString(ProfileKeys.PROFILES, encoded);
         if (deliberate) {
-            List<Profiles.Profile> next = Profiles.parse(encoded);
-            List<Profiles.Profile> old = Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
+            List<Profiles.Profile> next = Profiles.parse(words, encoded);
+            List<Profiles.Profile> old =
+                    Profiles.parse(words, sp.getString(ProfileKeys.PROFILES, ""));
             for (Profiles.Profile p : old)
                 if (p != null && Profiles.find(next, p.id) == null) {
                     removeProfileKeys(e, p.id);
@@ -501,7 +503,8 @@ final class Prefs {
 
     /** The active profile id; missing/invalid ids fall back to "me" or another adult. */
     String activeProfile() {
-        List<Profiles.Profile> list = Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
+        List<Profiles.Profile> list =
+                Profiles.parse(words, sp.getString(ProfileKeys.PROFILES, ""));
         return Profiles.activeId(list, sp.getString(ProfileKeys.ACTIVE_PROFILE, ""));
     }
 
@@ -513,7 +516,7 @@ final class Prefs {
     Profiles.Profile currentProfile() {
         List<Profiles.Profile> list = profiles();
         Profiles.Profile found = Profiles.find(list, activeProfile());
-        return found == null ? Profiles.defaultProfile() : found;
+        return found == null ? Profiles.defaultProfile(words) : found;
     }
 
     boolean createProfile(Profiles.Profile profile) {
@@ -522,10 +525,10 @@ final class Prefs {
                 || !Profiles.validId(profile.id)
                 || Profiles.find(list, profile.id) != null
                 || list.size() >= Profiles.MAX_PROFILES) return false;
-        List<Profiles.Profile> next = Profiles.add(list, profile);
+        List<Profiles.Profile> next = Profiles.add(words, list, profile);
         if (next.size() == list.size()) return false;
         SharedPreferences.Editor e =
-                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
+                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(words, next));
         writeProfile(e, profile);
         e.apply();
         return true;
@@ -549,10 +552,10 @@ final class Prefs {
     }
 
     boolean updateProfile(Profiles.Profile updated) {
-        List<Profiles.Profile> next = Profiles.update(profiles(), updated);
+        List<Profiles.Profile> next = Profiles.update(words, profiles(), updated);
         if (updated == null || !updated.equals(Profiles.find(next, updated.id))) return false;
         SharedPreferences.Editor e =
-                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
+                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(words, next));
         writeProfile(e, updated);
         e.apply();
         return true;
@@ -563,10 +566,10 @@ final class Prefs {
         Profiles.Profile target = Profiles.find(list, id);
         if (target == null) return false;
         if (target.kind == Profiles.Kind.ADULT && Profiles.adultCount(list) <= 1) return false;
-        List<Profiles.Profile> next = Profiles.delete(list, id);
+        List<Profiles.Profile> next = Profiles.delete(words, list, id);
         if (next.size() == list.size()) return false;
         SharedPreferences.Editor e =
-                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
+                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(words, next));
         removeProfileKeys(e, id);
         if (id.equals(sp.getString(ProfileKeys.ACTIVE_PROFILE, "")))
             e.putString(ProfileKeys.ACTIVE_PROFILE, Profiles.activeFallback(next));
@@ -655,7 +658,7 @@ final class Prefs {
     }
 
     private SharedPreferences.Editor restoreEditor(Map<String, Object> values) {
-        TreeMap<String, Object> normalized = RestoreSettings.normalize(values);
+        TreeMap<String, Object> normalized = RestoreSettings.normalize(words, values);
         SharedPreferences.Editor e = sp.edit();
         Map<String, ?> all = sp.getAll();
         if (all != null)

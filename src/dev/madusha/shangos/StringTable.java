@@ -16,6 +16,10 @@ final class StringTable {
                 return R.string.app_name;
             case "power_service_description":
                 return R.string.power_service_description;
+            case "profiles_default_name":
+                return R.string.profiles_default_name;
+            case "profiles_fallback_name":
+                return R.string.profiles_fallback_name;
             case "common_add":
                 return R.string.common_add;
             case "common_allowed":
@@ -1142,8 +1146,6 @@ final class StringTable {
                 return R.string.folder_empty;
             case "apps_drag_move":
                 return R.string.apps_drag_move;
-            case "app_tile_organize_description":
-                return R.string.app_tile_organize_description;
             case "app_tile_open_description":
                 return R.string.app_tile_open_description;
             case "app_tile_move_ok":

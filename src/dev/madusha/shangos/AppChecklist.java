@@ -34,7 +34,9 @@ final class AppChecklist {
         if (activity.isDestroyed() || activity.isFinishing()) return;
         Profiles.Profile profile = Profiles.find(prefs.profiles(), profileId);
         String name =
-                profile == null ? ui.string(R.string.profile_settings_this_profile) : profile.name;
+                profile == null
+                        ? ui.string(R.string.profile_settings_this_profile)
+                        : Profiles.displayName(profile, ui);
         Set<String> selected =
                 new LinkedHashSet<>(kidAllowed ? prefs.kidAllowed(profileId) : prefs.lockedApps(profileId));
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));

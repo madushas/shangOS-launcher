@@ -27,6 +27,33 @@ final class Recency {
         return 0;
     }
 
+    /**
+     * Up Next's relative time: "Just now", "12 min ago", "2 h ago", "Yesterday", "3 days ago".
+     * The plural quantity is always the count being formatted (hours use whole hours, not minutes).
+     */
+    static String upNextAgo(Words words, long now, long then) {
+        long m = Math.max(0, (now - then) / MINUTE);
+        if (m < 2) return words.stringName("upnext_just_now");
+        if (m < 60) return words.pluralName("upnext_min_ago", (int) m, m);
+        if (m < 1440) {
+            int hours = (int) (m / 60);
+            return words.pluralName("upnext_hour_ago", hours, hours);
+        }
+        long days = m / 1440;
+        return days == 1
+                ? words.stringName("upnext_yesterday")
+                : words.pluralName("upnext_days_ago", (int) days, days);
+    }
+
+    /** Up Next's "Opened ..." phrase, using {@link #upNextAgo} and exact singular wording. */
+    static String upNextOpened(Words words, long now, long then) {
+        long m = Math.max(0, (now - then) / MINUTE);
+        if (m < 2) return words.stringName("upnext_opened_just_now");
+        if (m < 1440) return words.stringName("upnext_opened_ago", upNextAgo(words, now, then));
+        if (m < 2880) return words.stringName("upnext_opened_yesterday");
+        return words.stringName("upnext_opened_ago", upNextAgo(words, now, then));
+    }
+
     static String describe(Words words, long now, long then) {
         if (then <= 0) return words.stringName("recency_never");
         long age = now - then;

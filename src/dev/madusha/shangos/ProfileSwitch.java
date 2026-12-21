@@ -93,7 +93,8 @@ final class ProfileSwitch {
                             KidPolicy.isAdult(p)
                                     ? R.string.profile_kind_adult
                                     : R.string.profile_kind_kid);
-            String rowTitle = (now ? "\u2713 " : "") + p.name;
+            String rowTitle =
+                    (now ? "\u2713 " : "") + Profiles.displayName(p, ui);
             String value = now ? ui.string(R.string.profile_switch_current, kind) : kind;
             View row = overlays.valueRow(list, rowTitle, () -> value, () -> choose(p.id), () -> {});
             rows.add(row);
@@ -165,21 +166,27 @@ final class ProfileSwitch {
             case VERIFY_CURRENT:
                 host.verify(
                         current.id,
-                        ui.string(R.string.profile_switch_switch_to, target.name),
+                        ui.string(
+                                R.string.profile_switch_switch_to,
+                                Profiles.displayName(target, ui)),
                         () -> host.switchTo(target.id),
                         this::reopenAfterCancel);
                 return;
             case VERIFY_TARGET:
                 host.verify(
                         target.id,
-                        ui.string(R.string.profile_switch_switch_to, target.name),
+                        ui.string(
+                                R.string.profile_switch_switch_to,
+                                Profiles.displayName(target, ui)),
                         () -> host.switchTo(target.id),
                         this::reopenAfterCancel);
                 return;
             case BLOCK_CURRENT_NO_PIN:
                 overlays.notice(
                         ui.string(R.string.profile_settings_set_parent_pin_title),
-                        ui.string(R.string.profile_switch_block_current_no_pin, current.name));
+                        ui.string(
+                            R.string.profile_switch_block_current_no_pin,
+                            Profiles.displayName(current, ui)));
                 return;
             case BLOCK_KID_TO_KID:
                 overlays.notice(
@@ -189,7 +196,9 @@ final class ProfileSwitch {
             case BLOCK_TARGET_NO_PIN:
                 overlays.notice(
                         ui.string(R.string.profile_switch_block_target_title),
-                        ui.string(R.string.profile_switch_block_target_no_pin, target.name));
+                        ui.string(
+                                R.string.profile_switch_block_target_no_pin,
+                                Profiles.displayName(target, ui)));
                 return;
             case BLOCKED:
             default:

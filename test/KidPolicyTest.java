@@ -7,12 +7,13 @@ import org.junit.Test;
 import java.util.*;
 
 public class KidPolicyTest {
+    private static final Words W = TestStrings.words();
     private static Profiles.Profile adult() {
-        return new Profiles.Profile("me", "Me", Profiles.Kind.ADULT);
+        return new Profiles.Profile(W, "me", "Me", Profiles.Kind.ADULT);
     }
 
     private static Profiles.Profile kid(Set<String> hidden) {
-        return new Profiles.Profile(
+        return new Profiles.Profile(W,
                 "kid", "Kid", Profiles.Kind.KID, "", hidden, "", null, null, 0, "");
     }
 
@@ -36,7 +37,7 @@ public class KidPolicyTest {
         assertTrue(
                 "null-kind profile fails closed to kid with no allowlist",
                 KidPolicy.visibleApps(
-                                new Profiles.Profile("x", "X", null), Collections.emptySet(), all)
+                                new Profiles.Profile(W, "x", "X", null), Collections.emptySet(), all)
                         .isEmpty());
         Set<String> hidden = Collections.singleton("com.hidden");
         Profiles.Profile kidHidden = kid(hidden);

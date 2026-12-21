@@ -106,14 +106,15 @@ final class ProfileKeys {
      * falling back to each registry profile's stored field when a key is absent or mistyped.
      */
     static ArrayList<Profiles.Profile> hydrate(
-            Map<String, ?> all, List<Profiles.Profile> profiles) {
+            Map<String, ?> all, List<Profiles.Profile> profiles, Words words) {
         ArrayList<Profiles.Profile> out = new ArrayList<>();
         if (profiles == null) return out;
-        for (Profiles.Profile p : profiles) if (p != null) out.add(hydrate(all, p));
+        for (Profiles.Profile p : profiles) if (p != null) out.add(hydrate(all, p, words));
         return out;
     }
 
-    private static Profiles.Profile hydrate(Map<String, ?> all, Profiles.Profile p) {
+    private static Profiles.Profile hydrate(
+            Map<String, ?> all, Profiles.Profile p, Words words) {
         if (all == null) return p;
         String order = string(all, p.id, "order", p.order);
         Set<String> hidden = strings(all, p.id, "hidden", p.hidden);
@@ -123,6 +124,7 @@ final class ProfileKeys {
         int wallpaper = integer(all, p.id, "wallpaper", p.wallpaper);
         String greeting = string(all, p.id, "name", p.greeting);
         return new Profiles.Profile(
+                words,
                 p.id,
                 p.name,
                 p.kind,

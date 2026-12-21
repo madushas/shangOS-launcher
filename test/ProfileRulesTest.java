@@ -10,12 +10,13 @@ import java.util.Set;
 import org.junit.Test;
 
 public class ProfileRulesTest {
+    private static final Words W = TestStrings.words();
     private static Profiles.Profile adult(String id) {
-        return new Profiles.Profile(id, "Adult", Profiles.Kind.ADULT);
+        return new Profiles.Profile(W, id, "Adult", Profiles.Kind.ADULT);
     }
 
     private static Profiles.Profile kid(String id) {
-        return new Profiles.Profile(id, "Kid", Profiles.Kind.KID);
+        return new Profiles.Profile(W, id, "Kid", Profiles.Kind.KID);
     }
 
     @Test
@@ -53,7 +54,7 @@ public class ProfileRulesTest {
         assertEquals(
                 ProfileRules.Switch.BLOCKED,
                 ProfileRules.switchAction(
-                        new Profiles.Profile("Bad", "Bad", Profiles.Kind.ADULT), kid, true, true));
+                        new Profiles.Profile(W, "Bad", "Bad", Profiles.Kind.ADULT), kid, true, true));
     }
 
     @Test
@@ -88,7 +89,7 @@ public class ProfileRulesTest {
                 ProfileRules.launch(me, "bad\npkg", allowed, locked, false));
         // Hidden kid apps are blocked by KidPolicy.canLaunch.
         Profiles.Profile hiddenKid =
-                new Profiles.Profile(
+                new Profiles.Profile(W,
                         "kid",
                         "Kid",
                         Profiles.Kind.KID,
