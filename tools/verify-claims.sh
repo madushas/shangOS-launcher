@@ -3,13 +3,15 @@
 # Portable bash + python3, no network, safe from any cwd. Wired into tools/lint.sh.
 #
 # Checked here (not duplicated from lint/audit): AndroidManifest uses-permission list and every
-# exported/non-exported component + protection permission; Net JSON hosts/paths and hard-coded host
-# literals; update check has no browser/download/install flow; BackupFormat whitelist excludes
-# PIN/restore/cache/receipt keys and ProfileKeys.isBackupBase keeps PINs out; SharedPreferences only
-# in Prefs and sockets only in Net; README/website privacy source/generated claims (no accounts/ads,
-# offline no INTERNET, three optional network features + hosts, poster defaults, update check no
-# download/browser, PIN/Kids launcher-level limits, backup unencrypted/PIN exclusion) and app
-# strings; then runs tools/privacy-scan.sh. Layout/size/colour/string checks stay in tools/lint.sh.
+# activity/activity-alias/service/provider/receiver component (exact list including multiplicity,
+# no duplicates) + protection permission; Net JSON hosts/paths and hard-coded host literals; update
+# check has no browser/download/install flow; BackupFormat whitelist excludes PIN/restore/cache/
+# receipt keys and ProfileKeys.isBackupBase keeps PINs out; SharedPreferences only in Prefs and
+# sockets only in Net (comment- and string-aware Java comment stripping before scans);
+# README/website privacy source/generated claims (no accounts/ads, offline no INTERNET, three
+# optional network features + hosts, poster defaults, update check no download/browser, PIN/Kids
+# launcher-level limits, backup unencrypted/PIN exclusion) and app strings; then runs
+# tools/privacy-scan.sh. Layout/size/colour/string checks stay in tools/lint.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -58,13 +60,58 @@ def norm(text):
     return re.sub(r"\s+", " ", text).lower()
 
 
-def strip_comment_lines(text):
+def strip_java_comments(text):
+    """Replaces // and /* */ comments with spaces, keeping string/char literals intact."""
     out = []
-    for line in text.splitlines():
-        if re.match(r"^\s*(//|\*|/\*)", line):
-            continue
-        out.append(line)
-    return "\n".join(out)
+    i = 0
+    n = len(text)
+    state = "code"
+    while i < n:
+        c = text[i]
+        if state == "code":
+            if c == "/" and i + 1 < n and text[i + 1] == "/":
+                state = "line"
+                out.append("  ")
+                i += 2
+            elif c == "/" and i + 1 < n and text[i + 1] == "*":
+                state = "block"
+                out.append("  ")
+                i += 2
+            elif c == '"':
+                state = "string"
+                out.append(c)
+                i += 1
+            elif c == "'":
+                state = "char"
+                out.append(c)
+                i += 1
+            else:
+                out.append(c)
+                i += 1
+        elif state == "line":
+            if c == "\n":
+                state = "code"
+                out.append("\n")
+            else:
+                out.append(" ")
+            i += 1
+        elif state == "block":
+            if c == "*" and i + 1 < n and text[i + 1] == "/":
+                state = "code"
+                out.append("  ")
+                i += 2
+            else:
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+        else:
+            out.append(c)
+            i += 1
+            if c == "\\" and i < n:
+                out.append(text[i])
+                i += 1
+            elif (state == "string" and c == '"') or (state == "char" and c == "'"):
+                state = "code"
+    return "".join(out)
 
 
 # ---- manifest: exact permission and component lists ----
@@ -98,7 +145,7 @@ try:
     components = []
     for e in mroot.iter():
         tag = e.tag.split("}")[-1]
-        if tag in ("activity", "service", "provider", "receiver"):
+        if tag in ("activity", "activity-alias", "service", "provider", "receiver"):
             name = e.get(AND + "name", "")
             exported = e.get(AND + "exported")
             permission = e.get(AND + "permission") or "-"
@@ -106,11 +153,14 @@ try:
                 "%s %s exported=%s permission=%s"
                 % (tag, name, "absent" if exported is None else exported, permission)
             )
-    missing = sorted(set(expected_components) - set(components))
-    unexpected = sorted(set(components) - set(expected_components))
-    check(not missing and not unexpected,
-          "manifest components match the expected activity/provider/services/no receiver",
-          "missing=%s unexpected=%s" % (missing, unexpected))
+    expected_sorted = sorted(expected_components)
+    components_sorted = sorted(components)
+    missing = sorted(set(expected_sorted) - set(components_sorted))
+    unexpected = sorted(set(components_sorted) - set(expected_sorted))
+    duplicates = sorted({item for item in components_sorted if components_sorted.count(item) > 1})
+    check(components_sorted == expected_sorted,
+          "manifest components match the expected activity/provider/services/no receiver/alias (no duplicates)",
+          "missing=%s unexpected=%s duplicates=%s" % (missing, unexpected, duplicates))
 except Exception as exc:
     fail("AndroidManifest.xml parses", exc)
 
@@ -122,23 +172,20 @@ if len(src_files) < 10:
         print("%s\t%s\t%s" % (status, desc, detail))
     sys.exit(0)
 
-# ---- ownership: SharedPreferences only in Prefs, sockets only in Net ----
-bad = [p.name for p in src_files
-       if p.name != "Prefs.java"
-       and re.search(r"SharedPreferences|getSharedPreferences", p.read_text(encoding="utf-8"))]
+# ---- ownership: SharedPreferences only in Prefs, sockets only in Net (comment-aware) ----
+src_code = {p.name: strip_java_comments(p.read_text(encoding="utf-8")) for p in src_files}
+bad = [name for name in sorted(src_code)
+       if name != "Prefs.java"
+       and re.search(r"SharedPreferences|getSharedPreferences", src_code[name])]
 check(not bad, "SharedPreferences is used only in Prefs.java", ", ".join(bad))
 
 socket_pattern = (r"HttpURLConnection|HttpsURLConnection|java\.net\.Socket\b|new Socket|"
                   r"WebView|openConnection|new URL\(")
-bad = []
-for p in src_files:
-    if p.name == "Net.java":
-        continue
-    if re.search(socket_pattern, strip_comment_lines(p.read_text(encoding="utf-8"))):
-        bad.append(p.name)
+bad = [name for name in sorted(src_code)
+       if name != "Net.java" and re.search(socket_pattern, src_code[name])]
 check(not bad, "sockets/connections/WebView/URL opening only in Net.java", ", ".join(bad))
 
-net = read("src/dev/madusha/shangos/Net.java")
+net = src_code["Net.java"]
 net_flat = re.sub(r"\s+", " ", net)
 check(
     re.search(r'static final String\[\] JSON_HOSTS\s*=\s*\{\s*"api\.open-meteo\.com"\s*,\s*"api\.github\.com"\s*\};', net) is not None,
@@ -164,7 +211,7 @@ else:
           "Net.jsonPathAllowed allows only /repos/madushas/shangos-launcher/releases/latest and /v1/forecast",
           "got: %r" % body)
 
-update_check = read("src/dev/madusha/shangos/UpdateCheck.java")
+update_check = src_code["UpdateCheck.java"]
 check(
     'static final String LATEST_URL = "https://api.github.com/repos/madushas/shangos-launcher/releases/latest";'
     in re.sub(r"\s+", " ", update_check),
@@ -179,27 +226,24 @@ allowed_hosts = {
     "Credits.java": {"github.com", "www.pexels.com", "open-meteo.com", "www.geonames.org", "www.iana.org"},
 }
 unexpected_hosts = []
-for p in src_files:
-    text = strip_comment_lines(p.read_text(encoding="utf-8"))
-    for match in re.finditer(r"https?://([A-Za-z0-9.-]+)", text):
+for name in sorted(src_code):
+    for match in re.finditer(r"https?://([A-Za-z0-9.-]+)", src_code[name]):
         host = match.group(1)
-        if host not in allowed_hosts.get(p.name, set()):
-            unexpected_hosts.append("%s:%s" % (p.name, host))
+        if host not in allowed_hosts.get(name, set()):
+            unexpected_hosts.append("%s:%s" % (name, host))
 check(not unexpected_hosts,
       "hard-coded network hosts are limited to Net, weather, update-check and display/QR constants",
       ", ".join(unexpected_hosts))
 
-owners_github = sorted({p.name for p in src_files
-                        if "api.github.com" in strip_comment_lines(p.read_text(encoding="utf-8"))})
+owners_github = sorted(name for name in src_code if "api.github.com" in src_code[name])
 check(owners_github == ["Net.java", "UpdateCheck.java"],
       "api.github.com is named only by Net.java and UpdateCheck.java", ", ".join(owners_github))
-owners_openmeteo = sorted({p.name for p in src_files
-                           if "api.open-meteo.com" in strip_comment_lines(p.read_text(encoding="utf-8"))})
+owners_openmeteo = sorted(name for name in src_code if "api.open-meteo.com" in src_code[name])
 check(owners_openmeteo == ["Net.java", "WeatherWidget.java"],
       "api.open-meteo.com is named only by Net.java and WeatherWidget.java", ", ".join(owners_openmeteo))
 
 for name in ("UpdateCheck.java", "UpdateSettings.java"):
-    text = strip_comment_lines(read("src/dev/madusha/shangos/" + name))
+    text = src_code[name]
     side_effects = re.findall(
         r"\b(Intent|ACTION_VIEW|ACTION_INSTALL_PACKAGE|startActivity|startActivityForResult|"
         r"DownloadManager|PackageInstaller|WebView)\b", text)
@@ -208,7 +252,7 @@ for name in ("UpdateCheck.java", "UpdateSettings.java"):
           ", ".join(sorted(set(side_effects))))
 
 # ---- backup exclusions: frozen whitelist and PIN exclusion ----
-bf = read("src/dev/madusha/shangos/BackupFormat.java")
+bf = src_code["BackupFormat.java"]
 allowed = set(re.findall(r'ALLOWED\.put\("([^"]+)"', bf))
 forbidden = {
     "pin_hash", "restore_txn", "net_receipt", "crashes", "recent", "weather_json",
@@ -221,7 +265,7 @@ check(bool(allowed) and not bad_keys and not pin_keys,
       "BackupFormat whitelist excludes PIN/restore/cache/receipt/transient keys",
       "forbidden=%s pin=%s" % (bad_keys, pin_keys))
 
-pk = read("src/dev/madusha/shangos/ProfileKeys.java")
+pk = src_code["ProfileKeys.java"]
 m = re.search(r"static boolean isBackupBase\(String base\)\s*\{(.*?)\}", pk, re.S)
 if not m:
     fail("ProfileKeys.isBackupBase found")

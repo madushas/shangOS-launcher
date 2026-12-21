@@ -12,7 +12,7 @@ icon packs, translations) must update this file in the same change.
 |---|---|---|
 | Settings, profiles, per-profile personalisation | One private `SharedPreferences` file `shangos`, owned **only** by `Prefs` (`SharedPreferences` appears nowhere else in `src/`). Schema 4 namespaces personalisation under `p.<id>.*`; globals stay at base keys. | `Prefs` validates profile ids/names/packages and canonical registries; `allowBackup="false"`; no cloud backup or account. `Prefs` is the only preference-key owner. |
 | PIN hashes | `p.<id>.pin_hash`, only set when the user creates a PIN; not included in backups (`BackupFormat`/`ProfileKeys.isBackupBase` reject/reserve it). | Salted PBKDF2WithHmacSHA256 (`PinHash`, 16-byte salt, 32-byte hash, 10k..600k iterations, numeric 4..12 digit PINs, constant-time `MessageDigest.isEqual`, malformed fails closed, no plaintext/hash logging). Derived/verified off the main thread (`WidgetBoard.IO`). PIN throttle is process-memory only (`PinThrottle`, 5 failed tries -> 30 s, exponential to 5 min; a force-stop resets it). The PIN is a launcher-level convenience, not encryption or a system boundary: ADB, another launcher or TV settings can bypass it. |
-| Wallpaper photo | Private `filesDir/photo.jpg` (plus temporary `photo.part`), at most 24 MB, pixel cap `Images.MAX_PIXELS` (16,000,000) before decode. No media/storage permission. | `PhotoProvider` is exported only behind `android.permission.DUMP` (held by adb shell, not normal apps) and is write-only (`openFile` rejects read modes). Import via the system image picker runs off-main, enforces the byte/pixel caps, and keeps the old photo on failure. `AssetGate` epochs reject pre-restore pushes/imports/removes. |
+| Wallpaper photo | Private `filesDir/photo.jpg` (plus temporary `photo.part`), at most 24 MB, pixel cap `Images.MAX_PIXELS` (16,000,000) before decode. No media/storage permission. | `PhotoProvider` is exported only behind `android.permission.DUMP` (held by adb shell, not normal apps): `openFile` is write-only (rejects read modes) and `delete` removes the stored photo/resets the photo marker (both under `DUMP`; query/insert/update remain no-ops). Import via the system image picker runs off-main, enforces the byte/pixel caps, and keeps the old photo on failure. `AssetGate` epochs reject pre-restore pushes/imports/removes. |
 | Custom tile art | Private `filesDir/tile_art/<sha256(package)>.img` (plus same-directory `.tmp`); 4 MB import cap, `TileArtFiles.MAX_SIDE` 32,768, `MAX_PIXELS` 16,000,000, sampled decode cap 4,000,000 px, re-encoded JPEG at most 640 px wide, 16:9; 16 MB bitmap LRU cache. | Safe package validation and `getCanonicalPath` containment checks (`TileArtFiles`); atomic temp write and move; stale/superseded imports cannot overwrite a newer state; pruning only for uninstalled apps; no provider/network/storage permission. **0.9 limit:** art is keyed by package and shared across profiles (an adult's art can appear in a Kid profile for an allowed app); per-profile art isolation is planned for 1.0 and backup v1 stays unchanged. |
 | Local backups | One SAF `ACTION_CREATE_DOCUMENT` ZIP chosen by the user; v1 caps are 10 MB archive, 50 entries, 64 KB settings, 16 KB manifest, 24 MB photo cap (bounded by 10 MB archive), 4 MB tile-art entry. | Explicit whitelist in `BackupFormat`; excludes PIN hashes (`pin_hash`, `p.*.pin*`), `restore_txn`, network receipt (`net_receipt`), recent apps, weather/pinned-city caches, crash records, `asked_listings`/permission grants, `last_seen_version`, `fresh_install`, schema/legacy keys and unknown/malformed profile keys. `RestoreSettings` rejects crafted/mistyped/mixed/non-canonical settings before any edit. Archive parser rejects traversal, backslashes, absolute/directory entries, duplicates, symlinks/non-regular modes, encrypted/zip64/multi-disk archives, manifest/asset/photo mismatches and streamed-size overruns (declared sizes are not trusted); restore is staged and atomic (`RestoreTxn` marker/rollback/recovery, `AssetGate`). **The backup file is not encrypted**; the UI tells the user to keep it private. No storage permission. |
 | Network activity receipt | Global `net_receipt` string in private prefs: at most 30 newest entries + 64 aggregate counters, host-only max 80 chars, kind `IMAGE`/`JSON`/`OTHER`, outcome `ALLOWED`/`BLOCKED`/`SUCCESS`/`FAILURE`, clamped time; canonical codec capped at 16 KB; malformed stored input falls back to empty. | Recorded by `Net`'s injectable recorder and persisted by `Lifecycle` (`Prefs.recordNetReceipt`); hosts are extracted host-only (no path/query/body/token/credentials), stored and shown locally only, never uploaded, excluded from backups, cleared by Clear in Privacy → Network activity or `clearNetReceipt`. A broken recorder never breaks a request. |
@@ -33,10 +33,12 @@ icon packs, translations) must update this file in the same change.
 - **Watch Next programme intents** (from the TV provider, parsed with `Intent.parseUri`): every
   launch goes through `AppLauncher.launchIntent` -> `ProfileRules.launchUri` / `KidPolicy`.
   `Profiles.validPkg`/`TileArtFiles.validPackage` validate package names strictly; `KidPolicy.packageOf`
-  accepts only a plain package, `package:` or `android-app://` authority, rejects whitespace/control
-  characters, paths/queries/fragments after a package and arbitrary schemes, and Kids launches require
-  an allowed, non-hidden package. Adult per-app locks gate on PIN. No raw `startActivity` of a remote
-  intent bypasses this guard.
+  accepts a plain package, a `package:` URI, or an `android-app://` URI (whose package is the
+  authority before the first `/`, `?` or `#`, so `android-app://com.a/watch?x=1` strips to `com.a`);
+  it rejects whitespace/control characters, trailing path/query/fragment on plain and `package:`
+  forms (`package://`, `package:com.a/play`, `package:com.a?x=1`), and arbitrary schemes. Kids
+  launches require an allowed, non-hidden package. Adult per-app locks gate on PIN. No raw
+  `startActivity` of a remote intent bypasses this guard.
 - **Weather JSON** (`WeatherWidget` -> `Net.json`): fixed host `api.open-meteo.com` and fixed path
   `/v1/forecast` (optional query), 200 KB cap, JSON content type, public addresses only; latitude and
   longitude are rounded to two decimals from the chosen built-in city (no GPS/location permission).
@@ -92,11 +94,23 @@ by `tools/verify-claims.sh`):
   `MAIN`/`LAUNCHER`/`LEANBACK_LAUNCHER` and `MAIN`/`HOME` intents; `onNewIntent` only handles
   `CATEGORY_HOME` and debug-only extras (`Flavor.DEBUG` compile-time gate; `DebugHooks` extras are
   absent from release/offline behavior). No arbitrary external intent data chooses a package or
-  bypasses `AppLauncher`/`ProfileRules`; the settings-row reopen extra only returns Settings focus
-  inside the same process.
+  bypasses `AppLauncher`/`ProfileRules`. `reopen_settings_row` is read once from the launch Intent,
+  removed, and accepted only when `SettingsRows.of` knows the row; `Navigator.reload` then opens
+  Settings only if `KidPolicy.canOpenSettings(currentProfile())` allows it (adult profiles only;
+  Kids are blocked). `SettingsPages.pickLanguage` sets that extra for its own Activity recreation
+  after a language change. An external launch carrying the extra can therefore only request a
+  known Settings row for an adult profile (no privilege bypass, Kids blocked, no package launch or
+  profile change).
 - `.PhotoProvider` — exported, authority `dev.madusha.shangos.photo`, protected by
-  `android.permission.DUMP`, `grantUriPermissions="false"`, write-only `openFile`; other CRUD
-  methods return null/0/no-op. Intended only for `shangos.sh wallpaper` over adb.
+  `android.permission.DUMP`, `grantUriPermissions="false"`. `openFile` is write-only (mode must
+  contain `w` and not `r`; it opens/truncates private `photo.part` under an `AssetGate` epoch and
+  accepts it off-main when the file descriptor closes). `delete` removes the stored photo and
+  clears the photo marker/default photo wallpaper through `PhotoStore.remove`, returning 1 when a
+  context is present (0 without context); `shangos.sh wallpaper --remove` uses this. `query` and
+  `insert` return null, `getType` returns null and `update` returns 0. The URI path is not
+  inspected; every URI under this authority targets the same private photo. Both write and delete
+  require `DUMP` (held by adb shell, not normal apps). Intended only for `shangos.sh wallpaper`
+  over adb.
 - `.MediaListener` — exported service protected by `BIND_NOTIFICATION_LISTENER_SERVICE`; an empty
   subclass of `NotificationListenerService` (no overrides) that exists solely so Android permits
   media-session observation for Now Playing. It reads no notifications.
