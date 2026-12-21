@@ -92,9 +92,9 @@ final class ProfileRules {
             Set<String> locked,
             boolean hasPin) {
         if (current == null) return Launch.BLOCKED;
-        String target =
-                Profiles.validPkg(pkgHint) ? pkgHint : KidPolicy.packageOf(uriOrPackage);
         if (KidPolicy.isKid(current)) {
+            String target =
+                    Profiles.validPkg(pkgHint) ? pkgHint : KidPolicy.packageOf(uriOrPackage);
             if (!Profiles.validPkg(target)) return Launch.BLOCKED;
             if (uriOrPackage != null && !KidPolicy.canLaunchUri(current, uriOrPackage, kidAllowed))
                 return Launch.BLOCKED;
@@ -102,10 +102,28 @@ final class ProfileRules {
             return Launch.ALLOW;
         }
         if (!KidPolicy.isAdult(current)) return Launch.BLOCKED;
-        if (Profiles.validPkg(target) && KidPolicy.requiresPin(current, target, locked)) {
+        if (pendingPinPackage(current, pkgHint, uriOrPackage, locked) != null) {
             return hasPin ? Launch.PIN_REQUIRED : Launch.PIN_NOT_SET;
         }
         return Launch.ALLOW;
+    }
+
+    /**
+     * The adult package that needs the PIN for a launch intent: both the explicit package hint
+     * (for example a Watch Next programme's app) and any package in the URI are checked, so a
+     * mismatched hint cannot bypass a lock on the URI package (or the reverse). Null when none
+     * applies (kids and system intents with no package).
+     */
+    static String pendingPinPackage(
+            Profiles.Profile current, String pkgHint, String uriOrPackage, Set<String> locked) {
+        if (!KidPolicy.isAdult(current)) return null;
+        if (Profiles.validPkg(pkgHint) && KidPolicy.requiresPin(current, pkgHint, locked))
+            return pkgHint;
+        String uriPkg = KidPolicy.packageOf(uriOrPackage);
+        if (Profiles.validPkg(uriPkg)
+                && !uriPkg.equals(pkgHint)
+                && KidPolicy.requiresPin(current, uriPkg, locked)) return uriPkg;
+        return null;
     }
 
     static boolean canOpenSettings(Profiles.Profile profile) {

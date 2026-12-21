@@ -1,6 +1,7 @@
 package dev.madusha.shangos;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.widget.FrameLayout;
 
 import java.util.List;
@@ -8,16 +9,18 @@ import java.util.List;
 /**
  * The PIN gate overlay: verifies a profile's saved PIN with {@link PinPad}, off the main thread
  * ({@link PinHash#verify} runs on the widgets' background pool), and runs the callback once when
- * verified. Wrong entries stay on the gate with the shared {@link PinThrottle} rate limit; Back or
- * Cancel runs no action and returns focus to the opener (or to a caller's onCancel overlay). Stale
- * asynchronous results after destroy, replacement or cancel are dropped.
+ * verified. Wrong entries stay on the gate with the process-shared {@link PinThrottle} rate limit
+ * (failure is recorded when the background verify finishes even if the gate was cancelled or
+ * replaced; only a verified success resets it, and the shared throttle survives recreate and
+ * reopen until the process is force-stopped). Back or Cancel runs no action and returns focus to
+ * the opener (or to a caller's onCancel overlay). Stale asynchronous results after destroy,
+ * replacement or cancel are dropped.
  */
 final class ProfileGate {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
     private final Overlays overlays;
-    private final PinThrottle throttle = new PinThrottle();
 
     private int generation;
     private boolean active;
@@ -49,6 +52,7 @@ final class ProfileGate {
                     "No PIN is set for that profile. An adult can set one in Settings, Profile.");
             return false;
         }
+        final PinThrottle throttle = PinThrottle.shared("profile:" + profileId);
         final String title = target.name + " PIN";
         final String action = actionTitle == null || actionTitle.isEmpty() ? "Enter PIN" : actionTitle;
         if (overlay != null && overlays.isCurrent(overlay)) overlays.close(false);
@@ -69,7 +73,7 @@ final class ProfileGate {
                         new PinPad.Listener() {
                             @Override
                             public void onSubmit(String pin) {
-                                verifyPin(token, hash, pin, onVerified, o);
+                                verifyPin(token, hash, throttle, pin, onVerified, o);
                             }
 
                             @Override
@@ -96,6 +100,7 @@ final class ProfileGate {
     private void verifyPin(
             final int token,
             final String hash,
+            final PinThrottle throttle,
             String pin,
             final Runnable onVerified,
             final FrameLayout opened) {
@@ -105,6 +110,9 @@ final class ProfileGate {
         WidgetBoard.IO.execute(
                 () -> {
                     final boolean ok = PinHash.verify(pin, hash);
+                    // Record before posting: cancel, replacement or destroy must not erase a
+                    // completed wrong attempt, and only a verified success resets the throttle.
+                    throttle.complete(ok, SystemClock.uptimeMillis());
                     overlays.post(
                             () -> {
                                 if (activity.isDestroyed() || activity.isFinishing()) {

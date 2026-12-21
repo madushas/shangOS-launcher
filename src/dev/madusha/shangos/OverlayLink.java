@@ -72,6 +72,11 @@ final class OverlayLink implements Overlays.Host, ScreenHost {
     }
 
     @Override
+    public void fallbackFocus() {
+        navigator.focusFirst();
+    }
+
+    @Override
     public void post(Runnable action) {
         root.post(action);
     }

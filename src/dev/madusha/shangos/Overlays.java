@@ -38,6 +38,9 @@ final class Overlays {
         void step(int index);
 
         View currentFocus();
+
+        /** Focus a safe page target when a closed overlay's return view is hidden or gone. */
+        void fallbackFocus();
     }
 
     /** A choice row (menus, pickers, buttons): its height and the gap under it, in design units. */
@@ -55,7 +58,7 @@ final class Overlays {
     private final Host host;
     private final Ui ui;
     private FrameLayout overlay;
-    private View returnTo, pendingReturn;
+    private View returnTo, pendingReturn, closingRoot;
     private Runnable onCancel;
     private Runnable fallbackCancel;
     private View lastFocus;
@@ -122,22 +125,41 @@ final class Overlays {
             o.animate().alpha(0).setDuration(180).start();
             host.root().postDelayed(() -> host.root().removeView(o), 200);
         } else host.root().removeView(o);
-        if (returnTo != null) {
-            final View r = returnTo;
-            returnTo = null;
-            pendingReturn = r;
-            host.root()
-                    .post(
-                            () -> {
-                                if (pendingReturn != r) return;
-                                pendingReturn = null;
-                                if (r.isAttachedToWindow()) r.requestFocus();
-                            });
-        }
+        closingRoot = o;
+        final View r = returnTo;
+        returnTo = null;
+        if (r != null) pendingReturn = r;
+        host.root().post(() -> restoreAfterClose(o, r));
         // Last, so that an action which opens the next overlay (a wizard's "previous step") finds
         // this one
         // fully closed and its focus trap released, instead of having that trap undone right after.
         if (cancelled && cancel != null) cancel.run();
+    }
+
+    /**
+     * Restores focus after {@code closed} went away: only a return view that is still attached and
+     * shown may take focus; otherwise, if no new overlay opened and the focused view is not safe
+     * (for example a hidden top-bar button during Movie night), asks the host for a page fallback.
+     */
+    private void restoreAfterClose(View closed, View r) {
+        if (r != null && pendingReturn != r) return;
+        if (r != null) pendingReturn = null;
+        boolean restored = false;
+        if (r != null && OverlayFocus.canRestore(r.isAttachedToWindow(), r.isShown())) {
+            r.requestFocus();
+            restored = r.hasFocus();
+        }
+        boolean overlayOpen = overlay != null;
+        boolean focusedSafe = overlayOpen;
+        if (!overlayOpen) {
+            View focused = host.currentFocus();
+            focusedSafe =
+                    focused != null
+                            && focused.isAttachedToWindow()
+                            && focused.isShown()
+                            && !insideAny(focused, closed);
+        }
+        if (OverlayFocus.needsFallback(overlayOpen, restored, focusedSafe)) host.fallbackFocus();
     }
 
     /** Runs {@code action} on the root view's next turn (used to focus a new overlay's content). */
@@ -147,9 +169,21 @@ final class Overlays {
 
     /** True if {@code view} is inside the open overlay. */
     private boolean inside(View view) {
+        return insideAny(view, overlay);
+    }
+
+    private static boolean insideAny(View view, View ancestor) {
+        if (view == null || ancestor == null) return false;
         for (ViewParent p = view.getParent(); p != null; p = p.getParent())
-            if (p == overlay) return true;
-        return false;
+            if (p == ancestor) return true;
+        return view == ancestor;
+    }
+
+    private boolean returnable(View view) {
+        return view != null
+                && view.isAttachedToWindow()
+                && view.isShown()
+                && !insideAny(view, closingRoot);
     }
 
     /**
@@ -189,9 +223,8 @@ final class Overlays {
             back = returnTo;
         } else {
             View current = host.currentFocus();
-            if (pendingReturn != null && pendingReturn.isAttachedToWindow())
-                back = pendingReturn;
-            else back = current != null && current.isAttachedToWindow() ? current : null;
+            if (returnable(pendingReturn)) back = pendingReturn;
+            else back = returnable(current) ? current : null;
         }
         if (back != null && back == pendingReturn) pendingReturn = null;
         returnTo = null;

@@ -137,6 +137,23 @@ public class ProfileRulesTest {
         assertEquals(
                 ProfileRules.Launch.ALLOW,
                 ProfileRules.launchUri(me, "com.other", "android-app://com.other/x", allowed, locked, false));
+        // An adult URI is checked for locks on both the hint package and the URI package.
+        assertEquals(
+                ProfileRules.Launch.PIN_REQUIRED,
+                ProfileRules.launchUri(
+                        me, "com.other", "android-app://com.locked/x", allowed, locked, true));
+        assertEquals(
+                ProfileRules.Launch.PIN_NOT_SET,
+                ProfileRules.launchUri(
+                        me, "com.other", "android-app://com.locked/x", allowed, locked, false));
+        assertEquals(
+                ProfileRules.Launch.PIN_REQUIRED,
+                ProfileRules.launchUri(
+                        me, "com.locked", "android-app://com.other/x", allowed, locked, true));
+        assertEquals("com.locked", ProfileRules.pendingPinPackage(me, "com.other", "android-app://com.locked/x", locked));
+        assertEquals("com.locked", ProfileRules.pendingPinPackage(me, "com.locked", "android-app://com.other/x", locked));
+        assertNull(ProfileRules.pendingPinPackage(me, "com.other", "android-app://com.other/x", locked));
+        assertNull(ProfileRules.pendingPinPackage(kid, "com.locked", "android-app://com.locked/x", locked));
         assertEquals(
                 ProfileRules.Launch.BLOCKED,
                 ProfileRules.launchUri(null, "com.allowed", null, allowed, locked, true));

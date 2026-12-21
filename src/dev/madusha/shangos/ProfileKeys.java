@@ -19,7 +19,10 @@ import java.util.Set;
  * profile data: kid_allowed, locked and pin_hash (never backed up). Everything else (setup,
  * performance, motion/sound, clock/ambient/stage display, privacy/network, weather caches, recent
  * apps, crashes, schema/version flags, restore transaction and the shared photo file/marker) stays
- * global.
+ * global. Recent apps stay global and are visibility-filtered only (not per-profile isolated):
+ * kid-opened apps are recorded in the same TV-wide list and appear in adult recents, while kids see
+ * only allowed, non-hidden entries. Custom tile art files/cache are also shared across profiles in
+ * 0.9.2; per-profile art isolation is planned for 1.0.
  */
 final class ProfileKeys {
     private ProfileKeys() {}

@@ -109,7 +109,9 @@ final class ProfileSettings {
                 + "\n\nKids mode limits this launcher only: Android, other launchers, ADB or TV"
                 + " settings can bypass it. Kids see only their allowed, non-hidden apps, and"
                 + " can't open Settings, search, the app menu, the Quick panel, change Home, or"
-                + " switch profile without an adult PIN.";
+                + " switch profile without an adult PIN. Custom tile pictures are shared across"
+                + " profiles in this version (per-profile pictures are planned for 1.0), and"
+                + " recently opened apps are a single TV-wide list filtered for each profile.";
     }
 
     private boolean hasPin(String id) {

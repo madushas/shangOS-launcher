@@ -232,13 +232,14 @@ final class NowPlayingWidget extends Widget {
             return;
         }
         View focused = findFocus();
-        boolean allowed =
-                Promo.on
-                        || ProfileRules.mediaAllowed(
-                                host.prefs().currentProfile(),
-                                session.appPackage(),
-                                host.prefs().kidAllowed());
-        boolean has = session.has() && allowed;
+        Profiles.Profile profile = host.prefs().currentProfile();
+        Set<String> kidAllowed = host.prefs().kidAllowed();
+        boolean has =
+                NowPlayingCopy.hasMedia(
+                        profile, session.has(), Promo.on, session.appPackage(), kidAllowed);
+        boolean blocked =
+                NowPlayingCopy.blocked(
+                        profile, session.has(), Promo.on, session.appPackage(), kidAllowed);
         int media = has ? VISIBLE : GONE;
         for (View v : new View[] {prev, play, next, track, fill, elapsed, remaining, openPill})
             v.setVisibility(media);
@@ -260,16 +261,8 @@ final class NowPlayingWidget extends Widget {
             artKey = "";
             artImage.setImageDrawable(null);
             source.setText("NOW PLAYING");
-            if (!allowed) {
-                title.setText("Not available in Kids mode");
-                artist.setText("This profile can't control that app.");
-            } else {
-                title.setText(session.access() ? "Nothing playing" : "See what's playing");
-                artist.setText(
-                        session.access()
-                                ? "Music you play on this TV appears here."
-                                : "Allow notification access for shangOS.");
-            }
+            title.setText(NowPlayingCopy.idleTitle(blocked, session.access()));
+            artist.setText(NowPlayingCopy.idleArtist(blocked, session.access()));
             fillShortcuts();
         }
         if (focused != null
@@ -442,22 +435,15 @@ final class NowPlayingWidget extends Widget {
     private String[] hero() {
         if (Promo.on)
             return new String[] {"music:promo", Promo.SONG, Promo.ARTIST + " · " + Promo.SOURCE};
-        if (session.has())
-            return new String[] {
-                "music:" + session.title(),
+        return NowPlayingCopy.hero(
+                host.prefs().currentProfile(),
+                session.has(),
+                session.appPackage(),
+                host.prefs().kidAllowed(),
                 session.title(),
-                Resume.join(session.artist(), appName(session.appPackage()))
-            };
-        return session.access()
-                ? new String[] {
-                    "music:none", "Now Playing", "Start music in an app and control it from Home."
-                }
-                : new String[] {
-                    "music:allow",
-                    "Now Playing",
-                    "Allow notification access so shangOS can show and control the music playing on"
-                            + " this TV. shangOS does not read your notifications."
-                };
+                session.artist(),
+                appName(session.appPackage()),
+                session.access());
     }
 
     @Override

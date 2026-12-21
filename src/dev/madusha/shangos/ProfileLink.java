@@ -8,8 +8,9 @@ import android.view.View;
  * PIN through the shared {@link ProfileGate}, and switch profiles safely. Switching stops the media
  * session (so Now Playing surfaces don't leak a previous profile's app), clears focused views before
  * the page is replaced, saves the active profile through {@link Prefs#setActiveProfile} and recreates
- * the Activity (which clears the page, focuses Home, and rebuilds every profile-scoped view and the
- * Now Playing observers). Used by the Quick panel, the top-bar profile button, Settings and the PIN
+ * the Activity (which clears the page, focuses Home, and rebuilds every profile-scoped setting and
+ * visibility view and the Now Playing observers; custom tile art remains shared across profiles in
+ * 0.9.2). Used by the Quick panel, the top-bar profile button, Settings and the PIN
  * gate without adding methods to MainActivity.
  */
 final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host {

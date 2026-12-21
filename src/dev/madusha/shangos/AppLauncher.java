@@ -165,8 +165,12 @@ final class AppLauncher {
                 startIntentNow(intent);
                 return;
             case PIN_REQUIRED:
-                App target = hint == null ? null : repo.app(hint);
-                String label = target != null ? AppOrder.label(prefs, target) : hint;
+                String lockedPkg =
+                        ProfileRules.pendingPinPackage(
+                                current, hint, data, prefs.lockedApps());
+                if (lockedPkg == null) lockedPkg = hint;
+                App target = lockedPkg == null ? null : repo.app(lockedPkg);
+                String label = target != null ? AppOrder.label(prefs, target) : lockedPkg;
                 profiles.verify(
                         current.id,
                         "Open " + (label == null ? "app" : label),

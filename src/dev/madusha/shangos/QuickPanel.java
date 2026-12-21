@@ -15,8 +15,8 @@ import java.util.ArrayList;
  * {@link QuickActions} catalogue. Focus starts on the first action, OK runs it, Back closes and
  * returns focus to the opener (or Home's first tile when the opener is hidden by Movie night).
  * Inputs reuses {@link InputsWidget} discovery and switching; Screen saver uses
- * {@link ScreenSaverSettings}; Settings opens the Settings page; Switch profile is omitted until
- * 0.9.2-C wires a real profile switcher.
+ * {@link ScreenSaverSettings}; Settings opens the Settings page; Switch profile closes the panel
+ * and opens the real {@link ProfileSwitch} through {@code Navigator.switchProfile}.
  */
 final class QuickPanel {
     interface Host {
@@ -27,7 +27,7 @@ final class QuickPanel {
 
         boolean switchProfileAvailable();
 
-        /** Returns true when a profile switch screen opened; false while not wired. */
+        /** Returns true when the profile switch screen opened; false when unavailable. */
         boolean switchProfile();
 
         void openSettings();

@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,9 +16,10 @@ import android.widget.TextView;
  * A D-pad numeric PIN pad with no keyboard or EditText dependency: on-screen digits 0-9, Delete,
  * Clear, OK/Next and Cancel, masked dots and length, and an honest note that the PIN is a
  * launcher-level convenience. It supports creating a PIN (enter, then confirm) and verifying one
- * (with the shared {@link PinThrottle} rate limit and an honest cooldown message). The entered
- * digits are never shown, logged or stored; the buffer is cleared after submission. Focus stays
- * inside the full-screen overlay that holds it.
+ * (with the shared {@link PinThrottle} rate limit and an honest cooldown message; the caller
+ * records the completed background result in the throttle). The entered digits are never shown,
+ * logged or stored; the buffer is cleared after submission. Focus stays inside the full-screen
+ * overlay that holds it. Initial focus is the first digit (Cancel while cooling down).
  */
 final class PinPad extends FrameLayout {
     interface Listener {
@@ -44,11 +46,10 @@ final class PinPad extends FrameLayout {
     private final Listener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final StringBuilder entry = new StringBuilder();
+    private final PinCreateFlow createFlow = new PinCreateFlow();
     private final TextView dots, length, status, ok;
     private LinearLayout grid;
     private TextView firstCell, cancel;
-    private String firstPin;
-    private int step = 1;
     private boolean busy;
 
     private final Runnable cooldownTick =
@@ -122,7 +123,8 @@ final class PinPad extends FrameLayout {
                 row.addView(cell, lp);
                 if (firstCell == null && label.equals("1")) firstCell = cell;
             }
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(376, -2);
+            LinearLayout.LayoutParams rp =
+                    new LinearLayout.LayoutParams(ui.px(376), ViewGroup.LayoutParams.WRAP_CONTENT);
             rp.bottomMargin = ui.px(8);
             grid.addView(row, rp);
         }
@@ -136,9 +138,9 @@ final class PinPad extends FrameLayout {
         actions.addView(cancel, cl);
         cancel.setOnClickListener(
                 v -> {
+                    if (busy) return;
                     entry.setLength(0);
-                    firstPin = null;
-                    step = 1;
+                    createFlow.reset();
                     if (listener != null) listener.onCancel();
                 });
         ok = pill("OK", true);
@@ -287,7 +289,7 @@ final class PinPad extends FrameLayout {
 
     private String prompt() {
         if (mode == Mode.VERIFY) return "Enter your PIN.";
-        return step == 1 ? "Choose a 4 to 8 digit PIN." : "Enter the PIN again.";
+        return createFlow.confirming() ? "Enter the PIN again." : "Choose a 4 to 8 digit PIN.";
     }
 
     private void showPrompt() {
@@ -315,7 +317,7 @@ final class PinPad extends FrameLayout {
     }
 
     private void updateOkLabel() {
-        String value = mode == Mode.VERIFY ? "OK" : step == 1 ? "Next" : "OK";
+        String value = mode == Mode.VERIFY ? "OK" : createFlow.confirming() ? "OK" : "Next";
         ok.setText(value);
         ok.setContentDescription(value);
     }
@@ -337,27 +339,27 @@ final class PinPad extends FrameLayout {
             if (listener != null) listener.onSubmit(pin);
             return;
         }
-        if (step == 1) {
-            firstPin = pin;
-            clearEntry();
-            step = 2;
-            showPrompt();
-            updateOkLabel();
-            return;
-        }
-        String original = firstPin;
-        firstPin = null;
+        PinCreateFlow.Result result = createFlow.submit(pin);
         clearEntry();
-        if (!PinRules.confirmMatches(original, pin)) {
-            step = 1;
-            setMessage("PINs did not match. Try again.", true);
-            updateOkLabel();
-            return;
+        switch (result) {
+            case INVALID:
+                setMessage("Enter a 4 to 8 digit PIN.", true);
+                break;
+            case NEXT:
+                showPrompt();
+                updateOkLabel();
+                break;
+            case MISMATCH:
+                setMessage("PINs did not match. Try again.", true);
+                updateOkLabel();
+                break;
+            case MATCH:
+            default:
+                showPrompt();
+                updateOkLabel();
+                if (listener != null) listener.onSubmit(pin);
+                break;
         }
-        step = 1;
-        showPrompt();
-        updateOkLabel();
-        if (listener != null) listener.onSubmit(pin);
     }
 
     /** Caller-controlled disabled state while hashing/verifying off the main thread. */
@@ -380,10 +382,12 @@ final class PinPad extends FrameLayout {
         refreshInputState();
     }
 
-    /** A verify attempt was wrong: counts it, clears the entry and applies the cooldown. */
+    /**
+     * The caller has already recorded a wrong verify attempt in the shared throttle: clears the
+     * entry and applies the cooldown or "Wrong PIN" message.
+     */
     void wrong() {
         if (mode != Mode.VERIFY) return;
-        throttle.recordFailure(now());
         clearEntry();
         if (throttle.locked(now())) {
             showCooldown();

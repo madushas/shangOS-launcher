@@ -72,7 +72,14 @@ final class AppChecklist {
         o.addView(scroll, ui.pos(544, 368, 40, 106));
 
         ArrayList<App> apps = new ArrayList<>();
-        for (App app : repo.apps()) if (app != null && app.pkg != null) apps.add(app);
+        for (App app : repo.apps()) {
+            if (app == null || app.pkg == null) continue;
+            if (kidAllowed
+                    && profile != null
+                    && profile.hidden != null
+                    && profile.hidden.contains(app.pkg)) continue;
+            apps.add(app);
+        }
         apps.sort(
                 Comparator.comparing(
                         app -> AppOrder.label(prefs, app).toLowerCase(java.util.Locale.ROOT)));
@@ -149,10 +156,11 @@ final class AppChecklist {
         TextView body =
                 ui.text(
                         kidAllowed
-                                ? "A kid profile sees and opens only the apps checked here that are"
-                                        + " not hidden. Its Home, folders and app lists show the same"
-                                        + " list.\n\nKids mode limits this launcher only; Android,"
-                                        + " other launchers or ADB can bypass it."
+                                ? "A kid profile sees and opens only the apps checked here. Hidden"
+                                        + " apps are not listed and stay hidden. Its Home, folders"
+                                        + " and app lists show the same list.\n\nKids mode limits"
+                                        + " this launcher only; Android, other launchers or ADB can"
+                                        + " bypass it."
                                 : "A locked app asks for this profile's PIN when opened. If no"
                                         + " PIN is set, set one in Settings \u2192 Profile first."
                                         + " Locks apply to adult profiles only; kids are bounded"
