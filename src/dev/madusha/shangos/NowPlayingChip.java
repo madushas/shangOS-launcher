@@ -24,8 +24,8 @@ final class NowPlayingChip extends LinearLayout {
         /** Focus returns to the last tab (Left out of the chip, or when the chip hides). */
         void focusLastTab();
 
-        /** Right out of the chip reaches the power button. */
-        void focusPower();
+        /** Right out of the chip reaches the quick-panel button. */
+        void focusQuick();
 
         /** Down leaves the top bar for the current page. */
         void leaveBarDown();
@@ -133,7 +133,7 @@ final class NowPlayingChip extends LinearLayout {
             }
             if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 if (nextShown) next.requestFocus();
-                else host.focusPower();
+                else host.focusQuick();
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
@@ -169,7 +169,7 @@ final class NowPlayingChip extends LinearLayout {
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                host.focusPower();
+                host.focusQuick();
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_DOWN) {

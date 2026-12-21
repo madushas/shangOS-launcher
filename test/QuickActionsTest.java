@@ -1,0 +1,90 @@
+package dev.madusha.shangos;
+
+import static org.junit.Assert.*;
+
+import java.util.ArrayList;
+import org.junit.Test;
+
+public class QuickActionsTest {
+    private static ArrayList<String> ids(ArrayList<QuickActions.Action> actions) {
+        ArrayList<String> out = new ArrayList<>();
+        for (QuickActions.Action a : actions) out.add(a.id);
+        return out;
+    }
+
+    private static QuickActions.Action find(ArrayList<QuickActions.Action> list, String id) {
+        for (QuickActions.Action a : list) if (id.equals(a.id)) return a;
+        return null;
+    }
+
+    @Test
+    public void orderIsStableAndUnsupportedCapabilitiesAreOmitted() {
+        ArrayList<QuickActions.Action> all =
+                QuickActions.actions(3, true, false);
+        assertEquals(
+                java.util.Arrays.asList(
+                        QuickActions.INPUTS,
+                        QuickActions.SCREEN_SAVER,
+                        QuickActions.MOVIE_NIGHT,
+                        QuickActions.SETTINGS,
+                        QuickActions.SWITCH_PROFILE),
+                ids(all));
+        ArrayList<QuickActions.Action> stick = QuickActions.actions(0, false, false);
+        assertEquals(
+                java.util.Arrays.asList(
+                        QuickActions.SCREEN_SAVER,
+                        QuickActions.MOVIE_NIGHT,
+                        QuickActions.SETTINGS),
+                ids(stick));
+        assertNull(find(stick, QuickActions.INPUTS));
+        assertNull(find(stick, QuickActions.SWITCH_PROFILE));
+        assertEquals("Only controls that work on this TV. D-pad to choose, OK to run, Back to close.",
+                QuickActions.SUBTITLE);
+    }
+
+    @Test
+    public void movieNightChangesLabelValueAndHonestCopyAndNeverPromisesLights() {
+        QuickActions.Action on = find(QuickActions.actions(0, false, false), QuickActions.MOVIE_NIGHT);
+        QuickActions.Action off = find(QuickActions.actions(0, false, true), QuickActions.MOVIE_NIGHT);
+        assertEquals("Movie night", on.label);
+        assertEquals("Off", on.value);
+        assertTrue(on.detail.contains("Dim the launcher and hide the top bar"));
+        assertTrue(on.detail.contains("Press Menu to open Quick panel and end it"));
+        assertFalse(on.detail.toLowerCase().contains("room light"));
+        assertEquals("End movie night", off.label);
+        assertEquals("On", off.value);
+        assertTrue(off.detail.toLowerCase().contains("restore"));
+    }
+
+    @Test
+    public void noFakePowerVolumeOrSleepControls() {
+        for (QuickActions.Action a : QuickActions.actions(6, true, false)) {
+            String text = (a.id + " " + a.label + " " + a.detail).toLowerCase();
+            assertFalse(text, text.contains("volume"));
+            assertFalse(text, text.contains("sleep"));
+            assertFalse(text, text.contains("power"));
+        }
+    }
+
+    @Test
+    public void inputsValueShowsCountAndSwitchProfileIsOnlyWhenAvailable() {
+        assertEquals("1 input", find(QuickActions.actions(1, false, false), QuickActions.INPUTS).value);
+        assertEquals("3 inputs", find(QuickActions.actions(3, false, false), QuickActions.INPUTS).value);
+        assertNotNull(find(QuickActions.actions(0, true, false), QuickActions.SWITCH_PROFILE));
+        assertNull(find(QuickActions.actions(0, false, false), QuickActions.SWITCH_PROFILE));
+    }
+
+    @Test
+    public void movieNightIsSessionOnlyTogglesAndRestores() {
+        MovieNight night = new MovieNight();
+        assertFalse(night.isActive());
+        assertTrue(night.toggle());
+        assertTrue(night.isActive());
+        assertTrue(night.restore());
+        assertFalse(night.isActive());
+        assertFalse(night.restore());
+        assertTrue(night.toggle());
+        MovieNight recreated = new MovieNight();
+        assertFalse("a new launcher process starts with movie night off", recreated.isActive());
+    }
+}

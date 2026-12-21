@@ -78,4 +78,9 @@ final class WallpaperLink implements Wallpaper.Host {
     public boolean destroyed() {
         return activity.isDestroyed();
     }
+
+    @Override
+    public boolean dimmed() {
+        return navigator.movieNightActive();
+    }
 }

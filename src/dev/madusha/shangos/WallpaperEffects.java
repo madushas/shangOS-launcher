@@ -100,7 +100,10 @@ final class WallpaperEffects {
      * off.
      */
     void stage(int accent) {
-        if (host.look().isOled() || !host.tier().animates() || !host.stageSetting()) {
+        if (host.look().isOled()
+                || host.dimmed()
+                || !host.tier().animates()
+                || !host.stageSetting()) {
             stage.clear();
             return;
         }
@@ -126,6 +129,7 @@ final class WallpaperEffects {
 
     private boolean ambientEligible() {
         return !host.look().isOled()
+                && !host.dimmed()
                 && host.tier().animates()
                 && host.onScreen()
                 && scene.windowFocused()
@@ -149,7 +153,11 @@ final class WallpaperEffects {
             }
         } else {
             pauseAmbient();
-            if (!host.tier().animates() || !host.motion() || !host.ambientSetting() || idle()) {
+            if (!host.tier().animates()
+                    || !host.motion()
+                    || !host.ambientSetting()
+                    || host.dimmed()
+                    || idle()) {
                 fadeGlowOut();
             } else if (host.onScreen()) {
                 // Only the quiet period is missing: make sure something starts the glides again

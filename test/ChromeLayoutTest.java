@@ -19,17 +19,45 @@ public class ChromeLayoutTest {
 
     @Test
     public void theChipNeverOverlapsTheTabBarOrLeavesTheScreen() {
-        float tabBarEnd = Metrics.INSET + 230; // the three tabs at a typical width
-        float capsuleFixed = 200; // status icons, clock, power and capsule padding
+        float statusWidth = 3 * 28f * ChromeLayout.CAPSULE_H / 36f; // muted, VPN and network
+        float capsuleFixed = ChromeLayout.capsuleFixedWidth(statusWidth, 46);
         float rightInset = Metrics.INSET;
-        for (float width : new float[] {960, 1280, 1440}) {
-            float max = ChromeLayout.chipMaxWidth(width, tabBarEnd, capsuleFixed, rightInset);
-            assertTrue("width " + width, max > 0);
-            assertTrue("capped at " + width, max <= ChromeLayout.CHIP_MAX);
-            assertTrue(
-                    "overlap at " + width,
-                    tabBarEnd + max + capsuleFixed + rightInset + ChromeLayout.CHIP_CLEARANCE
-                            <= width + .01f);
+        for (String layout : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+            Metrics.apply(layout);
+            for (boolean appsBelow : new boolean[] {true, false}) {
+                float tabBarEnd = Metrics.INSET + (appsBelow ? 190 : 245);
+                for (float width : new float[] {960, 1280, 1440}) {
+                    float max = ChromeLayout.chipMaxWidth(width, tabBarEnd, capsuleFixed,
+                            rightInset);
+                    assertTrue(layout + " width " + width, max > 0);
+                    assertTrue("capped at " + width, max <= ChromeLayout.CHIP_MAX);
+                    assertTrue(
+                            "overlap at " + layout + " " + width,
+                            tabBarEnd
+                                            + max
+                                            + capsuleFixed
+                                            + rightInset
+                                            + ChromeLayout.CHIP_CLEARANCE
+                                    <= width + .01f);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void theQuickPanelButtonFitsTheCapsuleGeometryAtEveryLayoutSize() {
+        assertTrue(ChromeLayout.QUICK_PANEL <= ChromeLayout.CAPSULE_H);
+        assertTrue(ChromeLayout.QUICK_GLYPH < ChromeLayout.QUICK_PANEL);
+        float statusWidth = 3 * 28f * ChromeLayout.CAPSULE_H / 36f;
+        float fixed = ChromeLayout.capsuleFixedWidth(statusWidth, 46);
+        assertTrue(fixed > 200); // status, clock, quick panel, power and padding
+        assertTrue(ChromeLayout.capsuleFixedWidth(0, 0) < fixed);
+        for (boolean appsBelow : new boolean[] {true, false}) {
+            float tabBarEnd = Metrics.INSET + (appsBelow ? 190 : 245);
+            assertTrue(tabBarEnd + fixed + Metrics.INSET <= 960);
+            float max = ChromeLayout.chipMaxWidth(960, tabBarEnd, fixed, Metrics.INSET);
+            assertTrue(max <= ChromeLayout.CHIP_MAX);
+            assertTrue(ChromeLayout.chipFits(max, true, true));
         }
     }
 

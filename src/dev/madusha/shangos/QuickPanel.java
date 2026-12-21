@@ -1,0 +1,243 @@
+package dev.madusha.shangos;
+
+import android.app.Activity;
+import android.view.View;
+import android.view.ViewParent;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+
+/**
+ * The Quick panel (0.9.2): one full-screen overlay over {@link Overlays} built from the pure
+ * {@link QuickActions} catalogue. Focus starts on the first action, OK runs it, Back closes and
+ * returns focus to the opener (or Home's first tile when the opener is hidden by Movie night).
+ * Inputs reuses {@link InputsWidget} discovery and switching; Screen saver uses
+ * {@link ScreenSaverSettings}; Settings opens the Settings page; Switch profile is omitted until
+ * 0.9.2-C wires a real profile switcher.
+ */
+final class QuickPanel {
+    interface Host {
+        boolean movieNightActive();
+
+        /** Toggles Movie night, applies dim/chrome, and returns the new state. */
+        boolean toggleMovieNight();
+
+        boolean switchProfileAvailable();
+
+        /** Returns true when a profile switch screen opened; false while not wired. */
+        boolean switchProfile();
+
+        void openSettings();
+
+        /** Safe focus when the opener is hidden (the top bar is off during Movie night). */
+        void focusFirst();
+    }
+
+    private final Activity activity;
+    private final Ui ui;
+    private final Overlays overlays;
+    private final ScreenSaverSettings screenSaver;
+    private final Host host;
+
+    private boolean active;
+    private FrameLayout overlay;
+    private ArrayList<InputsWidget.Input> inputs;
+    private TextView infoTitle, infoBody;
+
+    QuickPanel(
+            Activity activity,
+            Ui ui,
+            Overlays overlays,
+            ScreenSaverSettings screenSaver,
+            Host host) {
+        this.activity = activity;
+        this.ui = ui;
+        this.overlays = overlays;
+        this.screenSaver = screenSaver;
+        this.host = host;
+    }
+
+    /** Opens the panel; a no-op while another overlay is open or it is already open. */
+    void open() {
+        if (active || overlays.isOpen()) return;
+        ArrayList<InputsWidget.Input> discovered = InputsWidget.list(activity);
+        ArrayList<QuickActions.Action> actions =
+                QuickActions.actions(
+                        discovered.size(),
+                        host.switchProfileAvailable(),
+                        host.movieNightActive());
+        active = true;
+        inputs = discovered;
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
+        overlay = o;
+        overlays.onCancel(this::cancel);
+
+        TextView title =
+                ui.text(
+                        QuickActions.TITLE,
+                        34,
+                        Theme.WHITE,
+                        "sans-serif-medium");
+        title.setLetterSpacing(-.02f);
+        o.addView(title, ui.pos(500, 44, 48, 32));
+        o.addView(
+                ui.line(
+                        QuickActions.SUBTITLE,
+                        13,
+                        Theme.white(0xC7),
+                        "sans-serif"),
+                ui.pos(820, 20, 49, 80));
+
+        LinearLayout list = new LinearLayout(activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setClipChildren(false);
+        o.addView(list, ui.pos(500, 370, 40, 116));
+        FrameLayout card = new FrameLayout(activity);
+        card.setBackground(ui.shape(Theme.white(0x1A), Metrics.CARD));
+        o.addView(card, ui.pos(352, 360, 560, 122));
+        infoTitle = ui.text("", 19, Theme.WHITE, "sans-serif-medium");
+        card.addView(infoTitle, ui.pos(316, 26, 18, 18));
+        infoBody = ui.text("", 13, Theme.white(0xC7), "sans-serif");
+        infoBody.setLineSpacing(ui.px(4), 1);
+        infoBody.setSingleLine(false);
+        card.addView(infoBody, ui.pos(316, 300, 18, 56));
+
+        View first = null;
+        for (QuickActions.Action action : actions) {
+            View row =
+                    overlays.valueRow(
+                            list,
+                            action.label,
+                            () -> action.value,
+                            () -> run(action),
+                            () -> info(action.label, action.detail));
+            if (first == null) first = row;
+        }
+        if (!actions.isEmpty()) info(actions.get(0).label, actions.get(0).detail);
+        o.addView(
+                ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"),
+                ui.pos(300, 16, 49, 500));
+        final View target = first;
+        overlays.post(
+                () -> {
+                    if (active && target != null && target.isAttachedToWindow())
+                        target.requestFocus();
+                });
+    }
+
+    private void info(String title, String body) {
+        if (infoTitle != null) infoTitle.setText(title);
+        if (infoBody != null) infoBody.setText(body);
+    }
+
+    private void run(QuickActions.Action action) {
+        if (!active || action == null) return;
+        if (QuickActions.INPUTS.equals(action.id)) {
+            pickInput();
+        } else if (QuickActions.SCREEN_SAVER.equals(action.id)) {
+            openScreenSaver();
+        } else if (QuickActions.MOVIE_NIGHT.equals(action.id)) {
+            toggleMovieNight();
+        } else if (QuickActions.SETTINGS.equals(action.id)) {
+            openSettings();
+        } else if (QuickActions.SWITCH_PROFILE.equals(action.id)) {
+            switchProfile();
+        }
+    }
+
+    private void pickInput() {
+        final ArrayList<InputsWidget.Input> list =
+                inputs == null ? new ArrayList<>() : new ArrayList<>(inputs);
+        if (list.isEmpty()) return;
+        String[] names = new String[list.size()];
+        for (int i = 0; i < list.size(); i++) names[i] = list.get(i).name;
+        detach();
+        overlays.menu(
+                "Inputs",
+                names,
+                -1,
+                choice -> {
+                    if (choice < 0 || choice >= list.size()) return;
+                    InputsWidget.launch(
+                            activity,
+                            list.get(choice),
+                            intent -> {
+                                try {
+                                    activity.startActivity(intent, Motion.instant(activity));
+                                } catch (RuntimeException ignored) {
+                                    // The TV has no settings screen to fall back to.
+                                }
+                            });
+                });
+    }
+
+    private void openScreenSaver() {
+        detach();
+        overlays.close(false);
+        screenSaver.openQuick();
+    }
+
+    private void toggleMovieNight() {
+        final FrameLayout closed = overlay;
+        detach();
+        host.toggleMovieNight();
+        overlays.close(false);
+        overlays.post(() -> focusIfLost(closed));
+    }
+
+    private void openSettings() {
+        detach();
+        overlays.close(false);
+        host.openSettings();
+    }
+
+    private void switchProfile() {
+        final FrameLayout closed = overlay;
+        detach();
+        overlays.close(false);
+        if (!host.switchProfile()) {
+            overlays.notice("Switch profile", "Profile switching is not available yet.");
+            return;
+        }
+        overlays.post(() -> focusIfLost(closed));
+    }
+
+    private void cancel() {
+        final FrameLayout closed = overlay;
+        detach();
+        overlays.post(() -> focusIfLost(closed));
+    }
+
+    private void focusIfLost(View closed) {
+        if (active) return;
+        View focused = activity.getCurrentFocus();
+        boolean safe =
+                focused != null
+                        && focused.isAttachedToWindow()
+                        && focused.getVisibility() == View.VISIBLE
+                        && !inside(focused, closed);
+        if (!safe) host.focusFirst();
+    }
+
+    private static boolean inside(View view, View ancestor) {
+        if (view == null || ancestor == null) return false;
+        for (ViewParent p = view.getParent(); p != null; p = p.getParent())
+            if (p == ancestor) return true;
+        return false;
+    }
+
+    private void detach() {
+        active = false;
+        overlay = null;
+        inputs = null;
+        infoTitle = null;
+        infoBody = null;
+    }
+
+    /** True while this panel's overlay is still the one open. */
+    boolean isOpen() {
+        return active && overlay != null && overlays.isCurrent(overlay);
+    }
+}

@@ -132,6 +132,7 @@ public final class MainActivity extends Activity {
                         new File(getCacheDir(), "apps.cache"),
                         lifecycle::appsLoaded);
         ScreenSaverSettings screenSaver = new ScreenSaverSettings(this, overlays, privacy);
+        navigator.bindQuickPanel(new QuickPanel(this, ui, overlays, screenSaver, navigator));
         backup = new BackupSettings(this, ui, prefs, overlays, repo);
         SetupGuide setup =
                 new SetupGuide(
@@ -352,13 +353,14 @@ public final class MainActivity extends Activity {
         if (daylightSync != null) daylightSync.dump(writer, prefix, navigator.light());
     }
 
-    /** The remote's Search key opens the All apps search overlay on the All apps surfaces. */
+    /** Search opens app search; Menu opens the Quick panel when the focused view did not use it. */
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_SEARCH
-                && event.getRepeatCount() == 0
+        if (event.getRepeatCount() == 0
                 && navigator != null
-                && navigator.searchKey()) return true;
+                && ((keyCode == KeyEvent.KEYCODE_SEARCH && navigator.searchKey())
+                        || (keyCode == KeyEvent.KEYCODE_MENU && navigator.quickPanel())))
+            return true;
         return super.onKeyDown(keyCode, event);
     }
 

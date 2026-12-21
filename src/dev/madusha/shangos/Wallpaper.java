@@ -70,6 +70,9 @@ final class Wallpaper extends FrameLayout {
         boolean isDay();
 
         boolean destroyed();
+
+        /** Movie night is on: ambient glides, room light and parallax stay off. */
+        boolean dimmed();
     }
 
     /** One wallpaper choice. A look may have a second picture for after sunset. */

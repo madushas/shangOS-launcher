@@ -498,7 +498,7 @@ def page_guide():
     ])))
     s.append(("privacy", "Privacy controls", """
 <p>One Settings screen shows the live state of everything that can touch the network.</p>
-<ul><li><strong>Weather</strong> is off until you turn it on, and tells you what it will send before the first request.</li><li><strong>Remote posters</strong>: Off, Wi-Fi and Ethernet only, or Always.</li><li><strong>Offline mode</strong> stops the app&rsquo;s own network use at once, without reinstalling.</li><li><strong>This build</strong> shows the SHA-256 fingerprint of the installed APK to compare with the release notes.</li></ul>
+<ul><li><strong>Weather</strong> is off until you turn it on, and tells you what it will send before the first request.</li><li><strong>Remote posters</strong>: Off, Wi-Fi and Ethernet only, or Always.</li><li><strong>Offline mode</strong> stops the app&rsquo;s own network use at once, without reinstalling.</li><li><strong>Network activity</strong> shows a local receipt of recent requests: time, host, kind and outcome. No URLs, paths, bodies or tokens are stored; it is never uploaded, and Clear removes it.</li><li><strong>This build</strong> shows the SHA-256 fingerprint of the installed APK to compare with the release notes.</li></ul>
 <p>For the full list see <a href="/privacy/">Privacy</a>.</p>"""))
     s.append(("updates", "Updates and removal", """
 <p>shangOS does not update itself. New releases are signed with the same key, so you install them over the old one (run the setup wizard again, or <code>adb install -r</code>) and keep your order, name and wallpaper. To go back to your TV&rsquo;s launcher, see <a href="/setup/#undo">Undo</a>.</p>"""))
@@ -523,6 +523,8 @@ def page_privacy():
         ["Poster pictures", "Wi-Fi and Ethernet only, by default. You can set it to Off or Always.", "Streaming apps publish a poster address for their Continue watching items. shangOS fetches that picture from the address the app gave. It does not fetch from addresses on your home network."],
     ]) + """
 <div class="callout"><h3>Offline, two ways</h3><p><strong>Offline mode</strong> in Settings, Privacy stops the app&rsquo;s own network use immediately. The <strong>Offline build</strong> is compiled without the <code>INTERNET</code> permission, so Android itself refuses it any network access.</p></div>"""))
+    s.append(("receipt", "Network activity receipt", """
+<p>Settings, Privacy, Network activity lists recent requests the app tried: the host, the kind of request, the time and the outcome (allowed, blocked, succeeded or failed). It is a bounded local record of at most 30 recent entries and aggregate counts, kept only in the app&rsquo;s private storage on the TV. It never stores a URL path, query, request body, token or credential, is never uploaded, and is excluded from backups. <strong>Clear</strong> on that screen deletes all of it.</p>"""))
     s.append(("permissions", "Permissions it asks for", table(["Permission", "Why", "When"], [
         ["<code>READ_TV_LISTINGS</code>", "Lets Up Next show Continue watching items that streaming apps share. Read only.", "Optional"],
         ["<code>READ_EPG_DATA</code>", "Goes with the permission above: the system&rsquo;s TV provider asks for both before it shares Continue watching items.", "Optional"],
@@ -536,7 +538,7 @@ def page_privacy():
     s.append(("dns", "Ad blocking is separate", f"""
 <p>The optional ad and tracker filter is a setting of your TV, not a feature of the app. shangOS does not look up or send any names itself. If you switch it on, the DNS provider you chose sees the domain names your TV looks up, for every app. See <a href="/setup/#block-ads">the setup page</a> for what to weigh first.</p>"""))
     s.append(("storage", "What is stored", """
-<p>Your settings, app order, name and cached pictures live in the app&rsquo;s private storage on the TV. Cloud backup is switched off in the app&rsquo;s manifest (<code>allowBackup=false</code>). Uninstalling removes all of it.</p>
+<p>Your settings, app order, name, cached pictures and the bounded network activity receipt live in the app&rsquo;s private storage on the TV. Cloud backup is switched off in the app&rsquo;s manifest (<code>allowBackup=false</code>). Uninstalling removes all of it.</p>
 <p>There are no accounts, no analytics, no crash reporting and no identifiers. This website sets no cookies and loads nothing from other sites; the only thing it remembers, in your browser, is your theme choice.</p>"""))
     s.append(("audit", "Check it yourself", f"""
 <p>All network code is in one file, <code>Net.java</code>, and the repository&rsquo;s audit script fails if sockets or web views appear anywhere else. Settings holds all preferences in <code>Prefs.java</code>.</p>

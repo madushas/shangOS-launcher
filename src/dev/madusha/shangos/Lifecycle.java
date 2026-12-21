@@ -42,6 +42,7 @@ final class Lifecycle {
     private SetupGuide setup;
     private DaylightSync daylightSync;
     private WhatsNew whatsNew;
+    private Net.Recorder receipt;
 
     Lifecycle(
             Activity activity,
@@ -81,6 +82,8 @@ final class Lifecycle {
         this.setup = setup;
         this.daylightSync = daylightSync;
         this.whatsNew = whatsNew;
+        receipt = prefs::recordNetReceipt;
+        Net.setRecorder(receipt);
     }
 
     /** True from onResume to onPause: no other app is in front. */
@@ -249,6 +252,8 @@ final class Lifecycle {
 
     /** The Activity is going away: drop observers before stopping the shared media reader. */
     void onDestroy() {
+        Net.clearRecorder(receipt);
+        receipt = null;
         if (chrome != null) chrome.clear();
         if (pages != null) pages.clear();
         session.stop();

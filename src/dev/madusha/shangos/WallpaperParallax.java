@@ -32,7 +32,7 @@ final class WallpaperParallax {
         float position = Metrics.rowPosition(index, columns);
         float arc = 1 - position * position;
         boolean rapid = pace.rapid(SystemClock.uptimeMillis());
-        if (!host.motion()) rest();
+        if (!host.motion() || host.dimmed()) rest();
         else if (!rapid) {
             picture.animate()
                     .translationX(-position * ui.px(11))

@@ -147,6 +147,15 @@ final class Profiles {
         }
     }
 
+    /** The safe active-profile fallback after a removal: "me" or another adult, else "me". */
+    static String activeFallback(List<Profile> next) {
+        Profile me = find(next, DEFAULT_ID);
+        if (me != null && me.kind == Kind.ADULT) return me.id;
+        if (next != null)
+            for (Profile p : next) if (p != null && p.kind == Kind.ADULT) return p.id;
+        return DEFAULT_ID;
+    }
+
     private static boolean eq(Object a, Object b) {
         return a == null ? b == null : a.equals(b);
     }

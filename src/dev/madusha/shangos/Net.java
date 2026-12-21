@@ -66,6 +66,49 @@ final class Net {
     /** The only hosts JSON is fetched from. */
     static final String[] JSON_HOSTS = {"api.open-meteo.com"};
 
+    /** Receives one bounded local receipt event per policy/fetch outcome; never bodies or paths. */
+    interface Recorder {
+        void record(String host, NetReceipt.Kind kind, NetReceipt.Outcome outcome, long time);
+    }
+
+    private static final Recorder NONE =
+            (host, kind, outcome, time) -> {};
+
+    private static volatile Recorder recorder = NONE;
+
+    static void setRecorder(Recorder next) {
+        recorder = next == null ? NONE : next;
+    }
+
+    static void clearRecorder(Recorder expected) {
+        if (expected != null && recorder == expected) recorder = NONE;
+    }
+
+    private static void trace(String link, Kind kind, NetReceipt.Outcome outcome) {
+        Recorder current = recorder;
+        if (current == NONE) return;
+        try {
+            current.record(
+                    NetReceipt.hostOnly(link),
+                    receiptKind(kind),
+                    outcome,
+                    System.currentTimeMillis());
+        } catch (Throwable ignored) {
+            // A broken receipt store must never break the request.
+        }
+    }
+
+    static NetReceipt.Kind receiptKind(Kind kind) {
+        if (kind == null) return NetReceipt.Kind.OTHER;
+        return kind == Kind.IMAGE ? NetReceipt.Kind.IMAGE : NetReceipt.Kind.JSON;
+    }
+
+    static NetReceipt.Outcome outcomeOf(IOException error) {
+        return error instanceof Blocked || error instanceof Disabled
+                ? NetReceipt.Outcome.BLOCKED
+                : NetReceipt.Outcome.FAILURE;
+    }
+
     // ---- Policy (what the user has allowed) ----
     /** The build has networking and the user has not switched on Offline mode. */
     static boolean enabled(Prefs p) {
@@ -105,6 +148,17 @@ final class Net {
 
     /** Returns the URL if it may be fetched; otherwise throws {@link Blocked}. */
     static URL check(String link, Kind kind, Resolver resolver) throws IOException {
+        try {
+            URL url = checkQuiet(link, kind, resolver);
+            trace(url.toString(), kind, NetReceipt.Outcome.ALLOWED);
+            return url;
+        } catch (IOException e) {
+            trace(link, kind, outcomeOf(e));
+            throw e;
+        }
+    }
+
+    private static URL checkQuiet(String link, Kind kind, Resolver resolver) throws IOException {
         if (link == null || link.length() > 2048) throw new Blocked("length");
         URL url;
         try {
@@ -182,42 +236,59 @@ final class Net {
 
     static byte[] fetch(String link, Kind kind, int maxBytes, Resolver resolver)
             throws IOException {
-        if (!Flavor.NETWORK) throw new Disabled("offline build");
-        URL url = check(link, kind, resolver);
-        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-            HttpsURLConnection c = (HttpsURLConnection) url.openConnection();
-            try {
-                c.setInstanceFollowRedirects(false);
-                c.setConnectTimeout(6000);
-                c.setReadTimeout(8000);
-                c.setUseCaches(false);
-                c.setRequestProperty("User-Agent", UA);
-                c.setRequestProperty("Accept", kind == Kind.IMAGE ? "image/*" : "application/json");
-                int code = c.getResponseCode();
-                if (code >= 300 && code < 400) {
-                    String loc = c.getHeaderField("Location");
-                    if (loc == null) throw new Blocked("redirect");
-                    url =
-                            check(
-                                    new URL(url, loc).toString(),
-                                    kind,
-                                    resolver); // same rules on every hop
-                    continue;
-                }
-                if (code != 200) throw new IOException("http " + code);
-                if (c.getContentLengthLong() > maxBytes) throw new Blocked("too large");
-                String type = c.getContentType();
-                type = type == null ? "" : type.toLowerCase(Locale.ROOT);
-                if (kind == Kind.IMAGE ? !type.startsWith("image/") : !type.contains("json"))
-                    throw new Blocked("content type");
-                try (InputStream in = c.getInputStream()) {
-                    return readCapped(in, maxBytes);
-                }
-            } finally {
-                c.disconnect();
-            }
+        if (!Flavor.NETWORK) {
+            trace(link, kind, NetReceipt.Outcome.BLOCKED);
+            throw new Disabled("offline build");
         }
-        throw new Blocked("too many redirects");
+        URL url;
+        try {
+            url = checkQuiet(link, kind, resolver);
+        } catch (IOException e) {
+            trace(link, kind, outcomeOf(e));
+            throw e;
+        }
+        String receiptLink = url.toString();
+        trace(receiptLink, kind, NetReceipt.Outcome.ALLOWED);
+        try {
+            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                HttpsURLConnection c = (HttpsURLConnection) url.openConnection();
+                try {
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(6000);
+                    c.setReadTimeout(8000);
+                    c.setUseCaches(false);
+                    c.setRequestProperty("User-Agent", UA);
+                    c.setRequestProperty(
+                            "Accept", kind == Kind.IMAGE ? "image/*" : "application/json");
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400) {
+                        String loc = c.getHeaderField("Location");
+                        if (loc == null) throw new Blocked("redirect");
+                        String next = new URL(url, loc).toString();
+                        receiptLink = next;
+                        url = checkQuiet(next, kind, resolver); // same rules on every hop
+                        continue;
+                    }
+                    if (code != 200) throw new IOException("http " + code);
+                    if (c.getContentLengthLong() > maxBytes) throw new Blocked("too large");
+                    String type = c.getContentType();
+                    type = type == null ? "" : type.toLowerCase(Locale.ROOT);
+                    if (kind == Kind.IMAGE ? !type.startsWith("image/") : !type.contains("json"))
+                        throw new Blocked("content type");
+                    try (InputStream in = c.getInputStream()) {
+                        byte[] data = readCapped(in, maxBytes);
+                        trace(receiptLink, kind, NetReceipt.Outcome.SUCCESS);
+                        return data;
+                    }
+                } finally {
+                    c.disconnect();
+                }
+            }
+            throw new Blocked("too many redirects");
+        } catch (IOException e) {
+            trace(receiptLink, kind, outcomeOf(e));
+            throw e;
+        }
     }
 
     /** The weather JSON (host-locked to {@link #JSON_HOSTS}). */
@@ -236,7 +307,10 @@ final class Net {
                         : String.valueOf(Uri.parse(link).getScheme()).toLowerCase(Locale.ROOT);
         switch (scheme) {
             case "https":
-                if (!postersEnabled(context, prefs)) throw new Disabled("remote posters off");
+                if (!postersEnabled(context, prefs)) {
+                    trace(link, Kind.IMAGE, NetReceipt.Outcome.BLOCKED);
+                    throw new Disabled("remote posters off");
+                }
                 return fetch(link, Kind.IMAGE, MAX_IMAGE);
             case "content":
             case "android.resource":
@@ -248,6 +322,7 @@ final class Net {
                     throw new Blocked("no access");
                 }
             default:
+                if (scheme.startsWith("http")) trace(link, Kind.IMAGE, NetReceipt.Outcome.BLOCKED);
                 throw new Blocked("scheme"); // http:, file:, and anything else
         }
     }

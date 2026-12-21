@@ -54,6 +54,9 @@ final class Chrome {
 
         /** The power button was chosen: restart or shut down, after a confirmation. */
         void power();
+
+        /** The quick-panel button was chosen: open the Quick panel overlay. */
+        void openQuickPanel();
     }
 
     private final Context context;
@@ -68,13 +71,14 @@ final class Chrome {
     private final StatusIcons status;
     private final LinearLayout capsule;
     private PowerButton power;
+    private QuickButton quick;
     private NowPlayingChip chip;
     private int chipMaxPx = -1;
     private FrameLayout root;
-    private final View shade;
+    private final View shade, movieVeil;
     private ValueAnimator indicatorMove;
     private int indicatorColor = Theme.white(0x24);
-    private boolean clockRunning, calm;
+    private boolean clockRunning, calm, movieNight;
 
     private final Runnable clockTick =
             new Runnable() {
@@ -109,6 +113,9 @@ final class Chrome {
         shade = new View(context);
         shade.setBackgroundColor(Theme.SHADE);
         shade.setAlpha(0);
+        movieVeil = new View(context);
+        movieVeil.setBackgroundColor(Theme.MOVIE_VEIL);
+        movieVeil.setVisibility(View.GONE);
         LinearLayout navigation = new LinearLayout(context);
         navigation.setGravity(Gravity.CENTER);
         for (int i = 0; i < pages.length; i++) {
@@ -166,8 +173,8 @@ final class Chrome {
                             }
 
                             @Override
-                            public void focusPower() {
-                                if (power != null) power.requestFocus();
+                            public void focusQuick() {
+                                if (quick != null) quick.requestFocus();
                             }
 
                             @Override
@@ -180,6 +187,7 @@ final class Chrome {
                                 if (chip != null) chip.post(Chrome.this::constrainChip);
                             }
                         });
+        quick = new QuickButton(context);
     }
 
     private TextView newTab(int index) {
@@ -217,7 +225,7 @@ final class Chrome {
                     // on the bar; Down goes into the page.
                     if (key == KeyEvent.KEYCODE_DPAD_RIGHT && index == pages.length - 1) {
                         if (chip != null && chip.visible()) chip.focusFirst();
-                        else if (power != null) power.requestFocus();
+                        else if (quick != null) quick.requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -291,6 +299,11 @@ final class Chrome {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -1);
         cl.leftMargin = ui.px(ChromeLayout.ICON_GAP);
         capsule.addView(clock, cl);
+        LinearLayout.LayoutParams ql =
+                new LinearLayout.LayoutParams(
+                        ui.px(ChromeLayout.QUICK_PANEL), ui.px(ChromeLayout.QUICK_PANEL));
+        ql.leftMargin = ui.px(ChromeLayout.ICON_GAP);
+        capsule.addView(quick, ql);
         power = new PowerButton(context);
         LinearLayout.LayoutParams pl =
                 new LinearLayout.LayoutParams(
@@ -303,6 +316,7 @@ final class Chrome {
         fp.rightMargin = ui.px(Metrics.INSET);
         fp.topMargin = ui.px(ChromeLayout.TOP);
         root.addView(capsule, fp);
+        root.addView(movieVeil, new FrameLayout.LayoutParams(-1, -1));
     }
 
     /** Colours of the tab bar, clock and shade for the current wallpaper. */
@@ -315,7 +329,20 @@ final class Chrome {
         ui.shadow(clock, 6, light);
         shade.setBackgroundColor(light ? Theme.SHADE_LIGHT : Theme.SHADE);
         if (power != null) power.invalidate();
+        if (quick != null) quick.paint();
         if (chip != null) chip.paint(light);
+    }
+
+    /**
+     * Movie night: hides the whole top bar and shows the static veil over the launcher; false
+     * restores both. No new animation or hardware API is involved.
+     */
+    void setMovieNight(boolean on) {
+        if (movieNight == on) return;
+        movieNight = on;
+        bar.setVisibility(on ? View.GONE : View.VISIBLE);
+        capsule.setVisibility(on ? View.GONE : View.VISIBLE);
+        movieVeil.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     /** Keeps the chip inside the room between the tab bar and the rest of the capsule. */
@@ -484,8 +511,7 @@ final class Chrome {
                     (v, key, e) -> {
                         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                         if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
-                            if (chip != null && chip.visible()) chip.focusLast();
-                            else tabs.get(pages.length - 1).requestFocus();
+                            if (quick != null) quick.requestFocus();
                             return true;
                         }
                         return key == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -508,6 +534,56 @@ final class Chrome {
             oval.set(w / 2 - 8 * u, h / 2 - 7 * u, w / 2 + 8 * u, h / 2 + 9 * u);
             c.drawArc(oval, -60, 300, false, ring);
             c.drawLine(w / 2, h / 2 - 10 * u, w / 2, h / 2 - 1 * u, ring);
+        }
+    }
+
+    /** The quick-panel button beside power: the shared sliders glyph in a round focus pill. */
+    private final class QuickButton extends FrameLayout {
+        private final Glyph glyph;
+
+        QuickButton(Context context) {
+            super(context);
+            ui.focus(this);
+            setContentDescription("Quick panel");
+            glyph = new Glyph(context).kind("quick");
+            addView(
+                    glyph,
+                    new FrameLayout.LayoutParams(
+                            ui.px(ChromeLayout.QUICK_GLYPH),
+                            ui.px(ChromeLayout.QUICK_GLYPH),
+                            Gravity.CENTER));
+            setOnFocusChangeListener((v, focused) -> paint());
+            setOnClickListener(
+                    v -> {
+                        host.click();
+                        host.openQuickPanel();
+                    });
+            setOnKeyListener(
+                    (v, key, e) -> {
+                        if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+                        if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+                            if (chip != null && chip.visible()) chip.focusLast();
+                            else tabs.get(pages.length - 1).requestFocus();
+                            return true;
+                        }
+                        if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                            if (power != null) power.requestFocus();
+                            return true;
+                        }
+                        return false;
+                    });
+            paint();
+        }
+
+        void paint() {
+            boolean light = host.light();
+            boolean focused = hasFocus();
+            setBackground(
+                    focused
+                            ? ui.shape(
+                                    Theme.focusFill(light), ChromeLayout.QUICK_PANEL / 2f)
+                            : null);
+            glyph.color(focused ? Theme.focusInk(light) : Theme.ink(light, 0xE6));
         }
     }
 }

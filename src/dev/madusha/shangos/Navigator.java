@@ -14,13 +14,14 @@ import java.util.Collections;
  * <p>Built before the parts it drives (the parts' hosts point back at it), then given them once by
  * {@link #wire}; nothing calls it between the two.
  */
-final class Navigator implements Chrome.Host {
+final class Navigator implements Chrome.Host, QuickPanel.Host {
     private final Prefs prefs;
     private final Ui ui;
     private final Feedback feedback;
     private final Performance performance;
     private final FrameLayout root, content;
     private final BackPolicy.State backState = new BackPolicy.State();
+    private final MovieNight movieNight = new MovieNight();
 
     private String page = "home";
 
@@ -44,6 +45,7 @@ final class Navigator implements Chrome.Host {
     private PowerMenu powerMenu;
     private Lifecycle lifecycle;
     private PageMotion pageMotion;
+    private QuickPanel quickPanel;
 
     Navigator(
             Prefs prefs,
@@ -86,6 +88,10 @@ final class Navigator implements Chrome.Host {
         // Daybreak (pale by day, dark after sunset) is the default wallpaper, so the text colour
         // is decided before the first frame.
         light = daylightSync.pale();
+    }
+
+    void bindQuickPanel(QuickPanel panel) {
+        quickPanel = panel;
     }
 
     // ---- state the collaborators read ----
@@ -151,6 +157,21 @@ final class Navigator implements Chrome.Host {
                 || pages.grabActive()) return false;
         if (!page.equals("apps") && !(page.equals("home") && prefs.appsBelow())) return false;
         pages.openSearch();
+        return true;
+    }
+
+    /**
+     * The remote's Menu key, and the top-bar quick-panel button: opens the Quick panel unless an
+     * overlay or the first-run guide is open, a grab is in progress, or the profile may not use it.
+     */
+    boolean quickPanel() {
+        if (overlays == null
+                || pages == null
+                || overlays.isOpen()
+                || pages.grabActive()
+                || quickPanel == null) return false;
+        if (!KidPolicy.canUseQuickPanel(prefs.currentProfile())) return false;
+        quickPanel.open();
         return true;
     }
 
@@ -266,15 +287,20 @@ final class Navigator implements Chrome.Host {
                 break;
             case WIDGETS_TO_FIRST_PAGE:
                 pages.rewindWidgets();
-                chrome.tab(0).requestFocus();
+                if (movieNight.isActive()) pages.focusFirst();
+                else chrome.tab(0).requestFocus();
                 break;
             case STAGE_GRID_TO_TOP:
             case STAGE_DOWN:
             case GRID_TO_TOP:
-                if (!pages.rewindGrid()) chrome.tab(0).requestFocus();
+                if (!pages.rewindGrid()) {
+                    if (movieNight.isActive()) pages.focusFirst();
+                    else chrome.tab(0).requestFocus();
+                }
                 break;
             case FOCUS_HOME_TAB:
-                chrome.tab(0).requestFocus();
+                if (movieNight.isActive()) pages.focusFirst();
+                else chrome.tab(0).requestFocus();
                 break;
         }
     }
@@ -303,8 +329,47 @@ final class Navigator implements Chrome.Host {
     }
 
     @Override
+    public void openQuickPanel() {
+        quickPanel();
+    }
+
+    @Override
     public void focusFirst() {
         if (page.equals("settings")) settings.focusSections();
         else pages.focusFirst();
+    }
+
+    // ---- Quick panel and Movie night ----
+
+    @Override
+    public boolean movieNightActive() {
+        return movieNight.isActive();
+    }
+
+    @Override
+    public boolean toggleMovieNight() {
+        boolean on = movieNight.toggle();
+        if (chrome != null) chrome.setMovieNight(on);
+        if (wallpaper != null) {
+            if (on) wallpaper.stageOff();
+            wallpaper.syncAmbient();
+        }
+        return on;
+    }
+
+    @Override
+    public boolean switchProfileAvailable() {
+        // 0.9.2-C wires ProfileSwitch and enables this when multiple profiles exist.
+        return false;
+    }
+
+    @Override
+    public boolean switchProfile() {
+        return false;
+    }
+
+    @Override
+    public void openSettings() {
+        showPage("settings", true);
     }
 }

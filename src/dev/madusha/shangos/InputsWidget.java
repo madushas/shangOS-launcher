@@ -1,11 +1,13 @@
 package dev.madusha.shangos;
 
+import android.app.Activity;
 import android.content.*;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 /**
  * Inputs: the TV's HDMI ports (and its antenna tuner) as tiles. OK switches the TV with Android
@@ -289,14 +291,19 @@ final class InputsWidget extends Widget {
     }
 
     private void open(Input in) {
-        if (in.id.startsWith("promo:")) return;
+        launch(host.activity(), in, host::start);
+    }
+
+    /** Switches to {@code in} with the standard passthrough link; {@code fallback} opens settings. */
+    static void launch(Activity activity, Input in, Consumer<Intent> fallback) {
+        if (activity == null || in == null || in.id == null || in.id.startsWith("promo:")) return;
         Intent view =
                 new Intent(
                         Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(in.id));
         try {
-            host.activity().startActivity(view, Motion.instant(host.activity()));
+            activity.startActivity(view, Motion.instant(activity));
         } catch (ActivityNotFoundException e) {
-            host.start(new Intent(android.provider.Settings.ACTION_SETTINGS));
+            fallback.accept(new Intent(android.provider.Settings.ACTION_SETTINGS));
         }
     }
 }

@@ -197,7 +197,15 @@ final class Prefs {
     void setPostersMode(int mode) {
         sp.edit().putInt(pkey("posters"), mode).apply();
     }
-
+    String netReceipt() {
+        return sp.getString("net_receipt", "");
+    }
+    synchronized void recordNetReceipt(String h, NetReceipt.Kind k, NetReceipt.Outcome o, long t) {
+        sp.edit().putString("net_receipt", NetReceipt.record(netReceipt(), h, k, o, t)).apply();
+    }
+    synchronized void clearNetReceipt() {
+        sp.edit().remove("net_receipt").apply();
+    }
     // ---- Personal ----
     String name() {
         return sp.getString(pkey("name"), "").trim();
@@ -468,7 +476,11 @@ final class Prefs {
             List<Profiles.Profile> next = Profiles.parse(encoded);
             List<Profiles.Profile> old = Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
             for (Profiles.Profile p : old)
-                if (p != null && Profiles.find(next, p.id) == null) removeProfileKeys(e, p.id);
+                if (p != null && Profiles.find(next, p.id) == null) {
+                    removeProfileKeys(e, p.id);
+                    if (p.id.equals(sp.getString(ProfileKeys.ACTIVE_PROFILE, "")))
+                        e.putString(ProfileKeys.ACTIVE_PROFILE, Profiles.activeFallback(next));
+                }
         }
         e.apply();
     }
@@ -561,20 +573,8 @@ final class Prefs {
         SharedPreferences.Editor e =
                 sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
         removeProfileKeys(e, id);
-        if (id.equals(sp.getString(ProfileKeys.ACTIVE_PROFILE, ""))) {
-            String fallback = Profiles.DEFAULT_ID;
-            Profiles.Profile me = Profiles.find(next, Profiles.DEFAULT_ID);
-            if (me != null && me.kind == Profiles.Kind.ADULT) {
-                fallback = me.id;
-            } else {
-                for (Profiles.Profile p : next)
-                    if (p != null && p.kind == Profiles.Kind.ADULT) {
-                        fallback = p.id;
-                        break;
-                    }
-            }
-            e.putString(ProfileKeys.ACTIVE_PROFILE, fallback);
-        }
+        if (id.equals(sp.getString(ProfileKeys.ACTIVE_PROFILE, "")))
+            e.putString(ProfileKeys.ACTIVE_PROFILE, Profiles.activeFallback(next));
         e.apply();
         return true;
     }

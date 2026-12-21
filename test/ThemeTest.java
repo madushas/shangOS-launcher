@@ -87,6 +87,13 @@ public class ThemeTest {
     }
 
     @Test
+    public void movieNightVeilIsAStaticDarkWash() {
+        assertEquals(0xA6, Theme.MOVIE_VEIL >>> 24);
+        assertEquals(0, Theme.MOVIE_VEIL & 0xFFFFFF);
+        assertTrue(luminance(over(Theme.MOVIE_VEIL, 0xFFFFFF)) < luminance(0xFFFFFF));
+    }
+
+    @Test
     public void inkIsDarkOpaqueAndNeutral() {
         assertEquals(0xFF, Theme.INK >>> 24);
         assertTrue(luminance(INK) < 0.02);

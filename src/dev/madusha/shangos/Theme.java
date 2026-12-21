@@ -139,6 +139,9 @@ final class Theme {
     /** The shade behind Settings, and its lighter version on a pale wallpaper. */
     static final int SHADE = 0x80000000, SHADE_LIGHT = 0x73F2F2F5;
 
+    /** Movie night's static veil over the launcher; the top bar hides at the same time. */
+    static final int MOVIE_VEIL = 0xA6000000;
+
     /** The widget board's page dots, bright for the current page. */
     static final int DOT_ON = 0xE6FFFFFF, DOT_OFF = 0x47FFFFFF;
     static final int DOT_ON_LIGHT = 0xD91D1D1F, DOT_OFF_LIGHT = 0x401D1D1F;

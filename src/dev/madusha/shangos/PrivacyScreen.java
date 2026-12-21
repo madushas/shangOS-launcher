@@ -13,6 +13,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,6 +25,8 @@ import java.util.Locale;
  * The About and Privacy screens: what the app can reach, what you allowed, and which build this is.
  */
 final class PrivacyScreen {
+    private static final int NETWORK_ACTIVITY_ROW = 3;
+
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -225,7 +228,11 @@ final class PrivacyScreen {
                 ui.pos(820, 20, 49, 80));
         LinearLayout list = column();
         list.setClipChildren(false);
-        o.addView(list, ui.pos(500, 370, 40, 116));
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
+        o.addView(scroll, ui.pos(500, 370, 40, 116));
         FrameLayout card = new FrameLayout(activity);
         card.setBackground(ui.shape(Theme.white(0x1A), Metrics.CARD));
         o.addView(card, ui.pos(352, 360, 560, 122));
@@ -300,6 +307,19 @@ final class PrivacyScreen {
         rows.add(
                 overlays.valueRow(
                         list,
+                        "Network activity",
+                        () -> NetReceipt.summaryOf(prefs.netReceipt()),
+                        this::showNetworkActivity,
+                        () ->
+                                info(
+                                        "Network activity",
+                                        "A local receipt of what shangOS asked the network for:"
+                                            + " host, type, time and outcome. It never stores URLs,"
+                                            + " paths, bodies or tokens, is not uploaded, and Clear"
+                                            + " removes it. OK shows the recent entries.")));
+        rows.add(
+                overlays.valueRow(
+                        list,
                         "Up Next access",
                         () ->
                                 granted("android.permission.READ_TV_LISTINGS")
@@ -365,5 +385,76 @@ final class PrivacyScreen {
                                                 + " file.")));
         o.addView(ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"), ui.pos(300, 16, 49, 500));
         host.post(() -> rows.get(Math.max(0, Math.min(rows.size() - 1, focusRow))).requestFocus());
+    }
+
+    /**
+     * The bounded recent network receipt: time, host, kind and outcome per entry, plain-language
+     * outcome meanings, and Clear. Back returns to the Privacy screen with the row selected.
+     */
+    private void showNetworkActivity() {
+        NetReceipt receipt = NetReceipt.parse(prefs.netReceipt());
+        ArrayList<NetReceipt.Entry> entries = new ArrayList<>(receipt.entries());
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
+        overlays.onCancel(() -> show(NETWORK_ACTIVITY_ROW));
+        TextView title = ui.text("Network activity", 34, Color.WHITE, "sans-serif-medium");
+        title.setLetterSpacing(-.02f);
+        o.addView(title, ui.pos(500, 44, 48, 24));
+        TextView intro =
+                paragraph(
+                        "Each request: time, host, type and outcome. Allowed passed the network"
+                            + " rules; blocked was stopped by a rule or setting; succeeded got a"
+                            + " response; failed got none. These details stay on this TV, are"
+                            + " never uploaded, and Clear removes them. No URLs, paths, bodies or"
+                            + " tokens are stored.",
+                        13,
+                        Theme.white(0xC7));
+        o.addView(intro, ui.pos(864, 72, 48, 68));
+        if (entries.isEmpty()) {
+            o.addView(
+                    ui.text("No activity yet", 16, Theme.white(0xD9), "sans-serif"),
+                    ui.pos(400, 24, 48, 180));
+        } else {
+            int firstColumn = Math.min(15, entries.size());
+            LinearLayout left = column();
+            LinearLayout right = column();
+            o.addView(left, ui.pos(420, 315, 48, 144));
+            o.addView(right, ui.pos(420, 315, 492, 144));
+            for (int i = 0; i < entries.size(); i++) {
+                NetReceipt.Entry e = entries.get(i);
+                String label =
+                        Formats.time(activity, e.time)
+                                + " · "
+                                + (e.host.isEmpty() ? "No host" : e.host)
+                                + " · "
+                                + NetReceipt.kindLabel(e.kind)
+                                + " · "
+                                + NetReceipt.outcomeLabel(e.outcome);
+                TextView row = ui.line(label, 13, Theme.white(0xD9), "sans-serif");
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setContentDescription(label);
+                LinearLayout target = i < firstColumn ? left : right;
+                target.addView(row, new LinearLayout.LayoutParams(-1, ui.px(21)));
+            }
+        }
+        LinearLayout buttons = new LinearLayout(activity);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setClipChildren(false);
+        o.addView(buttons, ui.pos(300, 44, 48, 466));
+        TextView clear =
+                overlays.button(
+                        buttons,
+                        "Clear",
+                        false,
+                        () -> {
+                            prefs.clearNetReceipt();
+                            showNetworkActivity();
+                        });
+        TextView hint = ui.text("Back to Privacy", 12, Theme.white(0x80), "sans-serif");
+        o.addView(hint, ui.pos(300, 16, 620, 482));
+        host.post(
+                () -> {
+                    if (overlays.isCurrent(o) && clear.isAttachedToWindow())
+                        clear.requestFocus();
+                });
     }
 }

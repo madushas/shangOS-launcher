@@ -40,6 +40,23 @@ final class ScreenSaverSettings {
      * Many TVs hide the screen saver choice: offer the system screen, and the computer route that
      * always works.
      */
+    private static String guidance() {
+        return "Your wallpaper, dimmed and drifting slowly, with a large clock that changes corner"
+                + " every few minutes. Many TVs only let you choose a screen saver from a computer:"
+                + " run ./shangos.sh ambient, or see "
+                + SetupGuide.SETUP_URL.replace("https://", "")
+                + " (Screen saver).";
+    }
+
+    /** Opens the TV's screen saver settings directly; unavailable TVs get the guidance notice. */
+    void openQuick() {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+        } catch (RuntimeException e) {
+            overlays.notice("shangOS Ambient", guidance());
+        }
+    }
+
     void menu() {
         overlays.menu(
                 "Screen saver",
@@ -51,14 +68,7 @@ final class ScreenSaverSettings {
                     if (choice == 0) {
                         privacy.openSystem(new Intent(Settings.ACTION_DREAM_SETTINGS));
                     } else {
-                        overlays.notice(
-                                "shangOS Ambient",
-                                "Your wallpaper, dimmed and drifting slowly, with a large clock that"
-                                        + " changes corner every few minutes. Many TVs only"
-                                        + " let you choose a screen saver from a computer: run"
-                                        + " ./shangos.sh ambient, or see "
-                                        + SetupGuide.SETUP_URL.replace("https://", "")
-                                        + " (Screen saver).");
+                        overlays.notice("shangOS Ambient", guidance());
                     }
                 });
     }

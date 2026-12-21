@@ -167,4 +167,83 @@ public class NetTest {
         } catch (java.io.IOException expected) {
         }
     }
+
+    private static final class Capture implements Net.Recorder {
+        final java.util.ArrayList<String> events = new java.util.ArrayList<>();
+
+        @Override
+        public void record(
+                String host, NetReceipt.Kind kind, NetReceipt.Outcome outcome, long time) {
+            events.add(host + "|" + kind + "|" + outcome);
+        }
+    }
+
+    @Test
+    public void checkAndFetchPolicyOutcomesRecordHostKindAndOutcomeOnly() throws Exception {
+        Capture capture = new Capture();
+        Net.setRecorder(capture);
+        try {
+            assertNotNull(
+                    Net.check(
+                            "https://img.example.com/a/b?token=secret",
+                            Net.Kind.IMAGE,
+                            PUBLIC));
+            assertEquals(
+                    java.util.Arrays.asList("img.example.com|IMAGE|ALLOWED"), capture.events);
+            capture.events.clear();
+            blocked("https://img.example.com/a/b?token=secret", Net.Kind.IMAGE, to("10.0.0.1"));
+            assertEquals(
+                    java.util.Arrays.asList("img.example.com|IMAGE|BLOCKED"), capture.events);
+            capture.events.clear();
+            blocked("https://evil.example.com/weather?key=secret", Net.Kind.JSON, PUBLIC);
+            assertEquals(
+                    java.util.Arrays.asList("evil.example.com|JSON|BLOCKED"), capture.events);
+            capture.events.clear();
+            blocked("http://example.com/secret", Net.Kind.IMAGE, PUBLIC);
+            assertEquals(
+                    java.util.Arrays.asList("example.com|IMAGE|BLOCKED"), capture.events);
+            capture.events.clear();
+            try {
+                Net.fetch("http://example.com/secret", Net.Kind.IMAGE, 100, PUBLIC);
+                fail();
+            } catch (java.io.IOException expected) {
+            }
+            assertEquals(
+                    java.util.Arrays.asList("example.com|IMAGE|BLOCKED"), capture.events);
+            for (String event : capture.events) {
+                assertFalse(event, event.contains("secret"));
+                assertFalse(event, event.contains("token"));
+                assertFalse(event, event.contains("/"));
+            }
+        } finally {
+            Net.clearRecorder(capture);
+        }
+        assertEquals(NetReceipt.Outcome.BLOCKED, Net.outcomeOf(new Net.Blocked("x")));
+        assertEquals(NetReceipt.Outcome.BLOCKED, Net.outcomeOf(new Net.Disabled("x")));
+        assertEquals(
+                NetReceipt.Outcome.FAILURE,
+                Net.outcomeOf(new java.io.IOException("http 500")));
+        assertEquals(NetReceipt.Kind.IMAGE, Net.receiptKind(Net.Kind.IMAGE));
+        assertEquals(NetReceipt.Kind.JSON, Net.receiptKind(Net.Kind.JSON));
+        assertEquals(NetReceipt.Kind.OTHER, Net.receiptKind(null));
+    }
+
+    @Test
+    public void brokenRecorderNeverBreaksCheckOrFetch() throws Exception {
+        Net.Recorder bad =
+                (host, kind, outcome, time) -> {
+                    throw new RuntimeException("store broken");
+                };
+        Net.setRecorder(bad);
+        try {
+            assertNotNull(Net.check("https://x.example.com/a", Net.Kind.IMAGE, PUBLIC));
+            try {
+                Net.fetch("http://x.example.com/a", Net.Kind.IMAGE, 100, PUBLIC);
+                fail();
+            } catch (Net.Blocked expected) {
+            }
+        } finally {
+            Net.clearRecorder(bad);
+        }
+    }
 }

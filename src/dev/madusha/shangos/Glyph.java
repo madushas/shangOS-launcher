@@ -237,6 +237,15 @@ final class Glyph extends View {
                 }
                 paint.setStrokeCap(Paint.Cap.ROUND);
                 break;
+            case "quick":
+                for (int i = -1; i <= 1; i++) {
+                    float y = cy + i * 6 * u;
+                    c.drawLine(cx - 9 * u, y, cx + 9 * u, y, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                    c.drawCircle(cx + (i == 0 ? 4 : i < 0 ? -3 : -1) * u, y, 2 * u, paint);
+                    paint.setStyle(Paint.Style.STROKE);
+                }
+                break;
             case "note":
                 c.drawLine(cx - 3 * u, cy + 6 * u, cx - 3 * u, cy - 8 * u, paint);
                 c.drawLine(cx + 7 * u, cy + 3.5f * u, cx + 7 * u, cy - 10 * u, paint);

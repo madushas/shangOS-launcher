@@ -716,11 +716,14 @@ public class PrefsTest {
         p.saveProfiles(Profiles.defaultRegistry());
         assertNull(Profiles.find(p.profiles(), "kid"));
         assertEquals("me", p.activeProfile());
+        assertEquals("active fallback rewritten", "me", f.getString("active_profile", ""));
         for (String key : new ArrayList<>(f.data.keySet()))
             assertFalse(key, key.startsWith("p.kid."));
         assertFalse(f.contains("p.kid.pin_hash"));
-        // Recreating the id starts clean, with no inherited allowlist, lock or PIN.
+        // Recreating the id starts clean, with no inherited allowlist, lock or PIN, and does not
+        // become active just because its old id was active before saveProfiles removed it.
         assertTrue(p.createProfile(new Profiles.Profile("kid", "New Kid", Profiles.Kind.KID)));
+        assertEquals("recreated id is not active", "me", p.activeProfile());
         p.setActiveProfile("kid");
         assertEquals("New Kid", p.currentProfile().name);
         assertEquals("", p.name());
@@ -760,6 +763,41 @@ public class PrefsTest {
         for (String key : new ArrayList<>(f.data.keySet()))
             assertFalse(key, key.startsWith("p.alex."));
         assertEquals("", p.name());
+    }
+
+    @Test
+    public void netReceiptIsGlobalPersistedClearedAndExcludedFromBackup() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        p.recordNetReceipt(
+                "https://user:pass@example.com/secret?token=abc",
+                NetReceipt.Kind.IMAGE,
+                NetReceipt.Outcome.ALLOWED,
+                1700000000000L);
+        assertTrue(f.contains("net_receipt"));
+        assertTrue(p.netReceipt().contains("example.com"));
+        assertFalse(p.netReceipt().contains("secret"));
+        assertFalse(p.netReceipt().contains("token"));
+        assertFalse(p.netReceipt().contains("user"));
+        assertEquals(1, NetReceipt.parse(p.netReceipt()).size());
+        // Global: recording while a kid profile is active still uses the single global key.
+        assertTrue(p.createProfile(new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        p.recordNetReceipt("api.open-meteo.com", NetReceipt.Kind.JSON,
+                NetReceipt.Outcome.SUCCESS, 1700000001000L);
+        assertEquals(2, NetReceipt.parse(p.netReceipt()).size());
+        assertFalse(f.contains("p.kid.net_receipt"));
+        p.setActiveProfile("me");
+        // Backup whitelist excludes it and restore leaves the local receipt untouched.
+        assertFalse(BackupFormat.allowedKey("net_receipt"));
+        assertNull(BackupFormat.kindOf("net_receipt"));
+        Map<String, Object> backup = BackupFormat.collect(p.backupMap());
+        assertFalse(backup.containsKey("net_receipt"));
+        p.restoreSettings(backup);
+        assertEquals(2, NetReceipt.parse(p.netReceipt()).size());
+        p.clearNetReceipt();
+        assertFalse(f.contains("net_receipt"));
+        assertEquals("", p.netReceipt());
     }
 
     @Test

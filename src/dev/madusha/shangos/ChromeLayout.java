@@ -15,7 +15,30 @@ final class ChromeLayout {
     static final float BAR_PAD = 4, TAB_PAD_X = 16, CAPSULE_PAD_L = 12, CAPSULE_PAD_R = 8;
 
     /** Type sizes and controls inside the bar. */
-    static final float TAB_TEXT = 14, CLOCK_TEXT = 13.5f, POWER = 26, ICON_GAP = 6;
+    static final float TAB_TEXT = 14,
+            CLOCK_TEXT = 13.5f,
+            POWER = 26,
+            QUICK_PANEL = 26,
+            QUICK_GLYPH = 18,
+            ICON_GAP = 6;
+
+    /**
+     * The fixed width of the right capsule excluding the chip's own width: padding, status icons,
+     * clock, the quick-panel button, power and all their gaps (including the chip's right gap).
+     */
+    static float capsuleFixedWidth(float statusWidth, float clockWidth) {
+        return CAPSULE_PAD_L
+                + CAPSULE_PAD_R
+                + ICON_GAP
+                + statusWidth
+                + ICON_GAP
+                + clockWidth
+                + ICON_GAP
+                + QUICK_PANEL
+                + ICON_GAP
+                + 4
+                + POWER;
+    }
 
     /**
      * The compact Now Playing chip inside the right capsule: height, type, glyphs, transport
