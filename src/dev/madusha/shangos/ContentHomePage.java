@@ -397,6 +397,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
     private boolean heroKey(View v, int code, KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
         if (code == KeyEvent.KEYCODE_DPAD_UP) {
+            if (host.topBarHidden()) return false;
             host.pageTab().requestFocus();
             return true;
         }
@@ -482,7 +483,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
     public void above(float x) {
         setHeroExpanded(true);
         if (hero != null) hero.button().requestFocus();
-        else host.pageTab().requestFocus();
+        else if (!host.topBarHidden()) host.pageTab().requestFocus();
     }
 
     // ---- ContentRails.Host: focus moves among and between the card rows ----

@@ -45,6 +45,11 @@ final class SettingsLink implements SettingsScreen.Host {
     }
 
     @Override
+    public boolean topBarHidden() {
+        return chrome.topBarHidden();
+    }
+
+    @Override
     public void clockVisible(boolean visible) {
         chrome.setClockVisible(visible);
     }

@@ -47,6 +47,11 @@ final class OverlayLink implements Overlays.Host, ScreenHost {
     }
 
     @Override
+    public ViewGroup capsule() {
+        return chrome.capsule();
+    }
+
+    @Override
     public boolean motion() {
         return feedback.motion();
     }

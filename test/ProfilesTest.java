@@ -301,5 +301,16 @@ public class ProfilesTest {
         assertEquals(added, Profiles.update(added, profile("me", "Me", Profiles.Kind.KID)));
         assertEquals(added, Profiles.update(added, profile("ghost", "G", Profiles.Kind.ADULT)));
         assertEquals(kid, Profiles.find(renamed, "kid"));
+        // Active id falls back to "me" or another adult when saved is missing/invalid.
+        assertEquals("kid", Profiles.activeId(added, "kid"));
+        assertEquals("me", Profiles.activeId(added, "ghost"));
+        assertEquals("alex", Profiles.activeId(secondAdult, "alex"));
+        assertEquals("me", Profiles.activeId(secondAdult, "ghost"));
+        assertEquals("me", Profiles.activeId(added, null));
+        // Package cleaning keeps valid unique-ish packages and drops malformed ones.
+        assertEquals(
+                new HashSet<>(Arrays.asList("com.a", "com.b")),
+                Profiles.cleanPackages(new HashSet<>(Arrays.asList("com.a", "com.b", "bad", null))));
+        assertTrue(Profiles.cleanPackages(null).isEmpty());
     }
 }

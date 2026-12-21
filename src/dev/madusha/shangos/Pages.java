@@ -23,6 +23,9 @@ final class Pages {
 
         /** The tab of the page being shown. */
         View pageTab();
+
+        /** True while Movie night hides the top bar (there is no tab above to focus). */
+        boolean topBarHidden();
     }
 
     private final Prefs prefs;

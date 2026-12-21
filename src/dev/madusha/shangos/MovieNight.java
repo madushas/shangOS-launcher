@@ -23,4 +23,9 @@ final class MovieNight {
         active = false;
         return was;
     }
+
+    /** True when Menu must be intercepted before focused views (the top bar is hidden). */
+    static boolean interceptMenu(boolean movieNightActive, boolean isMenuKey) {
+        return movieNightActive && isMenuKey;
+    }
 }

@@ -105,41 +105,15 @@ final class Prefs {
         sp.edit().putBoolean(pkey(key), on).apply();
     }
 
-    boolean clock() {
-        return flag(CLOCK);
-    }
-
-    boolean motion() {
-        return flag(MOTION);
-    }
-
-    boolean ambient() {
-        return flag(AMBIENT);
-    }
-
-    boolean sound() {
-        return flag(SOUND);
-    }
-
-    boolean stage() {
-        return flag(STAGE);
-    }
-
-    boolean glass() {
-        return flag(GLASS);
-    }
-
-    boolean calm() {
-        return flag(CALM);
-    }
-
-    boolean nowPlayingChip() {
-        return flag(NOW_PLAYING_CHIP);
-    }
-
-    void setNowPlayingChip(boolean on) {
-        setFlag(NOW_PLAYING_CHIP, on);
-    }
+    boolean clock() { return flag(CLOCK); }
+    boolean motion() { return flag(MOTION); }
+    boolean ambient() { return flag(AMBIENT); }
+    boolean sound() { return flag(SOUND); }
+    boolean stage() { return flag(STAGE); }
+    boolean glass() { return flag(GLASS); }
+    boolean calm() { return flag(CALM); }
+    boolean nowPlayingChip() { return flag(NOW_PLAYING_CHIP); }
+    void setNowPlayingChip(boolean on) { setFlag(NOW_PLAYING_CHIP, on); }
 
     int glassStrength() {
         int strength = sp.getInt(pkey("glass_strength"), GLASS_MEDIUM);
@@ -197,15 +171,21 @@ final class Prefs {
     void setPostersMode(int mode) {
         sp.edit().putInt(pkey("posters"), mode).apply();
     }
+    /** Local network activity receipt (global, not backed up; see NetReceipt). */
     String netReceipt() {
         return sp.getString("net_receipt", "");
     }
-    synchronized void recordNetReceipt(String h, NetReceipt.Kind k, NetReceipt.Outcome o, long t) {
-        sp.edit().putString("net_receipt", NetReceipt.record(netReceipt(), h, k, o, t)).apply();
+
+    synchronized void recordNetReceipt(
+            String host, NetReceipt.Kind kind, NetReceipt.Outcome outcome, long time) {
+        String value = NetReceipt.record(netReceipt(), host, kind, outcome, time);
+        sp.edit().putString("net_receipt", value).apply();
     }
+
     synchronized void clearNetReceipt() {
         sp.edit().remove("net_receipt").apply();
     }
+
     // ---- Personal ----
     String name() {
         return sp.getString(pkey("name"), "").trim();
@@ -495,12 +475,7 @@ final class Prefs {
     /** The active profile id; missing/invalid ids fall back to "me" or another adult. */
     String activeProfile() {
         List<Profiles.Profile> list = Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
-        String saved = sp.getString(ProfileKeys.ACTIVE_PROFILE, "");
-        if (Profiles.validId(saved) && Profiles.find(list, saved) != null) return saved;
-        Profiles.Profile me = Profiles.find(list, Profiles.DEFAULT_ID);
-        if (me != null && me.kind == Profiles.Kind.ADULT) return me.id;
-        for (Profiles.Profile p : list) if (p != null && p.kind == Profiles.Kind.ADULT) return p.id;
-        return Profiles.DEFAULT_ID;
+        return Profiles.activeId(list, sp.getString(ProfileKeys.ACTIVE_PROFILE, ""));
     }
 
     void setActiveProfile(String id) {
@@ -547,15 +522,8 @@ final class Prefs {
     }
 
     boolean updateProfile(Profiles.Profile updated) {
-        List<Profiles.Profile> list = profiles();
-        if (updated == null) return false;
-        Profiles.Profile before = Profiles.find(list, updated.id);
-        if (before == null) return false;
-        if (before.kind == Profiles.Kind.ADULT
-                && updated.kind == Profiles.Kind.KID
-                && Profiles.adultCount(list) <= 1) return false;
-        List<Profiles.Profile> next = Profiles.update(list, updated);
-        if (Profiles.find(next, updated.id) == null) return false;
+        List<Profiles.Profile> next = Profiles.update(profiles(), updated);
+        if (updated == null || !updated.equals(Profiles.find(next, updated.id))) return false;
         SharedPreferences.Editor e =
                 sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
         writeProfile(e, updated);
@@ -596,10 +564,11 @@ final class Prefs {
 
     void setKidAllowed(String id, Set<String> packages) {
         if (!Profiles.validId(id)) return;
-        HashSet<String> clean = new HashSet<>();
-        if (packages != null)
-            for (String pkg : packages) if (Profiles.validPkg(pkg)) clean.add(pkg);
-        sp.edit().putStringSet(ProfileKeys.key(id, ProfileKeys.KID_ALLOWED), clean).apply();
+        sp.edit()
+                .putStringSet(
+                        ProfileKeys.key(id, ProfileKeys.KID_ALLOWED),
+                        Profiles.cleanPackages(packages))
+                .apply();
     }
 
     Set<String> lockedApps() {
@@ -618,10 +587,10 @@ final class Prefs {
 
     void setLockedApps(String id, Set<String> packages) {
         if (!Profiles.validId(id)) return;
-        HashSet<String> clean = new HashSet<>();
-        if (packages != null)
-            for (String pkg : packages) if (Profiles.validPkg(pkg)) clean.add(pkg);
-        sp.edit().putStringSet(ProfileKeys.key(id, ProfileKeys.LOCKED), clean).apply();
+        sp.edit()
+                .putStringSet(
+                        ProfileKeys.key(id, ProfileKeys.LOCKED), Profiles.cleanPackages(packages))
+                .apply();
     }
 
     String pinHash() {

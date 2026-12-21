@@ -31,6 +31,11 @@ final class QuickActions {
     static final String INPUTS_DETAIL = "Switch to an HDMI input or Live TV.";
     static final String SWITCH_PROFILE_DETAIL = "Choose another profile.";
 
+    /** True only while the panel is active and its own overlay is still the current one. */
+    static boolean isPanelOpen(boolean active, boolean overlayCurrent) {
+        return active && overlayCurrent;
+    }
+
     static final class Action {
         final String id, label, value, detail;
 

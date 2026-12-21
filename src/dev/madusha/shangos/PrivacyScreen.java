@@ -401,11 +401,12 @@ final class PrivacyScreen {
         o.addView(title, ui.pos(500, 44, 48, 24));
         TextView intro =
                 paragraph(
-                        "Each request: time, host, type and outcome. Allowed passed the network"
-                            + " rules; blocked was stopped by a rule or setting; succeeded got a"
-                            + " response; failed got none. These details stay on this TV, are"
-                            + " never uploaded, and Clear removes them. No URLs, paths, bodies or"
-                            + " tokens are stored.",
+                        "Each attempt and outcome: time, host, type and outcome. Allowed passed"
+                            + " the network rules; blocked was stopped by a rule or setting;"
+                            + " succeeded got a usable response; failed got no usable response."
+                            + " A request may show allowed and then succeeded or failed. These"
+                            + " details stay on this TV, are never uploaded, and Clear removes"
+                            + " them. No URLs, paths, bodies or tokens are stored.",
                         13,
                         Theme.white(0xC7));
         o.addView(intro, ui.pos(864, 72, 48, 68));

@@ -261,6 +261,16 @@ final class Chrome {
         return bar;
     }
 
+    /** The status/clock/quick/power capsule, focus-blocked while an overlay is open. */
+    android.view.ViewGroup capsule() {
+        return capsule;
+    }
+
+    /** Movie night hides the top bar; Menu and the quick button have a safe path back. */
+    boolean topBarHidden() {
+        return movieNight;
+    }
+
     View tab(int index) {
         return tabs.get(index);
     }

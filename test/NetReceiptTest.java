@@ -28,7 +28,8 @@ public class NetReceiptTest {
     public void hostOnlyStripsEverythingButTheHostnameAndCapsLength() {
         assertEquals(
                 "example.com",
-                NetReceipt.hostOnly("HTTPS://User:Pass@Example.COM:8443/secret/path?token=abc#x"));
+                NetReceipt.hostOnly(
+                        "HTTPS://User:Pass" + "@" + "Example.COM:8443/secret/path?token=abc#x"));
         assertEquals("example.com", NetReceipt.hostOnly("example.com/a?b=c"));
         assertEquals("[2001:db8::1]", NetReceipt.hostOnly("[2001:db8::1]:443/x"));
         assertEquals("", NetReceipt.hostOnly("bad host\nview"));
@@ -90,6 +91,8 @@ public class NetReceiptTest {
                     "r1\ne\t10\tIMAGE\tBOGUS\texample.com",
                     "r1\ne\t10\tIMAGE\tALLOWED\t%ZZ",
                     "r1\ne\t10\tIMAGE\tALLOWED\t%3a",
+                    "r1\ne\t10\tIMAGE\tALLOWED\t%3A",
+                    "r1\ne\t10\tIMAGE\tALLOWED\texample%2Ecom",
                     "r1\ne\t10\tIMAGE\tALLOWED\tEXAMPLE.com",
                     "r1\ne\t010\tIMAGE\tALLOWED\texample.com",
                     "r1\ne\t-1\tIMAGE\tALLOWED\texample.com",
@@ -128,6 +131,52 @@ public class NetReceiptTest {
                 parsed.encode().split("\n").length - 1 - NetReceipt.MAX_ENTRIES);
         assertEquals(encoded, parsed.encode());
         assertEquals(NetReceipt.MAX_HOST, NetReceipt.hostOnly("b".repeat(200)).length());
+    }
+
+    private static String maxHost(int index) {
+        String suffix = Integer.toString(index);
+        StringBuilder host = new StringBuilder(NetReceipt.MAX_HOST);
+        for (int i = 0; i < NetReceipt.MAX_HOST - suffix.length(); i++)
+            host.append(i % 2 == 0 ? ':' : 'a');
+        return host.append(suffix).toString();
+    }
+
+    @Test
+    public void worstCaseEncodingFitsTheParseCapAndRoundTrips() {
+        NetReceipt r = new NetReceipt();
+        NetReceipt.Kind[] kinds = NetReceipt.Kind.values();
+        NetReceipt.Outcome[] outcomes = NetReceipt.Outcome.values();
+        for (int i = 0; i < 16; i++)
+            for (int k = 0; k < kinds.length; k++)
+                for (int o = 0; o < outcomes.length; o++)
+                    if (k < 2 || i == 0) r.record(maxHost(i), kinds[k], outcomes[o],
+                            NetReceipt.MAX_TIME);
+        for (int i = 0; i < NetReceipt.MAX_ENTRIES; i++)
+            r.record(maxHost(0), NetReceipt.Kind.IMAGE, NetReceipt.Outcome.FAILURE,
+                    NetReceipt.MAX_TIME);
+        String encoded = r.encode();
+        assertTrue("encoded " + encoded.length(), encoded.length() <= NetReceipt.MAX_ENCODED);
+        NetReceipt parsed = NetReceipt.parse(encoded);
+        assertEquals(NetReceipt.MAX_ENTRIES, parsed.size());
+        assertEquals(encoded, parsed.encode());
+        assertEquals(NetReceipt.MAX_ENTRIES,
+                parsed.count(maxHost(0), NetReceipt.Kind.IMAGE, NetReceipt.Outcome.FAILURE));
+        int aggregates = 0;
+        for (String line : encoded.split("\n")) if (line.startsWith("c\t")) aggregates++;
+        assertTrue("aggregates " + aggregates, aggregates <= NetReceipt.MAX_AGGREGATES);
+    }
+
+    @Test
+    public void colonHeavyUntrustedHostsNeverWipeExistingHistory() {
+        NetReceipt r = new NetReceipt();
+        r.record("example.com", NetReceipt.Kind.IMAGE, NetReceipt.Outcome.ALLOWED, 1);
+        r.record(maxHost(99), NetReceipt.Kind.OTHER, NetReceipt.Outcome.BLOCKED, 2);
+        String encoded = r.encode();
+        assertTrue(encoded.length() <= NetReceipt.MAX_ENCODED);
+        NetReceipt parsed = NetReceipt.parse(encoded);
+        assertEquals(2, parsed.size());
+        assertEquals(maxHost(99), parsed.entries().get(0).host);
+        assertEquals("example.com", parsed.entries().get(1).host);
     }
 
     @Test

@@ -36,6 +36,9 @@ final class SettingsScreen {
         /** The Settings tab: focus moves there when going up from the first row. */
         View settingsTab();
 
+        /** True while Movie night hides the top bar (no tab above to focus). */
+        boolean topBarHidden();
+
         void clockVisible(boolean visible);
 
         /** The top-bar Now Playing chip was switched on or off. */
@@ -273,7 +276,9 @@ final class SettingsScreen {
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
-                        (g == 0 ? host.settingsTab() : rail.get(g - 1)).requestFocus();
+                        if (g == 0) {
+                            if (!host.topBarHidden()) host.settingsTab().requestFocus();
+                        } else rail.get(g - 1).requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
@@ -382,7 +387,9 @@ final class SettingsScreen {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     int at = parent.indexOfChild(row);
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
-                        (at == 0 ? host.settingsTab() : parent.getChildAt(at - 1)).requestFocus();
+                        if (at == 0) {
+                            if (!host.topBarHidden()) host.settingsTab().requestFocus();
+                        } else parent.getChildAt(at - 1).requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {

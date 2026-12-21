@@ -6,6 +6,7 @@ import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 
@@ -61,7 +62,9 @@ final class QuickPanel {
 
     /** Opens the panel; a no-op while another overlay is open or it is already open. */
     void open() {
-        if (active || overlays.isOpen()) return;
+        if (QuickActions.isPanelOpen(active, overlays.isCurrent(overlay))) return;
+        if (active) detach();
+        if (overlays.isOpen()) return;
         ArrayList<InputsWidget.Input> discovered = InputsWidget.list(activity);
         ArrayList<QuickActions.Action> actions =
                 QuickActions.actions(
@@ -120,10 +123,14 @@ final class QuickPanel {
                 ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
         final View target = first;
+        final FrameLayout opened = o;
         overlays.post(
                 () -> {
-                    if (active && target != null && target.isAttachedToWindow())
-                        target.requestFocus();
+                    if (active
+                            && overlay == opened
+                            && overlays.isCurrent(opened)
+                            && target != null
+                            && target.isAttachedToWindow()) target.requestFocus();
                 });
     }
 
@@ -166,8 +173,12 @@ final class QuickPanel {
                             intent -> {
                                 try {
                                     activity.startActivity(intent, Motion.instant(activity));
-                                } catch (RuntimeException ignored) {
-                                    // The TV has no settings screen to fall back to.
+                                } catch (RuntimeException e) {
+                                    Toast.makeText(
+                                                    activity,
+                                                    "This can't be opened on this TV.",
+                                                    Toast.LENGTH_SHORT)
+                                            .show();
                                 }
                             });
                 });
@@ -238,6 +249,6 @@ final class QuickPanel {
 
     /** True while this panel's overlay is still the one open. */
     boolean isOpen() {
-        return active && overlay != null && overlays.isCurrent(overlay);
+        return QuickActions.isPanelOpen(active, overlays.isCurrent(overlay));
     }
 }

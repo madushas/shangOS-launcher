@@ -305,6 +305,6 @@ final class HomePage implements AppGrid.Page, HomePageView {
     public void above(float x) {
         View above = board == null ? null : board.nearest(x);
         if (above != null) above.requestFocus();
-        else host.pageTab().requestFocus();
+        else if (!host.topBarHidden()) host.pageTab().requestFocus();
     }
 }

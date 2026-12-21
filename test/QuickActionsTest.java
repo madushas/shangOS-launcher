@@ -75,6 +75,16 @@ public class QuickActionsTest {
     }
 
     @Test
+    public void movieNightInterceptsMenuAndStalePanelStateIsDetected() {
+        assertTrue(MovieNight.interceptMenu(true, true));
+        assertFalse(MovieNight.interceptMenu(false, true));
+        assertFalse(MovieNight.interceptMenu(true, false));
+        assertTrue(QuickActions.isPanelOpen(true, true));
+        assertFalse(QuickActions.isPanelOpen(true, false));
+        assertFalse(QuickActions.isPanelOpen(false, true));
+    }
+
+    @Test
     public void movieNightIsSessionOnlyTogglesAndRestores() {
         MovieNight night = new MovieNight();
         assertFalse(night.isActive());

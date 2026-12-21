@@ -42,6 +42,11 @@ final class PagesLink implements Pages.Host {
     }
 
     @Override
+    public boolean topBarHidden() {
+        return chrome.topBarHidden();
+    }
+
+    @Override
     public void launch(App app, View origin) {
         launcher.launch(app, origin);
     }

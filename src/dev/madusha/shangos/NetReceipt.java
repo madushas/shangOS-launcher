@@ -327,13 +327,18 @@ final class NetReceipt {
                 || c == '.' || c == '_' || c == '-' || c == '~';
     }
 
+    /** Host characters kept literal so a maximal host never expands past the encoded cap. */
+    private static boolean literalHostChar(int c) {
+        return unreserved(c) || c == ':' || c == '[' || c == ']';
+    }
+
     private static String escape(String value) {
         if (value == null) return "";
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         StringBuilder out = new StringBuilder(bytes.length);
         for (byte raw : bytes) {
             int b = raw & 255;
-            if (unreserved(b)) out.append((char) b);
+            if (literalHostChar(b)) out.append((char) b);
             else {
                 out.append('%');
                 out.append(Character.toUpperCase(Character.forDigit(b >> 4, 16)));
@@ -358,12 +363,12 @@ final class NetReceipt {
                 out.write((hi << 4) | lo);
                 i += 2;
             } else {
-                if (!unreserved(c)) return null;
+                if (!literalHostChar(c)) return null;
                 out.write((byte) c);
             }
         }
         String host = new String(out.toByteArray(), StandardCharsets.UTF_8);
-        if (!host.equals(escape(host))) return null;
+        if (!escape(host).equals(token)) return null;
         return validHost(host) ? host : null;
     }
 

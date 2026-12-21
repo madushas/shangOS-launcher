@@ -172,7 +172,7 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
                 || quickPanel == null) return false;
         if (!KidPolicy.canUseQuickPanel(prefs.currentProfile())) return false;
         quickPanel.open();
-        return true;
+        return quickPanel.isOpen();
     }
 
     /** Home pressed. On Home itself (the launcher was in front): back to the first app and widget. */

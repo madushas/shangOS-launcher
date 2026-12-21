@@ -353,14 +353,15 @@ public final class MainActivity extends Activity {
         if (daylightSync != null) daylightSync.dump(writer, prefix, navigator.light());
     }
 
-    /** Search opens app search; Menu opens the Quick panel when the focused view did not use it. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (LauncherKeys.movieNightMenu(navigator, event)) return true;
+        return super.dispatchKeyEvent(event);
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (event.getRepeatCount() == 0
-                && navigator != null
-                && ((keyCode == KeyEvent.KEYCODE_SEARCH && navigator.searchKey())
-                        || (keyCode == KeyEvent.KEYCODE_MENU && navigator.quickPanel())))
-            return true;
+        if (LauncherKeys.onKeyDown(navigator, keyCode, event)) return true;
         return super.onKeyDown(keyCode, event);
     }
 

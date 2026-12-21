@@ -156,6 +156,12 @@ final class Profiles {
         return DEFAULT_ID;
     }
 
+    /** The active profile id when valid and present, else {@link #activeFallback}. */
+    static String activeId(List<Profile> list, String saved) {
+        if (validId(saved) && find(list, saved) != null) return saved;
+        return activeFallback(list);
+    }
+
     private static boolean eq(Object a, Object b) {
         return a == null ? b == null : a.equals(b);
     }
@@ -416,6 +422,13 @@ final class Profiles {
         if (profiles == null || id == null) return null;
         for (Profile p : profiles) if (p != null && id.equals(p.id)) return p;
         return null;
+    }
+
+    /** Valid, de-duplicated packages from an allowlist or lock set. */
+    static Set<String> cleanPackages(Set<String> packages) {
+        HashSet<String> clean = new HashSet<>();
+        if (packages != null) for (String pkg : packages) if (validPkg(pkg)) clean.add(pkg);
+        return clean;
     }
 
     /** Appends a valid, unique profile; returns an unchanged copy on any invalid/over-cap add. */

@@ -56,6 +56,7 @@ final class AppsPage implements AppGrid.Page {
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
+                        if (host.topBarHidden()) return false;
                         host.pageTab().requestFocus();
                         return true;
                     }
@@ -154,7 +155,7 @@ final class AppsPage implements AppGrid.Page {
         if (searchButton != null) {
             feedback.moved(0, -1);
             searchButton.requestFocus();
-        } else host.pageTab().requestFocus();
+        } else if (!host.topBarHidden()) host.pageTab().requestFocus();
     }
 
     @Override

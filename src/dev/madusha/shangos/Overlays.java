@@ -28,6 +28,8 @@ final class Overlays {
 
         ViewGroup nav();
 
+        ViewGroup capsule();
+
         boolean motion();
 
         /** The sound of choosing something / of moving to row {@code index}. */
@@ -174,6 +176,7 @@ final class Overlays {
         int mode = on ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_BEFORE_DESCENDANTS;
         host.content().setDescendantFocusability(mode);
         host.nav().setDescendantFocusability(mode);
+        host.capsule().setDescendantFocusability(mode);
     }
 
     /** Opens an empty overlay with the given scrim colour and returns it to fill. */
