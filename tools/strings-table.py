@@ -4,9 +4,10 @@
     python3 tools/strings-table.py --write   # rewrite the table
     python3 tools/strings-table.py --check   # fail if the checked-in table is stale
 
-Pure logic classes (SettingsRows, QuickActions) keep stable string-resource names so they stay
-testable without Android R; StringTable maps those names to the compiled R.string/R.plurals
-constants for the Android build. Duplicate or malformed resource names are rejected.
+Pure logic classes (SettingsRows, QuickActions, Resume, Recency, SearchState, NowPlayingCopy, etc.)
+keep stable string-resource names so they stay testable without Android R; StringTable maps those
+names to the compiled R.string/R.plurals constants for the Android build. Duplicate or malformed
+resource names are rejected.
 """
 import pathlib
 import re

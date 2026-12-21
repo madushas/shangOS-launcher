@@ -123,7 +123,7 @@ final class NowPlayingWidget extends Widget {
         playGlyph = (Glyph) play.getChildAt(1);
         openPill =
                 pill(
-                        "Open",
+                        ui.string(R.string.common_open),
                         3,
                         () -> {
                             if (session.appPackage() != null)
@@ -252,7 +252,7 @@ final class NowPlayingWidget extends Widget {
             prev.setAlpha(session.canPrevious() ? 1 : .4f);
             next.setAlpha(session.canNext() ? 1 : .4f);
             playGlyph.kind(playing() ? "pause" : "play");
-            openPill.setText("Open " + appName(pkg));
+            openPill.setText(ui.string(R.string.now_playing_open_app, appName(pkg)));
             artwork();
             progress();
             handler.removeCallbacks(tick);
@@ -260,9 +260,9 @@ final class NowPlayingWidget extends Widget {
         } else {
             artKey = "";
             artImage.setImageDrawable(null);
-            source.setText("NOW PLAYING");
-            title.setText(NowPlayingCopy.idleTitle(blocked, session.access()));
-            artist.setText(NowPlayingCopy.idleArtist(blocked, session.access()));
+            source.setText(ui.string(R.string.now_playing_source_label));
+            title.setText(NowPlayingCopy.idleTitle(ui, blocked, session.access()));
+            artist.setText(NowPlayingCopy.idleArtist(ui, blocked, session.access()));
             fillShortcuts();
         }
         if (focused != null
@@ -285,11 +285,12 @@ final class NowPlayingWidget extends Widget {
         shortcuts.setVisibility(GONE);
         prev.setAlpha(1);
         next.setAlpha(1);
-        source.setText(Promo.SOURCE.toUpperCase(Locale.ENGLISH));
-        title.setText(Promo.SONG);
-        artist.setText(Promo.ARTIST);
+        String sourceLabel = ui.stringName(Promo.SOURCE);
+        source.setText(sourceLabel.toUpperCase(Locale.ENGLISH));
+        title.setText(ui.stringName(Promo.SONG));
+        artist.setText(ui.stringName(Promo.ARTIST));
         playGlyph.kind(Promo.playing ? "pause" : "play");
-        openPill.setText("Open " + Promo.SOURCE);
+        openPill.setText(ui.string(R.string.now_playing_open_app, sourceLabel));
         if (!artKey.equals("promo")) {
             artKey = "promo";
             fade(Promo.artwork(px(ART) * 2));
@@ -329,14 +330,15 @@ final class NowPlayingWidget extends Widget {
                             : new String[] {
                                 "music:open:" + pkg,
                                 appName(pkg),
-                                "Open "
-                                        + appName(pkg)
-                                        + " and start something. It will show up here, with play,"
-                                        + " pause and skip."
+                                ui.string(
+                                        R.string.now_playing_shortcut_hero,
+                                        appName(pkg))
                             };
             TextView p =
                     pill(
-                            pkg.equals("@allow") ? "Allow access" : appName(pkg),
+                            pkg.equals("@allow")
+                                    ? ui.string(R.string.content_watch_next_allow)
+                                    : appName(pkg),
                             i,
                             hero,
                             () -> {
@@ -434,8 +436,13 @@ final class NowPlayingWidget extends Widget {
 
     private String[] hero() {
         if (Promo.on)
-            return new String[] {"music:promo", Promo.SONG, Promo.ARTIST + " · " + Promo.SOURCE};
+            return new String[] {
+                "music:promo",
+                ui.stringName(Promo.SONG),
+                Resume.join(ui.stringName(Promo.ARTIST), ui.stringName(Promo.SOURCE))
+            };
         return NowPlayingCopy.hero(
+                ui,
                 host.prefs().currentProfile(),
                 session.has(),
                 session.appPackage(),

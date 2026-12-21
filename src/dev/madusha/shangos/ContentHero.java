@@ -140,8 +140,8 @@ final class ContentHero {
                     lift(button, focused, 1.07f);
                 });
         view.addView(button, ui.pos(ContentLayout.BUTTON_W, ContentLayout.BUTTON_H, 0, 0));
-        prev = transport("previous", "Previous track", true);
-        next = transport("next", "Next track", false);
+        prev = transport("previous", R.string.now_playing_previous_track, true);
+        next = transport("next", R.string.now_playing_next_track, false);
         view.addView(prev, ui.pos(ContentLayout.TRANSPORT, ContentLayout.TRANSPORT, 0, 0));
         view.addView(next, ui.pos(ContentLayout.TRANSPORT, ContentLayout.TRANSPORT, 0, 0));
         info = new FrameLayout(activity);
@@ -173,7 +173,7 @@ final class ContentHero {
         return view;
     }
 
-    private FrameLayout transport(String glyphKind, String description, boolean previous) {
+    private FrameLayout transport(String glyphKind, int description, boolean previous) {
         final FrameLayout b = new FrameLayout(activity);
         final View disc = new View(activity);
         b.addView(disc, new FrameLayout.LayoutParams(-1, -1));
@@ -185,7 +185,7 @@ final class ContentHero {
         disc.setBackground(ui.oval(Theme.restFill(light)));
         glyph.color(Theme.ink(light, 0xF2));
         ui.focus(b);
-        b.setContentDescription(description);
+        b.setContentDescription(ui.string(description));
         b.setPivotX(ui.px(ContentLayout.TRANSPORT / 2f));
         b.setPivotY(ui.px(ContentLayout.TRANSPORT / 2f));
         b.setOnFocusChangeListener(

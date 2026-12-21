@@ -9,23 +9,23 @@ final class WidgetCatalog {
     private WidgetCatalog() {}
 
     static final class Spec {
-        final String id, title, glyph, about;
+        final String id, titleKey, glyph, aboutKey;
         final float width;
         final boolean growable, needsInputs, needsNetwork;
 
         Spec(
                 String id,
-                String title,
+                String titleKey,
                 String glyph,
-                String about,
+                String aboutKey,
                 float width,
                 boolean growable,
                 boolean needsInputs,
                 boolean needsNetwork) {
             this.id = id;
-            this.title = title;
+            this.titleKey = titleKey;
             this.glyph = glyph;
-            this.about = about;
+            this.aboutKey = aboutKey;
             this.width = width;
             this.growable = growable;
             this.needsInputs = needsInputs;
@@ -45,63 +45,63 @@ final class WidgetCatalog {
     private static final Spec[] ALL = {
         new Spec(
                 "upnext",
-                "Up Next",
+                "widget_title_upnext",
                 "tv",
-                "Pick up shows and videos where you left off, and your recent apps.",
+                "widget_about_upnext",
                 560,
                 false,
                 false,
                 false),
         new Spec(
                 "weather",
-                "Weather",
+                "widget_title_weather",
                 "partly",
-                "Off until you turn it on. Contacts open-meteo.com when on.",
+                "widget_about_weather",
                 288,
                 false,
                 false,
                 true),
         new Spec(
                 "inputs",
-                "Inputs",
+                "widget_title_inputs",
                 "hdmi",
-                "Your HDMI devices and live TV: switch to a console or a set-top box in one press.",
+                "widget_about_inputs",
                 424,
                 false,
                 true,
                 false),
         new Spec(
                 "control",
-                "Control",
+                "widget_title_control",
                 "gear",
-                "Wi-Fi, picture and sound, accessories and settings in one place.",
+                "widget_about_control",
                 424,
                 false,
                 false,
                 false),
         new Spec(
                 "music",
-                "Now Playing",
+                "widget_title_music",
                 "note",
-                "What's playing on this TV, with play, pause and skip.",
+                "widget_about_music",
                 424,
                 false,
                 false,
                 false),
         new Spec(
                 "sunmoon",
-                "Sun and Moon",
+                "widget_title_sunmoon",
                 "partly",
-                "Where the sun is between today's sunrise and sunset, and the moon's phase.",
+                "widget_about_sunmoon",
                 300,
                 true,
                 false,
                 false),
         new Spec(
                 "glance",
-                "System",
+                "widget_title_glance",
                 "gear",
-                "How the network is, and how full the storage and memory are.",
+                "widget_about_glance",
                 300,
                 true,
                 false,
@@ -113,9 +113,9 @@ final class WidgetCatalog {
         return null;
     }
 
-    static String title(String id) {
+    static String title(Words words, String id) {
         Spec s = of(id);
-        return s != null ? s.title : "Control";
+        return words.stringName(s != null ? s.titleKey : "widget_title_control");
     }
 
     static String glyph(String id) {
@@ -123,9 +123,9 @@ final class WidgetCatalog {
         return s != null ? s.glyph : "gear";
     }
 
-    static String about(String id) {
+    static String about(Words words, String id) {
         Spec s = of(id);
-        return s != null ? s.about : "";
+        return s != null ? words.stringName(s.aboutKey) : "";
     }
 
     /** The card width before the page's spare width is shared (see {@link CardFit}). */

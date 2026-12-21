@@ -95,12 +95,13 @@ final class WallpaperPicker {
                         GradientDrawable.Orientation.TOP_BOTTOM,
                         new int[] {Theme.black(0x00), Theme.black(0x99), Theme.black(0xE6)}));
         o.addView(fade, ui.pos(960, 260, 0, 280));
-        TextView name = ui.text(Wallpaper.NAMES[saved], 34, Color.WHITE, "sans-serif-medium");
+        TextView name =
+                ui.text(Wallpaper.name(ui, saved), 34, Color.WHITE, "sans-serif-medium");
         name.setLetterSpacing(-.02f);
         name.setShadowLayer(ui.px(10), 0, ui.px(1), Theme.black(0x66));
         o.addView(name, ui.pos(700, 44, 48, 318));
         TextView credit =
-                ui.text(Wallpaper.AUTHORS[saved], 14, Theme.white(0xCC), "sans-serif");
+                ui.text(Wallpaper.author(ui, saved), 14, Theme.white(0xCC), "sans-serif");
         credit.setShadowLayer(ui.px(6), 0, ui.px(1), Theme.black(0x66));
         o.addView(credit, ui.pos(700, 22, 49, 362));
         TextView hint =
@@ -144,8 +145,8 @@ final class WallpaperPicker {
                         cell.setForeground(r);
                         lift(cell, f);
                         if (f) {
-                            name.setText(Wallpaper.NAMES[index]);
-                            credit.setText(Wallpaper.AUTHORS[index]);
+                            name.setText(Wallpaper.name(ui, index));
+                            credit.setText(Wallpaper.author(ui, index));
                             wallpaper.show(index);
                             screens.step(index);
                         }

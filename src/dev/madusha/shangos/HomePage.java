@@ -125,7 +125,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
                         host,
                         selection,
                         GridSpec.home(rows),
-                        new HomeGridSource(prefs, repo),
+                        new HomeGridSource(prefs, repo, ui),
                         this);
         grid.build(page);
         if (below) stage.finish(grid, selection.pkg());

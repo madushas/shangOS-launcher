@@ -97,7 +97,12 @@ final class WeatherWidget extends Widget {
     /** The pinned city, else the time zone's main city; Miami in the promo demo (Promo). */
     Places.Place place() {
         return Promo.on
-                ? new Places.Place(Promo.CITY, "", "US", Promo.MIAMI[0], Promo.MIAMI[1])
+                ? new Places.Place(
+                        Ui.string(getContext(), R.string.promo_city),
+                        "",
+                        "US",
+                        Promo.MIAMI[0],
+                        Promo.MIAMI[1])
                 : Places.current(getContext(), host.prefs());
     }
 
@@ -148,15 +153,16 @@ final class WeatherWidget extends Widget {
         long at = host.prefs().weatherAt();
         if (loading || !force && data != null && System.currentTimeMillis() - at < FRESH) return;
         if (!Net.weatherEnabled(host.prefs())) {
-            showError("Weather is off. Turn it on in Settings.");
+            showError(ui.string(R.string.weather_off));
             return;
         }
         final Places.Place place = place();
         if (place == null) {
-            showError("Set the TV's time zone to see the weather");
+            showError(ui.string(R.string.weather_no_timezone));
             return;
         }
         loading = true;
+        final Words words = Ui.words(getContext());
         final String key = key(place);
         final boolean f = key.endsWith("F");
         WidgetBoard.IO.execute(
@@ -175,16 +181,16 @@ final class WeatherWidget extends Widget {
                         result = new JSONObject(Net.json(url));
                         if (!result.has("current")) {
                             result = null;
-                            failure = "Weather data could not be read";
+                            failure = words.stringName("weather_read_failed");
                         }
                     } catch (Net.Disabled e) {
-                        failure = "Weather is off while Offline mode is on";
+                        failure = words.stringName("weather_off_offline");
                     } catch (java.net.SocketTimeoutException e) {
-                        failure = "Weather took too long to load";
+                        failure = words.stringName("weather_timeout");
                     } catch (java.io.IOException e) {
-                        failure = "Can't reach the weather service";
+                        failure = words.stringName("weather_unreachable");
                     } catch (JSONException e) {
-                        failure = "Weather data could not be read";
+                        failure = words.stringName("weather_read_failed");
                     }
                     final JSONObject done = result;
                     final String why = failure;
@@ -202,14 +208,14 @@ final class WeatherWidget extends Widget {
                                     if (hasFocus()) heroNow();
                                 } else if (data == null)
                                     showError(
-                                            why == null ? "Weather is unavailable right now" : why);
+                                            why == null ? ui.string(R.string.weather_unavailable) : why);
                             });
                 });
     }
 
     private void placeholder() {
         temp.setText("—");
-        condition.setText("Loading…");
+        condition.setText(R.string.weather_loading);
         range.setText("");
         slots.removeAllViews();
     }
@@ -234,15 +240,15 @@ final class WeatherWidget extends Widget {
             int code = now.optInt("weather_code");
             temp.setText(deg(now.getDouble("temperature_2m")));
             glyph.kind(Glyph.weather(code, now.optInt("is_day", 1) == 1));
-            condition.setText(Glyph.weatherName(code));
+            condition.setText(Glyph.weatherName(ui, code));
             range.setText(
-                    "H:"
-                            + deg(day.getJSONArray("temperature_2m_max").getDouble(0))
-                            + "   L:"
-                            + deg(day.getJSONArray("temperature_2m_min").getDouble(0)));
+                    ui.string(
+                            R.string.weather_range,
+                            deg(day.getJSONArray("temperature_2m_max").getDouble(0)),
+                            deg(day.getJSONArray("temperature_2m_min").getDouble(0))));
             fillSlots(false);
         } catch (JSONException e) {
-            showError("Weather is unavailable right now");
+            showError(ui.string(R.string.weather_unavailable));
         }
     }
 
@@ -266,9 +272,9 @@ final class WeatherWidget extends Widget {
                                     label =
                                             daily
                                                     ? (i == 0
-                                                            ? "Today"
+                                                            ? ui.string(R.string.weather_today)
                                                             : dayName.format(in.parse(t)))
-                                                    : (i == 0 ? "Now" : t.substring(11, 13));
+                                                    : (i == 0 ? ui.string(R.string.weather_now) : t.substring(11, 13));
                             TextView l = text(label, 11, ink(0x99), "sans-serif-medium");
                             l.setGravity(Gravity.CENTER);
                             col.addView(l, new LinearLayout.LayoutParams(-1, px(14)));
@@ -349,21 +355,24 @@ final class WeatherWidget extends Widget {
                     "weather",
                     city(),
                     error.getVisibility() == VISIBLE
-                            ? error.getText() + ". OK tries again."
-                            : "Loading the forecast…");
+                            ? ui.string(
+                                    R.string.weather_error_retry, error.getText().toString())
+                            : ui.string(R.string.weather_loading_forecast));
             return;
         }
         try {
             JSONObject now = data.getJSONObject("current"), day = data.getJSONObject("daily");
             String title = city() + "  " + deg(now.getDouble("temperature_2m"));
             String detail =
-                    Glyph.weatherName(now.optInt("weather_code"))
-                            + ". High "
-                            + deg(day.getJSONArray("temperature_2m_max").getDouble(0))
-                            + ", low "
-                            + deg(day.getJSONArray("temperature_2m_min").getDouble(0))
-                            + " · OK shows "
-                            + (daily ? "the next hours" : "the next days");
+                    ui.string(
+                            R.string.weather_hero_detail,
+                            Glyph.weatherName(ui, now.optInt("weather_code")),
+                            deg(day.getJSONArray("temperature_2m_max").getDouble(0)),
+                            deg(day.getJSONArray("temperature_2m_min").getDouble(0)),
+                            ui.string(
+                                    daily
+                                            ? R.string.weather_next_hours
+                                            : R.string.weather_next_days));
             host.hero("weather:" + daily, title, detail);
         } catch (JSONException ignored) {
         }

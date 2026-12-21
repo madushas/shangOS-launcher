@@ -26,25 +26,45 @@ final class ControlWidget extends Widget {
 
     ControlWidget(Context context, WidgetBoard.Host host) {
         super(context, host, WidgetBoard.width("control"));
-        network = tile("wifi", "Wi-Fi", 0, 0, 0, () -> open(Settings.ACTION_WIFI_SETTINGS));
+        network =
+                tile(
+                        "wifi",
+                        ui.string(R.string.network_wifi),
+                        0,
+                        0,
+                        0,
+                        () -> open(Settings.ACTION_WIFI_SETTINGS));
         picture =
-                tile("tv", "Picture & Sound", 1, 1, 0, () -> open(Settings.ACTION_SOUND_SETTINGS));
+                tile(
+                        "tv",
+                        ui.string(R.string.control_picture_sound),
+                        1,
+                        1,
+                        0,
+                        () -> open(Settings.ACTION_SOUND_SETTINGS));
         accessories =
                 tile(
                         "remote",
-                        "Accessories",
+                        ui.string(R.string.control_accessories),
                         2,
                         0,
                         1,
                         () -> open("com.google.android.intent.action.CONNECT_INPUT"));
-        settings = tile("gear", "Settings", 3, 1, 1, () -> open(Settings.ACTION_SETTINGS));
+        settings =
+                tile(
+                        "gear",
+                        ui.string(R.string.control_settings),
+                        3,
+                        1,
+                        1,
+                        () -> open(Settings.ACTION_SETTINGS));
         accessories.set(
-                "Remotes, speakers, gamepads",
-                "Pair a remote, Bluetooth speaker, headphones or a gamepad.",
+                ui.string(R.string.control_accessories_state),
+                ui.string(R.string.control_accessories_hero),
                 false);
         settings.set(
-                "Apps, storage and more",
-                "All of the TV's settings: apps, storage, date, language and more.",
+                ui.string(R.string.control_settings_state),
+                ui.string(R.string.control_settings_hero),
                 false);
         update();
     }
@@ -84,8 +104,11 @@ final class ControlWidget extends Widget {
             NetworkCapabilities caps = cm.getNetworkCapabilities(cm.getActiveNetwork());
             if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
                 network.glyph.kind("ethernet");
-                network.name.setText("Ethernet");
-                network.set("Connected", "Connected by cable. OK opens network settings.", true);
+                network.name.setText(R.string.network_ethernet);
+                network.set(
+                        ui.string(R.string.network_connected),
+                        ui.string(R.string.control_ethernet_hero),
+                        true);
             } else if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
                 // Signal strength comes from the connection itself (API 29+): no Wi-Fi permission,
                 // and no network name (reading
@@ -95,52 +118,69 @@ final class ControlWidget extends Widget {
                         rssi == Integer.MIN_VALUE
                                 ? ""
                                 : rssi >= -55
-                                        ? "Excellent"
-                                        : rssi >= -67 ? "Good" : rssi >= -78 ? "Fair" : "Weak";
+                                        ? ui.string(R.string.control_signal_excellent)
+                                        : rssi >= -67
+                                                ? ui.string(R.string.control_signal_good)
+                                                : rssi >= -78
+                                                        ? ui.string(R.string.control_signal_fair)
+                                                        : ui.string(R.string.control_signal_weak);
                 boolean online = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                 network.glyph.kind("wifi");
-                network.name.setText("Wi-Fi");
+                network.name.setText(R.string.network_wifi);
                 network.set(
                         !online
-                                ? "No internet"
-                                : signal.isEmpty() ? "Connected" : signal + " signal",
-                        "Connected."
-                                + (signal.isEmpty() ? "" : " " + signal + " signal")
-                                + (online ? "" : ", no internet")
-                                + ". OK opens Wi-Fi settings.",
+                                ? ui.string(R.string.control_no_internet)
+                                : signal.isEmpty()
+                                        ? ui.string(R.string.network_connected)
+                                        : ui.string(R.string.control_wifi_status_signal, signal),
+                        ui.string(
+                                online
+                                        ? R.string.control_wifi_hero_online
+                                        : R.string.control_wifi_hero_offline,
+                                signal.isEmpty()
+                                        ? ""
+                                        : " "
+                                                + ui.string(
+                                                        R.string.control_wifi_status_signal,
+                                                        signal)),
                         true);
             } else {
                 network.glyph.kind("offline");
-                network.name.setText("Wi-Fi");
+                network.name.setText(R.string.network_wifi);
                 network.set(
-                        "Not connected",
-                        "The TV is offline. OK opens Wi-Fi settings to connect.",
+                        ui.string(R.string.control_not_connected),
+                        ui.string(R.string.control_offline_hero),
                         false);
             }
         } catch (RuntimeException e) {
-            network.set("Network settings", "OK opens network settings.", false);
+            network.set(
+                    ui.string(R.string.control_network_settings),
+                    ui.string(R.string.control_network_settings_hero),
+                    false);
         }
         try {
             Display.Mode mode = host.activity().getDisplay().getMode();
             int h = Math.min(mode.getPhysicalHeight(), mode.getPhysicalWidth());
             String res =
                     h >= 2160
-                            ? "4K"
+                            ? ui.string(R.string.control_res_4k)
                             : h >= 1440
-                                    ? "1440p"
-                                    : h >= 1080 ? "1080p" : h >= 720 ? "720p" : h + "p";
-            String hz = Math.round(mode.getRefreshRate()) + " Hz";
+                                    ? ui.string(R.string.control_res_1440p)
+                                    : h >= 1080
+                                            ? ui.string(R.string.control_res_1080p)
+                                            : h >= 720
+                                                    ? ui.string(R.string.control_res_720p)
+                                                    : ui.string(R.string.control_res_p, h);
+            String hz = ui.string(R.string.control_hz, Math.round(mode.getRefreshRate()));
             picture.set(
-                    res + " · " + hz,
-                    "Output "
-                            + res
-                            + " at "
-                            + hz
-                            + ". OK opens display and sound settings: resolution, HDR, audio output"
-                            + " and volume.",
+                    ui.string(R.string.control_picture_state, res, hz),
+                    ui.string(R.string.control_picture_hero, res, hz),
                     false);
         } catch (RuntimeException e) {
-            picture.set("Display and audio", "OK opens display and sound settings.", false);
+            picture.set(
+                    ui.string(R.string.control_display_audio),
+                    ui.string(R.string.control_display_audio_hero),
+                    false);
         }
     }
 }

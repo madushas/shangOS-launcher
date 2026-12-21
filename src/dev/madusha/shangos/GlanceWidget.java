@@ -51,18 +51,18 @@ final class GlanceWidget extends Widget {
 
     GlanceWidget(Context context, WidgetBoard.Host host, float width) {
         super(context, host, width);
-        cardFocus(0, () -> host.hero("glance", "System", detail), null);
+        cardFocus(0, () -> host.hero("glance", ui.string(R.string.glance_title), detail), null);
         int inner = Math.round(w) - 2 * PAD;
-        header("System", PAD, 14, inner);
-        addView(label("Network"), pos(inner, 14, PAD, 42));
+        header(ui.string(R.string.glance_title), PAD, 14, inner);
+        addView(label(ui.string(R.string.glance_label_network)), pos(inner, 14, PAD, 42));
         network = text("", Metrics.BODY, ink(0xFF), "sans-serif-medium");
         addView(network, pos(inner, 20, PAD, 56));
-        addView(label("Storage"), pos(inner, 14, PAD, 88));
+        addView(label(ui.string(R.string.glance_label_storage)), pos(inner, 14, PAD, 88));
         storage = text("", Metrics.CAPTION, ink(0xD9), "sans-serif");
         addView(storage, pos(inner, 16, PAD, 102));
         storageBar = new Bar(context);
         addView(storageBar, pos(inner, 5, PAD, 122));
-        addView(label("Memory"), pos(inner, 14, PAD, 134));
+        addView(label(ui.string(R.string.glance_label_memory)), pos(inner, 14, PAD, 134));
         memory = text("", Metrics.CAPTION, ink(0xD9), "sans-serif");
         addView(memory, pos(inner, 16, PAD, 148));
         memoryBar = new Bar(context);
@@ -108,13 +108,23 @@ final class GlanceWidget extends Widget {
         r.network = networkLine(context);
         StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
         double total = fs.getTotalBytes(), free = fs.getAvailableBytes();
-        r.storage = gb(free) + " free of " + gb(total);
+        r.storage =
+                Ui.string(
+                        context,
+                        R.string.glance_free_of,
+                        gb(context, free),
+                        gb(context, total));
         r.storageUsed = total > 0 ? 1 - free / total : 0;
         ActivityManager am = context.getSystemService(ActivityManager.class);
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         if (am != null) am.getMemoryInfo(mi);
         double totalMem = mi.totalMem, freeMem = mi.availMem;
-        r.memory = gb(freeMem) + " free of " + gb(totalMem);
+        r.memory =
+                Ui.string(
+                        context,
+                        R.string.glance_free_of,
+                        gb(context, freeMem),
+                        gb(context, totalMem));
         r.memoryUsed = totalMem > 0 ? 1 - freeMem / totalMem : 0;
         return r;
     }
@@ -126,35 +136,37 @@ final class GlanceWidget extends Widget {
         memory.setText(r.memory);
         storageBar.set(r.storageUsed);
         memoryBar.set(r.memoryUsed);
-        detail = r.network + ". Storage " + r.storage + ". Memory " + r.memory + ".";
+        detail = ui.string(R.string.glance_detail, r.network, r.storage, r.memory);
     }
 
     /** "Wi-Fi, 3 of 4 bars", "Ethernet", or "Offline"; the offline build cannot read it. */
     private static String networkLine(Context context) {
-        if (!Flavor.NETWORK) return "Not available in this build";
+        if (!Flavor.NETWORK) return Ui.string(context, R.string.network_not_available_build);
         try {
             ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
             Network active = cm == null ? null : cm.getActiveNetwork();
-            if (active == null) return "Offline";
+            if (active == null) return Ui.string(context, R.string.network_offline);
             NetworkCapabilities caps = cm.getNetworkCapabilities(active);
-            if (caps == null) return "Connected";
+            if (caps == null) return Ui.string(context, R.string.network_connected);
             if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
                 int rssi = caps.getSignalStrength();
-                String strength =
-                        rssi == NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED
-                                ? ""
-                                : ", " + Metrics.bars(rssi) + " of 4 bars";
-                return "Wi-Fi" + strength;
+                if (rssi == NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED)
+                    return Ui.string(context, R.string.network_wifi);
+                return Ui.string(context, R.string.glance_wifi_bars, Metrics.bars(rssi));
             }
-            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "Ethernet";
-            return "Connected";
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                return Ui.string(context, R.string.network_ethernet);
+            return Ui.string(context, R.string.network_connected);
         } catch (RuntimeException e) {
-            return "Not available";
+            return Ui.string(context, R.string.network_not_available);
         }
     }
 
-    private static String gb(double bytes) {
-        return String.format(Locale.US, "%.1f GB", bytes / 1e9);
+    private static String gb(Context context, double bytes) {
+        return Ui.string(
+                context,
+                R.string.glance_gb,
+                String.format(Locale.US, "%.1f", bytes / 1e9));
     }
 
     /**

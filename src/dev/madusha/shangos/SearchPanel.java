@@ -79,7 +79,7 @@ final class SearchPanel {
     static TextView button(Ui ui, boolean light, float height, Feedback feedback, Runnable action) {
         TextView button =
                 ui.text(
-                        "Search apps",
+                        ui.string(R.string.search_title),
                         Metrics.CAPTION,
                         Theme.ink(light, 0xFF),
                         "sans-serif-medium");
@@ -94,7 +94,7 @@ final class SearchPanel {
                     boolean f = button.hasFocus();
                     button.setBackground(f ? focused : rest);
                     button.setTextColor(f ? Theme.focusInk(light) : Theme.ink(light, 0xFF));
-                    button.setContentDescription("Search apps");
+                    button.setContentDescription(ui.string(R.string.search_title));
                 };
         paint.run();
         button.setOnFocusChangeListener((v, f) -> {
@@ -133,7 +133,12 @@ final class SearchPanel {
         overlay = o;
         overlays.onCancel(() -> cleanup(true));
 
-        TextView title = ui.text("Search apps", Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
+        TextView title =
+                ui.text(
+                        R.string.search_title,
+                        Metrics.DISPLAY,
+                        Theme.WHITE,
+                        "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(300, 44, 48, 22));
         status = ui.line("", Metrics.CAPTION, Theme.white(0x99), "sans-serif");
@@ -142,10 +147,10 @@ final class SearchPanel {
 
         field = new EditText(activity);
         field.setSingleLine(true);
-        field.setHint("Search apps");
+        field.setHint(R.string.search_title);
         field.setHintTextColor(Theme.white(0x66));
         field.setTextColor(Theme.WHITE);
-        field.setContentDescription("Search apps");
+        field.setContentDescription(ui.string(R.string.search_title));
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(Metrics.HEADING));
         field.setPadding(ui.px(20), 0, ui.px(20), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -163,7 +168,7 @@ final class SearchPanel {
         });
         o.addView(field, ui.pos(864, 52, 48, 78));
 
-        source = new SearchGridSource(prefs, repo);
+        source = new SearchGridSource(prefs, repo, ui);
         selection = new Selection(null);
         grid =
                 new AppGrid(
@@ -298,7 +303,7 @@ final class SearchPanel {
 
     private void updateStatus() {
         if (status == null || source == null || field == null) return;
-        String text = SearchState.status(source.loaded(), source.query(), source.count());
+        String text = SearchState.status(ui, source.loaded(), source.query(), source.count());
         status.setText(text);
         status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }

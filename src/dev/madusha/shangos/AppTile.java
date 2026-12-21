@@ -188,11 +188,11 @@ final class AppTile extends FrameLayout {
         face.setElevation(Layers.elevation(ui.px(2)));
         setContentDescription(
                 entry.isFolder()
-                        ? entry.label
-                                + ", folder, "
-                                + entry.members.size()
-                                + " apps. OK: open. Menu: folder options."
-                        : entry.label + ". OK: open. Hold OK: organize app.");
+                        ? ui.string(
+                                R.string.app_tile_folder_description,
+                                entry.label,
+                                entry.members.size())
+                        : ui.string(R.string.app_tile_open_description, entry.label));
         if (held) onFocus(true); // the hero, the stage and the scroll follow the new item
     }
 
@@ -251,7 +251,10 @@ final class AppTile extends FrameLayout {
     /** Picks the tile up or puts it down: bigger, with what to do next in the label. */
     void setGrabbed(boolean value) {
         movement.grab(value);
-        label.setText(value ? "Move · OK to place" : item == null ? "" : item.label);
+        label.setText(
+                value
+                        ? ui.string(R.string.app_tile_move_ok)
+                        : item == null ? "" : item.label);
     }
 
     /** Keys while the tile is picked up: the d-pad moves it, OK puts it down. */

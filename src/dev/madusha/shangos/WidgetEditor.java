@@ -121,16 +121,16 @@ final class WidgetEditor {
         FrameLayout row = new FrameLayout(activity);
         ui.focus(row);
         row.setClipChildren(false);
-        row.setContentDescription(WidgetBoard.title(id));
+        row.setContentDescription(WidgetBoard.title(ui, id));
         View disc = new View(activity);
         row.addView(disc, ui.pos(32, 32, 12, 11));
         Glyph glyph = new Glyph(activity).kind(WidgetBoard.glyph(id));
         row.addView(glyph, ui.pos(18, 18, 19, 18));
-        TextView name = ui.text(WidgetBoard.title(id), 15, Color.WHITE, "sans-serif-medium");
+        TextView name = ui.text(WidgetBoard.title(ui, id), 15, Color.WHITE, "sans-serif-medium");
         row.addView(name, ui.pos(280, 19, 56, 9));
         TextView about =
                 ui.text(
-                        available(id) ? WidgetBoard.about(id) : unavailable(id),
+                        available(id) ? WidgetBoard.about(ui, id) : unavailable(id),
                         11.5f,
                         Theme.white(0x99),
                         "sans-serif");
@@ -332,7 +332,7 @@ final class WidgetEditor {
                 mini.addView(app, ui.pos(aw, 9, 8 + a * (aw + 3), mh - 15));
             }
             ArrayList<String> names = new ArrayList<>();
-            for (String id : ids) names.add(WidgetBoard.title(id));
+            for (String id : ids) names.add(WidgetBoard.title(ui, id));
             TextView label = ui.text(String.join(" · ", names), 11, Theme.white(0xA6), "sans-serif");
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);

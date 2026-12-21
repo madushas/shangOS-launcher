@@ -44,49 +44,60 @@ final class Devices {
      * type: its CEC device type, or -1. Never null: an unknown device keeps its own name with an
      * HDMI glyph.
      */
-    static Device identify(String osd, int vendor, int type) {
+    static Device identify(Words words, String osd, int vendor, int type) {
         String raw = osd == null ? "" : osd.trim(),
                 n = raw.toLowerCase(Locale.ENGLISH).replaceAll("[^a-z0-9]", "");
         // Consoles first: their names are unambiguous and they deserve their own colours.
         if (n.matches("ps5|playstation5.*"))
-            return new Device("PlayStation 5", "gamepad", 0xFF0070D1);
+            return new Device(words.stringName("device_playstation_5"), "gamepad", 0xFF0070D1);
         if (n.matches("ps4|playstation4.*"))
-            return new Device("PlayStation 4", "gamepad", 0xFF0070D1);
+            return new Device(words.stringName("device_playstation_4"), "gamepad", 0xFF0070D1);
         if (n.matches("ps3|playstation3.*"))
-            return new Device("PlayStation 3", "gamepad", 0xFF0070D1);
+            return new Device(words.stringName("device_playstation_3"), "gamepad", 0xFF0070D1);
         if (n.startsWith("playstation")
                 || n.equals("ps")
                 || vendor == SONY && type == PLAYBACK && n.startsWith("ps"))
-            return new Device("PlayStation", "gamepad", 0xFF0070D1);
+            return new Device(words.stringName("device_playstation"), "gamepad", 0xFF0070D1);
         if (n.startsWith("xbox")) {
             String model =
                     n.contains("seriesx")
-                            ? "Xbox Series X"
+                            ? words.stringName("device_xbox_series_x")
                             : n.contains("seriess")
-                                    ? "Xbox Series S"
+                                    ? words.stringName("device_xbox_series_s")
                                     : n.contains("series")
-                                            ? "Xbox Series X|S"
-                                            : n.contains("one") ? "Xbox One" : "Xbox";
+                                            ? words.stringName("device_xbox_series_xs")
+                                            : n.contains("one")
+                                                    ? words.stringName("device_xbox_one")
+                                                    : words.stringName("device_xbox");
             return new Device(model, "gamepad", 0xFF107C10);
         }
         if (n.contains("nintendo") || n.equals("switch") || n.equals("switch2"))
             return new Device(
-                    n.contains("2") ? "Nintendo Switch 2" : "Nintendo Switch",
+                    words.stringName(
+                            n.contains("2")
+                                    ? "device_nintendo_switch_2"
+                                    : "device_nintendo_switch"),
                     "switch",
                     0xFFE60012);
-        if (n.contains("steamdeck")) return new Device("Steam Deck", "gamepad", 0xFF1A9FFF);
-        if (n.contains("shield")) return new Device("NVIDIA SHIELD", "box", 0xFF76B900);
+        if (n.contains("steamdeck"))
+            return new Device(words.stringName("device_steam_deck"), "gamepad", 0xFF1A9FFF);
+        if (n.contains("shield"))
+            return new Device(words.stringName("device_nvidia_shield"), "box", 0xFF76B900);
         // Streaming players.
         if (n.contains("appletv") || vendor == APPLE && type == PLAYBACK)
-            return new Device("Apple TV", "box", 0xFF3A3A3C);
+            return new Device(words.stringName("device_apple_tv"), "box", 0xFF3A3A3C);
         if (n.contains("chromecast") || n.equals("googletv") || n.contains("googletvstreamer"))
             return new Device(
-                    n.contains("chromecast") ? "Chromecast" : "Google TV Streamer",
+                    words.stringName(
+                            n.contains("chromecast")
+                                    ? "device_chromecast"
+                                    : "device_google_tv_streamer"),
                     "box",
                     0xFF4285F4);
         if (n.startsWith("firetv")
                 || n.startsWith("aft") && n.length() <= 8
-                || n.contains("amazonfire")) return new Device("Fire TV", "box", 0xFFFF9900);
+                || n.contains("amazonfire"))
+            return new Device(words.stringName("device_fire_tv"), "box", 0xFFFF9900);
         if (n.startsWith("roku")) return new Device(pretty(raw), "box", 0xFF6F1AB1);
         if (n.contains("mitvstick") || n.contains("mibox") || n.contains("xiaomitv"))
             return new Device(pretty(raw), "box", 0xFFFF6900);
@@ -94,15 +105,28 @@ final class Devices {
         if (type == AUDIO
                 || n.contains("soundbar")
                 || n.matches(".*(receiver|avr|sonos|bose|harman).*"))
-            return new Device(raw.isEmpty() ? "Sound system" : pretty(raw), "speaker", BLUE);
+            return new Device(
+                    raw.isEmpty()
+                            ? words.stringName("device_sound_system")
+                            : pretty(raw),
+                    "speaker",
+                    BLUE);
         if (n.matches(".*(bluray|bdplayer|bdp\\d*|dvd).*"))
-            return new Device(raw.isEmpty() ? "Blu-ray player" : pretty(raw), "disc", BLUE);
+            return new Device(
+                    raw.isEmpty()
+                            ? words.stringName("device_blu_ray_player")
+                            : pretty(raw),
+                    "disc",
+                    BLUE);
         if (n.matches(".*(pc|laptop|macbook|computer|desktop).*"))
             return new Device(pretty(raw), "tv", BLUE);
         if (type == TUNER || type == RECORDER)
-            return new Device(raw.isEmpty() ? "Set-top box" : pretty(raw), "box", BLUE);
+            return new Device(
+                    raw.isEmpty() ? words.stringName("device_set_top_box") : pretty(raw),
+                    "box",
+                    BLUE);
         return new Device(
-                raw.isEmpty() ? "HDMI device" : pretty(raw),
+                raw.isEmpty() ? words.stringName("device_hdmi_device") : pretty(raw),
                 type == PLAYBACK ? "box" : "hdmi",
                 BLUE);
     }

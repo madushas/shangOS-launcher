@@ -96,7 +96,7 @@ final class AllApps {
     static TextView shelf(Ui ui, boolean light) {
         TextView title =
                 ui.text(
-                        "Favourites",
+                        ui.string(R.string.all_apps_shelf_title),
                         Metrics.CAPTION,
                         Theme.ink(light, 0x99),
                         "sans-serif-medium");
@@ -127,7 +127,7 @@ final class AllApps {
         java.util.List<App> all = AppOrder.visible(repo, prefs, true);
         label =
                 ui.text(
-                        "All apps  \u00B7  " + all.size(),
+                        ui.string(R.string.all_apps_label, all.size()),
                         Metrics.BODY,
                         Theme.ink(light, 0xEE),
                         "sans-serif-medium");
@@ -198,7 +198,7 @@ final class AllApps {
                         host,
                         new Selection(selected),
                         GridSpec.panel(GRID_Y, GRID_H),
-                        new AppsGridSource(prefs, repo, true),
+                        new AppsGridSource(prefs, repo, ui, true),
                         panelPage);
         grid.build(panel);
         gridView = panel.getChildAt(panel.getChildCount() - 1); // the grid's window
@@ -330,7 +330,7 @@ final class AllApps {
         if (at == titleAt && item.key.equals(titlePkg)) return;
         titleAt = at;
         titlePkg = item.key;
-        title.setText(GridTitle.write(titleText, at, grid.size(), item.label));
+        title.setText(GridTitle.write(ui, titleText, at, grid.size(), item.label));
     }
 
     private void apply(int to, boolean animate) {

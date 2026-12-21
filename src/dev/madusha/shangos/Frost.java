@@ -34,7 +34,18 @@ final class Frost {
             MEDIUM = Prefs.GLASS_MEDIUM,
             DEEP = Prefs.GLASS_DEEP;
 
-    static final String[] NAMES = {"Soft", "Medium", "Deep"};
+    private static final String[] NAME_KEYS = {"frost_soft", "frost_medium", "frost_deep"};
+
+    static String name(Words words, int strength) {
+        int at = Math.max(SOFT, Math.min(DEEP, strength));
+        return words.stringName(NAME_KEYS[at]);
+    }
+
+    static String[] names(Words words) {
+        String[] out = new String[NAME_KEYS.length];
+        for (int i = 0; i < out.length; i++) out[i] = words.stringName(NAME_KEYS[i]);
+        return out;
+    }
 
     /** The veil's opacity at each strength, relative to Medium (the look before 0.6.9). */
     private static final float[] VEIL = {.7f, 1f, 1.6f};

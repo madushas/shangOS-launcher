@@ -54,20 +54,22 @@ final class Glyph extends View {
         return "rain";
     }
 
-    static String weatherName(int code) {
-        if (code == 0) return "Clear";
-        if (code == 1) return "Mostly clear";
-        if (code == 2) return "Partly cloudy";
-        if (code == 3) return "Cloudy";
-        if (code == 45 || code == 48) return "Fog";
-        if (code >= 51 && code <= 57) return "Drizzle";
-        if (code >= 61 && code <= 65) return "Rain";
-        if (code == 66 || code == 67) return "Freezing rain";
-        if (code >= 71 && code <= 77) return "Snow";
-        if (code >= 80 && code <= 82) return "Showers";
-        if (code == 85 || code == 86) return "Snow showers";
-        if (code >= 95) return "Thunderstorm";
-        return "—";
+    static String weatherName(Words words, int code) {
+        String key;
+        if (code == 0) key = "weather_clear";
+        else if (code == 1) key = "weather_mostly_clear";
+        else if (code == 2) key = "weather_partly_cloudy";
+        else if (code == 3) key = "weather_cloudy";
+        else if (code == 45 || code == 48) key = "weather_fog";
+        else if (code >= 51 && code <= 57) key = "weather_drizzle";
+        else if (code >= 61 && code <= 65) key = "weather_rain";
+        else if (code == 66 || code == 67) key = "weather_freezing_rain";
+        else if (code >= 71 && code <= 77) key = "weather_snow";
+        else if (code >= 80 && code <= 82) key = "weather_showers";
+        else if (code == 85 || code == 86) key = "weather_snow_showers";
+        else if (code >= 95) key = "weather_thunderstorm";
+        else return "—";
+        return words.stringName(key);
     }
 
     /**

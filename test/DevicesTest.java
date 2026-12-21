@@ -6,13 +6,14 @@ import org.junit.Test;
 
 /** Devices.identify against the names real devices announce over HDMI-CEC. */
 public class DevicesTest {
+    private static final Words W = TestStrings.words();
     private static final int P = Devices.PLAYBACK,
             A = Devices.AUDIO,
             R = Devices.RECORDER,
             T = Devices.TUNER;
 
     private static void expect(String osd, int vendor, int type, String name, String glyph) {
-        Devices.Device d = Devices.identify(osd, vendor, type);
+        Devices.Device d = Devices.identify(W, osd, vendor, type);
         assertEquals("\"" + osd + "\" name", name, d.name);
         assertEquals("\"" + osd + "\" glyph", glyph, d.glyph);
     }

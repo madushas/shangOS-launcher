@@ -4,21 +4,19 @@ package dev.madusha.shangos;
  * The saved look of the launcher: {@link #ORIGINAL} keeps the wallpaper and glass as they were,
  * and {@link #OLED} ("OLED / Midnight") draws a pure black background without a photo, dims glass
  * and cards and makes the screen saver pure black. Pure, so unit tested; {@link Prefs#look} stores
- * the stable id.
+ * the stable id. Labels live in string resources.
  */
 enum LookPreset {
-    ORIGINAL("original", "Original"),
-    OLED("oled", "OLED / Midnight");
+    ORIGINAL("original"),
+    OLED("oled");
 
-    final String id, label;
+    final String id;
 
-    LookPreset(String id, String label) {
+    LookPreset(String id) {
         this.id = id;
-        this.label = label;
     }
 
     private static final String[] KEYS = {ORIGINAL.id, OLED.id};
-    private static final String[] LABELS = {ORIGINAL.label, OLED.label};
 
     /** A saved id as its stable id; anything unknown falls back to the original look. */
     static String normalize(String id) {
@@ -34,22 +32,13 @@ enum LookPreset {
         return this == OLED;
     }
 
-    /** The position of {@code id} in {@link #labels()}. */
+    /** The position of {@code id} in the choices. */
     static int index(String id) {
         return OLED.id.equals(normalize(id)) ? 1 : 0;
     }
 
-    /** The stable id at {@code index} of {@link #labels()}. */
+    /** The stable id at {@code index}. */
     static String key(int index) {
         return index == 1 ? KEYS[1] : KEYS[0];
-    }
-
-    static String label(String id) {
-        return from(id).label;
-    }
-
-    /** The labels for the Look menu, in the order of {@link #key(int)}. */
-    static String[] labels() {
-        return LABELS.clone();
     }
 }

@@ -39,15 +39,16 @@ final class HomeScreen {
     void show() {
         if (!isDefault()) {
             overlays.notice(
-                    "Home screen",
-                    "To make shangOS your home screen, run  ./shangos.sh home  on a computer with"
-                        + " this TV on the same Wi-Fi. Some TVs also offer it in Settings → Apps →"
-                        + " Default apps.");
+                    context.getString(R.string.home_screen_title),
+                    context.getString(R.string.home_screen_notice_body));
             return;
         }
         overlays.menu(
-                "Home screen",
-                new String[] {"Keep shangOS", "Return to the TV's home screen"},
+                context.getString(R.string.home_screen_title),
+                new String[] {
+                    context.getString(R.string.home_screen_keep_shangos),
+                    context.getString(R.string.home_screen_return_tv)
+                },
                 0,
                 choice -> {
                     if (choice == 1) restore();
@@ -82,11 +83,8 @@ final class HomeScreen {
         ComponentName other = SystemHome.other(context);
         if (off || other == null) {
             overlays.notice(
-                    "Return to the TV's home screen",
-                    "Your TV's own home screen was switched off from a computer so that shangOS"
-                        + " could replace it. Only a computer can switch it back on: run "
-                        + " ./shangos.sh restore  in the shangOS folder, with this TV on the same"
-                        + " Wi-Fi.");
+                    context.getString(R.string.home_screen_return_tv),
+                    context.getString(R.string.home_screen_restore_body));
             return;
         }
         forgetPreferredHome(pm);

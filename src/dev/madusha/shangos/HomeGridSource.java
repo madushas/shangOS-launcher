@@ -6,9 +6,11 @@ import java.util.ArrayList;
 final class HomeGridSource implements GridSource {
     private final Prefs prefs;
     private final AppRepo repo;
+    private final Words words;
 
-    HomeGridSource(Prefs prefs, AppRepo repo) {
+    HomeGridSource(Prefs prefs, AppRepo repo, Words words) {
         this.prefs = prefs;
+        this.words = words;
         this.repo = repo;
     }
 
@@ -24,9 +26,10 @@ final class HomeGridSource implements GridSource {
 
     @Override
     public String emptyMessage() {
-        return prefs.appsBelow()
-                ? "Your home is empty. Press Down for all apps."
-                : "Your home is empty. Find your apps in the Apps tab.";
+        return words.stringName(
+                prefs.appsBelow()
+                        ? "apps_empty_press_down"
+                        : "apps_empty_find_tab");
     }
 
     @Override

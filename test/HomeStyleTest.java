@@ -1,6 +1,5 @@
 package dev.madusha.shangos;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -21,22 +20,24 @@ public class HomeStyleTest {
 
     @Test
     public void menuPositionsAndKeysAgree() {
-        for (int i = 0; i < HomeStyle.labels().length; i++)
+        for (int i = 0; i < HomeStyle.count(); i++)
             assertEquals(i, HomeStyle.index(HomeStyle.key(i)));
         assertEquals(HomeStyle.WIDGETS, HomeStyle.key(-1));
         assertEquals(HomeStyle.WIDGETS, HomeStyle.key(7));
+        assertEquals(2, HomeStyle.count());
     }
 
     @Test
-    public void theNamesAreThoseTheUserSees() {
-        assertArrayEquals(new String[] {"Widgets first", "Content first"}, HomeStyle.labels());
-        assertEquals("Widgets first", HomeStyle.label(null));
-        assertEquals("Content first", HomeStyle.label("content"));
+    public void theNamesAreInResources() {
+        assertEquals("Widgets first", TestStrings.get("home_style_widgets"));
+        assertEquals("Content first", TestStrings.get("home_style_content"));
     }
 
     @Test
-    public void theListOfNamesIsACopy() {
-        HomeStyle.labels()[0] = "changed";
-        assertEquals("Widgets first", HomeStyle.labels()[0]);
+    public void eachStyleHasAStableKeyAndOrder() {
+        assertEquals("widgets", HomeStyle.key(0));
+        assertEquals("content", HomeStyle.key(1));
+        assertEquals(HomeStyle.WIDGETS, HomeStyle.normalize(HomeStyle.key(0)));
+        assertEquals(HomeStyle.CONTENT, HomeStyle.normalize(HomeStyle.key(1)));
     }
 }

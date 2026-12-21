@@ -115,7 +115,7 @@ final class AppGrid implements GrabController.Grid {
                             public void instruct() {
                                 Toast.makeText(
                                                 activity,
-                                                "Arrows move it, OK puts it down.",
+                                                ui.string(R.string.apps_drag_move),
                                                 Toast.LENGTH_SHORT)
                                         .show();
                             }

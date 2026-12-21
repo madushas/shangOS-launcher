@@ -16,7 +16,8 @@ import java.util.Map;
  * and how it ended. Never stores a URL path, query, body, token or credential. Recent entries are
  * kept newest first (at most {@link #MAX_ENTRIES}); aggregate counters per host, kind and outcome
  * are kept separately (at most {@link #MAX_AGGREGATES} keys). Serialization is canonical text so
- * malformed or oversized stored input fails safe to an empty receipt and never throws.
+ * malformed or oversized stored input fails safe to an empty receipt and never throws. User-facing
+ * labels come from string resources through {@link Words}.
  */
 final class NetReceipt {
     static final int MAX_ENTRIES = 30;
@@ -112,38 +113,38 @@ final class NetReceipt {
         }
     }
 
-    synchronized String summary() {
-        if (entries.isEmpty()) return "No activity yet";
-        return entries.size() == 1 ? "1 entry" : entries.size() + " entries";
+    synchronized String summary(Words words) {
+        if (entries.isEmpty()) return words.stringName("net_receipt_no_activity");
+        return words.pluralName("net_receipt_entry_count", entries.size(), entries.size());
     }
 
-    static String summaryOf(String encoded) {
-        return parse(encoded).summary();
+    static String summaryOf(Words words, String encoded) {
+        return parse(encoded).summary(words);
     }
 
-    static String outcomeLabel(Outcome outcome) {
-        if (outcome == null) return "Failed";
+    static String outcomeLabel(Words words, Outcome outcome) {
+        if (outcome == null) return words.stringName("net_receipt_outcome_failure");
         switch (outcome) {
             case ALLOWED:
-                return "Allowed";
+                return words.stringName("net_receipt_outcome_allowed");
             case BLOCKED:
-                return "Blocked";
+                return words.stringName("net_receipt_outcome_blocked");
             case SUCCESS:
-                return "Succeeded";
+                return words.stringName("net_receipt_outcome_success");
             default:
-                return "Failed";
+                return words.stringName("net_receipt_outcome_failure");
         }
     }
 
-    static String kindLabel(Kind kind) {
-        if (kind == null) return "Other";
+    static String kindLabel(Words words, Kind kind) {
+        if (kind == null) return words.stringName("net_receipt_kind_other");
         switch (kind) {
             case IMAGE:
-                return "Picture";
+                return words.stringName("net_receipt_kind_image");
             case JSON:
-                return "JSON";
+                return words.stringName("net_receipt_kind_json");
             default:
-                return "Other";
+                return words.stringName("net_receipt_kind_other");
         }
     }
 

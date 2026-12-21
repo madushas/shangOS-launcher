@@ -10,10 +10,10 @@ public class TileShapeTest {
     public void idsLabelsAndDefaultAreStable() {
         assertEquals("soft", TileShape.SOFT.id);
         assertEquals("standard", TileShape.STANDARD.id);
+        assertEquals("Soft", TestStrings.get("tile_shape_soft"));
+        assertEquals("Standard", TestStrings.get("tile_shape_standard"));
+        assertEquals("Squircle", TestStrings.get("tile_shape_squircle"));
         assertEquals("squircle", TileShape.SQUIRCLE.id);
-        assertEquals("Soft", TileShape.SOFT.label);
-        assertEquals("Standard", TileShape.STANDARD.label);
-        assertEquals("Squircle", TileShape.SQUIRCLE.label);
         assertEquals(TileShape.STANDARD, TileShape.from(null));
         assertEquals(TileShape.STANDARD, TileShape.from("nonsense"));
         assertEquals("standard", TileShape.normalize("nonsense"));
@@ -21,12 +21,6 @@ public class TileShapeTest {
         assertEquals(2, TileShape.index("squircle"));
         assertEquals("squircle", TileShape.key(2));
         assertEquals("standard", TileShape.key(9));
-        assertEquals("Standard", TileShape.label("bogus"));
-        String[] labels = TileShape.labels();
-        assertEquals(3, labels.length);
-        assertEquals("Soft", labels[0]);
-        assertEquals("Standard", labels[1]);
-        assertEquals("Squircle", labels[2]);
         // A fresh process uses the original Standard geometry.
         assertEquals(TileShape.STANDARD, TileShape.current());
     }

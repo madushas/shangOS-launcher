@@ -25,7 +25,7 @@ final class HomeRowSettings {
     }
 
     String label() {
-        return HomeRows.summary(prefs.homeRows());
+        return HomeRows.summary(Ui.words(context), prefs.homeRows());
     }
 
     String about() {

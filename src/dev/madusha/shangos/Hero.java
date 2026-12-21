@@ -86,7 +86,7 @@ final class Hero {
         boolean light = paleOn.getAsBoolean();
         title =
                 ui.text(
-                        onHome ? welcome() : "All your apps",
+                        onHome ? welcome() : ui.string(R.string.hero_all_apps),
                         42,
                         Theme.ink(light, 0xFF),
                         "sans-serif-medium");
@@ -97,7 +97,7 @@ final class Hero {
         view.addView(title, ui.pos(onHome ? 392 : 860, 54, 0, 0));
         description =
                 ui.text(
-                        onHome ? today() : "Everything installed on this TV.",
+                        onHome ? today() : ui.string(R.string.hero_all_apps_description),
                         16,
                         Theme.ink(light, 0xB3),
                         "sans-serif");
@@ -184,10 +184,18 @@ final class Hero {
         String resume =
                 p == null
                         ? ""
-                        : Resume.line(p.title, p.season, p.episode, p.position, p.duration, p.type);
+                        : Resume.line(
+                                ui,
+                                p.title,
+                                p.season,
+                                p.episode,
+                                p.position,
+                                p.duration,
+                                p.type);
         String detail =
                 resume.isEmpty()
                         ? Recency.describe(
+                                ui,
                                 System.currentTimeMillis(),
                                 Recency.lastOpened(prefs.recent(), app.pkg))
                         : resume;
@@ -204,7 +212,10 @@ final class Hero {
         if (title == null || !home || folder == null) return;
         current = null;
         setPoster(null);
-        show("folder:" + folder.id, folder.name, count == 1 ? "1 app" : count + " apps");
+        show(
+                "folder:" + folder.id,
+                folder.name,
+                ui.plural(R.plurals.common_app_count, count, count));
     }
 
     /** The soft artwork behind the hero (Home only): add it to the page before the hero. */
@@ -299,7 +310,9 @@ final class Hero {
      */
     private String welcome() {
         String name = prefs.name();
-        return name.isEmpty() ? context.getString(R.string.greeting) : "Hello, " + name;
+        return name.isEmpty()
+                ? context.getString(R.string.greeting)
+                : ui.string(R.string.hero_hello_name, name);
     }
 
     /** Under the greeting: today's date, quietly. */

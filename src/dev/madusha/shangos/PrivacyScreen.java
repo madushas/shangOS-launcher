@@ -306,7 +306,7 @@ final class PrivacyScreen {
                 overlays.valueRow(
                         list,
                         ui.string(R.string.privacy_row_network_activity),
-                        () -> NetReceipt.summaryOf(prefs.netReceipt()),
+                        () -> NetReceipt.summaryOf(ui, prefs.netReceipt()),
                         this::showNetworkActivity,
                         () ->
                                 info(
@@ -410,9 +410,9 @@ final class PrivacyScreen {
                                         ? ui.string(R.string.privacy_activity_no_host)
                                         : e.host)
                                 + " · "
-                                + NetReceipt.kindLabel(e.kind)
+                                + NetReceipt.kindLabel(ui, e.kind)
                                 + " · "
-                                + NetReceipt.outcomeLabel(e.outcome);
+                                + NetReceipt.outcomeLabel(ui, e.outcome);
                 TextView row = ui.line(label, 13, Theme.white(0xD9), "sans-serif");
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 row.setContentDescription(label);

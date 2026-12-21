@@ -22,9 +22,11 @@ public class WidgetCatalogTest {
         for (String id : WidgetCatalog.IDS) {
             WidgetCatalog.Spec spec = WidgetCatalog.of(id);
             assertEquals(id, spec.id);
-            assertTrue(spec.title.length() > 0);
+            assertTrue(TestStrings.get(spec.titleKey).length() > 0);
+            assertEquals(TestStrings.get(spec.titleKey), WidgetCatalog.title(TestStrings.words(), id));
             assertTrue(spec.glyph.length() > 0);
-            assertTrue(spec.about.length() > 0);
+            assertTrue(TestStrings.get(spec.aboutKey).length() > 0);
+            assertEquals(TestStrings.get(spec.aboutKey), WidgetCatalog.about(TestStrings.words(), id));
             assertTrue(spec.width > 0);
         }
         assertNull(WidgetCatalog.of("nothing"));

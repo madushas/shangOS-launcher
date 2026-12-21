@@ -87,7 +87,7 @@ final class AppsPage implements AppGrid.Page {
                         host,
                         selection,
                         GridSpec.apps(),
-                        new AppsGridSource(prefs, repo, true),
+                        new AppsGridSource(prefs, repo, ui, true),
                         this);
         grid.build(content);
     }

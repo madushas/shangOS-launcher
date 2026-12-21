@@ -61,3 +61,4 @@ python3 tools/inline-tui.py --check || exit 1
 python3 tools/check-strings.py || exit 1
 python3 tools/strings-table.py --check || exit 1
 python3 tools/pseudo-strings.py --check || exit 1
+python3 tools/check-ui-strings.py --strict || exit 1

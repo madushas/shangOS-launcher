@@ -15,7 +15,7 @@ import androidx.annotation.StringRes;
  * View helpers. Layout is in "design units": one unit is 1/960 of the screen width, so the design
  * scales to any TV.
  */
-final class Ui {
+final class Ui implements Words {
     final Context context;
     final float unit;
 
@@ -180,16 +180,37 @@ final class Ui {
     }
 
     /** A string resource named by a pure-logic class (for example {@link SettingsRows}). */
-    String stringName(String name, Object... args) {
+    @Override
+    public String stringName(String name, Object... args) {
         int id = StringTable.id(name);
         if (id == 0) throw new IllegalArgumentException("missing string resource: " + name);
         return string(id, args);
     }
 
-    String pluralName(String name, int quantity, Object... args) {
+    @Override
+    public String pluralName(String name, int quantity, Object... args) {
         int id = StringTable.pluralId(name);
         if (id == 0) throw new IllegalArgumentException("missing plural resource: " + name);
         return plural(id, quantity, args);
+    }
+
+    /** {@link Words} lookup for code that has a Context but no Ui (background formatting). */
+    static Words words(final Context context) {
+        return new Words() {
+            @Override
+            public String stringName(String name, Object... args) {
+                int id = StringTable.id(name);
+                if (id == 0) throw new IllegalArgumentException("missing string resource: " + name);
+                return string(context, id, args);
+            }
+
+            @Override
+            public String pluralName(String name, int quantity, Object... args) {
+                int id = StringTable.pluralId(name);
+                if (id == 0) throw new IllegalArgumentException("missing plural resource: " + name);
+                return plural(context, id, quantity, args);
+            }
+        };
     }
 
     /** Text of {@code size} design units (see the type scale in {@link Metrics}). */

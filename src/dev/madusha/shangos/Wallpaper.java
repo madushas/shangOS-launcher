@@ -77,21 +77,21 @@ final class Wallpaper extends FrameLayout {
 
     /** One wallpaper choice. A look may have a second picture for after sunset. */
     static final class Look {
-        final String name, author;
+        final String nameKey, authorKey;
         final int day, night, thumb, glow;
         final boolean paleDay, paleNight;
 
         Look(
-                String name,
-                String author,
+                String nameKey,
+                String authorKey,
                 int day,
                 int night,
                 int thumb,
                 int glow,
                 boolean paleDay,
                 boolean paleNight) {
-            this.name = name;
-            this.author = author;
+            this.nameKey = nameKey;
+            this.authorKey = authorKey;
             this.day = day;
             this.night = night;
             this.thumb = thumb;
@@ -109,8 +109,8 @@ final class Wallpaper extends FrameLayout {
 
     static final Look[] LOOKS = {
         new Look(
-                "Aurora",
-                "Photo by Noel BAUZA · Pexels",
+                "wallpaper_aurora",
+                "wallpaper_aurora_credit",
                 R.drawable.wp_aurora,
                 0,
                 R.drawable.thumb_0,
@@ -118,8 +118,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Veil",
-                "Photo by Lea · Pexels",
+                "wallpaper_veil",
+                "wallpaper_veil_credit",
                 R.drawable.wp_veil,
                 0,
                 R.drawable.thumb_1,
@@ -127,8 +127,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Horizon",
-                "Illustration by Google DeepMind · Pexels",
+                "wallpaper_horizon",
+                "wallpaper_horizon_credit",
                 R.drawable.wp_horizon,
                 0,
                 R.drawable.thumb_2,
@@ -136,8 +136,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Prism",
-                "Photo by Marie Gaebel · Pexels",
+                "wallpaper_prism",
+                "wallpaper_prism_credit",
                 R.drawable.wp_prism,
                 0,
                 R.drawable.thumb_3,
@@ -145,8 +145,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Doha",
-                "Photo by Natalya Rostun · Pexels",
+                "wallpaper_doha",
+                "wallpaper_doha_credit",
                 R.drawable.wp_doha,
                 0,
                 R.drawable.thumb_4,
@@ -154,8 +154,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Mountain Lake",
-                "Photo by Alexander RAW · Pexels",
+                "wallpaper_mountain_lake",
+                "wallpaper_mountain_lake_credit",
                 R.drawable.wp_mountain_lake,
                 0,
                 R.drawable.thumb_5,
@@ -163,8 +163,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Xinjiang",
-                "Photo by Martin Wang · Pexels",
+                "wallpaper_xinjiang",
+                "wallpaper_xinjiang_credit",
                 R.drawable.wp_xinjiang,
                 0,
                 R.drawable.thumb_6,
@@ -172,8 +172,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Iceland",
-                "Photo by Raul Ling · Pexels",
+                "wallpaper_iceland",
+                "wallpaper_iceland_credit",
                 R.drawable.wp_iceland,
                 0,
                 R.drawable.thumb_7,
@@ -181,8 +181,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Blue Sky Sea",
-                "Photo by Francesco Ungaro · Pexels",
+                "wallpaper_blue_sky_sea",
+                "wallpaper_blue_sky_sea_credit",
                 R.drawable.wp_blue_sky_sea,
                 0,
                 R.drawable.thumb_8,
@@ -190,8 +190,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Namibia",
-                "Photo by Francesco Ungaro · Pexels",
+                "wallpaper_namibia",
+                "wallpaper_namibia_credit",
                 R.drawable.wp_hardap_nambia,
                 0,
                 R.drawable.thumb_9,
@@ -199,8 +199,8 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
-                "Swiss Alps",
-                "Photo by Willian Justen de Vasconcellos · Pexels",
+                "wallpaper_swiss_alps",
+                "wallpaper_swiss_alps_credit",
                 R.drawable.wp_swiss_alps,
                 0,
                 R.drawable.thumb_10,
@@ -208,8 +208,8 @@ final class Wallpaper extends FrameLayout {
                 true,
                 false),
         new Look(
-                "Your photo",
-                "Your own photo",
+                "wallpaper_your_photo",
+                "wallpaper_your_photo_credit",
                 PHOTO_PICTURE,
                 0,
                 PHOTO_THUMB,
@@ -217,16 +217,18 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
     };
-    static final String[] NAMES = new String[LOOKS.length];
-    static final String[] AUTHORS = new String[LOOKS.length];
     static final int[] THUMBS = new int[LOOKS.length];
 
     static {
-        for (int i = 0; i < LOOKS.length; i++) {
-            NAMES[i] = LOOKS[i].name;
-            AUTHORS[i] = LOOKS[i].author;
-            THUMBS[i] = LOOKS[i].thumb;
-        }
+        for (int i = 0; i < LOOKS.length; i++) THUMBS[i] = LOOKS[i].thumb;
+    }
+
+    static String name(Words words, int index) {
+        return words.stringName(LOOKS[index].nameKey);
+    }
+
+    static String author(Words words, int index) {
+        return words.stringName(LOOKS[index].authorKey);
     }
 
     /** The choice of "Your photo": the last look. */
@@ -234,7 +236,7 @@ final class Wallpaper extends FrameLayout {
 
     /** A saved wallpaper number, kept inside the list of looks. */
     static int clamp(int saved) {
-        return Math.max(0, Math.min(NAMES.length - 1, saved));
+        return Math.max(0, Math.min(LOOKS.length - 1, saved));
     }
 
     /** The wallpaper to show: the saved one, or the default when it is a photo that is gone. */
@@ -249,8 +251,11 @@ final class Wallpaper extends FrameLayout {
     }
 
     /** The names of the looks the picker offers, in order. */
-    static String[] names(Prefs prefs) {
-        return java.util.Arrays.copyOf(NAMES, count(prefs));
+    static String[] names(Words words, Prefs prefs) {
+        int n = count(prefs);
+        String[] out = new String[n];
+        for (int i = 0; i < n; i++) out[i] = name(words, i);
+        return out;
     }
 
     /**

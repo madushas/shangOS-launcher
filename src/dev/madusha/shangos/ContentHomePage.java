@@ -120,7 +120,8 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
                         ContentLayout.heroH(true),
                         Metrics.INSET - 2,
                         ContentLayout.heroY(below, true)));
-        appsHeading = ContentHeading.make(ui, host.light(), "Your apps");
+        appsHeading =
+                ContentHeading.make(ui, host.light(), ui.string(R.string.content_heading_your_apps));
         page.addView(
                 appsHeading,
                 ui.pos(
@@ -139,7 +140,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
                         host,
                         selection,
                         GridSpec.content(below),
-                        new HomeGridSource(prefs, repo),
+                        new HomeGridSource(prefs, repo, ui),
                         this);
         grid.build(page);
         rails =
@@ -370,9 +371,11 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
                 programme != null
                         ? programme
                         : ContentItem.app(
+                                ui,
                                 app.pkg,
                                 AppOrder.label(prefs, app),
                                 Recency.describe(
+                                        ui,
                                         System.currentTimeMillis(),
                                         Recency.lastOpened(prefs.recent(), app.pkg))));
         scheduleTick();
@@ -470,7 +473,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
     }
 
     private void showFolder(Folders.Folder folder, int count) {
-        if (hero != null) hero.show(ContentItem.folder(folder.id, folder.name, count));
+        if (hero != null) hero.show(ContentItem.folder(ui, folder.id, folder.name, count));
         scheduleTick();
     }
 
@@ -591,7 +594,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         }
         App app = repo.app(item.pkg);
         if (app != null) host.launch(app, origin);
-        else Toast.makeText(activity, "This app is not installed.", Toast.LENGTH_SHORT).show();
+        else Toast.makeText(activity, ui.string(R.string.content_toast_not_installed), Toast.LENGTH_SHORT).show();
     }
 
     /** The system's permission dialog the first time, the app's settings page after a refusal. */

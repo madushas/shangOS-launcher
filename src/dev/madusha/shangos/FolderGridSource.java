@@ -6,10 +6,12 @@ import java.util.ArrayList;
 final class FolderGridSource implements GridSource {
     private final Prefs prefs;
     private final AppRepo repo;
+    private final Words words;
     private final String folderId;
 
-    FolderGridSource(Prefs prefs, AppRepo repo, String folderId) {
+    FolderGridSource(Prefs prefs, AppRepo repo, Words words, String folderId) {
         this.prefs = prefs;
+        this.words = words;
         this.repo = repo;
         this.folderId = folderId;
     }
@@ -26,7 +28,7 @@ final class FolderGridSource implements GridSource {
 
     @Override
     public String emptyMessage() {
-        return "This folder is empty.";
+        return words.stringName("folder_empty");
     }
 
     @Override

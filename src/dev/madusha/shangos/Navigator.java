@@ -161,7 +161,9 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
                 || overlays.isOpen()
                 || pages.grabActive()) return false;
         if (!ProfileRules.canSearch(prefs.currentProfile())) {
-            overlays.notice("Not available in Kids mode", "Search is for adults.");
+            overlays.notice(
+                    ui.string(R.string.common_not_available_kids_mode),
+                    ui.string(R.string.navigator_search_kids));
             return true;
         }
         if (!page.equals("apps") && !(page.equals("home") && prefs.appsBelow())) return false;
@@ -180,7 +182,9 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
                 || pages.grabActive()
                 || quickPanel == null) return false;
         if (!KidPolicy.canUseQuickPanel(prefs.currentProfile())) {
-            overlays.notice("Not available in Kids mode", "The Quick panel is for adults.");
+            overlays.notice(
+                    ui.string(R.string.common_not_available_kids_mode),
+                    ui.string(R.string.navigator_quick_panel_kids));
             return false;
         }
         quickPanel.open();
@@ -208,8 +212,8 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
         if ("settings".equals(next) && !KidPolicy.canOpenSettings(prefs.currentProfile())) {
             if (overlays != null && !overlays.isOpen())
                 overlays.notice(
-                        "Not available in Kids mode",
-                        "Settings are for adults. Switch to an adult profile with its PIN.");
+                        ui.string(R.string.common_not_available_kids_mode),
+                        ui.string(R.string.navigator_settings_kids));
             return;
         }
         String previous = page;
@@ -351,7 +355,9 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
     @Override
     public void power() {
         if (!KidPolicy.isAdult(prefs.currentProfile())) {
-            overlays.notice("Not available in Kids mode", "The power menu is for adults.");
+            overlays.notice(
+                    ui.string(R.string.common_not_available_kids_mode),
+                    ui.string(R.string.navigator_power_kids));
             return;
         }
         feedback.click();

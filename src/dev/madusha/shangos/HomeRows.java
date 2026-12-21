@@ -123,14 +123,19 @@ final class HomeRows {
      * Human summary of the enabled rows in order, e.g. "Continue + Apps" or "Continue + Recently +
      * Apps" (Settings, Home rows).
      */
-    static String summary(String saved) {
-        StringBuilder out = new StringBuilder();
+    static String summary(Words words, String saved) {
+        String out = "";
         for (String row : parse(saved)) {
-            if (out.length() > 0) out.append(" + ");
-            out.append(
-                    CONTINUE.equals(row) ? "Continue" : RECENT.equals(row) ? "Recently" : "Apps");
+            String label =
+                    words.stringName(
+                            CONTINUE.equals(row)
+                                    ? "home_rows_name_continue"
+                                    : RECENT.equals(row)
+                                            ? "home_rows_name_recent"
+                                            : "home_rows_name_apps");
+            out = out.isEmpty() ? label : words.stringName("home_rows_summary_join", out, label);
         }
-        return out.toString();
+        return out;
     }
 
     private static boolean known(String row) {

@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 public class HomeRowsTest {
+    private static final Words W = TestStrings.words();
     @Test
     public void defaultsPreserveThe084Look() {
         assertEquals(Arrays.asList(HomeRows.CONTINUE, HomeRows.APPS), HomeRows.defaultRows());
@@ -112,14 +113,14 @@ public class HomeRowsTest {
 
     @Test
     public void summaryListsEnabledRowsInOrder() {
-        assertEquals("Continue + Apps", HomeRows.summary("continue,apps"));
-        assertEquals("Continue + Recently + Apps", HomeRows.summary("continue,recent,apps"));
-        assertEquals("Recently + Apps", HomeRows.summary("recent,apps"));
-        assertEquals("Recently + Continue + Apps", HomeRows.summary("recent,continue,apps"));
-        assertEquals("Apps", HomeRows.summary("apps"));
-        assertEquals("Continue + Apps", HomeRows.summary(null));
-        assertEquals("Continue + Apps", HomeRows.summary(""));
-        assertEquals("Continue + Apps", HomeRows.summary("   "));
-        assertEquals("Apps + Continue + Recently", HomeRows.summary("apps,continue,recent,apps"));
+        assertEquals("Continue + Apps", HomeRows.summary(W, "continue,apps"));
+        assertEquals("Continue + Recently + Apps", HomeRows.summary(W, "continue,recent,apps"));
+        assertEquals("Recently + Apps", HomeRows.summary(W, "recent,apps"));
+        assertEquals("Recently + Continue + Apps", HomeRows.summary(W, "recent,continue,apps"));
+        assertEquals("Apps", HomeRows.summary(W, "apps"));
+        assertEquals("Continue + Apps", HomeRows.summary(W, null));
+        assertEquals("Continue + Apps", HomeRows.summary(W, ""));
+        assertEquals("Continue + Apps", HomeRows.summary(W, "   "));
+        assertEquals("Apps + Continue + Recently", HomeRows.summary(W, "apps,continue,recent,apps"));
     }
 }

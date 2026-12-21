@@ -289,11 +289,11 @@ final class SetupGuide {
                 overlays.valueRow(
                         list,
                         ui.string(R.string.settings_row_wallpaper_title),
-                        () -> Wallpaper.NAMES[Wallpaper.choice(prefs)],
+                        () -> Wallpaper.name(ui, Wallpaper.choice(prefs)),
                         () ->
                                 overlays.menu(
                                         ui.string(R.string.settings_row_wallpaper_title),
-                                        Wallpaper.names(prefs),
+                                        Wallpaper.names(ui, prefs),
                                         Wallpaper.choice(prefs),
                                         choice -> {
                                             prefs.setWallpaper(choice);
@@ -312,7 +312,7 @@ final class SetupGuide {
                         () ->
                                 overlays.menu(
                                         ui.string(R.string.settings_row_performance_title),
-                                        Prefs.PERF_NAMES,
+                                        Prefs.perfNames(ui),
                                         prefs.perf(),
                                         choice -> {
                                             prefs.setPerf(choice);
@@ -510,7 +510,7 @@ final class SetupGuide {
             case PERFORMANCE:
                 return ui.string(
                         R.string.setup_step_performance_body,
-                        Hardware.describe(activity),
+                        HardwareInfo.describe(activity),
                         recommendation(Hardware.detect(activity)));
             case PRIVACY:
                 return ui.string(

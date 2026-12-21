@@ -286,7 +286,8 @@ final class Overlays {
                     row.setBackground(f ? ui.shape(Theme.PANEL_FOCUS, Metrics.CONTROL) : null);
                     row.setTextColor(f ? Theme.PANEL_FOCUS_INK : Color.WHITE);
                     row.setText((checked ? "✓  " : "") + label);
-                    row.setContentDescription(label + (checked ? ", selected" : ""));
+                    row.setContentDescription(
+                            checked ? ui.string(R.string.overlays_row_selected, label) : label);
                 };
         paint.run();
         row.setOnFocusChangeListener(
@@ -484,7 +485,7 @@ final class Overlays {
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(ui.px(140), -2);
         listLp.gravity = Gravity.RIGHT;
         column.addView(list, listLp);
-        TextView done = row(list, "Done", false, () -> close(false));
+        TextView done = row(list, ui.string(R.string.common_done), false, () -> close(false));
         done.setGravity(Gravity.CENTER);
         host.root().post(done::requestFocus);
     }

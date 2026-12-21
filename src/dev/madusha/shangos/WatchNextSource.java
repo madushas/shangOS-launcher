@@ -48,6 +48,7 @@ final class WatchNextSource {
             if (app == null) continue;
             out.add(
                     ContentItem.programme(
+                            Ui.words(context),
                             String.valueOf(p.id),
                             p.pkg,
                             AppOrder.label(prefs, app),

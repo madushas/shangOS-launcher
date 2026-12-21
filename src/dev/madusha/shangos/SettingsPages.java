@@ -122,17 +122,17 @@ final class SettingsPages {
         add(
                 SettingsRow.value(
                         WALLPAPER,
-                        () -> Wallpaper.NAMES[style()],
+                        () -> Wallpaper.name(ui, style()),
                         () -> wallpaperPicker.show(WALLPAPER),
                         () -> {
                             int cur = style();
                             String desc =
                                     ui.string(
                                             R.string.settings_wallpaper_preview,
-                                            Wallpaper.AUTHORS[cur],
+                                            Wallpaper.author(ui, cur),
                                             ui.string(R.string.settings_wallpaper_about));
                             return new SettingsRow.Preview(
-                                    Wallpaper.THUMBS[cur], Wallpaper.NAMES[cur], desc);
+                                    Wallpaper.THUMBS[cur], Wallpaper.name(ui, cur), desc);
                         }));
         add(
                 SettingsRow.value(
@@ -311,11 +311,11 @@ final class SettingsPages {
         add(
                 SettingsRow.value(
                         GLASS_STRENGTH,
-                        () -> Frost.NAMES[prefs.glassStrength()],
+                        () -> Frost.name(ui, prefs.glassStrength()),
                         () ->
                                 overlays.menu(
                                         ui.string(R.string.settings_row_glass_strength_title),
-                                        Frost.NAMES,
+                                        Frost.names(ui),
                                         prefs.glassStrength(),
                                         choice -> {
                                             prefs.setGlassStrength(choice);
@@ -344,7 +344,7 @@ final class SettingsPages {
                         () ->
                                 overlays.menu(
                                         ui.string(R.string.settings_row_performance_title),
-                                        Prefs.PERF_NAMES,
+                                        Prefs.perfNames(ui),
                                         prefs.perf(),
                                         choice -> {
                                             prefs.setPerf(choice);
@@ -357,7 +357,7 @@ final class SettingsPages {
                                         ui.string(R.string.settings_row_performance_title),
                                         ui.string(
                                                 R.string.settings_performance_about,
-                                                Hardware.describe(activity)))));
+                                                HardwareInfo.describe(activity)))));
         add(
                 SettingsRow.toggle(
                         SOUND,
@@ -557,8 +557,8 @@ final class SettingsPages {
             if (spec.needsInputs && InputsWidget.count == 0) continue;
             names.add(
                     id.equals("weather")
-                            ? ui.string(R.string.settings_widget_weather_off, spec.title)
-                            : spec.title);
+                            ? ui.string(R.string.settings_widget_weather_off, WidgetBoard.title(ui, id))
+                            : WidgetBoard.title(ui, id));
         }
         return ui.string(R.string.settings_widgets_about, joinAnd(names));
     }

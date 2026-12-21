@@ -86,16 +86,16 @@ final class WidgetBoard extends FrameLayout {
         NowPlayingSession session();
     }
 
-    static String title(String id) {
-        return WidgetCatalog.title(id);
+    static String title(Words words, String id) {
+        return WidgetCatalog.title(words, id);
     }
 
     static String glyph(String id) {
         return WidgetCatalog.glyph(id);
     }
 
-    static String about(String id) {
-        return WidgetCatalog.about(id);
+    static String about(Words words, String id) {
+        return WidgetCatalog.about(words, id);
     }
 
     /** The most a growable card may become, so one card alone on a page is not stretched out. */

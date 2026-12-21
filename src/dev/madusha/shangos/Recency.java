@@ -2,7 +2,7 @@ package dev.madusha.shangos;
 
 /**
  * "Opened 2 hours ago": the true line under the focused app, from the times shangOS itself
- * recorded. Pure, so unit tested.
+ * recorded. Pure, so unit tested; the words come from string resources through {@link Words}.
  */
 final class Recency {
     private Recency() {}
@@ -27,18 +27,23 @@ final class Recency {
         return 0;
     }
 
-    static String describe(long now, long then) {
-        if (then <= 0) return "Not opened from shangOS yet";
+    static String describe(Words words, long now, long then) {
+        if (then <= 0) return words.stringName("recency_never");
         long age = now - then;
-        if (age < 0 || age < MINUTE) return "Opened just now";
-        if (age < HOUR) return "Opened " + plural(age / MINUTE, "minute") + " ago";
-        if (age < DAY) return "Opened " + plural(age / HOUR, "hour") + " ago";
-        if (age < 2 * DAY) return "Opened yesterday";
-        if (age < 30 * DAY) return "Opened " + plural(age / DAY, "day") + " ago";
-        return "Opened over a month ago";
-    }
-
-    private static String plural(long n, String unit) {
-        return n + " " + unit + (n == 1 ? "" : "s");
+        if (age < 0 || age < MINUTE) return words.stringName("recency_just_now");
+        if (age < HOUR) {
+            int minutes = (int) (age / MINUTE);
+            return words.pluralName("recency_minutes", minutes, minutes);
+        }
+        if (age < DAY) {
+            int hours = (int) (age / HOUR);
+            return words.pluralName("recency_hours", hours, hours);
+        }
+        if (age < 2 * DAY) return words.stringName("recency_yesterday");
+        if (age < 30 * DAY) {
+            int days = (int) (age / DAY);
+            return words.pluralName("recency_days", days, days);
+        }
+        return words.stringName("recency_over_month");
     }
 }

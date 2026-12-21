@@ -11,21 +11,19 @@ package dev.madusha.shangos;
  * stay inside the smallest tile's half-height so no preset turns a tile into a pill.
  */
 enum TileShape {
-    SOFT("soft", "Soft", 1.25f),
-    STANDARD("standard", "Standard", 1f),
-    SQUIRCLE("squircle", "Squircle", 1.375f);
+    SOFT("soft", 1.25f),
+    STANDARD("standard", 1f),
+    SQUIRCLE("squircle", 1.375f);
 
-    final String id, label;
+    final String id;
     final float factor;
 
-    TileShape(String id, String label, float factor) {
+    TileShape(String id, float factor) {
         this.id = id;
-        this.label = label;
         this.factor = factor;
     }
 
     private static final String[] KEYS = {SOFT.id, STANDARD.id, SQUIRCLE.id};
-    private static final String[] LABELS = {SOFT.label, STANDARD.label, SQUIRCLE.label};
 
     /** The shape new grids and tiles use; set from Prefs at startup and when the setting changes. */
     private static TileShape current = STANDARD;
@@ -72,24 +70,15 @@ enum TileShape {
         return Math.max(0, r);
     }
 
-    /** The position of {@code id} in {@link #labels()}. */
+    /** The position of {@code id} in the choices. */
     static int index(String id) {
         String normalized = normalize(id);
         for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(normalized)) return i;
         return 1;
     }
 
-    /** The stable id at {@code index} of {@link #labels()}; out of range is Standard. */
+    /** The stable id at {@code index}; out of range is Standard. */
     static String key(int index) {
         return index >= 0 && index < KEYS.length ? KEYS[index] : STANDARD.id;
-    }
-
-    static String label(String id) {
-        return from(id).label;
-    }
-
-    /** The labels for the Tile shape menu, in the order of {@link #key(int)}. */
-    static String[] labels() {
-        return LABELS.clone();
     }
 }

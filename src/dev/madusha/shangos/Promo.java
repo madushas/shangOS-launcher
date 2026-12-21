@@ -28,34 +28,34 @@ final class Promo {
     static final String[] ORDER = {"upnext", "weather", "inputs", "music", "control"};
 
     static final double[] MIAMI = {25.77, -80.19};
-    static final String CITY = "Miami";
+    static final String CITY_KEY = "promo_city";
 
     /** {title, line, detail, wallpaper, progress} */
     static final Object[][] VIDEOS = {
         {
-            "Under the Northern Lights",
-            "18 min left · YouTube",
-            "A night under the aurora · 18 min left in YouTube",
+            "promo_video_1_title",
+            "promo_video_1_line",
+            "promo_video_1_detail",
             R.drawable.wp_aurora,
             .62f
         },
         {
-            "Architecture in Doha, 4K",
-            "Next episode · YouTube",
-            "Light across stone and steel · Next episode in YouTube",
+            "promo_video_2_title",
+            "promo_video_2_line",
+            "promo_video_2_detail",
             R.drawable.wp_doha,
             .0f
         },
         {
-            "First Light",
-            "6 min left · YouTube",
-            "Tomorrow's cities · 6 min left in YouTube",
+            "promo_video_3_title",
+            "promo_video_3_line",
+            "promo_video_3_detail",
             R.drawable.wp_horizon,
             .86f
         },
     };
 
-    static final String SONG = "Golden Hour", ARTIST = "Nova Lane", SOURCE = "YouTube Music";
+    static final String SONG = "promo_song", ARTIST = "promo_artist", SOURCE = "promo_source";
     static final long SONG_LENGTH = 412000, SONG_START = 38000;
     static long since = 0, offset = SONG_START;
     static boolean playing = true;

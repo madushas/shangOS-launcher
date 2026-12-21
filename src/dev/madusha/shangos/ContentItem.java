@@ -4,7 +4,8 @@ package dev.madusha.shangos;
  * One thing the Content first Home can show in its hero and its card row: a programme to resume or
  * start (from Android TV's Watch Next list), a live now-playing media session, an app, or the card
  * that asks for access to the Watch Next list. Only words and numbers, so the wording is unit
- * tested; the views are {@link ContentHero} and {@link WatchRail}.
+ * tested; the views are {@link ContentHero} and {@link WatchRail}. User-visible words come from
+ * string resources through {@link Words}.
  */
 final class ContentItem {
     static final int PROGRAMME = 0, APP = 1, ALLOW = 2, NOW_PLAYING = 3, FOLDER = 4;
@@ -86,6 +87,7 @@ final class ContentItem {
      * entry it is (next episode, new, watchlist) when you have not started it.
      */
     static ContentItem programme(
+            Words words,
             String id,
             String pkg,
             String appLabel,
@@ -100,16 +102,9 @@ final class ContentItem {
             long duration,
             int type) {
         boolean started = Resume.started(position, duration);
-        String left = started ? Resume.left(duration - position) : "";
-        String state =
-                started
-                        ? ""
-                        : type == Resume.NEXT
-                                ? "Next episode"
-                                : type == Resume.NEW
-                                        ? "New"
-                                        : type == Resume.WATCHLIST ? "Watchlist" : "";
-        String number = Resume.episode(season, episode);
+        String left = started ? Resume.left(words, duration - position) : "";
+        String state = Resume.state(words, type, started);
+        String number = Resume.episode(words, season, episode);
         String meta = Resume.join(Resume.join(number, episodeTitle), Resume.join(state, left));
         boolean named = title != null && !title.isEmpty();
         return new ContentItem(
@@ -125,7 +120,10 @@ final class ContentItem {
                 intentUri,
                 Resume.progress(position, duration),
                 left,
-                started || type == Resume.CONTINUE ? "Resume" : "Watch",
+                words.stringName(
+                        started || type == Resume.CONTINUE
+                                ? "content_action_resume"
+                                : "content_action_watch"),
                 false,
                 false,
                 false,
@@ -138,6 +136,7 @@ final class ContentItem {
      * so progress updates do not rebuild the row.
      */
     static ContentItem nowPlaying(
+            Words words,
             String pkg,
             String appLabel,
             String title,
@@ -177,7 +176,7 @@ final class ContentItem {
                 null,
                 progress,
                 left,
-                playing ? "Pause" : "Play",
+                words.stringName(playing ? "content_action_pause" : "content_action_play"),
                 playing,
                 canPrevious,
                 canNext,
@@ -185,7 +184,7 @@ final class ContentItem {
     }
 
     /** An app with nothing to resume: its name and when it was last opened ({@code opened}). */
-    static ContentItem app(String pkg, String label, String opened) {
+    static ContentItem app(Words words, String pkg, String label, String opened) {
         return new ContentItem(
                 APP,
                 "app:" + pkg + ":" + opened,
@@ -199,7 +198,7 @@ final class ContentItem {
                 null,
                 -1,
                 "",
-                "Open",
+                words.stringName("common_open"),
                 false,
                 false,
                 false,
@@ -207,21 +206,21 @@ final class ContentItem {
     }
 
     /** A folder tile with focus on Content first: its name, app count and Open action. */
-    static ContentItem folder(String folderId, String label, int count) {
+    static ContentItem folder(Words words, String folderId, String label, int count) {
         return new ContentItem(
                 FOLDER,
                 "folder:" + folderId + ":" + count,
                 null,
                 label,
                 "",
-                count == 1 ? "1 app" : count + " apps",
+                words.pluralName("common_app_count", count, count),
                 "",
                 null,
                 "",
                 null,
                 -1,
                 "",
-                "Open",
+                words.stringName("common_open"),
                 false,
                 false,
                 false,
@@ -229,22 +228,21 @@ final class ContentItem {
     }
 
     /** The card that asks to read the Continue watching list. */
-    static ContentItem allow() {
+    static ContentItem allow(Words words) {
         return new ContentItem(
                 ALLOW,
                 "allow",
                 null,
-                "Continue watching",
+                words.stringName("content_continue_watching"),
                 "",
-                "Allow access",
-                "Allow shangOS to read the Continue watching list that your apps share with"
-                        + " Android TV.",
+                words.stringName("common_allow_access"),
+                words.stringName("content_allow_description"),
                 null,
                 "",
                 null,
                 -1,
                 "",
-                "Allow access",
+                words.stringName("common_allow_access"),
                 false,
                 false,
                 false,

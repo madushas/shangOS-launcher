@@ -580,7 +580,7 @@ final class BackupIo {
             return context.getString(R.string.backup_error_archive_too_large);
         if (BackupFormat.ERROR_UNSAFE.equals(message))
             return context.getString(R.string.backup_error_unsafe);
-        // BackupArchive messages (A2 owns its literal extraction; localize where surfaced here).
+        // BackupArchive keeps pure exception-message contracts for tests; localize at the surface here.
         if ("This backup is damaged or incomplete.".equals(message))
             return context.getString(R.string.backup_archive_damaged);
         if ("This backup has too many files.".equals(message))

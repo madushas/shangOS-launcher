@@ -5,7 +5,7 @@ final class NowPlayingSource {
     private NowPlayingSource() {}
 
     /** The current session as a card item, or null when there is no live session with a title. */
-    static ContentItem item(NowPlayingSession session, Prefs prefs, AppRepo repo) {
+    static ContentItem item(Ui ui, NowPlayingSession session, Prefs prefs, AppRepo repo) {
         if (session == null || !session.active() || !session.has()) return null;
         String pkg = session.appPackage();
         Profiles.Profile profile = prefs.currentProfile();
@@ -15,6 +15,7 @@ final class NowPlayingSource {
         String label = app == null ? "" : AppOrder.label(prefs, app);
         boolean timed = session.duration() > 0;
         return ContentItem.nowPlaying(
+                ui,
                 pkg,
                 label,
                 session.title(),

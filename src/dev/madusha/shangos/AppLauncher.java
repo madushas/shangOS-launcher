@@ -92,20 +92,22 @@ final class AppLauncher {
             case PIN_REQUIRED:
                 profiles.verify(
                         current.id,
-                        "Open " + AppOrder.label(prefs, app),
+                        ui.string(
+                                R.string.app_launcher_open_title,
+                                AppOrder.label(prefs, app)),
                         () -> launchNow(app, origin),
                         null);
                 return;
             case PIN_NOT_SET:
                 overlays.notice(
-                        "Set a PIN first",
-                        "This app is locked. Set a PIN for "
-                                + current.name
-                                + " in Settings \u2192 Profile first.");
+                        ui.string(R.string.pin_set_first_title),
+                        ui.string(R.string.pin_set_first_message, current.name));
                 return;
             case BLOCKED:
             default:
-                overlays.notice("Not available in Kids mode", "Not available in Kids mode.");
+                overlays.notice(
+                        ui.string(R.string.common_not_available_kids_mode),
+                        ui.string(R.string.common_not_available_kids_mode_period));
         }
     }
 
@@ -130,7 +132,7 @@ final class AppLauncher {
         } catch (RuntimeException error) {
             Toast.makeText(
                             activity,
-                            "Could not open this app. It may be updating.",
+                            ui.string(R.string.app_launcher_open_failed),
                             Toast.LENGTH_SHORT)
                     .show();
             repo.markDirty();
@@ -173,20 +175,24 @@ final class AppLauncher {
                 String label = target != null ? AppOrder.label(prefs, target) : lockedPkg;
                 profiles.verify(
                         current.id,
-                        "Open " + (label == null ? "app" : label),
+                        ui.string(
+                                R.string.app_launcher_open_title,
+                                label == null
+                                        ? ui.string(R.string.app_launcher_app_word)
+                                        : label),
                         () -> startIntentNow(intent),
                         null);
                 return;
             case PIN_NOT_SET:
                 overlays.notice(
-                        "Set a PIN first",
-                        "This app is locked. Set a PIN for "
-                                + current.name
-                                + " in Settings \u2192 Profile first.");
+                        ui.string(R.string.pin_set_first_title),
+                        ui.string(R.string.pin_set_first_message, current.name));
                 return;
             case BLOCKED:
             default:
-                overlays.notice("Not available in Kids mode", "Not available in Kids mode.");
+                overlays.notice(
+                        ui.string(R.string.common_not_available_kids_mode),
+                        ui.string(R.string.common_not_available_kids_mode_period));
         }
     }
 
@@ -195,7 +201,10 @@ final class AppLauncher {
         try {
             activity.startActivity(intent, Motion.instant(activity));
         } catch (RuntimeException e) {
-            Toast.makeText(activity, "This can't be opened on this TV.", Toast.LENGTH_SHORT)
+            Toast.makeText(
+                            activity,
+                            ui.string(R.string.app_launcher_cant_open),
+                            Toast.LENGTH_SHORT)
                     .show();
         }
     }
@@ -204,8 +213,8 @@ final class AppLauncher {
     void menuItem(GridItem item, Runnable move, String place, String folderId) {
         if (!KidPolicy.canOpenMenu(prefs.currentProfile())) {
             overlays.notice(
-                    "Not available in Kids mode",
-                    "Apps are chosen by an adult in the adult profile.");
+                    ui.string(R.string.common_not_available_kids_mode),
+                    ui.string(R.string.app_launcher_kids_menu_notice));
             return;
         }
         feedback.click();
@@ -219,33 +228,43 @@ final class AppLauncher {
         boolean hidden = prefs.hidden().contains(app.pkg);
         String title = label == null ? AppOrder.label(prefs, app) : label;
         LinkedHashMap<String, Runnable> choices = new LinkedHashMap<>();
-        choices.put("Open", () -> launch(app));
+        choices.put(ui.string(R.string.app_menu_open), () -> launch(app));
         if (!inFolder) {
-            if (move != null) choices.put("Move", move);
+            if (move != null) choices.put(ui.string(R.string.app_menu_move), move);
             choices.put(
-                    "Move to first position",
+                    ui.string(R.string.app_menu_move_first),
                     () -> {
                         if (onHome) moveFirstHome(app.pkg);
                         else reorder(app, AppList.moveFirst(order.get(), prefs.hidden(), app.pkg));
                     });
         }
-        if (!hidden) choices.put("Move to folder", () -> chooseFolder(app, place));
-        if (inFolder) choices.put("Remove from folder", () -> removeFromFolder(app));
-        choices.put("Rename app", () -> renameApp(app, place, folderId));
-        choices.put("Change tile picture", () -> changeTilePicture(app));
-        if (TileArtStore.has(activity, app.pkg))
-            choices.put("Reset tile picture", () -> resetTilePicture(app));
+        if (!hidden)
+            choices.put(
+                    ui.string(R.string.app_menu_move_folder), () -> chooseFolder(app, place));
+        if (inFolder)
+            choices.put(
+                    ui.string(R.string.app_menu_remove_folder),
+                    () -> removeFromFolder(app));
         choices.put(
-                hidden ? "Show on Home" : "Hide from Home",
+                ui.string(R.string.app_menu_rename_app), () -> renameApp(app, place, folderId));
+        choices.put(
+                ui.string(R.string.app_menu_change_picture), () -> changeTilePicture(app));
+        if (TileArtStore.has(activity, app.pkg))
+            choices.put(
+                    ui.string(R.string.app_menu_reset_picture), () -> resetTilePicture(app));
+        choices.put(
+                ui.string(
+                        hidden ? R.string.app_menu_show_home : R.string.app_menu_hide_home),
                 () -> toggleHide(app, place, folderId));
         choices.put(
-                "App info",
+                ui.string(R.string.app_menu_app_info),
                 () ->
                         activity.startActivity(
                                 new Intent(
                                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                         Uri.parse("package:" + app.pkg))));
-        if (removable(app.pkg)) choices.put("Uninstall", () -> uninstall(app));
+        if (removable(app.pkg))
+            choices.put(ui.string(R.string.app_menu_uninstall), () -> uninstall(app));
         ArrayList<Runnable> actions = new ArrayList<>(choices.values());
         overlays.menu(
                 title,
@@ -256,11 +275,13 @@ final class AppLauncher {
 
     private void folderMenu(Folders.Folder folder, Runnable move) {
         LinkedHashMap<String, Runnable> choices = new LinkedHashMap<>();
-        choices.put("Open", () -> openFolder.accept(folder.id));
-        if (move != null) choices.put("Move", move);
-        choices.put("Move to first position", () -> moveFirstHome(GridItem.folderKey(folder.id)));
-        choices.put("Rename folder", () -> renameFolder(folder));
-        choices.put("Delete folder", () -> confirmDeleteFolder(folder));
+        choices.put(ui.string(R.string.app_menu_open), () -> openFolder.accept(folder.id));
+        if (move != null) choices.put(ui.string(R.string.app_menu_move), move);
+        choices.put(
+                ui.string(R.string.app_menu_move_first),
+                () -> moveFirstHome(GridItem.folderKey(folder.id)));
+        choices.put(ui.string(R.string.folder_menu_rename), () -> renameFolder(folder));
+        choices.put(ui.string(R.string.folder_menu_delete), () -> confirmDeleteFolder(folder));
         ArrayList<Runnable> actions = new ArrayList<>(choices.values());
         overlays.menu(
                 folder.name,
@@ -275,9 +296,9 @@ final class AppLauncher {
         final ArrayList<Folders.Folder> folders = Folders.parse(prefs.folders());
         ArrayList<String> options = new ArrayList<>();
         for (Folders.Folder folder : folders) options.add(folder.name);
-        options.add("New folder\u2026");
+        options.add(ui.string(R.string.folder_new_ellipsis));
         overlays.menu(
-                "Move to folder",
+                ui.string(R.string.app_menu_move_folder),
                 options.toArray(new String[0]),
                 -1,
                 choice -> {
@@ -295,23 +316,23 @@ final class AppLauncher {
         String label = AppOrder.label(prefs, app);
         new TextPrompt(activity, ui, overlays)
                 .show(
-                        "New folder",
-                        "Name a folder for " + label + ".",
-                        "Folder name",
+                        ui.string(R.string.folder_new_title),
+                        ui.string(R.string.folder_new_message, label),
+                        ui.string(R.string.folder_name_hint),
                         "",
                         Folders.MAX_NAME,
-                        "Create",
+                        ui.string(R.string.common_create),
                         text ->
                                 Folders.cleanName(text) == null
-                                        ? "Enter a folder name of 1 to 24 characters."
+                                        ? ui.string(R.string.folder_name_error)
                                         : null,
                         text -> applyMoveToFolder(app, null, text, place));
     }
 
     private void folderLimit() {
         overlays.notice(
-                "Folder limit",
-                "You can have up to " + Folders.MAX_FOLDERS + " folders. Delete one to make room.");
+                ui.string(R.string.folder_limit_title),
+                ui.string(R.string.folder_limit_message, Folders.MAX_FOLDERS));
     }
 
     private void applyMoveToFolder(App app, String targetFolderId, String newName, String place) {
@@ -328,7 +349,8 @@ final class AppLauncher {
             return;
         }
         if (result.invalidName) {
-            overlays.notice("Folder name", "Enter a folder name of 1 to 24 characters.");
+            overlays.notice(
+                    ui.string(R.string.folder_name_hint), ui.string(R.string.folder_name_error));
             return;
         }
         prefs.setFolders(Folders.serialize(result.folders));
@@ -351,15 +373,15 @@ final class AppLauncher {
     private void renameFolder(Folders.Folder folder) {
         new TextPrompt(activity, ui, overlays)
                 .show(
-                        "Rename folder",
-                        "Choose a short name for this folder.",
-                        "Folder name",
+                        ui.string(R.string.folder_rename_title),
+                        ui.string(R.string.folder_rename_message),
+                        ui.string(R.string.folder_name_hint),
                         folder.name,
                         Folders.MAX_NAME,
-                        "Save",
+                        ui.string(R.string.common_save),
                         text ->
                                 Folders.cleanName(text) == null
-                                        ? "Enter a folder name of 1 to 24 characters."
+                                        ? ui.string(R.string.folder_name_error)
                                         : null,
                         text -> {
                             ArrayList<Folders.Folder> next =
@@ -373,13 +395,14 @@ final class AppLauncher {
         Folders.Folder current = Folders.find(Folders.parse(prefs.folders()), folder.id);
         int count = current == null ? 0 : HomeData.visibleMembers(current, prefs, repo).size();
         String question =
-                "Delete folder? "
-                        + (count == 1
-                                ? "1 app returns to Home"
-                                : count + " apps return to Home");
+                ui.string(
+                        R.string.folder_delete_question,
+                        ui.plural(R.plurals.folder_delete_return, count, count));
         overlays.menu(
                 question,
-                new String[] {"Delete", "Cancel"},
+                new String[] {
+                    ui.string(R.string.common_delete), ui.string(R.string.common_cancel)
+                },
                 -1,
                 choice -> {
                     if (choice != 0) return;
@@ -407,7 +430,10 @@ final class AppLauncher {
             activity.startActivityForResult(intent, REQUEST_TILE_ART);
         } catch (RuntimeException e) {
             pendingTileArtPkg = null;
-            Toast.makeText(activity, "This TV can't open a file picker.", Toast.LENGTH_SHORT)
+            Toast.makeText(
+                            activity,
+                            ui.string(R.string.app_launcher_picker_unavailable),
+                            Toast.LENGTH_SHORT)
                     .show();
         }
     }
@@ -438,7 +464,7 @@ final class AppLauncher {
                     } else {
                         Toast.makeText(
                                         activity,
-                                        "Could not use that picture. Choose an image up to 4 MB.",
+                                        ui.string(R.string.app_launcher_picture_invalid),
                                         Toast.LENGTH_SHORT)
                                 .show();
                     }
@@ -449,21 +475,21 @@ final class AppLauncher {
         String current = AppNames.label(prefs.appNames(), app.pkg, app.label);
         new TextPrompt(activity, ui, overlays)
                 .show(
-                        "Rename app",
-                        "Leave it empty to use the app's own name.",
-                        "App name",
+                        ui.string(R.string.app_rename_title),
+                        ui.string(R.string.app_rename_message),
+                        ui.string(R.string.app_name_hint),
                         current,
                         AppNames.MAX_NAME,
-                        "Save",
+                        ui.string(R.string.common_save),
                         text -> {
                             String trimmed = text.trim();
                             if (trimmed.isEmpty()) return null;
                             if (trimmed.codePointCount(0, trimmed.length()) > AppNames.MAX_NAME)
-                                return "Enter up to 40 characters.";
+                                return ui.string(R.string.app_rename_length_error);
                             for (int i = 0; i < trimmed.length(); ) {
                                 int cp = trimmed.codePointAt(i);
                                 if (Character.isISOControl(cp))
-                                    return "App names cannot contain control characters.";
+                                    return ui.string(R.string.app_rename_control_error);
                                 i += Character.charCount(cp);
                             }
                             return null;
@@ -531,7 +557,7 @@ final class AppLauncher {
         } catch (RuntimeException e) {
             Toast.makeText(
                             activity,
-                            "This TV can't start the uninstall. Try App info.",
+                            ui.string(R.string.app_launcher_uninstall_unavailable),
                             Toast.LENGTH_SHORT)
                     .show();
         }

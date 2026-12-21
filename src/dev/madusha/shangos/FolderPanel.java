@@ -51,7 +51,7 @@ final class FolderPanel {
         int count = HomeData.visibleMembers(folder, prefs, repo).size();
         o.addView(
                 ui.text(
-                        count == 1 ? "1 app" : count + " apps",
+                        ui.plural(R.plurals.common_app_count, count, count),
                         Metrics.CAPTION,
                         Theme.white(0x99),
                         "sans-serif"),
@@ -66,7 +66,7 @@ final class FolderPanel {
                         host,
                         new Selection(null),
                         GridSpec.folder(),
-                        new FolderGridSource(prefs, repo, folder.id),
+                        new FolderGridSource(prefs, repo, ui, folder.id),
                         page);
         grid.build(o);
         overlays.post(() -> {

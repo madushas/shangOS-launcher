@@ -110,7 +110,10 @@ final class StatusIcons extends View {
         int unknown = NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED;
         int rssi = caps == null ? unknown : caps.getSignalStrength();
         bars = rssi == unknown ? 4 : Metrics.bars(rssi);
-        setContentDescription(offline ? "No network" : vpn ? "VPN on" : "");
+        setContentDescription(
+                offline
+                        ? Ui.string(getContext(), R.string.status_no_network)
+                        : vpn ? Ui.string(getContext(), R.string.status_vpn_on) : "");
         requestLayout();
         invalidate();
     }

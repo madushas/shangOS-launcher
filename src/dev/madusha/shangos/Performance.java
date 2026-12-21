@@ -27,7 +27,10 @@ final class Performance {
 
     /** "Auto (Light)": the choice and, for Auto, what the hardware check picked. */
     String label() {
-        return Prefs.PERF_NAMES[prefs.perf()]
-                + (prefs.perf() == Prefs.PERF_AUTO ? " (" + tier().label + ")" : "");
+        Words words = Ui.words(context);
+        String choice = words.stringName(Prefs.PERF_KEYS[prefs.perf()]);
+        return prefs.perf() == Prefs.PERF_AUTO
+                ? words.stringName("performance_label_auto", choice, tier().label(words))
+                : choice;
     }
 }

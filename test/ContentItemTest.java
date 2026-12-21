@@ -10,9 +10,11 @@ import org.junit.Test;
 
 public class ContentItemTest {
     private static final long MIN = 60000;
+    private static final Words W = TestStrings.words();
 
     private static ContentItem show(long position, long duration, int type, String title) {
         return ContentItem.programme(
+                W,
                 "7",
                 "tv.app",
                 "Streamer",
@@ -65,6 +67,7 @@ public class ContentItemTest {
     public void aNullDescriptionIsEmpty() {
         ContentItem i =
                 ContentItem.programme(
+                W,
                         "1", "p", "A", "T", null, null, null, null, null, null, 0, 0, Resume.NEW);
         assertEquals("", i.description);
         assertEquals("New", i.meta);
@@ -84,6 +87,7 @@ public class ContentItemTest {
     public void aNowPlayingItemCarriesItsStateAndArtistCaption() {
         ContentItem i =
                 ContentItem.nowPlaying(
+                        W,
                         "com.spotify.tv.android",
                         "Spotify",
                         "Golden Hour",
@@ -107,6 +111,7 @@ public class ContentItemTest {
         assertTrue(i.featured());
         ContentItem later =
                 ContentItem.nowPlaying(
+                        W,
                         "com.spotify.tv.android",
                         "Spotify",
                         "Golden Hour",
@@ -121,6 +126,7 @@ public class ContentItemTest {
         assertEquals(i.key, later.key); // progress ticks do not rebuild the row
         ContentItem paused =
                 ContentItem.nowPlaying(
+                        W,
                         "com.spotify.tv.android",
                         "Spotify",
                         "Golden Hour",
@@ -138,13 +144,13 @@ public class ContentItemTest {
 
     @Test
     public void anAppAndTheAccessCard() {
-        ContentItem app = ContentItem.app("p.k", "Plex", "Opened 2 hours ago");
+        ContentItem app = ContentItem.app(W, "p.k", "Plex", "Opened 2 hours ago");
         assertEquals(ContentItem.APP, app.kind);
         assertEquals("Plex", app.title);
         assertEquals("Opened 2 hours ago", app.caption());
         assertEquals("Open", app.action);
         assertEquals(-1f, app.progress, 0);
-        ContentItem allow = ContentItem.allow();
+        ContentItem allow = ContentItem.allow(W);
         assertEquals(ContentItem.ALLOW, allow.kind);
         assertNull(allow.pkg);
         assertEquals("Allow access", allow.action);

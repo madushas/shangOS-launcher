@@ -70,7 +70,7 @@ final class NowPlayingChip extends LinearLayout {
                         ui.px(ChromeLayout.CHIP_GLYPH),
                         Gravity.CENTER));
         ui.focus(previous);
-        previous.setContentDescription("Previous track");
+        previous.setContentDescription(ui.string(R.string.now_playing_previous_track));
         previous.setOnClickListener(v -> {
             host.click();
             session.previous();
@@ -153,7 +153,7 @@ final class NowPlayingChip extends LinearLayout {
                         ui.px(ChromeLayout.CHIP_GLYPH),
                         Gravity.CENTER));
         ui.focus(next);
-        next.setContentDescription("Next track");
+        next.setContentDescription(ui.string(R.string.now_playing_next_track));
         next.setOnClickListener(v -> {
             host.click();
             session.next();
@@ -247,7 +247,13 @@ final class NowPlayingChip extends LinearLayout {
             play.kind(playing ? "pause" : "play");
         }
         main.setContentDescription(
-                "Now playing: " + value + ". OK: " + (playing ? "pause" : "play"));
+                ui.string(
+                        R.string.now_playing_chip_description,
+                        value,
+                        ui.string(
+                                playing
+                                        ? R.string.now_playing_action_pause
+                                        : R.string.now_playing_action_play)));
         if (prevAvailable != prevShown) {
             prevShown = prevAvailable;
             previous.setVisibility(prevAvailable ? VISIBLE : GONE);

@@ -11,7 +11,7 @@ final class AppSkeleton {
             Activity activity, Ui ui, boolean light, boolean moving, GridSpec spec) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setContentDescription("Finding your apps");
+        row.setContentDescription(ui.string(R.string.apps_loading_description));
         for (int i = 0; i < spec.columns; i++) {
             LinearLayout cell = new LinearLayout(activity);
             cell.setOrientation(LinearLayout.VERTICAL);

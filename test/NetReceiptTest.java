@@ -7,6 +7,7 @@ import java.util.concurrent.CountDownLatch;
 import org.junit.Test;
 
 public class NetReceiptTest {
+    private static final Words W = TestStrings.words();
     @Test
     public void ringIsNewestFirstBoundedAndAggregatesContinue() {
         NetReceipt r = new NetReceipt();
@@ -17,11 +18,11 @@ public class NetReceiptTest {
         assertEquals(1039L, entries.get(0).time);
         assertEquals(1039 - NetReceipt.MAX_ENTRIES + 1, entries.get(entries.size() - 1).time);
         assertEquals(40, r.count("example.com", NetReceipt.Kind.IMAGE, NetReceipt.Outcome.SUCCESS));
-        assertTrue(r.summary().contains("30"));
+        assertTrue(r.summary(W).contains("30"));
         r.clear();
         assertEquals(0, r.size());
         assertEquals(0, r.count("example.com", NetReceipt.Kind.IMAGE, NetReceipt.Outcome.SUCCESS));
-        assertEquals("No activity yet", r.summary());
+        assertEquals("No activity yet", r.summary(W));
     }
 
     @Test
@@ -74,10 +75,10 @@ public class NetReceiptTest {
         assertEquals(1, parsed.count("a.example", NetReceipt.Kind.IMAGE, NetReceipt.Outcome.BLOCKED));
         assertEquals(1, parsed.count("a.example", NetReceipt.Kind.JSON, NetReceipt.Outcome.SUCCESS));
         assertEquals(1, parsed.count("a.example", NetReceipt.Kind.OTHER, NetReceipt.Outcome.FAILURE));
-        assertEquals("Allowed", NetReceipt.outcomeLabel(NetReceipt.Outcome.ALLOWED));
-        assertEquals("Blocked", NetReceipt.outcomeLabel(NetReceipt.Outcome.BLOCKED));
-        assertEquals("Succeeded", NetReceipt.outcomeLabel(NetReceipt.Outcome.SUCCESS));
-        assertEquals("Failed", NetReceipt.outcomeLabel(NetReceipt.Outcome.FAILURE));
+        assertEquals("Allowed", NetReceipt.outcomeLabel(W, NetReceipt.Outcome.ALLOWED));
+        assertEquals("Blocked", NetReceipt.outcomeLabel(W, NetReceipt.Outcome.BLOCKED));
+        assertEquals("Succeeded", NetReceipt.outcomeLabel(W, NetReceipt.Outcome.SUCCESS));
+        assertEquals("Failed", NetReceipt.outcomeLabel(W, NetReceipt.Outcome.FAILURE));
     }
 
     @Test
@@ -104,7 +105,7 @@ public class NetReceiptTest {
                 }) {
             NetReceipt parsed = NetReceipt.parse(bad);
             assertEquals(bad.length() > 100 ? "oversize" : bad, 0, parsed.size());
-            assertEquals("No activity yet", parsed.summary());
+            assertEquals("No activity yet", parsed.summary(W));
         }
         assertNotNull(NetReceipt.parse(null));
         assertNotNull(NetReceipt.parse(""));

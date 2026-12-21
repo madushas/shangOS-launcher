@@ -25,6 +25,10 @@ import java.util.ArrayList;
  * they stay responsive at every resolution and preview width; the radii are full pills.
  */
 final class Chrome {
+    /** Internal page keys; never shown. */
+    private static final String PAGE_HOME = "home", PAGE_APPS = "apps",
+            PAGE_SETTINGS = "settings";
+
     /** The pages, in tab order: Home and Settings only when all apps are below Home. */
     private final String[] pages;
 
@@ -105,12 +109,18 @@ final class Chrome {
             NowPlayingSession session) {
         pages =
                 appsBelow
-                        ? new String[] {"home", "settings"}
-                        : new String[] {"home", "apps", "settings"};
+                        ? new String[] {PAGE_HOME, PAGE_SETTINGS}
+                        : new String[] {PAGE_HOME, PAGE_APPS, PAGE_SETTINGS};
         titles =
                 appsBelow
-                        ? new String[] {"Home", "Settings"}
-                        : new String[] {"Home", "Apps", "Settings"};
+                        ? new String[] {
+                            ui.string(R.string.tab_home), ui.string(R.string.tab_settings)
+                        }
+                        : new String[] {
+                            ui.string(R.string.tab_home),
+                            ui.string(R.string.tab_apps),
+                            ui.string(R.string.tab_settings)
+                        };
         this.context = context;
         this.ui = ui;
         this.handler = handler;
@@ -570,7 +580,7 @@ final class Chrome {
         PowerButton(Context context) {
             super(context);
             ui.focus(this);
-            setContentDescription("Power");
+            setContentDescription(ui.string(R.string.chrome_power_description));
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeCap(Paint.Cap.ROUND);
             setOnFocusChangeListener((v, f) -> invalidate());
@@ -612,7 +622,7 @@ final class Chrome {
         QuickButton(Context context) {
             super(context);
             ui.focus(this);
-            setContentDescription("Quick panel");
+            setContentDescription(ui.string(R.string.chrome_quick_panel_description));
             glyph = new Glyph(context).kind("quick");
             addView(
                     glyph,

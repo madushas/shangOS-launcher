@@ -9,6 +9,7 @@ import java.util.Set;
 import org.junit.Test;
 
 public class NowPlayingCopyTest {
+    private static final Words W = TestStrings.words();
     private static Profiles.Profile kid() {
         return new Profiles.Profile("kid", "Kid", Profiles.Kind.KID);
     }
@@ -23,14 +24,14 @@ public class NowPlayingCopyTest {
         Set<String> allowed = new HashSet<>(Collections.singletonList("com.allowed"));
         assertFalse(NowPlayingCopy.hasMedia(kid, false, false, null, allowed));
         assertFalse(NowPlayingCopy.blocked(kid, false, false, null, allowed));
-        assertEquals("Nothing playing", NowPlayingCopy.idleTitle(false, true));
-        assertEquals("Music you play on this TV appears here.", NowPlayingCopy.idleArtist(false, true));
-        assertEquals("See what's playing", NowPlayingCopy.idleTitle(false, false));
-        assertEquals("Allow notification access for shangOS.", NowPlayingCopy.idleArtist(false, false));
-        String[] idle = NowPlayingCopy.hero(kid, false, null, allowed, "Song", "Artist", "App", true);
+        assertEquals("Nothing playing", NowPlayingCopy.idleTitle(W, false, true));
+        assertEquals("Music you play on this TV appears here.", NowPlayingCopy.idleArtist(W, false, true));
+        assertEquals("See what's playing", NowPlayingCopy.idleTitle(W, false, false));
+        assertEquals("Allow notification access for shangOS.", NowPlayingCopy.idleArtist(W, false, false));
+        String[] idle = NowPlayingCopy.hero(W, kid, false, null, allowed, "Song", "Artist", "App", true);
         assertEquals("music:none", idle[0]);
         assertEquals("Now Playing", idle[1]);
-        String[] allow = NowPlayingCopy.hero(kid, false, null, allowed, "Song", "Artist", "App", false);
+        String[] allow = NowPlayingCopy.hero(W, kid, false, null, allowed, "Song", "Artist", "App", false);
         assertEquals("music:allow", allow[0]);
     }
 
@@ -43,10 +44,11 @@ public class NowPlayingCopyTest {
         boolean blocked = NowPlayingCopy.blocked(kid, true, false, "com.blocked", allowed);
         assertFalse(has);
         assertTrue(blocked);
-        assertEquals("Not available in Kids mode", NowPlayingCopy.idleTitle(blocked, true));
-        assertEquals("This profile can't control that app.", NowPlayingCopy.idleArtist(blocked, true));
+        assertEquals("Not available in Kids mode", NowPlayingCopy.idleTitle(W, blocked, true));
+        assertEquals("This profile can't control that app.", NowPlayingCopy.idleArtist(W, blocked, true));
         String[] hero =
                 NowPlayingCopy.hero(
+                        W,
                         kid, true, "com.blocked", allowed, "Secret song", "Secret artist", "Secret app", true);
         assertEquals("music:blocked", hero[0]);
         assertEquals("Not available in Kids mode", hero[1]);
@@ -65,6 +67,7 @@ public class NowPlayingCopyTest {
         assertFalse(NowPlayingCopy.blocked(kid, true, false, "com.allowed", allowed));
         String[] kidHero =
                 NowPlayingCopy.hero(
+                        W,
                         kid, true, "com.allowed", allowed, "Song", "Artist", "App", true);
         assertEquals("music:Song", kidHero[0]);
         assertEquals("Song", kidHero[1]);

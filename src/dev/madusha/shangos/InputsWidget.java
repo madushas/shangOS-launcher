@@ -46,7 +46,7 @@ final class InputsWidget extends Widget {
     static ArrayList<Input> list(Context context) {
         ArrayList<Input> out = new ArrayList<>();
         if (Promo.on) {
-            promo(out);
+            promo(out, context);
             count = out.size();
             return out;
         }
@@ -77,7 +77,7 @@ final class InputsWidget extends Widget {
             in.vendor = info.getServiceInfo().packageName;
             in.name = label(shown, context);
             if (tuner && (in.name.isEmpty() || in.name.matches("(?i)tv|tuner|antenna|atv|dtv")))
-                in.name = "Live TV";
+                in.name = Ui.string(context, R.string.live_tv);
             try {
                 in.state = manager.getInputState(shown.getId());
             } catch (RuntimeException e) {
@@ -86,13 +86,13 @@ final class InputsWidget extends Widget {
             if (tuner) in.glyph = "antenna";
             else if (in.cec) {
                 int[] cec = cec(shown);
-                Devices.Device d = Devices.identify(in.name, cec[0], cec[1]);
+                Devices.Device d = Devices.identify(Ui.words(context), in.name, cec[0], cec[1]);
                 in.port = label(info, context);
                 in.name = d.name;
                 in.glyph = d.glyph;
                 in.color = d.color;
             } else {
-                Devices.Device d = Devices.identify(in.name, -1, -1);
+                Devices.Device d = Devices.identify(Ui.words(context), in.name, -1, -1);
                 in.glyph = d.glyph;
                 in.color = d.color;
             } // a port renamed "PlayStation" keeps its name
@@ -103,7 +103,7 @@ final class InputsWidget extends Widget {
             }
         }
         Collections.sort(out, (a, b) -> natural(a.cec ? a.port : a.name, b.cec ? b.port : b.name));
-        if (demo) pretend(out);
+        if (demo) pretend(out, context);
         for (Input t : tuners) if (vendors.contains(t.vendor)) out.add(t);
         while (out.size() > 6) out.remove(out.size() - 1);
         count = out.size();
@@ -132,13 +132,14 @@ final class InputsWidget extends Widget {
      * The promo demo's ports: a PlayStation that is on, an Xbox and an Apple TV asleep, and the
      * tuner.
      */
-    private static void promo(ArrayList<Input> out) {
+    private static void promo(ArrayList<Input> out, Context context) {
         String[][] made = {{"PS5", "1", "0"}, {"Xbox Series X", "2", "1"}, {"Apple TV", "3", "1"}};
         for (String[] m : made) {
-            Devices.Device d = Devices.identify(m[0], -1, Devices.PLAYBACK);
+            Devices.Device d =
+                    Devices.identify(Ui.words(context), m[0], -1, Devices.PLAYBACK);
             Input in = new Input();
             in.id = "promo:" + m[1];
-            in.port = "HDMI " + m[1];
+            in.port = Ui.string(context, R.string.inputs_port_hdmi, m[1]);
             in.cec = true;
             in.made = true;
             in.name = d.name;
@@ -151,17 +152,19 @@ final class InputsWidget extends Widget {
         tv.id = "promo:tv";
         tv.tuner = true;
         tv.made = true;
-        tv.name = "Live TV";
+        tv.name = Ui.string(context, R.string.live_tv);
         tv.glyph = "antenna";
         out.add(tv);
     }
 
-    private static void pretend(ArrayList<Input> out) {
+    private static void pretend(ArrayList<Input> out, Context context) {
         String[][] made = {{"PS5", "0"}, {"Xbox Series X", "1"}, {"NintendoSwitch", "0"}};
         int i = 0;
         for (Input in : out) {
             if (in.tuner || i >= made.length) continue;
-            Devices.Device d = Devices.identify(made[i][0], -1, Devices.PLAYBACK);
+            Devices.Device d =
+                    Devices.identify(
+                            Ui.words(context), made[i][0], -1, Devices.PLAYBACK);
             in.port = in.cec ? in.port : in.name;
             in.cec = true;
             in.made = true;
@@ -278,14 +281,22 @@ final class InputsWidget extends Widget {
             Tile t = tiles.get(i);
             String state =
                     in.tuner
-                            ? "Antenna and cable channels"
+                            ? ui.string(R.string.inputs_state_tuner)
                             : in.state == TvInputManager.INPUT_STATE_CONNECTED
-                                    ? (in.cec ? "On" : "Connected")
-                                    : in.state == TvInputManager.INPUT_STATE_CONNECTED_STANDBY
-                                            ? "Standby"
-                                            : "Nothing connected";
+                                    ? (in.cec
+                                            ? ui.string(R.string.inputs_state_on)
+                                            : ui.string(R.string.common_connected))
+                                    : in.state
+                                                    == TvInputManager
+                                                            .INPUT_STATE_CONNECTED_STANDBY
+                                            ? ui.string(R.string.inputs_state_standby)
+                                            : ui.string(R.string.inputs_state_nothing);
             if (in.cec) state = in.port + " · " + state;
-            String hero = state + " · OK switches to " + (in.cec ? "it" : in.name);
+            String hero =
+                    ui.string(
+                            R.string.inputs_hero,
+                            state,
+                            in.cec ? ui.string(R.string.inputs_switch_it) : in.name);
             t.set(state, hero, !in.tuner && in.state == TvInputManager.INPUT_STATE_CONNECTED);
         }
     }

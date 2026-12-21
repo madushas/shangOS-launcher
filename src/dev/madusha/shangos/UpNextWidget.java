@@ -35,12 +35,17 @@ final class UpNextWidget extends Widget {
 
     UpNextWidget(Context context, WidgetBoard.Host host) {
         super(context, host, WidgetBoard.width("upnext"));
-        header("Up Next", PAD + 2, 14, 200);
+        header(ui.string(R.string.widget_title_upnext), PAD + 2, 14, 200);
         cards = new FrameLayout(context);
         cards.setClipChildren(false);
         cards.setClipToPadding(false);
         addView(cards, new LayoutParams(-1, -1));
-        empty = text("Shows and videos you start will appear here.", 13, ink(0x99), "sans-serif");
+        empty =
+                text(
+                        ui.string(R.string.content_heading_empty_rail),
+                        13,
+                        ink(0x99),
+                        "sans-serif");
         empty.setGravity(Gravity.CENTER);
         empty.setVisibility(GONE);
         addView(empty, pos(w - PAD * 2, 20, PAD, 88));
@@ -58,6 +63,7 @@ final class UpNextWidget extends Widget {
     }
 
     private ArrayList<Item> load(Context context) {
+        Words words = Ui.words(context);
         ArrayList<Item> items = new ArrayList<>();
         HashSet<String> seen = new HashSet<>();
         if (Promo.on) {
@@ -65,9 +71,9 @@ final class UpNextWidget extends Widget {
                 Item i = new Item();
                 i.pkg = "com.google.android.youtube.tv";
                 i.key = "promo:" + v[0];
-                i.title = (String) v[0];
-                i.line = (String) v[1];
-                i.detail = (String) v[2];
+                i.title = words.stringName((String) v[0]);
+                i.line = words.stringName((String) v[1]);
+                i.detail = words.stringName((String) v[2]);
                 i.art = "res:" + v[3];
                 i.progress = (Float) v[4] > 0 ? (Float) v[4] : -1;
                 items.add(i);
@@ -105,14 +111,8 @@ final class UpNextWidget extends Widget {
             i.key = "app:" + pkg;
             i.title = AppOrder.label(host.prefs(), a);
             long at = recent.at;
-            i.line = at > 0 ? ago(at) : "Recently used";
-            i.detail =
-                    at > 0
-                            ? "Opened "
-                                    + (ago(at).equals("Just now") || ago(at).equals("Yesterday")
-                                            ? ago(at).toLowerCase(Locale.ENGLISH)
-                                            : ago(at))
-                            : "Recently used";
+            i.line = at > 0 ? ago(words, at) : words.stringName("recent_recently_used");
+            i.detail = at > 0 ? opened(words, at) : words.stringName("recent_recently_used");
             items.add(i);
             room--;
         }
@@ -120,11 +120,9 @@ final class UpNextWidget extends Widget {
             Item i = new Item();
             i.allow = true;
             i.key = "allow";
-            i.title = "Continue watching";
-            i.line = "Allow access";
-            i.detail =
-                    "Allow shangOS to read the Continue watching list that your apps share with"
-                            + " Android TV.";
+            i.title = words.stringName("content_heading_continue_watching");
+            i.line = words.stringName("content_watch_next_allow");
+            i.detail = words.stringName("watch_rail_allow_description");
             items.add(i);
         }
         return items;
@@ -150,21 +148,18 @@ final class UpNextWidget extends Widget {
             } catch (Exception ignored) {
             }
             i.progress = Resume.progress(p.position, p.duration);
-            String episode = Resume.episode(p.season, p.episode);
+            Words words = Ui.words(context);
+            String episode = Resume.episode(words, p.season, p.episode);
             String state =
                     Resume.started(p.position, p.duration)
-                            ? Resume.left(p.duration - p.position)
-                            : p.type == Resume.NEXT
-                                    ? "Next episode"
-                                    : p.type == Resume.NEW
-                                            ? "New"
-                                            : p.type == Resume.WATCHLIST ? "Watchlist" : "";
+                            ? Resume.left(words, p.duration - p.position)
+                            : Resume.state(words, p.type, false);
             String appLabel = AppOrder.label(host.prefs(), app);
             i.line = join(episode.isEmpty() ? state : episode, appLabel);
             i.detail =
                     join(
                             join(episode, p.episodeTitle == null ? "" : p.episodeTitle),
-                            join(state, "in " + appLabel));
+                            join(state, words.stringName("upnext_in_app", appLabel)));
             out.add(i);
         }
         return out;
@@ -174,13 +169,22 @@ final class UpNextWidget extends Widget {
         return Resume.join(a, b);
     }
 
-    static String ago(long at) {
+    static String ago(Words words, long at) {
         long m = Math.max(0, (System.currentTimeMillis() - at) / 60000);
-        if (m < 2) return "Just now";
-        if (m < 60) return m + " min ago";
-        if (m < 1440) return m / 60 + " h ago";
+        if (m < 2) return words.stringName("upnext_just_now");
+        if (m < 60) return words.pluralName("upnext_min_ago", (int) m, m);
+        if (m < 1440) return words.pluralName("upnext_hour_ago", (int) m, m / 60);
         long d = m / 1440;
-        return d == 1 ? "Yesterday" : d + " days ago";
+        return d == 1
+                ? words.stringName("upnext_yesterday")
+                : words.pluralName("upnext_days_ago", (int) d, d);
+    }
+
+    static String opened(Words words, long at) {
+        long m = Math.max(0, (System.currentTimeMillis() - at) / 60000);
+        if (m < 2) return words.stringName("upnext_opened_just_now");
+        if (m < 2880) return words.stringName("upnext_opened_yesterday");
+        return words.stringName("upnext_opened_ago", ago(words, at));
     }
 
     /** Rebuilds the cards only when the list changed, and keeps focus on the same slot. */
@@ -223,7 +227,12 @@ final class UpNextWidget extends Widget {
         if (item.allow) {
             Glyph g = new Glyph(c).kind("tv").color(ink(0xD9));
             face.addView(g, pos(30, 30, (cardW - 30) / 2, cardH / 2 - 24));
-            TextView t = text("Allow access", 12, ink(0xD9), "sans-serif-medium");
+            TextView t =
+                    text(
+                            ui.string(R.string.content_watch_next_allow),
+                            12,
+                            ink(0xD9),
+                            "sans-serif-medium");
             t.setGravity(Gravity.CENTER);
             face.addView(t, pos(cardW, 16, 0, cardH / 2 + 12));
         } else if (item.app) {

@@ -283,7 +283,9 @@ final class SetupChoices {
         String[] items = new String[ids.length + 1];
         items[0] = activity.getString(R.string.common_done);
         for (int i = 0; i < ids.length; i++)
-            items[i + 1] = (WidgetBoard.on(prefs, ids[i]) ? "✓  " : "      ") + WidgetBoard.title(ids[i]);
+            items[i + 1] =
+                    (WidgetBoard.on(prefs, ids[i]) ? "✓  " : "      ")
+                            + WidgetBoard.title(Ui.words(activity), ids[i]);
         overlays.menu(
                 activity.getString(R.string.setup_widgets_menu_title),
                 items,

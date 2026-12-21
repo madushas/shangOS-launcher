@@ -64,14 +64,15 @@ class CheckUiStringsTest(unittest.TestCase):
             "Error",
             "Back",
             "Done",
-            "language_system",
-            "backup_saved_title",
             "literal",
             "literal plural",
             "Add",
             "Remove",
         ]:
             self.assertIn(expected, found)
+        # Stable resource names passed to stringName/pluralName are identifiers, not copy.
+        self.assertNotIn("language_system", found)
+        self.assertNotIn("backup_saved_title", found)
 
     def test_lowercase_single_tokens_are_not_blanket_allowlisted(self):
         self.assertFalse(tool.is_technical("off"))
@@ -85,6 +86,12 @@ class CheckUiStringsTest(unittest.TestCase):
         self.assertTrue(tool.is_technical("package:com.example"))
         self.assertTrue(tool.is_technical("https://example.com/a//b"))
         self.assertTrue(tool.is_technical("✓"))  # glyph, no letters
+        self.assertTrue(tool.is_technical("language_system"))  # defined resource name
+        self.assertTrue(tool.is_technical("music:blocked"))  # internal hero key
+        self.assertTrue(tool.is_technical("tile:"))  # internal widget key
+        self.assertFalse(tool.is_technical("music"))
+        self.assertFalse(tool.is_technical("tile"))
+        self.assertFalse(tool.is_technical("not_a_resource"))
 
     def test_comments_are_ignored_without_truncating_urls_or_comment_text_in_strings(self):
         source = """
@@ -117,13 +124,31 @@ class CheckUiStringsTest(unittest.TestCase):
         """
         self.assertEqual(self.scan(source), [])
 
-    def test_a1_scope_is_clean(self):
-        command = [sys.executable, str(ROOT / "tools" / "check-ui-strings.py")]
+    def test_resource_names_and_hero_keys_are_allowed_but_unknown_words_are_flagged(self):
+        source = """
+        class Sample {
+            String build(Words words) {
+                ui.stringName("language_system");
+                words.stringName("common_done");
+                words.stringName("Not a resource");
+                ui.stringName("Off");
+                view.setText("save");
+                return "music:blocked" + "tile:";
+            }
+        }
+        """
+        found = set(self.scan(source))
+        self.assertEqual(found, {"Not a resource", "Off", "save"})
+        self.assertFalse(hasattr(tool, "A1_EXTRACTED"))
+
+    def test_every_source_file_is_scanned(self):
         import subprocess
 
+        command = [sys.executable, str(ROOT / "tools" / "check-ui-strings.py"), "--strict"]
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("no obvious user-visible literals", result.stdout)
+        self.assertNotIn("skipped", result.stdout)
 
 
 if __name__ == "__main__":

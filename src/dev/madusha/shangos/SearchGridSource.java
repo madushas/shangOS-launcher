@@ -13,12 +13,14 @@ import java.util.Map;
 final class SearchGridSource implements GridSource {
     private final Prefs prefs;
     private final AppRepo repo;
+    private final Words words;
     private String query = "";
     private ArrayList<GridItem> items = new ArrayList<>();
 
-    SearchGridSource(Prefs prefs, AppRepo repo) {
+    SearchGridSource(Prefs prefs, AppRepo repo, Words words) {
         this.prefs = prefs;
         this.repo = repo;
+        this.words = words;
         rebuild();
     }
 
@@ -77,7 +79,7 @@ final class SearchGridSource implements GridSource {
 
     @Override
     public String emptyMessage() {
-        return SearchState.emptyMessage(query);
+        return SearchState.emptyMessage(words, query);
     }
 
     @Override

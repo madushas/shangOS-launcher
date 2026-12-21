@@ -35,9 +35,9 @@ final class SunMoonWidget extends Widget {
 
     SunMoonWidget(Context context, WidgetBoard.Host host, float width) {
         super(context, host, width);
-        cardFocus(0, () -> host.hero("sunmoon", "Sun and Moon", detail), null);
+        cardFocus(0, () -> host.hero("sunmoon", ui.string(R.string.widget_title_sunmoon), detail), null);
         daylight = new Daylight(context, host.prefs());
-        header("Sun and Moon", PAD, 14, w - 2 * PAD);
+        header(ui.string(R.string.widget_title_sunmoon), PAD, 14, w - 2 * PAD);
         arc = new Arc(context);
         addView(arc, pos(w - 2 * PAD, 58, PAD, 36));
         sunrise = text("", Metrics.CAPTION, ink(0xB3), "sans-serif");
@@ -75,23 +75,15 @@ final class SunMoonWidget extends Widget {
         long[] sun = daylight.times(now);
         arc.set(sun[0], sun[1], now, daylight.isDay(now));
         String rise = Formats.time(getContext(), sun[0]), set = Formats.time(getContext(), sun[1]);
-        sunrise.setText("Sunrise  " + rise);
-        sunset.setText("Sunset  " + set);
+        sunrise.setText(ui.string(R.string.sunmoon_sunrise, rise));
+        sunset.setText(ui.string(R.string.sunmoon_sunset, set));
         double p = Moon.phase(now);
         moon.set(p);
         int percent = (int) Math.round(Moon.lit(p) * 100);
-        phase.setText(Moon.name(p));
-        lit.setText(percent + "% lit");
-        detail =
-                "Sunrise "
-                        + rise
-                        + ", sunset "
-                        + set
-                        + ". "
-                        + Moon.name(p)
-                        + ", "
-                        + percent
-                        + "% lit.";
+        String name = Moon.name(ui, p);
+        phase.setText(name);
+        lit.setText(ui.string(R.string.sunmoon_lit_percent, percent));
+        detail = ui.string(R.string.sunmoon_detail, rise, set, name, percent);
     }
 
     /**

@@ -3,8 +3,6 @@ package dev.madusha.shangos;
 import android.app.ActivityManager;
 import android.content.Context;
 
-import java.util.Locale;
-
 /**
  * Decides how much visual effort this TV can afford. The classification is a pure function so its
  * thresholds are explicit and tested; {@link #detect} only gathers the facts. The user can always
@@ -20,16 +18,20 @@ final class Hardware {
     /** How much the launcher animates on its own. */
     enum Tier {
         /** Still wallpaper: nothing moves unless the user moves it. */
-        LIGHT("Light"),
+        LIGHT("performance_tier_light"),
         /** Slow, occasional glides of light; pauses after 10 minutes without a key press. */
-        BALANCED("Balanced"),
+        BALANCED("performance_tier_balanced"),
         /** The same with longer, more frequent glides; pauses after 30 minutes. */
-        QUALITY("Quality");
+        QUALITY("performance_tier_quality");
 
-        final String label;
+        final String labelKey;
 
-        Tier(String label) {
-            this.label = label;
+        Tier(String labelKey) {
+            this.labelKey = labelKey;
+        }
+
+        String label(Words words) {
+            return words.stringName(labelKey);
         }
 
         /** How long without a key press before ambient motion stops; 0 means it never moves. */
@@ -77,18 +79,5 @@ final class Hardware {
     private static boolean lowRam(Context context) {
         return ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE))
                 .isLowRamDevice();
-    }
-
-    /**
-     * "1.4 GB memory, 32-bit, 4 cores": what the choice was based on, shown in Settings and the
-     * setup guide.
-     */
-    static String describe(Context context) {
-        return String.format(
-                Locale.US,
-                "%.1f GB memory, %s, %d cores",
-                totalRam(context) / (double) GB,
-                android.os.Process.is64Bit() ? "64-bit" : "32-bit",
-                cores());
     }
 }

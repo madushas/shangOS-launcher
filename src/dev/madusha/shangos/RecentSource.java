@@ -34,8 +34,12 @@ final class RecentSource {
                     prefs.currentProfile(), entry.pkg, prefs.kidAllowed())) continue;
             App app = repo.app(entry.pkg);
             if (app == null) continue;
-            String opened = entry.at > 0 ? Recency.describe(now, entry.at) : "Recently used";
-            out.add(ContentItem.app(app.pkg, AppOrder.label(prefs, app), opened));
+            Words words = Ui.words(context);
+            String opened =
+                    entry.at > 0
+                            ? Recency.describe(words, now, entry.at)
+                            : words.stringName("recent_recently_used");
+            out.add(ContentItem.app(words, app.pkg, AppOrder.label(prefs, app), opened));
             added++;
         }
     }

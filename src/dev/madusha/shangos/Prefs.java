@@ -146,7 +146,14 @@ final class Prefs {
 
     // ---- Performance ----
     static final int PERF_AUTO = 0, PERF_QUALITY = 1, PERF_LIGHT = 2;
-    static final String[] PERF_NAMES = {"Auto", "Quality", "Light"};
+    /** String-resource names for the performance choices, in the order PERF_AUTO..PERF_LIGHT. */
+    static final String[] PERF_KEYS = {"performance_auto", "performance_quality", "performance_light"};
+
+    static String[] perfNames(Words words) {
+        String[] out = new String[PERF_KEYS.length];
+        for (int i = 0; i < out.length; i++) out[i] = words.stringName(PERF_KEYS[i]);
+        return out;
+    }
 
     int perf() {
         return Math.max(PERF_AUTO, Math.min(PERF_LIGHT, sp.getInt("perf", PERF_AUTO)));

@@ -8,33 +8,34 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class GridTitleTest {
+    private static final Words W = TestStrings.words();
     @Test
     public void thePositionIsOneBasedAndNamesTheApp() {
-        assertEquals("37 of 142  ·  YouTube", GridTitle.text(36, 142, "YouTube"));
+        assertEquals("37 of 142  ·  YouTube", GridTitle.text(W, 36, 142, "YouTube"));
     }
 
     @Test
     public void theFirstAndLastAppsReadAsOneAndTotal() {
-        assertEquals("1 of 142  ·  A", GridTitle.text(0, 142, "A"));
-        assertEquals("142 of 142  ·  Z", GridTitle.text(141, 142, "Z"));
+        assertEquals("1 of 142  ·  A", GridTitle.text(W, 0, 142, "A"));
+        assertEquals("142 of 142  ·  Z", GridTitle.text(W, 141, 142, "Z"));
     }
 
     @Test
     public void aListOfOneReadsOneOfOne() {
-        assertEquals("1 of 1  ·  Only", GridTitle.text(0, 1, "Only"));
+        assertEquals("1 of 1  ·  Only", GridTitle.text(W, 0, 1, "Only"));
     }
 
     @Test
     public void withoutANameOnlyThePositionShows() {
-        assertEquals("5 of 9", GridTitle.text(4, 9, null));
-        assertEquals("5 of 9", GridTitle.text(4, 9, ""));
+        assertEquals("5 of 9", GridTitle.text(W, 4, 9, null));
+        assertEquals("5 of 9", GridTitle.text(W, 4, 9, ""));
     }
 
     @Test
     public void noFocusOrAnEmptyListShowsNothing() {
-        assertEquals("", GridTitle.text(-1, 142, "X"));
-        assertEquals("", GridTitle.text(0, 0, "X"));
-        assertEquals("", GridTitle.text(142, 142, "X"));
+        assertEquals("", GridTitle.text(W, -1, 142, "X"));
+        assertEquals("", GridTitle.text(W, 0, 0, "X"));
+        assertEquals("", GridTitle.text(W, 142, 142, "X"));
     }
 
     @Test
@@ -49,16 +50,16 @@ public class GridTitleTest {
     @Test
     public void writingReusesTheBuilderAndClearsWhatWasThere() {
         StringBuilder sb = new StringBuilder();
-        assertSame(sb, GridTitle.write(sb, 99, 100, "Long app name here"));
+        assertSame(sb, GridTitle.write(W, sb, 99, 100, "Long app name here"));
         assertEquals("100 of 100  ·  Long app name here", sb.toString());
-        GridTitle.write(sb, 0, 100, "B");
+        GridTitle.write(W, sb, 0, 100, "B");
         assertEquals("1 of 100  ·  B", sb.toString());
-        GridTitle.write(sb, -1, 100, "B");
+        GridTitle.write(W, sb, -1, 100, "B");
         assertEquals(0, sb.length());
     }
 
     @Test
     public void aNameWithADotOrDigitsIsKeptAsIs() {
-        assertEquals("2 of 3  ·  4K Player.", GridTitle.text(1, 3, "4K Player."));
+        assertEquals("2 of 3  ·  4K Player.", GridTitle.text(W, 1, 3, "4K Player."));
     }
 }

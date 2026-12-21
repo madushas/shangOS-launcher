@@ -22,8 +22,11 @@ final class PowerMenu {
         if (PowerService.enabled() && PowerService.showPowerDialog()) return;
         if (!PowerService.enabled()) {
             overlays.menu(
-                    "Power",
-                    new String[] {"Turn on the power button", "Cancel"},
+                    activity.getString(R.string.power_title),
+                    new String[] {
+                        activity.getString(R.string.power_turn_on_button),
+                        activity.getString(R.string.common_cancel)
+                    },
                     -1,
                     choice -> {
                         if (choice == 0) openAccessibility();
@@ -31,16 +34,14 @@ final class PowerMenu {
             return;
         }
         overlays.notice(
-                "Power",
-                "This TV did not open its power dialog. Use the remote's power button.");
+                activity.getString(R.string.power_title),
+                activity.getString(R.string.power_dialog_failed));
     }
 
     private void openAccessibility() {
         overlays.notice(
-                "Turn on the power button",
-                "Open Accessibility, choose shangOS power button and turn it on. It only opens"
-                        + " the TV's power dialog; it cannot read the screen. Then press the power"
-                        + " button again.");
+                activity.getString(R.string.power_turn_on_button),
+                activity.getString(R.string.power_accessibility_body));
         try {
             activity.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
         } catch (RuntimeException e) {

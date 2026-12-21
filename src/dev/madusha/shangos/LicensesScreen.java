@@ -39,13 +39,12 @@ final class LicensesScreen {
     void show(int focusRow) {
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
-        TextView title = ui.text("Open-source licences", 34, Color.WHITE, "sans-serif-medium");
+        TextView title = ui.text(R.string.licences_title, 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(700, 44, 48, 32));
         o.addView(
                 ui.line(
-                        "This app contains no third-party code libraries. This is everything else"
-                                + " it includes or uses.",
+                        R.string.licences_subtitle,
                         13,
                         Theme.white(0xC7),
                         "sans-serif"),
@@ -67,24 +66,26 @@ final class LicensesScreen {
         for (int i = 0; i < rows.length; i++) {
             final int index = i;
             final Credits.Credit credit = Credits.ALL[i];
+            String name = ui.string(credit.name);
             rows[i] =
                     overlays.valueRow(
                             list,
-                            credit.name,
+                            name,
                             () -> credit.spdx,
                             () -> fullText(credit, index),
                             () -> {
-                                infoTitle.setText(credit.name);
+                                infoTitle.setText(name);
                                 infoBody.setText(
-                                        credit.use
-                                                + "\n\nBy "
-                                                + credit.author
-                                                + "\n"
-                                                + credit.url
-                                                + "\n\nOK shows the full licence.");
+                                        ui.string(
+                                                R.string.licences_info,
+                                                ui.string(credit.use),
+                                                ui.string(credit.author),
+                                                credit.url));
                             });
         }
-        o.addView(ui.text("Back to close", 12, Theme.white(0x80), "sans-serif"), ui.pos(300, 16, 49, 500));
+        o.addView(
+                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
+                ui.pos(300, 16, 49, 500));
         host.post(() -> rows[Math.max(0, Math.min(rows.length - 1, focusRow))].requestFocus());
     }
 
@@ -93,7 +94,13 @@ final class LicensesScreen {
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.post(() -> show(index)));
         TextView title =
-                ui.line(credit.name + " · " + credit.spdx, 26, Color.WHITE, "sans-serif-medium");
+                ui.line(
+                        R.string.licences_full_title,
+                        26,
+                        Color.WHITE,
+                        "sans-serif-medium",
+                        ui.string(credit.name),
+                        credit.spdx);
         o.addView(title, ui.pos(860, 34, 48, 30));
         ScrollView scroll = new ScrollView(activity);
         scroll.setFocusable(true);
@@ -102,14 +109,15 @@ final class LicensesScreen {
         scroll.setBackground(ui.shape(Theme.white(0x14), 18));
         scroll.setPadding(ui.px(20), ui.px(16), ui.px(20), ui.px(16));
         scroll.setClipToPadding(false);
-        scroll.setContentDescription(credit.name + " licence text");
+        scroll.setContentDescription(
+                ui.string(R.string.licences_scroll_description, ui.string(credit.name)));
         TextView text = ui.text(read(credit.text), 12, Theme.white(0xD9), "sans-serif");
         text.setSingleLine(false);
         text.setLineSpacing(ui.px(3), 1);
         scroll.addView(text);
         o.addView(scroll, ui.pos(864, 392, 48, 84));
         o.addView(
-                ui.text("Up and Down scroll. Back returns.", 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.licences_scroll_hint, 12, Theme.white(0x80), "sans-serif"),
                 ui.pos(500, 16, 49, 500));
         host.post(scroll::requestFocus);
     }
@@ -122,8 +130,7 @@ final class LicensesScreen {
             while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
             return out.toString(StandardCharsets.UTF_8.name());
         } catch (IOException | RuntimeException e) {
-            return "The licence text could not be read. It is also in the source: LICENSE and"
-                    + " NOTICE.md.";
+            return ui.string(R.string.licences_unreadable);
         }
     }
 }

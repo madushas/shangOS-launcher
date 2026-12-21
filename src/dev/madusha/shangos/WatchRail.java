@@ -95,7 +95,9 @@ final class WatchRail {
         window = new FrameLayout(activity);
         window.setClipChildren(false);
         window.setClipToPadding(false);
-        heading = ContentHeading.make(ui, light, "Continue watching");
+        heading =
+                ContentHeading.make(
+                        ui, light, ui.string(R.string.content_heading_continue_watching));
         heading.setVisibility(View.GONE);
         window.addView(heading, ui.pos(400, ContentLayout.LABEL_H, Metrics.INSET, 0));
         track = new FrameLayout(activity);
@@ -104,7 +106,7 @@ final class WatchRail {
                 track, ui.pos(960, ContentLayout.cardH() + 24, 0, ContentLayout.railTrackY()));
         empty =
                 ui.text(
-                        "Shows and videos you start will appear here.",
+                        R.string.content_heading_empty_rail,
                         Metrics.BODY,
                         Theme.ink(light, 0x99),
                         "sans-serif");
@@ -203,7 +205,7 @@ final class WatchRail {
         if (window == null || !window.isAttachedToWindow()) return;
         ArrayList<ContentItem> list = new ArrayList<>();
         if (continueRow) {
-            ContentItem nowPlaying = NowPlayingSource.item(session, prefs, repo);
+            ContentItem nowPlaying = NowPlayingSource.item(ui, session, prefs, repo);
             if (nowPlaying != null) list.add(nowPlaying);
         }
         list.addAll(base);
@@ -226,7 +228,7 @@ final class WatchRail {
         if (mixedRecent) RecentSource.add(context, prefs, repo, out, withPrograms);
         if (!listings
                 && WatchNextSource.exists(context)
-                && KidPolicy.isAdult(prefs.currentProfile())) out.add(ContentItem.allow());
+                && KidPolicy.isAdult(prefs.currentProfile())) out.add(ContentItem.allow(ui));
         return out;
     }
 
@@ -256,14 +258,18 @@ final class WatchRail {
         }
         boolean nowPlaying = !list.isEmpty() && list.get(0).kind == ContentItem.NOW_PLAYING;
         String title;
-        if (!continueRow) title = "Recently opened";
+        if (!continueRow) title = ui.string(R.string.content_heading_recently_opened);
         else
             title =
                     content
-                            ? "Continue watching"
+                            ? ui.string(R.string.content_heading_continue_watching)
                             : nowPlaying
-                                    ? "Now playing"
-                                    : apps ? "Recently opened" : "Continue watching";
+                                    ? ui.string(R.string.content_heading_now_playing)
+                                    : apps
+                                            ? ui.string(
+                                                    R.string.content_heading_recently_opened)
+                                            : ui.string(
+                                                    R.string.content_heading_continue_watching);
         heading.setText(title);
         heading.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
         empty.setVisibility(list.isEmpty() && continueRow ? View.VISIBLE : View.GONE);
@@ -303,14 +309,18 @@ final class WatchRail {
             face.addView(g, ui.pos(26, 26, (w - 26) / 2, h / 2 - 26));
             TextView t =
                     ui.line(
-                            "Allow access",
+                            R.string.content_watch_next_allow,
                             Metrics.CAPTION,
                             Theme.ink(light, 0xD9),
                             "sans-serif-medium");
             t.setGravity(Gravity.CENTER);
             face.addView(t, ui.pos(w, 16, 0, h / 2 + 4));
             TextView hint =
-                    ui.line("Read Watch Next", Metrics.MICRO, Theme.ink(light, 0x99), "sans-serif");
+                    ui.line(
+                            R.string.content_watch_next_read,
+                            Metrics.MICRO,
+                            Theme.ink(light, 0x99),
+                            "sans-serif");
             hint.setGravity(Gravity.CENTER);
             face.addView(hint, ui.pos(w, 14, 0, h / 2 + 20));
         } else {
