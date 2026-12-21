@@ -359,7 +359,7 @@ final class AppGrid implements GrabController.Grid {
     /** A sorted list of all apps cannot be rearranged by hand; Home and folders say for themselves. */
     @Override
     public boolean reorderable() {
-        return source.reorderable();
+        return source.reorderable() && KidPolicy.canOpenMenu(prefs.currentProfile());
     }
 
     @Override

@@ -1,6 +1,7 @@
 package dev.madusha.shangos;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -26,6 +27,9 @@ final class Pages {
 
         /** True while Movie night hides the top bar (there is no tab above to focus). */
         boolean topBarHidden();
+
+        /** The central launch guard for deep links, programme intents and widgets. */
+        void launchIntent(Intent intent, String pkgHint);
     }
 
     private final Prefs prefs;
@@ -116,6 +120,7 @@ final class Pages {
 
     /** Opens the All apps search overlay (the Search key and the Search pills). */
     void openSearch() {
+        if (!KidPolicy.canSearch(prefs.currentProfile())) return;
         search.open();
     }
 

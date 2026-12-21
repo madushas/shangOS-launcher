@@ -41,6 +41,7 @@ final class AppLauncher {
     private final Consumer<String> changedKey;
     private final Consumer<String> openFolder;
     private final Supplier<ArrayList<String>> order;
+    private final ProfileLink profiles;
     private String pendingTileArtPkg;
 
     AppLauncher(
@@ -53,7 +54,8 @@ final class AppLauncher {
             Consumer<App> opened,
             Consumer<String> changedKey,
             Consumer<String> openFolder,
-            Supplier<ArrayList<String>> order) {
+            Supplier<ArrayList<String>> order,
+            ProfileLink profiles) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -64,6 +66,7 @@ final class AppLauncher {
         this.changedKey = changedKey;
         this.openFolder = openFolder;
         this.order = order;
+        this.profiles = profiles;
         TileArtStore.warm(activity, HomeData.installed(repo));
     }
 
@@ -76,6 +79,39 @@ final class AppLauncher {
      * anywhere else, or with motion off, it simply appears.
      */
     void launch(App app, View origin) {
+        if (app == null || app.pkg == null) return;
+        Profiles.Profile current = prefs.currentProfile();
+        boolean hasPin = PinHash.isValid(prefs.pinHash(current.id));
+        ProfileRules.Launch decision =
+                ProfileRules.launch(
+                        current, app.pkg, prefs.kidAllowed(), prefs.lockedApps(), hasPin);
+        switch (decision) {
+            case ALLOW:
+                launchNow(app, origin);
+                return;
+            case PIN_REQUIRED:
+                profiles.verify(
+                        current.id,
+                        "Open " + AppOrder.label(prefs, app),
+                        () -> launchNow(app, origin),
+                        null);
+                return;
+            case PIN_NOT_SET:
+                overlays.notice(
+                        "Set a PIN first",
+                        "This app is locked. Set a PIN for "
+                                + current.name
+                                + " in Settings \u2192 Profile first.");
+                return;
+            case BLOCKED:
+            default:
+                overlays.notice("Not available in Kids mode", "Not available in Kids mode.");
+        }
+    }
+
+    /** The single launch path after the Kids allowlist and adult per-app lock have passed. */
+    private void launchNow(App app, View origin) {
+        if (activity.isDestroyed() || activity.isFinishing()) return;
         try {
             Intent intent =
                     activity.getPackageManager().getLeanbackLaunchIntentForPackage(app.pkg);
@@ -102,8 +138,72 @@ final class AppLauncher {
         }
     }
 
+    /**
+     * The central guard for deep links, programme intents and widget/system intents. Kids are
+     * bounded by {@link KidPolicy#canLaunchUri} and the owning package; adult per-app locks verify
+     * the current profile's PIN. {@code pkgHint} names the owning app when the intent itself
+     * doesn't (for example a Watch Next programme). Null/system intents for an adult are unchanged.
+     */
+    void launchIntent(Intent intent, String pkgHint) {
+        if (intent == null || activity.isDestroyed() || activity.isFinishing()) return;
+        Profiles.Profile current = prefs.currentProfile();
+        String hint = Profiles.validPkg(pkgHint) ? pkgHint : intent.getPackage();
+        if (hint == null && intent.getComponent() != null)
+            hint = intent.getComponent().getPackageName();
+        String data = intent.getData() == null ? null : intent.getData().toString();
+        boolean hasPin = PinHash.isValid(prefs.pinHash(current.id));
+        ProfileRules.Launch decision =
+                ProfileRules.launchUri(
+                        current,
+                        hint,
+                        data,
+                        prefs.kidAllowed(),
+                        prefs.lockedApps(),
+                        hasPin);
+        switch (decision) {
+            case ALLOW:
+                startIntentNow(intent);
+                return;
+            case PIN_REQUIRED:
+                App target = hint == null ? null : repo.app(hint);
+                String label = target != null ? AppOrder.label(prefs, target) : hint;
+                profiles.verify(
+                        current.id,
+                        "Open " + (label == null ? "app" : label),
+                        () -> startIntentNow(intent),
+                        null);
+                return;
+            case PIN_NOT_SET:
+                overlays.notice(
+                        "Set a PIN first",
+                        "This app is locked. Set a PIN for "
+                                + current.name
+                                + " in Settings \u2192 Profile first.");
+                return;
+            case BLOCKED:
+            default:
+                overlays.notice("Not available in Kids mode", "Not available in Kids mode.");
+        }
+    }
+
+    private void startIntentNow(Intent intent) {
+        if (activity.isDestroyed() || activity.isFinishing()) return;
+        try {
+            activity.startActivity(intent, Motion.instant(activity));
+        } catch (RuntimeException e) {
+            Toast.makeText(activity, "This can't be opened on this TV.", Toast.LENGTH_SHORT)
+                    .show();
+        }
+    }
+
     /** The menu of an app or folder tile ({@code place}: Home, Apps or a folder panel). */
     void menuItem(GridItem item, Runnable move, String place, String folderId) {
+        if (!KidPolicy.canOpenMenu(prefs.currentProfile())) {
+            overlays.notice(
+                    "Not available in Kids mode",
+                    "Apps are chosen by an adult in the adult profile.");
+            return;
+        }
         feedback.click();
         if (item.isFolder()) folderMenu(item.folder, move);
         else appMenu(item.app, item.label, move, place, folderId);

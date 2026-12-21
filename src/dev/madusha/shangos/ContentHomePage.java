@@ -321,10 +321,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         rails.syncAllNowPlaying();
         WatchRail cont = rails.continueRail();
         ContentItem np = cont == null ? null : cont.nowPlayingItem();
-        if (railFocused && hero != null) {
+        if (hero != null) {
             ContentItem current = hero.item();
-            if (np != null && (current == null || current.kind == ContentItem.NOW_PLAYING))
-                hero.show(np);
+            if (np != null
+                    && railFocused
+                    && (current == null || current.kind == ContentItem.NOW_PLAYING)) hero.show(np);
+            else if (np == null && current != null && current.kind == ContentItem.NOW_PLAYING) {
+                App app = grid == null ? null : grid.selectedApp();
+                if (app != null) showApp(app);
+            }
         }
         scheduleTick();
     }
@@ -578,7 +583,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
                 Intent intent = Intent.parseUri(item.intentUri, Intent.URI_INTENT_SCHEME);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 feedback.click();
-                activity.startActivity(intent, Motion.instant(activity));
+                host.launchIntent(intent, item.pkg);
                 return;
             } catch (Exception ignored) {
                 // The app's own link failed: fall back to opening the app.
@@ -591,6 +596,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
 
     /** The system's permission dialog the first time, the app's settings page after a refusal. */
     private void askForListings() {
+        if (!KidPolicy.isAdult(prefs.currentProfile())) return;
         feedback.click();
         if (activity.shouldShowRequestPermissionRationale(WatchNext.LISTINGS)
                 || !prefs.askedListings()) {

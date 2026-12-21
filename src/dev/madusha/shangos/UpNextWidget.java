@@ -89,11 +89,14 @@ final class UpNextWidget extends Widget {
                 }
         HashSet<String> withPrograms = new HashSet<>();
         for (Item i : items) withPrograms.add(i.pkg);
-        int room = SLOTS - items.size() - (listings || !exists ? 0 : 1);
+        Profiles.Profile profile = host.prefs().currentProfile();
+        boolean showAllow = !listings && exists && KidPolicy.isAdult(profile);
+        int room = SLOTS - items.size() - (showAllow ? 1 : 0);
         for (RecentApps.Entry recent : RecentApps.list(context, host.prefs())) {
             if (room <= 0) break;
             String pkg = recent.pkg;
             if (withPrograms.contains(pkg)) continue;
+            if (!ProfileRules.packageVisible(profile, pkg, host.prefs().kidAllowed())) continue;
             App a = host.app(pkg);
             if (a == null) continue;
             Item i = new Item();
@@ -113,7 +116,7 @@ final class UpNextWidget extends Widget {
             items.add(i);
             room--;
         }
-        if (!listings && exists) {
+        if (showAllow) {
             Item i = new Item();
             i.allow = true;
             i.key = "allow";
@@ -130,7 +133,9 @@ final class UpNextWidget extends Widget {
     /** Android TV's Watch Next programmes, most recently watched first. */
     private ArrayList<Item> watchNext(Context context) {
         ArrayList<Item> out = new ArrayList<>();
+        Profiles.Profile profile = host.prefs().currentProfile();
         for (WatchNext.Program p : WatchNext.query(context)) {
+            if (!ProfileRules.packageVisible(profile, p.pkg, host.prefs().kidAllowed())) continue;
             App app = host.app(p.pkg);
             if (app == null) continue;
             Item i = new Item();
@@ -308,6 +313,7 @@ final class UpNextWidget extends Widget {
 
     private void open(Item item) {
         if (item.allow) {
+            if (!KidPolicy.isAdult(host.prefs().currentProfile())) return;
             android.app.Activity a = host.activity();
             if (a.shouldShowRequestPermissionRationale(WatchNext.LISTINGS) || !host.prefs().askedListings()) {
                 host.prefs().setAskedListings();
@@ -320,12 +326,9 @@ final class UpNextWidget extends Widget {
             return;
         }
         if (item.intent != null) {
-            try {
-                item.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                host.start(item.intent);
-                return;
-            } catch (RuntimeException ignored) {
-            }
+            item.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            host.launchIntent(item.intent, item.pkg);
+            return;
         }
         host.launch(item.pkg);
     }

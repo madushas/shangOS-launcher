@@ -46,6 +46,7 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
     private Lifecycle lifecycle;
     private PageMotion pageMotion;
     private QuickPanel quickPanel;
+    private ProfileLink profiles;
 
     Navigator(
             Prefs prefs,
@@ -92,6 +93,10 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     void bindQuickPanel(QuickPanel panel) {
         quickPanel = panel;
+    }
+
+    void bindProfiles(ProfileLink link) {
+        profiles = link;
     }
 
     // ---- state the collaborators read ----
@@ -155,6 +160,10 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
                 || pages == null
                 || overlays.isOpen()
                 || pages.grabActive()) return false;
+        if (!ProfileRules.canSearch(prefs.currentProfile())) {
+            overlays.notice("Not available in Kids mode", "Search is for adults.");
+            return true;
+        }
         if (!page.equals("apps") && !(page.equals("home") && prefs.appsBelow())) return false;
         pages.openSearch();
         return true;
@@ -170,7 +179,10 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
                 || overlays.isOpen()
                 || pages.grabActive()
                 || quickPanel == null) return false;
-        if (!KidPolicy.canUseQuickPanel(prefs.currentProfile())) return false;
+        if (!KidPolicy.canUseQuickPanel(prefs.currentProfile())) {
+            overlays.notice("Not available in Kids mode", "The Quick panel is for adults.");
+            return false;
+        }
         quickPanel.open();
         return quickPanel.isOpen();
     }
@@ -193,6 +205,13 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     @Override
     public void showPage(String next, boolean focus) {
+        if ("settings".equals(next) && !KidPolicy.canOpenSettings(prefs.currentProfile())) {
+            if (overlays != null && !overlays.isOpen())
+                overlays.notice(
+                        "Not available in Kids mode",
+                        "Settings are for adults. Switch to an adult profile with its PIN.");
+            return;
+        }
         String previous = page;
         boolean transition = repo.loaded() && !previous.equals(next) && feedback.motion();
         pageMotion.cancel();
@@ -248,9 +267,16 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     /** Settings again, with the row {@code id} (see {@link SettingsRows}) selected. */
     void reload(String id) {
+        if (!KidPolicy.canOpenSettings(prefs.currentProfile())) return;
         settings.showSectionOf(id);
         showPage("settings", false);
         settings.focusRow(id);
+        profileChanged();
+    }
+
+    /** The profile list or current name changed: refresh the top-bar button and chip room. */
+    void profileChanged() {
+        if (chrome != null) chrome.refreshProfile();
     }
 
     // ---- Back ----
@@ -324,6 +350,10 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     @Override
     public void power() {
+        if (!KidPolicy.isAdult(prefs.currentProfile())) {
+            overlays.notice("Not available in Kids mode", "The power menu is for adults.");
+            return;
+        }
         feedback.click();
         powerMenu.open();
     }
@@ -359,17 +389,26 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     @Override
     public boolean switchProfileAvailable() {
-        // 0.9.2-C wires ProfileSwitch and enables this when multiple profiles exist.
-        return false;
+        return profiles != null
+                && ProfileRules.switchAvailable(prefs.profiles(), prefs.currentProfile());
     }
 
     @Override
     public boolean switchProfile() {
-        return false;
+        if (profiles == null || !switchProfileAvailable()) return false;
+        profiles.openSwitch();
+        return true;
+    }
+
+    @Override
+    public void openProfileSwitch() {
+        if (profiles == null) return;
+        profiles.openSwitch();
     }
 
     @Override
     public void openSettings() {
+        if (!KidPolicy.canOpenSettings(prefs.currentProfile())) return;
         showPage("settings", true);
     }
 }

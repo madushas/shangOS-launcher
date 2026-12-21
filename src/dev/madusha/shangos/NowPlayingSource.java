@@ -8,7 +8,10 @@ final class NowPlayingSource {
     static ContentItem item(NowPlayingSession session, Prefs prefs, AppRepo repo) {
         if (session == null || !session.active() || !session.has()) return null;
         String pkg = session.appPackage();
+        Profiles.Profile profile = prefs.currentProfile();
+        if (!ProfileRules.mediaAllowed(profile, pkg, prefs.kidAllowed())) return null;
         App app = pkg == null ? null : repo.app(pkg);
+        if (!KidPolicy.isAdult(profile) && app == null) return null;
         String label = app == null ? "" : AppOrder.label(prefs, app);
         boolean timed = session.duration() > 0;
         return ContentItem.nowPlaying(

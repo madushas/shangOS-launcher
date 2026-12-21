@@ -1,5 +1,6 @@
 package dev.madusha.shangos;
 
+import android.content.Intent;
 import android.view.View;
 
 /** What the Home and Apps pages ask of the launcher: colours, focus targets, launching an app. */
@@ -54,5 +55,10 @@ final class PagesLink implements Pages.Host {
     @Override
     public void menu(GridItem item, Runnable move, String place, String folderId) {
         launcher.menuItem(item, move, place, folderId);
+    }
+
+    @Override
+    public void launchIntent(Intent intent, String pkgHint) {
+        launcher.launchIntent(intent, pkgHint);
     }
 }

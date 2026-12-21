@@ -41,6 +41,13 @@ final class AppOrder {
         ArrayList<App> result = new ArrayList<>();
         ArrayList<String> shown =
                 AppList.visible(order(repo, prefs), prefs.hidden(), installed, all);
+        Profiles.Profile profile = prefs.currentProfile();
+        if (!KidPolicy.isAdult(profile)) {
+            ArrayList<String> allowed = new ArrayList<>();
+            for (String pkg : shown)
+                if (KidPolicy.canLaunch(profile, pkg, prefs.kidAllowed())) allowed.add(pkg);
+            shown = allowed;
+        }
         if (all)
             shown =
                     AppList.sorted(

@@ -57,6 +57,9 @@ final class Chrome {
 
         /** The quick-panel button was chosen: open the Quick panel overlay. */
         void openQuickPanel();
+
+        /** The profile button was chosen: open the profile switcher (or honest notice). */
+        void openProfileSwitch();
     }
 
     private final Context context;
@@ -70,8 +73,10 @@ final class Chrome {
     private final TextView clock;
     private final StatusIcons status;
     private final LinearLayout capsule;
+    private final Prefs prefs;
     private PowerButton power;
     private QuickButton quick;
+    private ProfileButton profile;
     private NowPlayingChip chip;
     private int chipMaxPx = -1;
     private FrameLayout root;
@@ -109,6 +114,7 @@ final class Chrome {
         this.context = context;
         this.ui = ui;
         this.handler = handler;
+        this.prefs = prefs;
         this.host = host;
         shade = new View(context);
         shade.setBackgroundColor(Theme.SHADE);
@@ -174,7 +180,8 @@ final class Chrome {
 
                             @Override
                             public void focusQuick() {
-                                if (quick != null) quick.requestFocus();
+                                if (profileVisible()) profile.requestFocus();
+                                else if (quick != null) quick.requestFocus();
                             }
 
                             @Override
@@ -188,6 +195,38 @@ final class Chrome {
                             }
                         });
         quick = new QuickButton(context);
+        profile =
+                new ProfileButton(
+                        context,
+                        ui,
+                        prefs,
+                        new ProfileButton.Host() {
+                            public boolean light() {
+                                return host.light();
+                            }
+
+                            public void click() {
+                                host.click();
+                            }
+
+                            public void openProfileSwitch() {
+                                host.openProfileSwitch();
+                            }
+
+                            public void focusPrevious() {
+                                if (chip != null && chip.visible()) chip.focusLast();
+                                else if (!tabs.isEmpty())
+                                    tabs.get(pages.length - 1).requestFocus();
+                            }
+
+                            public void focusQuick() {
+                                if (quick != null) quick.requestFocus();
+                            }
+
+                            public void leaveBarDown() {
+                                Chrome.this.leaveBarDown(pageTabIndex());
+                            }
+                        });
     }
 
     private TextView newTab(int index) {
@@ -225,6 +264,7 @@ final class Chrome {
                     // on the bar; Down goes into the page.
                     if (key == KeyEvent.KEYCODE_DPAD_RIGHT && index == pages.length - 1) {
                         if (chip != null && chip.visible()) chip.focusFirst();
+                        else if (profileVisible()) profile.requestFocus();
                         else if (quick != null) quick.requestFocus();
                         return true;
                     }
@@ -304,6 +344,11 @@ final class Chrome {
                 (v, l, t, r, b, ol, ot, or, ob) -> {
                     if (r - l != or - ol) constrainChip();
                 });
+        LinearLayout.LayoutParams prl =
+                new LinearLayout.LayoutParams(
+                        ui.px(ChromeLayout.PROFILE), ui.px(ChromeLayout.PROFILE));
+        prl.rightMargin = ui.px(ChromeLayout.ICON_GAP);
+        capsule.addView(profile, prl);
         capsule.addView(status, new LinearLayout.LayoutParams(-2, -1));
         clock.setSingleLine(true);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -1);
@@ -340,7 +385,20 @@ final class Chrome {
         shade.setBackgroundColor(light ? Theme.SHADE_LIGHT : Theme.SHADE);
         if (power != null) power.invalidate();
         if (quick != null) quick.paint();
+        if (profile != null) profile.paint();
         if (chip != null) chip.paint(light);
+    }
+
+    /** True while the top-bar profile button is shown (multiple profiles or the current is a Kid). */
+    private boolean profileVisible() {
+        return profile != null && profile.getVisibility() == View.VISIBLE;
+    }
+
+    /** The profile list or current name changed: refresh the profile button and chip room. */
+    void refreshProfile() {
+        if (profile == null) return;
+        profile.update();
+        profile.post(this::constrainChip);
     }
 
     /**
@@ -572,7 +630,8 @@ final class Chrome {
                     (v, key, e) -> {
                         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                         if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
-                            if (chip != null && chip.visible()) chip.focusLast();
+                            if (profileVisible()) profile.requestFocus();
+                            else if (chip != null && chip.visible()) chip.focusLast();
                             else tabs.get(pages.length - 1).requestFocus();
                             return true;
                         }
@@ -596,4 +655,5 @@ final class Chrome {
             glyph.color(focused ? Theme.focusInk(light) : Theme.ink(light, 0xE6));
         }
     }
+
 }

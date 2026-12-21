@@ -30,6 +30,8 @@ final class RecentSource {
         for (RecentApps.Entry entry : RecentApps.list(context, prefs)) {
             if (out.size() >= MAX || added >= RECENT) break;
             if (skip.contains(entry.pkg)) continue;
+            if (!ProfileRules.packageVisible(
+                    prefs.currentProfile(), entry.pkg, prefs.kidAllowed())) continue;
             App app = repo.app(entry.pkg);
             if (app == null) continue;
             String opened = entry.at > 0 ? Recency.describe(now, entry.at) : "Recently used";

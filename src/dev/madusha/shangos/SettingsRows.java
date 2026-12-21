@@ -26,7 +26,7 @@ final class SettingsRows {
         MOTION("Motion and sound", "How things move and sound, and how hard the TV works."),
         HOME("Home", "The weather, widgets and how your apps are arranged."),
         PRIVACY("Privacy", "What shangOS can reach, and what never leaves this TV."),
-        SYSTEM("System", "Screen saver, home screen, setup and about.");
+        SYSTEM("System", "Profiles, locked apps, screen saver, home screen, setup and about.");
 
         final String title, about;
 
@@ -147,6 +147,8 @@ final class SettingsRows {
     static final String APPS_ORDER = "apps-order";
     static final String HIDDEN = "hidden";
     static final String PRIVACY = "privacy";
+    static final String PROFILE = "profile";
+    static final String LOCKED_APPS = "locked-apps";
     static final String SETUP = "setup";
     static final String SCREEN_SAVER = "screensaver";
     static final String BACKUP = "backup";
@@ -407,6 +409,22 @@ final class SettingsRows {
                 "Privacy",
                 "Switches for weather and posters, a runtime Offline mode, and the signing "
                 + "fingerprint of this build.");
+        row(
+                Section.SYSTEM,
+                PROFILE,
+                "Profile",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
+        row(
+                Section.SYSTEM,
+                LOCKED_APPS,
+                "Locked apps",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                null);
         row(
                 Section.SYSTEM,
                 SETUP,

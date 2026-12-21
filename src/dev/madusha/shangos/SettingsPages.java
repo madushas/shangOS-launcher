@@ -36,6 +36,8 @@ final class SettingsPages {
     private final DisplaySettings display;
     private final HomeRowSettings homeRows;
     private final LookSettings look;
+    private final ProfileLink profiles;
+    private final LockedAppsSettings lockedApps;
     private final HashMap<String, SettingsRow> byId = new HashMap<>();
 
     SettingsPages(
@@ -55,7 +57,8 @@ final class SettingsPages {
             ScreenSaverSettings screenSaver,
             BackupSettings backup,
             AppsSettings apps,
-            DisplaySettings display) {
+            DisplaySettings display,
+            ProfileLink profiles) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -73,6 +76,8 @@ final class SettingsPages {
         this.backup = backup;
         this.apps = apps;
         this.display = display;
+        this.profiles = profiles;
+        lockedApps = new LockedAppsSettings(activity, ui, prefs, overlays, profiles.repo(), host::reload);
         homeRows = new HomeRowSettings(prefs, overlays, host::reload);
         look = new LookSettings(prefs, ui, overlays, host::reload);
         appearance();
@@ -144,7 +149,7 @@ final class SettingsPages {
                         help(
                                 0,
                                 "Your name",
-                                "Home greets you by name. It is saved only on this TV.")));
+                                "Home greets this profile by name. It is saved only on this TV.")));
         add(
                 SettingsRow.toggle(
                         CLOCK,
@@ -401,6 +406,22 @@ final class SettingsPages {
     }
 
     private void system() {
+        add(
+                SettingsRow.value(
+                        PROFILE,
+                        () -> profiles.settings().label(),
+                        () -> profiles.settings().open(),
+                        () ->
+                                new SettingsRow.Preview(
+                                        0, "Profile", profiles.settings().about())));
+        add(
+                SettingsRow.value(
+                        LOCKED_APPS,
+                        lockedApps::label,
+                        () -> lockedApps.open(LOCKED_APPS),
+                        () ->
+                                new SettingsRow.Preview(
+                                        0, "Locked apps", lockedApps.about())));
         add(
                 SettingsRow.value(
                         SETUP,

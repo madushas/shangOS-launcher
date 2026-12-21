@@ -41,7 +41,9 @@ final class WatchNextSource {
             ArrayList<ContentItem> out,
             HashSet<String> withPrograms) {
         boolean added = false;
+        Profiles.Profile profile = prefs.currentProfile();
         for (WatchNext.Program p : WatchNext.query(context)) {
+            if (!ProfileRules.packageVisible(profile, p.pkg, prefs.kidAllowed())) continue;
             App app = repo.app(p.pkg);
             if (app == null) continue;
             out.add(

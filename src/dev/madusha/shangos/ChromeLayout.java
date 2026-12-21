@@ -18,13 +18,17 @@ final class ChromeLayout {
     static final float TAB_TEXT = 14,
             CLOCK_TEXT = 13.5f,
             POWER = 26,
+            PROFILE = 26,
+            PROFILE_TEXT = 12.5f,
             QUICK_PANEL = 26,
             QUICK_GLYPH = 18,
             ICON_GAP = 6;
 
     /**
      * The fixed width of the right capsule excluding the chip's own width: padding, status icons,
-     * clock, the quick-panel button, power and all their gaps (including the chip's right gap).
+     * clock, profile button, the quick-panel button, power and all their gaps (including the chip's
+     * right gap). The profile button counts even when it is hidden, so the worst-case layout keeps
+     * the chip clear of the tab bar and the capsule off the screen edge.
      */
     static float capsuleFixedWidth(float statusWidth, float clockWidth) {
         return CAPSULE_PAD_L
@@ -33,6 +37,8 @@ final class ChromeLayout {
                 + statusWidth
                 + ICON_GAP
                 + clockWidth
+                + ICON_GAP
+                + PROFILE
                 + ICON_GAP
                 + QUICK_PANEL
                 + ICON_GAP

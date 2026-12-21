@@ -66,6 +66,13 @@ final class RecentApps {
             } catch (NumberFormatException ignored) {
             }
         }
+        Profiles.Profile profile = prefs.currentProfile();
+        if (!KidPolicy.isAdult(profile)) {
+            ArrayList<Entry> allowed = new ArrayList<>();
+            for (Entry e : out)
+                if (KidPolicy.canLaunch(profile, e.pkg, prefs.kidAllowed())) allowed.add(e);
+            return allowed;
+        }
         return out;
     }
 

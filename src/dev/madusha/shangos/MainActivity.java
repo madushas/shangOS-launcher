@@ -133,6 +133,8 @@ public final class MainActivity extends Activity {
                         lifecycle::appsLoaded);
         ScreenSaverSettings screenSaver = new ScreenSaverSettings(this, overlays, privacy);
         navigator.bindQuickPanel(new QuickPanel(this, ui, overlays, screenSaver, navigator));
+        ProfileLink profileLink = new ProfileLink(this, ui, prefs, overlays, repo, navigator, session);
+        navigator.bindProfiles(profileLink);
         backup = new BackupSettings(this, ui, prefs, overlays, repo);
         SetupGuide setup =
                 new SetupGuide(
@@ -172,7 +174,8 @@ public final class MainActivity extends Activity {
                                 overlays,
                                 () -> AppOrder.order(repo, prefs),
                                 navigator::reload),
-                        new DisplaySettings(this, prefs, overlays, navigator::reload));
+                        new DisplaySettings(this, prefs, overlays, navigator::reload),
+                        profileLink);
         settings =
                 new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
         edgeToEdge();
@@ -187,7 +190,8 @@ public final class MainActivity extends Activity {
                         navigator::opened,
                         navigator::changedKey,
                         navigator::openFolder,
-                        () -> AppOrder.order(repo, prefs));
+                        () -> AppOrder.order(repo, prefs),
+                        profileLink);
         pages =
                 new Pages(
                         this,

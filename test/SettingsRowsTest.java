@@ -54,7 +54,9 @@ public class SettingsRowsTest {
         assertEquals("The weather, widgets and how your apps are arranged.", Section.HOME.about);
         assertEquals(
                 "What shangOS can reach, and what never leaves this TV.", Section.PRIVACY.about);
-        assertEquals("Screen saver, home screen, setup and about.", Section.SYSTEM.about);
+        assertEquals(
+                "Profiles, locked apps, screen saver, home screen, setup and about.",
+                Section.SYSTEM.about);
     }
 
     @Test
@@ -167,6 +169,8 @@ public class SettingsRowsTest {
                         "Hidden apps");
         List<String> system =
                 Arrays.asList(
+                        "Profile",
+                        "Locked apps",
                         "Setup guide",
                         "Screen saver",
                         "Backup & restore",
@@ -211,7 +215,7 @@ public class SettingsRowsTest {
             assertTrue(s.title, titles.add(s.title));
             assertTrue(s.id.matches("[a-z]+(-[a-z]+)*"));
         }
-        assertEquals(34, SettingsRows.all().size());
+        assertEquals(36, SettingsRows.all().size());
     }
 
     @Test
@@ -223,8 +227,8 @@ public class SettingsRowsTest {
                         "size", "tile-shape", "status", "all-apps", "home-layout", "names",
                         "preview-size", "motion", "living", "lighting", "glass", "glass-strength",
                         "calm", "performance", "sound", "widgets", "home-rows", "city",
-                        "temperature", "home-screen", "apps-order", "hidden", "privacy", "setup",
-                        "screensaver", "backup", "device", "about"),
+                        "temperature", "home-screen", "apps-order", "hidden", "privacy", "profile",
+                        "locked-apps", "setup", "screensaver", "backup", "device", "about"),
                 allIds());
     }
 
@@ -265,7 +269,8 @@ public class SettingsRowsTest {
                     SettingsRows.NAMES,
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,
-                    SettingsRows.HIDDEN, SettingsRows.BACKUP
+                    SettingsRows.HIDDEN, SettingsRows.PROFILE, SettingsRows.LOCKED_APPS,
+                    SettingsRows.BACKUP
                 }) assertNotNull(id, SettingsRows.of(id));
     }
 

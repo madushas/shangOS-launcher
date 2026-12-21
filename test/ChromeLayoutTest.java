@@ -90,4 +90,24 @@ public class ChromeLayoutTest {
         assertEquals(0f, ChromeLayout.chipMaxWidth(500, tabBarEnd, capsuleFixed, rightInset), 0f);
         assertEquals(0f, ChromeLayout.chipMaxWidth(0, 0, 0, 0), 0f);
     }
+    @Test
+    public void theProfileButtonFitsTheCapsuleAndReservesItsSlotAtEveryLayoutSize() {
+        assertTrue(ChromeLayout.PROFILE <= ChromeLayout.CAPSULE_H);
+        assertTrue(ChromeLayout.PROFILE_TEXT < ChromeLayout.PROFILE);
+        assertTrue(ChromeLayout.PROFILE == ChromeLayout.POWER);
+        float statusWidth = 3 * 28f * ChromeLayout.CAPSULE_H / 36f;
+        float fixed = ChromeLayout.capsuleFixedWidth(statusWidth, 46);
+        float withoutProfile = fixed - ChromeLayout.PROFILE - ChromeLayout.ICON_GAP;
+        assertTrue(fixed > withoutProfile);
+        for (String layout : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+            Metrics.apply(layout);
+            for (boolean appsBelow : new boolean[] {true, false}) {
+                float tabBarEnd = Metrics.INSET + (appsBelow ? 190 : 245);
+                assertTrue(layout + " " + appsBelow, tabBarEnd + fixed + Metrics.INSET <= 960);
+                float max = ChromeLayout.chipMaxWidth(960, tabBarEnd, fixed, Metrics.INSET);
+                assertTrue(max > 0 && max <= ChromeLayout.CHIP_MAX);
+            }
+        }
+    }
+
 }

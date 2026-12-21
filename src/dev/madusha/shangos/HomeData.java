@@ -53,8 +53,11 @@ final class HomeData {
         ArrayList<GridItem> out = new ArrayList<>();
         if (!repo.loaded()) return out;
         ArrayList<Folders.Folder> folders = Folders.parse(prefs.folders());
+        Profiles.Profile profile = prefs.currentProfile();
         for (HomeItem item : displayItems(prefs, repo)) {
             if (item.kind == HomeItem.APP) {
+                if (!ProfileRules.packageVisible(profile, item.pkg, prefs.kidAllowed()))
+                    continue;
                 App app = repo.app(item.pkg);
                 if (app != null) out.add(GridItem.app(app, AppOrder.label(prefs, app)));
             } else {
@@ -83,8 +86,10 @@ final class HomeData {
         if (folder == null) return out;
         HashSet<String> hidden = new HashSet<>(prefs.hidden());
         HashSet<String> seen = new HashSet<>();
+        Profiles.Profile profile = prefs.currentProfile();
         for (String pkg : folder.pkgs) {
             if (!seen.add(pkg) || hidden.contains(pkg)) continue;
+            if (!ProfileRules.packageVisible(profile, pkg, prefs.kidAllowed())) continue;
             App app = repo.app(pkg);
             if (app != null) out.add(app);
         }

@@ -224,7 +224,9 @@ final class WatchRail {
         HashSet<String> withPrograms = new HashSet<>();
         if (listings) WatchNextSource.add(context, prefs, repo, out, withPrograms);
         if (mixedRecent) RecentSource.add(context, prefs, repo, out, withPrograms);
-        if (!listings && WatchNextSource.exists(context)) out.add(ContentItem.allow());
+        if (!listings
+                && WatchNextSource.exists(context)
+                && KidPolicy.isAdult(prefs.currentProfile())) out.add(ContentItem.allow());
         return out;
     }
 

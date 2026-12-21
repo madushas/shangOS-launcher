@@ -75,6 +75,9 @@ final class WidgetBoard extends FrameLayout {
 
         void start(Intent intent);
 
+        /** Central owner-aware launch guard for programme and deep-link intents. */
+        void launchIntent(Intent intent, String pkgHint);
+
         Prefs prefs();
 
         Activity activity();
@@ -162,8 +165,10 @@ final class WidgetBoard extends FrameLayout {
         ArrayList<String> row = null;
         float used = 0;
         boolean network = Net.enabled(prefs);
+        boolean kid = !KidPolicy.isAdult(prefs.currentProfile());
         for (String id : order(prefs)) {
             if (!on(prefs, id)) continue;
+            if (kid && (id.equals("control") || id.equals("inputs"))) continue;
             if (!WidgetCatalog.available(id, inputs, network)) continue;
             float w = width(id);
             if (row == null || used + GAP + w > ROW_W) {

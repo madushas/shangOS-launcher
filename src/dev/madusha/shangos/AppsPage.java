@@ -76,6 +76,7 @@ final class AppsPage implements AppGrid.Page {
                         SearchPanel.ENTRY_H,
                         960 - Metrics.INSET - SearchPanel.ENTRY_W,
                         ChromeLayout.bottom() + 2));
+        if (!KidPolicy.canSearch(prefs.currentProfile())) searchButton.setVisibility(View.GONE);
         grid =
                 new AppGrid(
                         activity,
@@ -111,7 +112,9 @@ final class AppsPage implements AppGrid.Page {
 
     void focusFirst() {
         if (grid != null && grid.size() > 0) grid.focusSelected();
-        else if (searchButton != null) searchButton.requestFocus();
+        else if (searchButton != null && searchButton.getVisibility() == View.VISIBLE)
+            searchButton.requestFocus();
+        else if (!host.topBarHidden()) host.pageTab().requestFocus();
     }
 
     void refreshHero() {
@@ -152,7 +155,7 @@ final class AppsPage implements AppGrid.Page {
 
     @Override
     public void above(float x) {
-        if (searchButton != null) {
+        if (searchButton != null && searchButton.getVisibility() == View.VISIBLE) {
             feedback.moved(0, -1);
             searchButton.requestFocus();
         } else if (!host.topBarHidden()) host.pageTab().requestFocus();

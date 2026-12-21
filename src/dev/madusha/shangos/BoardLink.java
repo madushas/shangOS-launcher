@@ -122,12 +122,12 @@ final class BoardLink implements WidgetBoard.Host {
 
     @Override
     public void start(Intent intent) {
-        try {
-            activity.startActivity(intent, Motion.instant(activity));
-        } catch (RuntimeException e) {
-            Toast.makeText(activity, "This can't be opened on this TV.", Toast.LENGTH_SHORT)
-                    .show();
-        }
+        host.launchIntent(intent, null);
+    }
+
+    @Override
+    public void launchIntent(Intent intent, String pkgHint) {
+        host.launchIntent(intent, pkgHint);
     }
 
     @Override

@@ -131,7 +131,9 @@ final class Lifecycle {
                     } catch (RuntimeException ignored) {
                     }
                     boolean setupShowing =
-                            navigator.page().equals("home") && setup.shouldAutoShow();
+                            navigator.page().equals("home")
+                                    && setup.shouldAutoShow()
+                                    && KidPolicy.isAdult(prefs.currentProfile());
                     if (setupShowing) setup.show(setup.resumeStep());
                     String current = AboutScreen.version(activity);
                     if (current.isEmpty()) return;

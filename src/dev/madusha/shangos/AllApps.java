@@ -337,7 +337,8 @@ final class AllApps {
         level = to;
         boolean up = to == 1;
         if (searchButton != null)
-            searchButton.setVisibility(up ? View.VISIBLE : View.GONE);
+            searchButton.setVisibility(
+                    up && KidPolicy.canSearch(prefs.currentProfile()) ? View.VISIBLE : View.GONE);
         home.setDescendantFocusability(
                 up ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS);
         panel.setDescendantFocusability(

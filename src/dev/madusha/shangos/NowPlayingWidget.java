@@ -232,7 +232,13 @@ final class NowPlayingWidget extends Widget {
             return;
         }
         View focused = findFocus();
-        boolean has = session.has();
+        boolean allowed =
+                Promo.on
+                        || ProfileRules.mediaAllowed(
+                                host.prefs().currentProfile(),
+                                session.appPackage(),
+                                host.prefs().kidAllowed());
+        boolean has = session.has() && allowed;
         int media = has ? VISIBLE : GONE;
         for (View v : new View[] {prev, play, next, track, fill, elapsed, remaining, openPill})
             v.setVisibility(media);
@@ -254,11 +260,16 @@ final class NowPlayingWidget extends Widget {
             artKey = "";
             artImage.setImageDrawable(null);
             source.setText("NOW PLAYING");
-            title.setText(session.access() ? "Nothing playing" : "See what's playing");
-            artist.setText(
-                    session.access()
-                            ? "Music you play on this TV appears here."
-                            : "Allow notification access for shangOS.");
+            if (!allowed) {
+                title.setText("Not available in Kids mode");
+                artist.setText("This profile can't control that app.");
+            } else {
+                title.setText(session.access() ? "Nothing playing" : "See what's playing");
+                artist.setText(
+                        session.access()
+                                ? "Music you play on this TV appears here."
+                                : "Allow notification access for shangOS.");
+            }
             fillShortcuts();
         }
         if (focused != null
@@ -267,6 +278,10 @@ final class NowPlayingWidget extends Widget {
                         || !focused.isShown())) {
             View first = firstControl();
             if (first != null) first.requestFocus();
+            else {
+                View up = host.up();
+                if (up != null) up.requestFocus();
+            }
         }
     }
 
@@ -300,8 +315,14 @@ final class NowPlayingWidget extends Widget {
 
     private void fillShortcuts() {
         ArrayList<String> apps = new ArrayList<>();
-        if (!session.access()) apps.add("@allow");
-        else for (String pkg : MUSIC) if (host.app(pkg) != null && apps.size() < 2) apps.add(pkg);
+        Profiles.Profile profile = host.prefs().currentProfile();
+        boolean adult = KidPolicy.isAdult(profile);
+        if (!session.access() && adult) apps.add("@allow");
+        else
+            for (String pkg : MUSIC)
+                if (host.app(pkg) != null
+                        && ProfileRules.packageVisible(profile, pkg, host.prefs().kidAllowed())
+                        && apps.size() < 2) apps.add(pkg);
         String key = String.join(",", apps);
         if (key.equals(shortcutKey)) return;
         shortcutKey = key;

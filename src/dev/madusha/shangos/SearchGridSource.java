@@ -34,7 +34,14 @@ final class SearchGridSource implements GridSource {
     /** Re-reads the installed apps for the current query (package changes while open). */
     void rebuild() {
         ArrayList<GridItem> next = new ArrayList<>();
-        List<App> apps = repo.apps();
+        Profiles.Profile profile = prefs.currentProfile();
+        List<App> apps = new ArrayList<>();
+        for (App app : repo.apps()) {
+            if (app == null) continue;
+            if (!KidPolicy.isAdult(profile)
+                    && !KidPolicy.canLaunch(profile, app.pkg, prefs.kidAllowed())) continue;
+            apps.add(app);
+        }
         // Parse custom labels once and compute each app's visible label once per rebuild.
         Map<String, String> custom = AppNames.parse(prefs.appNames());
         Map<App, String> labels = new HashMap<>();

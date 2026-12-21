@@ -224,6 +224,8 @@ final class NowPlayingChip extends LinearLayout {
                 prefs.nowPlayingChip()
                         && session.active()
                         && session.has()
+                        && ProfileRules.mediaAllowed(
+                                prefs.currentProfile(), session.appPackage(), prefs.kidAllowed())
                         && value != null
                         && !value.trim().isEmpty()
                         && room;

@@ -122,6 +122,7 @@ final class SearchPanel {
 
     /** Opens the search overlay over the current page; a no-op while another overlay is open. */
     void open() {
+        if (!KidPolicy.canSearch(prefs.currentProfile())) return;
         if (active) {
             if (overlays.isCurrent(overlay)) return;
             detach();
