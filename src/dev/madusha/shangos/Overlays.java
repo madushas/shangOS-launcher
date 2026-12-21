@@ -197,7 +197,7 @@ final class Overlays {
         onCancel = fallbackCancel;
         trapFocus(true);
         overlay = new FrameLayout(host.root().getContext());
-        overlay.setBackgroundColor(fallbackCancel != null ? Theme.BACKDROP : scrim);
+        overlay.setBackgroundColor(fallbackCancel != null ? Theme.backdrop(ui.oled()) : scrim);
         overlay.setClipChildren(false);
         overlay.setTranslationZ(ui.px(120));
         host.root().addView(overlay, new FrameLayout.LayoutParams(-1, -1));

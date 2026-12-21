@@ -54,7 +54,7 @@ final class NameEditor {
     void show(String settingsRow) {
         FrameLayout o = overlays.open(Theme.SCRIM);
         FrameLayout panel = new FrameLayout(context);
-        panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
+        panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
         panel.setElevation(ui.px(24));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.px(440), ui.px(232));
         lp.gravity = Gravity.CENTER;

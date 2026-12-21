@@ -417,6 +417,10 @@ final class Wallpaper extends FrameLayout {
         requestedVariant = variant;
         photoStamp = stamp;
         released = false;
+        // The light scheme follows the new variant at once, so a pale wallpaper's plain fill
+        // behind the loading picture is pale too (no dark text on black while decoding).
+        picture.base = base(variant);
+        picture.invalidate();
         final int width = picture.getLayoutParams().width,
                 height = picture.getLayoutParams().height;
         loader.execute(

@@ -101,7 +101,7 @@ final class WhatsNew {
 
     private void showOverlay(
             String version, String body, boolean fromSettings, Runnable extraOnClosed) {
-        FrameLayout o = overlays.open(Theme.FULL_PANEL);
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         final boolean[] marked = {false};
         Runnable markSeen =
                 () -> {

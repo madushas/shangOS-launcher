@@ -207,7 +207,7 @@ final class PrivacyScreen {
      * the matching system screen.
      */
     void show(int focusRow) {
-        FrameLayout o = overlays.open(Theme.FULL_PANEL);
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text("Privacy", 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);

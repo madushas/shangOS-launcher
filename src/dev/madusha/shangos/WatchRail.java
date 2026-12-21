@@ -293,7 +293,7 @@ final class WatchRail {
         final FrameLayout face = new FrameLayout(activity);
         face.setClipToOutline(true);
         face.setElevation(ui.px(2));
-        face.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTENT_RADIUS));
+        face.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CONTENT_RADIUS));
         cell.addView(face, ui.pos(w, h, 0, 0));
         ImageView poster = null;
         if (item.kind == ContentItem.ALLOW) {
@@ -325,7 +325,7 @@ final class WatchRail {
                         new FrameLayout.LayoutParams(-1, -1));
             } else {
                 View baseArt = new View(activity);
-                baseArt.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTENT_RADIUS));
+                baseArt.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CONTENT_RADIUS));
                 face.addView(baseArt, new FrameLayout.LayoutParams(-1, -1));
                 Glyph fallback =
                         new Glyph(activity)

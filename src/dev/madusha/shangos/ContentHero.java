@@ -158,16 +158,18 @@ final class ContentHero {
         info.addView(left, ui.pos(150, ContentLayout.BUTTON_H, ContentLayout.TRACK_W + 12, 0));
         view.addView(info, ui.pos(250, ContentLayout.BUTTON_H, ContentLayout.BUTTON_W + 16, 0));
         paint(false);
-        backdropBox = new FrameLayout(activity);
-        backA = new ImageView(activity);
-        backB = new ImageView(activity);
-        for (ImageView image : new ImageView[] {backA, backB}) {
-            image.setScaleType(ImageView.ScaleType.FIT_XY);
-            image.setAlpha(0f);
-            backdropBox.addView(image, new FrameLayout.LayoutParams(-1, -1));
+        backdropBox = ui.oled() ? null : new FrameLayout(activity);
+        if (backdropBox != null) {
+            backA = new ImageView(activity);
+            backB = new ImageView(activity);
+            for (ImageView image : new ImageView[] {backA, backB}) {
+                image.setScaleType(ImageView.ScaleType.FIT_XY);
+                image.setAlpha(0f);
+                backdropBox.addView(image, new FrameLayout.LayoutParams(-1, -1));
+            }
+            shown = backA;
+            hidden = backB;
         }
-        shown = backA;
-        hidden = backB;
         return view;
     }
 
@@ -488,6 +490,7 @@ final class ContentHero {
     // ---- the picture ----
 
     private void setPicture(ContentItem item) {
+        if (ui.oled()) { clearBackdrop(); return; }
         if (backdropBox == null || shown == null) return;
         String desired = null;
         if (item.kind == ContentItem.NOW_PLAYING && session != null) {
@@ -563,7 +566,8 @@ final class ContentHero {
                     Bitmap out = Backdrop.wide(source, w, h);
                     box.post(
                             () -> {
-                                if (backdropBox == null || !link.equals(artLink)) return;
+                                if (backdropBox == null || ui.oled() || !link.equals(artLink))
+                                    return;
                                 composed.put(link, out);
                                 applyBitmap(out);
                             });
@@ -587,7 +591,7 @@ final class ContentHero {
                 uri,
                 backdropWidth(),
                 bitmap -> {
-                    if (link.equals(artLink)) {
+                    if (!ui.oled() && link.equals(artLink)) {
                         composed.remove(link);
                         composeInto(link, bitmap);
                     }
@@ -615,7 +619,8 @@ final class ContentHero {
                     Bitmap out = Backdrop.tint(accent, w, h, light);
                     box.post(
                             () -> {
-                                if (backdropBox == null || !link.equals(artLink)) return;
+                                if (backdropBox == null || ui.oled() || !link.equals(artLink))
+                                    return;
                                 composed.put(link, out);
                                 applyBitmap(out);
                             });
@@ -636,7 +641,7 @@ final class ContentHero {
 
     private void applyBitmapNow(final Bitmap bitmap) {
         final ImageView old = shown, next = hidden;
-        if (next == null || old == null) return;
+        if (ui.oled() || next == null || old == null) return;
         next.setImageBitmap(bitmap);
         next.animate().cancel();
         next.setAlpha(0f);
@@ -665,10 +670,22 @@ final class ContentHero {
 
     private void clearBackdrop() {
         cancelPending();
+        if (ui.oled()) {
+            artLink = null;
+            clearImage(shown);
+            clearImage(hidden);
+            return;
+        }
         if (shown != null) {
             shown.animate().cancel();
             shown.animate().alpha(0f).setDuration(feedback.motion() ? 240 : 0).start();
         }
+    }
+    private static void clearImage(ImageView image) {
+        if (image == null) return;
+        image.animate().cancel();
+        image.setImageDrawable(null);
+        image.setAlpha(0f);
     }
 
     private void cancelPending() {

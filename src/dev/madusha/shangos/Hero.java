@@ -107,9 +107,11 @@ final class Hero {
         view.addView(description, ui.pos(onHome ? 392 : 860, 22, 1, 60));
         key = onHome ? GREETING : "";
         if (onHome) {
-            backdrop = new ImageView(context);
-            backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
-            backdrop.setAlpha(0f);
+            if (!ui.oled()) {
+                backdrop = new ImageView(context);
+                backdrop.setScaleType(ImageView.ScaleType.FIT_XY);
+                backdrop.setAlpha(0f);
+            }
             // The programme's picture, when there is one to resume; it sits clear of the text.
             poster = new ImageView(context);
             poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -213,6 +215,12 @@ final class Hero {
     private void setBackdrop(String link) {
         final ImageView view = backdrop;
         if (view == null) return;
+        if (ui.oled()) {
+            view.animate().cancel();
+            view.setImageDrawable(null);
+            view.setAlpha(0f);
+            return;
+        }
         if (link == null) {
             fadePoster(view, 0);
             return;
@@ -230,11 +238,13 @@ final class Hero {
                 link,
                 width,
                 bitmap -> {
-                    if (backdrop == view && link.equals(posterLink)) showBackdrop(view, bitmap);
+                    if (backdrop == view && link.equals(posterLink) && !ui.oled())
+                        showBackdrop(view, bitmap);
                 });
     }
 
     private void showBackdrop(ImageView view, Bitmap poster) {
+        if (ui.oled()) return;
         view.setImageBitmap(Backdrop.make(poster, 240, 55));
         fadePoster(view, paleOn.getAsBoolean() ? .3f : .6f);
     }

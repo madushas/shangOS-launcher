@@ -103,6 +103,9 @@ final class Theme {
     static final int OLED_PANEL = 0xFA000000, OLED_PANEL_VEIL = 0xF5000000, OLED_PANEL_LINE =
             0x1FFFFFFF;
 
+    /** Full-screen overlays and surfaces on OLED / Midnight: near-opaque/pure black. */
+    static final int OLED_FULL_PANEL = 0xFA000000, OLED_SURFACE = 0xFF0C0C0C;
+
     static int panel(boolean oled) {
         return oled ? OLED_PANEL : PANEL;
     }
@@ -113,6 +116,21 @@ final class Theme {
 
     static int panelLine(boolean oled) {
         return oled ? OLED_PANEL_LINE : PANEL_LINE;
+    }
+
+    /** The first-run guide's flat backdrop (pure black on OLED / Midnight). */
+    static int backdrop(boolean oled) {
+        return oled ? BLACK : BACKDROP;
+    }
+
+    /** A card/surface on the flat guide or a content card fallback. */
+    static int surface(boolean oled) {
+        return oled ? OLED_SURFACE : SURFACE;
+    }
+
+    /** A full-screen overlay (Privacy, Licences, Search, folder, What's new). */
+    static int fullPanel(boolean oled) {
+        return oled ? OLED_FULL_PANEL : FULL_PANEL;
     }
 
     /** Dim behind a dialog; the deeper one of settings dialogs; the full-screen panels. */

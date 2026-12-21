@@ -106,7 +106,8 @@ final class AppArt extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (app == null) return;
-        float w = getWidth(), h = getHeight(), r = ui.px(radius);
+        float w = getWidth(), h = getHeight();
+        float r = Math.min(ui.px(radius), Math.min(w, h) / 2f);
         int accent = repo.accent(app, redraw);
         if (accent != tintedWith) {
             int[] colours = calm ? Tint.calmGradient(accent) : Tint.gradient(accent);

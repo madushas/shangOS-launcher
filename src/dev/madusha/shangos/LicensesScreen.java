@@ -37,7 +37,7 @@ final class LicensesScreen {
 
     /** The list; {@code focusRow} is the credit to select. */
     void show(int focusRow) {
-        FrameLayout o = overlays.open(Theme.FULL_PANEL);
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text("Open-source licences", 34, Color.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
@@ -90,7 +90,7 @@ final class LicensesScreen {
 
     /** One licence in full, scrolled with Up and Down. */
     private void fullText(Credits.Credit credit, int index) {
-        FrameLayout o = overlays.open(Theme.FULL_PANEL);
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.post(() -> show(index)));
         TextView title =
                 ui.line(credit.name + " · " + credit.spdx, 26, Color.WHITE, "sans-serif-medium");

@@ -128,7 +128,7 @@ final class SearchPanel {
         }
         if (overlays.isOpen()) return;
         active = true;
-        FrameLayout o = overlays.open(Theme.FULL_PANEL);
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlay = o;
         overlays.onCancel(() -> cleanup(true));
 

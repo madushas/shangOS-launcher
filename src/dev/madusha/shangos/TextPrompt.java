@@ -53,7 +53,7 @@ final class TextPrompt {
             Consumer<String> onSave) {
         FrameLayout o = overlays.open(Theme.SCRIM);
         FrameLayout panel = new FrameLayout(activity);
-        panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
+        panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
         panel.setElevation(ui.px(24));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.px(440), ui.px(252));
         lp.gravity = Gravity.CENTER;

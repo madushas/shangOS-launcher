@@ -129,7 +129,7 @@ final class WallpaperPicker {
             FrameLayout cell = new FrameLayout(context);
             ui.focus(cell);
             cell.setClipToOutline(true);
-            cell.setBackground(ui.shape(Theme.SURFACE, Metrics.CONTROL));
+            cell.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CONTROL));
             ImageView img = new ImageView(context);
             img.setScaleType(ImageView.ScaleType.CENTER_CROP);
             if (Wallpaper.THUMBS[i] == Wallpaper.PHOTO_THUMB)

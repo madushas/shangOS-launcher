@@ -7,8 +7,8 @@ package dev.madusha.shangos;
  * half the shorter side of the surface it is drawn on.
  *
  * <p>{@link #STANDARD} has a factor of 1, so it keeps the original geometry exactly. {@link #SOFT}
- * is a little rounder and {@link #SQUIRCLE} rounds further with a continuous-corner look; the
- * factors stay inside the smallest tile's half-height so no preset turns a tile into a pill.
+ * uses a larger rounded-rectangle radius and {@link #SQUIRCLE} a still larger one; the factors
+ * stay inside the smallest tile's half-height so no preset turns a tile into a pill.
  */
 enum TileShape {
     SOFT("soft", "Soft", 1.25f),

@@ -82,6 +82,16 @@ public class TileShapeTest {
     }
 
     @Test
+    public void radiusIsClampedToHalfTheShorterSide() {
+        assertEquals(20f, TileShape.SQUIRCLE.radius(Metrics.RADIUS, 40f), 0f);
+        assertEquals(10f, TileShape.SQUIRCLE.radius(Metrics.RADIUS, 20f), 0f);
+        assertEquals(8f, TileShape.SQUIRCLE.radius(Metrics.CONTENT_RADIUS, 16f), 0f);
+        assertEquals(25f, TileShape.SOFT.radius(Metrics.RADIUS, 50f), 0f);
+        assertEquals(20f, TileShape.STANDARD.radius(Metrics.RADIUS, 40f), 0f);
+        assertEquals(24f, TileShape.STANDARD.radius(Metrics.RADIUS, 0f), 0f);
+    }
+
+    @Test
     public void applyUpdatesTheCurrentShapeAndFallsBackSafely() {
         try {
             TileShape.apply("squircle");

@@ -44,7 +44,7 @@ final class FolderPanel {
                         ? null
                         : Folders.find(Folders.parse(prefs.folders()), requested.id);
         if (folder == null) return;
-        FrameLayout o = overlays.open(Theme.FULL_PANEL);
+        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         TextView title = ui.line(folder.name, Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(760, 44, 48, 28));

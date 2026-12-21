@@ -111,7 +111,8 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         }
         hero = new ContentHero(activity, ui, prefs, repo, feedback, host.light(), session);
         heroView = hero.build();
-        page.addView(hero.backdrop(), ui.pos(960, 540, 0, 0));
+        if (!ui.oled() && hero.backdrop() != null)
+            page.addView(hero.backdrop(), ui.pos(960, 540, 0, 0));
         page.addView(
                 heroView,
                 ui.pos(

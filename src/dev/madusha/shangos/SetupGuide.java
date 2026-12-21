@@ -201,7 +201,7 @@ final class SetupGuide {
         // A menu opened from a step comes back to the step on Back, over the same backdrop; no
         // step shows Home through (the choices are words, not a preview).
         overlays.cancelFallback(again);
-        FrameLayout o = overlays.open(Theme.BACKDROP);
+        FrameLayout o = overlays.open(Theme.backdrop(ui.oled()));
         overlays.onCancel(() -> back(step));
         rows = new ArrayList<>();
         header(o, current, count);
@@ -216,7 +216,7 @@ final class SetupGuide {
 
         // The choices sit on a card of their own, so they read as one group.
         View card = new View(activity);
-        card.setBackground(ui.shape(Theme.SURFACE, Metrics.CARD));
+        card.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CARD));
         o.addView(card, ui.pos(40, 202, 584, 258));
         LinearLayout list = column();
         o.addView(list, ui.pos(560, 240, 52, 212));

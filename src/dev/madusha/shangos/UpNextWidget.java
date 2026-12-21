@@ -209,7 +209,9 @@ final class UpNextWidget extends Widget {
                 TileShape.current().radius(Metrics.RADIUS, Math.min(cardW, cardH));
         GradientDrawable bg =
                 round(
-                        item.allow ? (light() ? Theme.black(0x14) : Theme.white(0x1A)) : Theme.SURFACE,
+                        item.allow
+                                ? (light() ? Theme.black(0x14) : Theme.white(0x1A))
+                                : Theme.surface(ui.oled()),
                         tileRadius);
         face.setBackground(bg);
         cell.addView(face, pos(cardW, cardH, 0, 0));

@@ -153,6 +153,23 @@ public class ThemeTest {
     }
 
     @Test
+    public void oledPanelsFullScreensBackdropsAndSurfacesAreNearBlackAndReadable() {
+        assertEquals(Theme.BACKDROP, Theme.backdrop(false));
+        assertEquals(Theme.BLACK, Theme.backdrop(true));
+        assertEquals(Theme.SURFACE, Theme.surface(false));
+        assertEquals(Theme.FULL_PANEL, Theme.fullPanel(false));
+        assertTrue(luminance(Theme.surface(true) & 0xFFFFFF) < luminance(Theme.SURFACE & 0xFFFFFF));
+        assertTrue((Theme.fullPanel(true) >>> 24) >= 0xF0);
+        assertTrue((Theme.fullPanel(true) & 0xFFFFFF) == 0);
+        int full = over(Theme.fullPanel(true), Theme.BLACK & 0xFFFFFF);
+        assertTrue(contrast(WHITE, full) >= 12);
+        assertTrue(contrast(over(Theme.DETAIL, full), full) >= 7);
+        int surface = Theme.surface(true) & 0xFFFFFF;
+        assertTrue(contrast(WHITE, surface) >= 12);
+        assertTrue(contrast(over(Theme.DETAIL, surface), surface) >= 7);
+    }
+
+    @Test
     public void whiteAndDetailTextReadOnOledSurfaces() {
         int black = Theme.BLACK & 0xFFFFFF;
         int glass = over(Theme.glass(false, true), black);

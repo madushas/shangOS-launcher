@@ -53,7 +53,7 @@ final class WidgetEditor {
         FrameLayout o = overlays.open(Theme.SCRIM_DEEP);
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         FrameLayout panel = new FrameLayout(activity);
-        panel.setBackground(ui.shape(Theme.PANEL, Metrics.CARD));
+        panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
         panel.setElevation(ui.px(24));
         panel.setClipChildren(false);
         float h = Math.max(440, 98 + order.size() * 61 + 20); // grows with the number of widgets
