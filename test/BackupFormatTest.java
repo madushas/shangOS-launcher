@@ -2,6 +2,8 @@ package dev.madusha.shangos;
 
 import static org.junit.Assert.*;
 
+import org.junit.Test;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -10,7 +12,6 @@ import java.util.*;
 import java.util.Random;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import org.junit.Test;
 
 public class BackupFormatTest {
     private static Set<String> set(String... values) {
@@ -25,31 +26,18 @@ public class BackupFormatTest {
 
     private static Map<String, Object> sampleSettings() {
         TreeMap<String, Object> map = new TreeMap<>();
+        ArrayList<Profiles.Profile> profiles = new ArrayList<>();
+        profiles.add(new Profiles.Profile("me", "Me", Profiles.Kind.ADULT));
+        profiles.add(new Profiles.Profile("kid1", "Kids", Profiles.Kind.KID));
+        map.put("active_profile", "me");
+        map.put("profiles", Profiles.encode(profiles));
         map.put("ambient", Boolean.FALSE);
-        map.put("app_names", "pkg|Name\nother|Na=me");
-        map.put("apps_below", Boolean.FALSE);
-        map.put("apps_sort", "az");
-        map.put("calm", Boolean.TRUE);
         map.put("clock", Boolean.FALSE);
-        map.put("folders", "f1|Fun % 100\nline2");
-        map.put("glass", Boolean.TRUE);
-        map.put("glass_strength", 2);
-        map.put("hidden", set("pack.one", "pack.two"));
-        map.put("home_layout", "a:one\nf:fun");
-        map.put("home_layout_rows", 2);
-        map.put("home_rows", "continue,recent,apps");
-        map.put("home_style", "content");
-        map.put("layout_size", "cozy");
-        map.put("look", "oled");
         map.put("motion", Boolean.TRUE);
-        map.put("name", "Ada\n=100% ✓ 日本語 🚀");
         map.put("names_mode", "always");
-        map.put("now_playing_chip", Boolean.FALSE);
         map.put("offline", Boolean.TRUE);
-        map.put("order", "pkg.one,pkg.two");
         map.put("perf", 2);
         map.put("photo", Boolean.TRUE);
-        map.put("posters", 1);
         map.put("preview_width", 3840);
         map.put("setup_done", Boolean.TRUE);
         map.put("setup_step", 7);
@@ -57,11 +45,34 @@ public class BackupFormatTest {
         map.put("stage", Boolean.FALSE);
         map.put("status_mode", "alerts");
         map.put("temp_unit", "c");
-        map.put("tile_shape", "squircle");
-        map.put("wallpaper", 3);
         map.put("weather", Boolean.TRUE);
-        map.put("widget_off", "inputs,music");
-        map.put("widget_order", "weather,upnext");
+        map.put("p.me.app_names", "pkg|Name\nother|Na=me");
+        map.put("p.me.apps_below", Boolean.FALSE);
+        map.put("p.me.apps_sort", "az");
+        map.put("p.me.calm", Boolean.TRUE);
+        map.put("p.me.folders", "f1|Fun % 100\nline2");
+        map.put("p.me.glass", Boolean.TRUE);
+        map.put("p.me.glass_strength", 2);
+        map.put("p.me.hidden", set("pack.one", "pack.two"));
+        map.put("p.me.home_layout", "a:one\nf:fun");
+        map.put("p.me.home_layout_rows", 2);
+        map.put("p.me.home_rows", "continue,recent,apps");
+        map.put("p.me.home_style", "content");
+        map.put("p.me.layout_size", "cozy");
+        map.put("p.me.look", "oled");
+        map.put("p.me.name", "Ada\n=100% ✓ 日本語 🚀");
+        map.put("p.me.now_playing_chip", Boolean.FALSE);
+        map.put("p.me.order", "pkg.one,pkg.two");
+        map.put("p.me.posters", 1);
+        map.put("p.me.tile_shape", "squircle");
+        map.put("p.me.wallpaper", 3);
+        map.put("p.me.widget_off", "inputs,music");
+        map.put("p.me.widget_order", "weather,upnext");
+        map.put("p.kid1.home_style", "widgets");
+        map.put("p.kid1.kid_allowed", set("pack.one"));
+        map.put("p.kid1.locked", set("pack.two"));
+        map.put("p.kid1.name", "Kid ✓");
+        map.put("p.kid1.wallpaper", 5);
         return map;
     }
 
@@ -73,8 +84,7 @@ public class BackupFormatTest {
             Map<String, byte[]> tileArt,
             List<String> listedAssets)
             throws Exception {
-        BackupFormat.Manifest manifest =
-                BackupFormat.manifest(version, schema, listedAssets);
+        BackupFormat.Manifest manifest = BackupFormat.manifest(version, schema, listedAssets);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         BackupFormat.writeArchive(out, manifest, settingsText, photo, tileArt);
         return out.toByteArray();
@@ -94,8 +104,7 @@ public class BackupFormatTest {
         byte[] out = archive.clone();
         outer:
         for (int i = 0; i + from.length <= out.length; i++) {
-            for (int j = 0; j < from.length; j++)
-                if (out[i + j] != from[j]) continue outer;
+            for (int j = 0; j < from.length; j++) if (out[i + j] != from[j]) continue outer;
             System.arraycopy(to, 0, out, i, to.length);
         }
         return out;
@@ -131,23 +140,70 @@ public class BackupFormatTest {
         HashSet<String> expected =
                 new HashSet<>(
                         Arrays.asList(
-                                "ambient", "app_names", "apps_below", "apps_sort", "calm", "clock",
-                                "folders", "glass", "glass_strength", "hidden", "home_layout",
-                                "home_layout_rows", "home_rows", "home_style", "layout_size",
-                                "look", "motion", "name", "names_mode", "now_playing_chip",
-                                "offline", "order", "perf", "photo", "posters", "preview_width",
-                                "setup_done", "setup_step", "sound", "stage", "status_mode",
-                                "temp_unit", "tile_shape", "wallpaper", "weather", "widget_off",
+                                "active_profile",
+                                "ambient",
+                                "app_names",
+                                "apps_below",
+                                "apps_sort",
+                                "calm",
+                                "clock",
+                                "folders",
+                                "glass",
+                                "glass_strength",
+                                "hidden",
+                                "home_layout",
+                                "home_layout_rows",
+                                "home_rows",
+                                "home_style",
+                                "layout_size",
+                                "look",
+                                "motion",
+                                "name",
+                                "names_mode",
+                                "now_playing_chip",
+                                "offline",
+                                "order",
+                                "perf",
+                                "photo",
+                                "posters",
+                                "preview_width",
+                                "profiles",
+                                "setup_done",
+                                "setup_step",
+                                "sound",
+                                "stage",
+                                "status_mode",
+                                "temp_unit",
+                                "tile_shape",
+                                "wallpaper",
+                                "weather",
+                                "widget_off",
                                 "widget_order"));
         assertEquals(expected, BackupFormat.allowedKeys());
+        assertTrue(BackupFormat.allowedKey("p.me.order"));
+        assertEquals(BackupFormat.Kind.BOOLEAN, BackupFormat.kindOf("p.me.glass"));
+        assertEquals(BackupFormat.Kind.INTEGER, BackupFormat.kindOf("p.kid-1.wallpaper"));
+        assertEquals(BackupFormat.Kind.STRING_SET, BackupFormat.kindOf("p.kid_1.kid_allowed"));
+        assertEquals(BackupFormat.Kind.STRING_SET, BackupFormat.kindOf("p.kid_1.locked"));
         for (String key :
                 new String[] {
                     "v", "silver_default", "scene_app_packages", "crashes", "recent",
                     "weather_json", "weather_key", "weather_at", "place_pinned", "asked_listings",
                     "last_seen_version", "pin_hash", "pin", "signing_key", "restore_txn",
-                    "fresh_install"
-                })
-            assertFalse(key, BackupFormat.allowedKey(key));
+                    "fresh_install", "p.me.pin_hash", "p.me.pin", "p.me.pin_code", "p..order",
+                    "p.ME.order", "p.me.", "p.me.unknown", "p.me.order.extra", "pr.me.order",
+                    "p.me/order", "p.me.perf"
+                }) assertFalse(key, BackupFormat.allowedKey(key));
+        for (String key :
+                new String[] {
+                    "p.me.pin_hash",
+                    "p.me.pin",
+                    "p..order",
+                    "p.ME.order",
+                    "p.me.",
+                    "p.me.unknown",
+                    "p.me.order.extra"
+                }) assertNull(key, BackupFormat.kindOf(key));
 
         HashMap<String, Object> all = new HashMap<>(sampleSettings());
         all.put("crashes", "123");
@@ -159,22 +215,27 @@ public class BackupFormatTest {
         all.put("asked_listings", true);
         all.put("last_seen_version", "0.8.3");
         all.put("pin_hash", "deadbeef");
+        all.put("p.me.pin_hash", "deadbeef");
+        all.put("p.kid1.pin_hash", "deadbeef");
         all.put("signing_key", "secret-key");
         all.put("restore_txn", "active-txn");
         all.put("fresh_install", true);
+        all.put("p.Bad.order", "crafted");
         Map<String, Object> collected = BackupFormat.collect(all);
-        assertEquals(BackupFormat.allowedKeys(), collected.keySet());
+        assertEquals(sampleSettings(), collected);
         for (String forbidden : all.keySet())
-            if (!BackupFormat.allowedKey(forbidden)) assertFalse(collected.containsKey(forbidden));
+            if (!sampleSettings().containsKey(forbidden)) {
+                assertFalse(forbidden, collected.containsKey(forbidden));
+            }
     }
 
     @Test
     public void settingsRoundTripHandlesEscapingUnicodeAndEdgeSets() throws Exception {
         Map<String, Object> map = sampleSettings();
-        map.put("hidden", set("pack.one", "a,b", "line\nbreak", "✓ 日本語", ""));
+        map.put("p.me.hidden", set("pack.one", "a,b", "line\nbreak", "✓ 日本語", ""));
         String text = BackupFormat.encodeSettings(map);
         assertTrue(text.endsWith("\n"));
-        assertTrue(text.contains("name=s:"));
+        assertTrue(text.contains("p.me.name=s:"));
         assertFalse("raw newline inside value", text.contains("Ada\n"));
         assertFalse(text.contains("\r"));
         assertTrue(text.contains("%0A"));
@@ -186,9 +247,9 @@ public class BackupFormatTest {
         assertEquals(text, BackupFormat.encodeSettings(decoded));
 
         Map<String, Object> emptySet = new TreeMap<>();
-        emptySet.put("hidden", new HashSet<String>());
+        emptySet.put("p.me.hidden", new HashSet<String>());
         Map<String, Object> oneEmpty = new TreeMap<>();
-        oneEmpty.put("hidden", set(""));
+        oneEmpty.put("p.me.hidden", set(""));
         String a = BackupFormat.encodeSettings(emptySet);
         String b = BackupFormat.encodeSettings(oneEmpty);
         assertNotEquals(a, b);
@@ -230,7 +291,16 @@ public class BackupFormatTest {
             "hidden=S:1:a,b\n",
             "hidden=S:01:a\n",
             "name=é\n",
-            "v=i:3\n"
+            "v=i:3\n",
+            "p.me.pin_hash=s:deadbeef\n",
+            "p.me.pin=s:x\n",
+            "p.ME.order=s:a\n",
+            "p..order=s:a\n",
+            "p.me.unknown=s:a\n",
+            "p.me.order.extra=s:a\n",
+            "p.me.order=i:1\n",
+            "p.me.glass=s:yes\n",
+            "p.me/order=s:a\n"
         };
         for (String text : bad) {
             try {
@@ -243,7 +313,7 @@ public class BackupFormatTest {
 
     @Test
     public void overCapSettingsTextIsRejected() {
-        StringBuilder huge = new StringBuilder("name=s:");
+        StringBuilder huge = new StringBuilder("p.me.name=s:");
         for (int i = 0; i < BackupFormat.MAX_PREFS_BYTES; i++) huge.append('a');
         try {
             BackupFormat.decodeSettings(huge.toString());
@@ -251,7 +321,7 @@ public class BackupFormatTest {
         } catch (BackupFormat.Invalid expected) {
         }
         Map<String, Object> map = new TreeMap<>();
-        map.put("name", huge.substring(7));
+        map.put("p.me.name", huge.substring("p.me.name=s:".length()));
         try {
             BackupFormat.encodeSettings(map);
             fail("over-cap encode should fail");
@@ -263,14 +333,21 @@ public class BackupFormatTest {
     @Test
     public void encodeRejectsUnknownOrMistypedSettings() {
         Map<String, Object> unknown = new TreeMap<>();
-        unknown.put("pin_hash", "x");
+        unknown.put("p.me.pin_hash", "x");
         try {
             BackupFormat.encodeSettings(unknown);
             fail("unknown key should fail");
         } catch (BackupFormat.Invalid expected) {
         }
+        Map<String, Object> unknownPin = new TreeMap<>();
+        unknownPin.put("pin_hash", "x");
+        try {
+            BackupFormat.encodeSettings(unknownPin);
+            fail("legacy pin key should fail");
+        } catch (BackupFormat.Invalid expected) {
+        }
         Map<String, Object> wrongType = new TreeMap<>();
-        wrongType.put("clock", "yes");
+        wrongType.put("p.me.glass", "yes");
         try {
             BackupFormat.encodeSettings(wrongType);
             fail("wrong type should fail");
@@ -381,8 +458,7 @@ public class BackupFormatTest {
                     "evil.jpg",
                     "photo.png",
                     "tile_art/" + String.format(Locale.ROOT, "%064x", 1L) + ".jpg"
-                })
-            assertFalse(bad, BackupFormat.validAssetName(bad));
+                }) assertFalse(bad, BackupFormat.validAssetName(bad));
     }
 
     // ---- archive round trip and safety ----
@@ -420,8 +496,7 @@ public class BackupFormatTest {
         String tile = tileEntry(1);
         byte[] photoManifest =
                 "format=1\napp=0.8.4\nschema=3\nasset=photo.jpg\n".getBytes(StandardCharsets.UTF_8);
-        byte[] plainManifest =
-                "format=1\napp=0.8.4\nschema=3\n".getBytes(StandardCharsets.UTF_8);
+        byte[] plainManifest = "format=1\napp=0.8.4\nschema=3\n".getBytes(StandardCharsets.UTF_8);
         // manifest lists photo but archive has none
         byte[] missing =
                 rawZip(
@@ -432,9 +507,7 @@ public class BackupFormatTest {
         byte[] extra =
                 rawZip(
                         Arrays.asList(
-                                BackupFormat.MANIFEST,
-                                BackupFormat.SETTINGS,
-                                BackupFormat.PHOTO),
+                                BackupFormat.MANIFEST, BackupFormat.SETTINGS, BackupFormat.PHOTO),
                         Arrays.asList(plainManifest, settingsBytes, photo));
         assertTrue(assertInvalid(extra).getMessage().contains("manifest"));
         // manifest omits tile art
@@ -454,9 +527,7 @@ public class BackupFormatTest {
         byte[] absent =
                 rawZip(
                         Arrays.asList(
-                                BackupFormat.MANIFEST,
-                                BackupFormat.SETTINGS,
-                                BackupFormat.PHOTO),
+                                BackupFormat.MANIFEST, BackupFormat.SETTINGS, BackupFormat.PHOTO),
                         Arrays.asList(listedManifest, settingsBytes, photo));
         assertTrue(assertInvalid(absent).getMessage().contains("manifest"));
         // settings claim a photo, archive lacks it
@@ -480,13 +551,7 @@ public class BackupFormatTest {
         } catch (BackupFormat.Invalid expected) {
         }
         try {
-            archive(
-                    "0.8.4",
-                    3,
-                    settings,
-                    null,
-                    new TreeMap<>(),
-                    Collections.emptyList());
+            archive("0.8.4", 3, settings, null, new TreeMap<>(), Collections.emptyList());
             fail("photo flag without asset should fail");
         } catch (BackupFormat.Invalid expected) {
         }
@@ -495,11 +560,11 @@ public class BackupFormatTest {
     @Test
     public void archiveRejectsTraversalUnexpectedAndMalformedEntries() throws Exception {
         String settings = BackupFormat.encodeSettings(sampleSettings());
-        String manifest =
-                "format=1\napp=0.8.4\nschema=3\nasset=photo.jpg\n";
+        String manifest = "format=1\napp=0.8.4\nschema=3\nasset=photo.jpg\n";
         // Valid archive as a baseline.
         byte[] good = validArchive(settings, new byte[] {1}, new TreeMap<>());
-        assertEquals("0.8.4", BackupFormat.readArchive(new ByteArrayInputStream(good)).manifest.app);
+        assertEquals(
+                "0.8.4", BackupFormat.readArchive(new ByteArrayInputStream(good)).manifest.app);
 
         String[] unsafe = {
             "../evil",
@@ -528,9 +593,15 @@ public class BackupFormatTest {
                 withDuplicateSettingsName(validArchive("name=s:x\n", null, new TreeMap<>()));
         assertTrue(assertInvalid(duplicate).getMessage().contains("duplicate"));
         // Missing manifest / settings.
-        byte[] noManifest = rawZip(Collections.singletonList(BackupFormat.SETTINGS), Collections.singletonList(settings.getBytes(StandardCharsets.UTF_8)));
+        byte[] noManifest =
+                rawZip(
+                        Collections.singletonList(BackupFormat.SETTINGS),
+                        Collections.singletonList(settings.getBytes(StandardCharsets.UTF_8)));
         assertTrue(assertInvalid(noManifest).getMessage().contains("manifest"));
-        byte[] noSettings = rawZip(Collections.singletonList(BackupFormat.MANIFEST), Collections.singletonList(manifest.getBytes(StandardCharsets.UTF_8)));
+        byte[] noSettings =
+                rawZip(
+                        Collections.singletonList(BackupFormat.MANIFEST),
+                        Collections.singletonList(manifest.getBytes(StandardCharsets.UTF_8)));
         assertTrue(assertInvalid(noSettings).getMessage().contains("settings"));
         // Malformed zip / truncated archive.
         byte[] truncated = Arrays.copyOf(good, good.length / 2);
@@ -540,7 +611,8 @@ public class BackupFormatTest {
         } catch (BackupFormat.Invalid | IOException expected) {
         }
         try {
-            BackupFormat.readArchive(new ByteArrayInputStream("not a zip".getBytes(StandardCharsets.UTF_8)));
+            BackupFormat.readArchive(
+                    new ByteArrayInputStream("not a zip".getBytes(StandardCharsets.UTF_8)));
             fail("garbage should fail");
         } catch (BackupFormat.Invalid | IOException expected) {
         }
@@ -571,11 +643,10 @@ public class BackupFormatTest {
         byte[] settingsTooBig =
                 rawZip(
                         Arrays.asList(
-                                BackupFormat.MANIFEST,
-                                BackupFormat.SETTINGS,
-                                BackupFormat.PHOTO),
+                                BackupFormat.MANIFEST, BackupFormat.SETTINGS, BackupFormat.PHOTO),
                         Arrays.asList(
-                                "format=1\napp=0.8.4\nschema=3\nasset=photo.jpg\n".getBytes(StandardCharsets.UTF_8),
+                                "format=1\napp=0.8.4\nschema=3\nasset=photo.jpg\n"
+                                        .getBytes(StandardCharsets.UTF_8),
                                 bigSettings,
                                 new byte[] {1}));
         BackupFormat.Invalid s = assertInvalid(settingsTooBig);
@@ -638,14 +709,14 @@ public class BackupFormatTest {
         // copyCapped enforces the streaming import cap.
         ByteArrayOutputStream sink = new ByteArrayOutputStream();
         try {
-            BackupFormat.copyCapped(
-                    new ByteArrayInputStream(new byte[101]), sink, 100);
+            BackupFormat.copyCapped(new ByteArrayInputStream(new byte[101]), sink, 100);
             fail("over-cap copy should fail");
         } catch (BackupFormat.Invalid expected) {
             assertTrue(expected.getMessage().contains("too large"));
         }
         sink.reset();
-        assertEquals(100, BackupFormat.copyCapped(new ByteArrayInputStream(new byte[100]), sink, 100));
+        assertEquals(
+                100, BackupFormat.copyCapped(new ByteArrayInputStream(new byte[100]), sink, 100));
     }
 
     @Test
@@ -728,8 +799,7 @@ public class BackupFormatTest {
                             new int[] {-1, -1, mode});
             BackupFormat.Invalid error = assertInvalid(archive);
             assertTrue(
-                    "mode " + Integer.toOctalString(mode),
-                    error.getMessage().contains("unsafe"));
+                    "mode " + Integer.toOctalString(mode), error.getMessage().contains("unsafe"));
         }
         // A regular-file Unix mode is accepted.
         byte[] regular =
@@ -741,8 +811,7 @@ public class BackupFormatTest {
                         },
                         new int[] {0100644, 0100644});
         assertEquals(
-                "0.8.4",
-                BackupFormat.readArchive(new ByteArrayInputStream(regular)).manifest.app);
+                "0.8.4", BackupFormat.readArchive(new ByteArrayInputStream(regular)).manifest.app);
     }
 
     private static int le16(byte[] b, int p) {
@@ -769,7 +838,8 @@ public class BackupFormatTest {
         int p = (int) le32(data, eocd + 20 - 4); // central directory offset
         for (int index = 0; index < count; index++) {
             assertEquals(0x02014b50L, le32(data, p));
-            int nameLen = le16(data, p + 28), extraLen = le16(data, p + 30),
+            int nameLen = le16(data, p + 28),
+                    extraLen = le16(data, p + 30),
                     commentLen = le16(data, p + 32);
             String name = new String(data, p + 46, nameLen, StandardCharsets.UTF_8);
             for (int i = 0; i < names.length; i++) {
@@ -792,12 +862,19 @@ public class BackupFormatTest {
     public void restoreSettingsIsExactForWhitelistedKeysAndPreservesExcludedData() {
         FakePrefs f = new FakePrefs();
         f.data.put("v", Prefs.SCHEMA);
-        f.data.put("name", "Old");
+        f.data.put(
+                "profiles",
+                Profiles.encode(
+                        Collections.singletonList(
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT))));
+        f.data.put("active_profile", "me");
+        f.data.put("p.me.name", "Old");
+        f.data.put("p.me.home_layout", "a:old");
+        f.data.put("p.me.folders", "old|Old|x");
+        f.data.put("p.me.app_names", "x|X");
+        f.data.put("p.me.hidden", set("x"));
+        f.data.put("p.me.pin_hash", "secret-pin");
         f.data.put("clock", false);
-        f.data.put("home_layout", "a:old");
-        f.data.put("folders", "old|Old|x");
-        f.data.put("app_names", "x|X");
-        f.data.put("hidden", set("x"));
         f.data.put("photo", true);
         f.data.put("crashes", "1000,2000");
         f.data.put("recent", "pkg:1");
@@ -810,26 +887,38 @@ public class BackupFormatTest {
         f.data.put("restore_txn", "old-txn");
         Prefs p = new Prefs(f);
         Map<String, Object> backup = new TreeMap<>();
-        backup.put("name", "New");
+        backup.put("p.me.name", "New");
         backup.put("clock", true);
-        backup.put("hidden", set("new.pkg"));
+        backup.put("p.me.hidden", set("new.pkg"));
         p.restoreSettings(backup);
-        assertEquals("New", f.getString("name", ""));
+        assertEquals("New", f.getString("p.me.name", ""));
         assertTrue(f.getBoolean("clock", false));
-        assertEquals(set("new.pkg"), f.getStringSet("hidden", Collections.emptySet()));
-        assertFalse("whitelisted key absent from backup is cleared", f.contains("home_layout"));
-        assertFalse(f.contains("folders"));
-        assertFalse(f.contains("app_names"));
+        assertEquals(set("new.pkg"), f.getStringSet("p.me.hidden", Collections.emptySet()));
+        assertFalse(
+                "whitelisted key absent from backup is cleared", f.contains("p.me.home_layout"));
+        assertFalse(f.contains("p.me.folders"));
+        assertFalse(f.contains("p.me.app_names"));
         assertFalse("photo absent from backup clears the marker", f.contains("photo"));
+        assertEquals(
+                "excluded PIN hash is never touched",
+                "secret-pin",
+                f.getString("p.me.pin_hash", ""));
+        assertFalse("legacy base keys are not carried", f.contains("name") || f.contains("hidden"));
         assertEquals("excluded crash times kept", "1000,2000", f.getString("crashes", ""));
         assertEquals("recent kept", "pkg:1", f.getString("recent", ""));
         assertEquals("weather cache kept", "{\"cached\":1}", f.getString("weather_json", ""));
         assertEquals("weather key kept", "key", f.getString("weather_key", ""));
         assertEquals("weather time kept", 123L, f.getLong("weather_at", 0));
-        assertEquals("pinned city cache kept", "{\"city\":\"Colombo\"}", f.getString("place_pinned", ""));
+        assertEquals(
+                "pinned city cache kept",
+                "{\"city\":\"Colombo\"}",
+                f.getString("place_pinned", ""));
         assertTrue(f.getBoolean("asked_listings", false));
         assertEquals("last seen kept", "0.8.3", f.getString("last_seen_version", ""));
-        assertEquals("restore transaction kept by generic restore", "old-txn", f.getString("restore_txn", ""));
+        assertEquals(
+                "restore transaction kept by generic restore",
+                "old-txn",
+                f.getString("restore_txn", ""));
         assertEquals("schema kept current", Prefs.SCHEMA, f.getInt("v", 0));
         assertEquals("New", p.name());
     }
@@ -838,12 +927,12 @@ public class BackupFormatTest {
     public void restoreRejectsExcludedOrMistypedValuesBeforeChangingAnything() {
         FakePrefs f = new FakePrefs();
         f.data.put("v", Prefs.SCHEMA);
-        f.data.put("name", "Keep");
+        f.data.put("p.me.name", "Keep");
         f.data.put("crashes", "1234");
         Prefs p = new Prefs(f);
         HashMap<String, Object> before = new HashMap<>(f.data);
         HashMap<String, Object> excluded = new HashMap<>();
-        excluded.put("name", "Changed");
+        excluded.put("p.me.name", "Changed");
         excluded.put("crashes", "9999");
         try {
             p.restoreSettings(excluded);
@@ -852,23 +941,50 @@ public class BackupFormatTest {
         }
         assertEquals(before, f.data);
         HashMap<String, Object> wrong = new HashMap<>();
-        wrong.put("name", "Changed");
-        wrong.put("clock", "yes");
+        wrong.put("p.me.name", "Changed");
+        wrong.put("p.me.glass", "yes");
         try {
             p.restoreSettings(wrong);
             fail("wrong type should fail");
         } catch (IllegalArgumentException expected) {
         }
         assertEquals(before, f.data);
+        for (String crafted :
+                new String[] {
+                    "p.me.pin_hash",
+                    "p.me.pin",
+                    "p.ME.order",
+                    "p..order",
+                    "p.me.unknown",
+                    "p.me.order.extra",
+                    "pin_hash"
+                }) {
+            HashMap<String, Object> bad = new HashMap<>();
+            bad.put("p.me.name", "Changed");
+            bad.put(crafted, "x");
+            try {
+                p.restoreSettings(bad);
+                fail("crafted key should fail: " + crafted);
+            } catch (IllegalArgumentException expected) {
+            }
+            assertEquals("untouched after " + crafted, before, f.data);
+            assertEquals(crafted, null, BackupFormat.kindOf(crafted));
+        }
     }
 
     @Test
     public void failedArchiveValidationLeavesExistingSettingsUntouched() throws Exception {
         FakePrefs f = new FakePrefs();
         f.data.put("v", Prefs.SCHEMA);
-        f.data.put("name", "Existing");
+        f.data.put(
+                "profiles",
+                Profiles.encode(
+                        Collections.singletonList(
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT))));
+        f.data.put("active_profile", "me");
+        f.data.put("p.me.name", "Existing");
+        f.data.put("p.me.hidden", set("keep"));
         f.data.put("clock", false);
-        f.data.put("hidden", set("keep"));
         f.data.put("recent", "pkg:5");
         Prefs p = new Prefs(f);
         HashMap<String, Object> before = new HashMap<>(f.data);
@@ -939,8 +1055,37 @@ public class BackupFormatTest {
         source.setCrashes("111");
         source.setAskedListings();
         source.setLastSeenVersion("0.8.3");
+        source.setPinHash("me", "never-backed-up");
+        Profiles.Profile kid =
+                new Profiles.Profile(
+                        "kid1",
+                        "Kids",
+                        Profiles.Kind.KID,
+                        "kid-order",
+                        set("kid-hidden"),
+                        "f|Fun|a",
+                        "content",
+                        "compact",
+                        7,
+                        "Kid greeting");
+        assertTrue(source.createProfile(kid));
+        source.setActiveProfile("kid1");
+        source.setName("Kid greeting");
+        source.setOrderAndHidden("kid-order", set("kid-hidden"));
+        source.setFolders("fun|Fun|a");
+        source.setHomeStyle("content");
+        source.setLayoutSize("compact");
+        source.setWallpaper(7);
+        source.setKidAllowed(set("one", "two"));
+        source.setLockedApps(set("one"));
+        source.setPinHash("kid1", "kid-pin-never-backed-up");
+        source.setActiveProfile("me");
 
         Map<String, Object> collected = BackupFormat.collect(source.backupMap());
+        assertFalse(collected.containsKey("p.me.pin_hash"));
+        assertFalse(collected.containsKey("p.kid1.pin_hash"));
+        assertTrue(collected.containsKey("p.kid1.order"));
+        assertTrue(collected.containsKey("p.kid1.kid_allowed"));
         collected.put("photo", Boolean.FALSE);
         Map<String, Object> decoded =
                 BackupFormat.decodeSettings(BackupFormat.encodeSettings(collected));
@@ -977,5 +1122,49 @@ public class BackupFormatTest {
         assertEquals("excluded weather cache untouched", "", dest.weatherJson());
         assertEquals("excluded pinned city untouched", "", dest.placePinned());
         assertEquals("excluded seen version untouched", "", dest.lastSeenVersion());
+        assertEquals("PIN hashes never restored", "", dest.pinHash("me"));
+        assertEquals("kid PIN never restored", "", dest.pinHash("kid1"));
+        Profiles.Profile restoredKid = Profiles.find(dest.profiles(), "kid1");
+        assertEquals("kid1", restoredKid.id);
+        assertEquals("Kids", restoredKid.name);
+        assertEquals(Profiles.Kind.KID, restoredKid.kind);
+        assertEquals("me", dest.activeProfile());
+        assertEquals("Alex ✓", dest.name());
+        dest.setActiveProfile("kid1");
+        assertEquals("kid1", dest.activeProfile());
+        assertEquals("kid-order", dest.order());
+        assertEquals(set("kid-hidden"), dest.hidden());
+        assertEquals("fun|Fun|a", dest.folders());
+        assertEquals("content", dest.homeStyle());
+        assertEquals("compact", dest.layoutSize());
+        assertEquals(7, dest.wallpaper());
+        assertEquals("Kid greeting", dest.name());
+        assertEquals(set("one", "two"), dest.kidAllowed());
+        assertEquals(set("one"), dest.lockedApps());
+        dest.setActiveProfile("me");
+        assertEquals("Alex ✓", dest.name());
+    }
+
+    @Test
+    public void legacySchemaThreeBackupRestoresIntoActiveProfileNamespace() throws Exception {
+        Map<String, Object> legacy = new TreeMap<>();
+        legacy.put("name", "Old name");
+        legacy.put("hidden", set("old.pkg"));
+        legacy.put("home_layout", "a:old");
+        legacy.put("wallpaper", 4);
+        legacy.put("clock", false);
+        String text = BackupFormat.encodeSettings(legacy);
+        Map<String, Object> decoded = BackupFormat.decodeSettings(text);
+        FakePrefs destPrefs = new FakePrefs();
+        Prefs dest = new Prefs(destPrefs);
+        dest.restoreSettings(decoded);
+        assertEquals("Old name", dest.name());
+        assertEquals(set("old.pkg"), dest.hidden());
+        assertEquals("a:old", dest.homeLayout());
+        assertEquals(4, dest.wallpaper());
+        assertFalse(dest.clock());
+        assertEquals("Old name", destPrefs.getString("p.me.name", ""));
+        assertFalse(destPrefs.contains("name"));
+        assertEquals(Prefs.SCHEMA, destPrefs.getInt("v", 0));
     }
 }

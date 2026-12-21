@@ -60,9 +60,9 @@ public class PrefsTest {
         assertEquals(Prefs.GLASS_MEDIUM, p.glassStrength());
         p.setGlassStrength(Prefs.GLASS_DEEP);
         assertEquals(Prefs.GLASS_DEEP, p.glassStrength());
-        f.data.put("glass_strength", 42);
+        f.data.put("p.me.glass_strength", 42);
         assertEquals(Prefs.GLASS_DEEP, p.glassStrength());
-        f.data.put("glass_strength", -3);
+        f.data.put("p.me.glass_strength", -3);
         assertEquals(Prefs.GLASS_SOFT, p.glassStrength());
     }
 
@@ -70,9 +70,9 @@ public class PrefsTest {
     public void postersModeIsClamped() {
         FakePrefs f = new FakePrefs();
         Prefs p = new Prefs(f);
-        f.data.put("posters", 99);
+        f.data.put("p.me.posters", 99);
         assertEquals(Prefs.POSTERS_ANY, p.postersMode());
-        f.data.put("posters", -5);
+        f.data.put("p.me.posters", -5);
         assertEquals(Prefs.POSTERS_OFF, p.postersMode());
     }
 
@@ -85,8 +85,11 @@ public class PrefsTest {
         new Prefs(f);
         assertFalse(f.contains("silver_default"));
         assertFalse(f.contains("scene_app_packages"));
-        assertEquals("user data untouched", "Sam", f.getString("name", ""));
+        assertEquals("user data untouched", "Sam", f.getString("p.me.name", ""));
+        assertFalse(f.contains("name"));
         assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
+        assertEquals("me", f.getString("active_profile", ""));
+        assertEquals("Me", new Prefs(f).profiles().get(0).name);
     }
 
     @Test
@@ -223,10 +226,13 @@ public class PrefsTest {
         f.data.put("folders", folders);
         new Prefs(f);
         assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
-        assertEquals("a:a\nf:f\na:b", f.getString("home_layout", ""));
-        assertEquals("order untouched", "a,h,x,b", f.getString("order", ""));
-        assertEquals(Collections.singleton("h"), f.getStringSet("hidden", Collections.emptySet()));
-        assertEquals("folders untouched", folders, f.getString("folders", ""));
+        assertEquals("a:a\nf:f\na:b", f.getString("p.me.home_layout", ""));
+        assertEquals("order untouched", "a,h,x,b", f.getString("p.me.order", ""));
+        assertEquals(
+                Collections.singleton("h"), f.getStringSet("p.me.hidden", Collections.emptySet()));
+        assertEquals("folders untouched", folders, f.getString("p.me.folders", ""));
+        assertFalse(f.contains("home_layout"));
+        assertFalse(f.contains("order"));
     }
 
     @Test
@@ -236,20 +242,20 @@ public class PrefsTest {
         existing.data.put("order", "a");
         existing.data.put("home_layout", "f:saved");
         new Prefs(existing);
-        assertEquals("f:saved", existing.getString("home_layout", ""));
+        assertEquals("f:saved", existing.getString("p.me.home_layout", ""));
 
         FakePrefs noOrder = new FakePrefs();
         noOrder.data.put("v", 2);
         new Prefs(noOrder);
         assertEquals(Prefs.SCHEMA, noOrder.getInt("v", 0));
-        assertEquals("", noOrder.getString("home_layout", ""));
+        assertEquals("", noOrder.getString("p.me.home_layout", ""));
         assertEquals("continue,apps", new Prefs(noOrder).homeRows());
 
         FakePrefs emptyOrder = new FakePrefs();
         emptyOrder.data.put("v", 2);
         emptyOrder.data.put("order", "");
         new Prefs(emptyOrder);
-        assertEquals("", emptyOrder.getString("home_layout", ""));
+        assertEquals("", emptyOrder.getString("p.me.home_layout", ""));
         assertEquals(Prefs.SCHEMA, emptyOrder.getInt("v", 0));
 
         FakePrefs badFolders = new FakePrefs();
@@ -257,7 +263,7 @@ public class PrefsTest {
         badFolders.data.put("order", "a,z,,b");
         badFolders.data.put("folders", "bad%ZZ|Bad|x\nok|Good|z");
         new Prefs(badFolders);
-        assertEquals("a:a\nf:ok\na:b", badFolders.getString("home_layout", ""));
+        assertEquals("a:a\nf:ok\na:b", badFolders.getString("p.me.home_layout", ""));
     }
 
     @Test
@@ -268,7 +274,7 @@ public class PrefsTest {
         new Prefs(f);
         assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
         assertFalse(f.contains("home_rows"));
-        assertEquals(2, f.getInt("home_layout_rows", 0));
+        assertEquals(2, f.getInt("p.me.home_layout_rows", 0));
         Prefs p = new Prefs(f);
         assertEquals("new default rows string", "continue,apps", p.homeRows());
         assertEquals(2, p.homeLayoutRows());
@@ -321,7 +327,9 @@ public class PrefsTest {
         existing.data.put("v", Prefs.SCHEMA);
         existing.data.put("setup_done", true);
         Prefs upgraded = new Prefs(existing);
-        assertTrue("existing install with no last_seen_version is prior state", upgraded.hasPriorState());
+        assertTrue(
+                "existing install with no last_seen_version is prior state",
+                upgraded.hasPriorState());
         assertFalse(existing.contains("fresh_install"));
         assertEquals("", upgraded.lastSeenVersion());
 
@@ -340,7 +348,9 @@ public class PrefsTest {
         assertTrue(p.commitRestore(values, "txn-123"));
         assertEquals("txn-123", p.restoreTransaction());
         assertEquals("Ada", p.name());
-        assertFalse("restore_txn never appears in backup collection", BackupFormat.collect(p.backupMap()).containsKey("restore_txn"));
+        assertFalse(
+                "restore_txn never appears in backup collection",
+                BackupFormat.collect(p.backupMap()).containsKey("restore_txn"));
         // Generic restoreSettings does not touch the excluded transaction key.
         p.restoreSettings(new HashMap<>());
         assertEquals("txn-123", p.restoreTransaction());
@@ -372,5 +382,275 @@ public class PrefsTest {
         } catch (IllegalArgumentException expected) {
         }
         assertEquals(before, f.data);
+    }
+
+    @Test
+    public void schemaFourMigrationNamespacesPersonalisationAndKeepsGlobals() {
+        FakePrefs f = new FakePrefs();
+        f.data.put("v", 3);
+        f.data.put("order", "a,b");
+        f.data.put("hidden", new HashSet<>(Arrays.asList("h", "j")));
+        f.data.put("folders", "fun|Fun % 100\nline|a,b");
+        f.data.put("home_layout", "a:a\nf:fun\na:b");
+        f.data.put("home_layout_rows", 2);
+        f.data.put("home_rows", "recent,apps");
+        f.data.put("home_style", "content");
+        f.data.put("layout_size", "cozy");
+        f.data.put("wallpaper", 3);
+        f.data.put("look", "oled");
+        f.data.put("tile_shape", "squircle");
+        f.data.put("app_names", "a|Alpha");
+        f.data.put("widget_order", "weather,upnext");
+        f.data.put("widget_off", "music");
+        f.data.put("posters", 2);
+        f.data.put("now_playing_chip", false);
+        f.data.put("apps_below", false);
+        f.data.put("apps_sort", "az");
+        f.data.put("glass", false);
+        f.data.put("glass_strength", 2);
+        f.data.put("name", "Alex");
+        f.data.put("calm", false);
+        // Globals stay at the base keys.
+        f.data.put("perf", 2);
+        f.data.put("motion", false);
+        f.data.put("sound", false);
+        f.data.put("offline", true);
+        f.data.put("weather", true);
+        f.data.put("recent", "pkg:1");
+        f.data.put("crashes", "123");
+        f.data.put("setup_done", true);
+        f.data.put("setup_step", 4);
+        f.data.put("photo", true);
+        f.data.put("last_seen_version", "0.9.1");
+        f.data.put("weather_json", "{}");
+        f.data.put("place_pinned", "{\"c\":\"x\"}");
+        Prefs p = new Prefs(f);
+        assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
+        assertEquals("me", f.getString("active_profile", ""));
+        assertEquals("me", p.activeProfile());
+        assertEquals(Profiles.Kind.ADULT, p.currentProfile().kind);
+        assertEquals("Me", p.currentProfile().name);
+        Profiles.Profile seeded = Profiles.find(p.profiles(), "me");
+        assertEquals("Alex", seeded.greeting);
+        assertEquals("a,b", seeded.order);
+        for (String key : ProfileKeys.PERSONAL_KEYS) {
+            assertTrue(key, f.contains("p.me." + key));
+            assertFalse("base key removed: " + key, f.contains(key));
+        }
+        assertEquals("a,b", f.getString("p.me.order", ""));
+        assertEquals(
+                new HashSet<>(Arrays.asList("h", "j")),
+                f.getStringSet("p.me.hidden", Collections.emptySet()));
+        assertEquals("fun|Fun % 100\nline|a,b", f.getString("p.me.folders", ""));
+        assertEquals("a:a\nf:fun\na:b", f.getString("p.me.home_layout", ""));
+        assertEquals(2, f.getInt("p.me.home_layout_rows", 0));
+        assertEquals("recent,apps", f.getString("p.me.home_rows", ""));
+        assertEquals("content", f.getString("p.me.home_style", ""));
+        assertEquals("cozy", f.getString("p.me.layout_size", ""));
+        assertEquals(3, f.getInt("p.me.wallpaper", 0));
+        assertEquals("oled", f.getString("p.me.look", ""));
+        assertEquals("squircle", f.getString("p.me.tile_shape", ""));
+        assertEquals("a|Alpha", f.getString("p.me.app_names", ""));
+        assertEquals("weather,upnext", f.getString("p.me.widget_order", ""));
+        assertEquals("music", f.getString("p.me.widget_off", ""));
+        assertEquals(2, f.getInt("p.me.posters", 0));
+        assertFalse(f.getBoolean("p.me.now_playing_chip", true));
+        assertFalse(f.getBoolean("p.me.apps_below", true));
+        assertEquals("az", f.getString("p.me.apps_sort", ""));
+        assertFalse(f.getBoolean("p.me.glass", true));
+        assertEquals(2, f.getInt("p.me.glass_strength", 0));
+        assertEquals("Alex", f.getString("p.me.name", ""));
+        assertFalse(f.getBoolean("p.me.calm", true));
+        // Accessors resolve the active namespace transparently.
+        assertEquals("Alex", p.name());
+        assertEquals("az", p.appsSort());
+        assertFalse(p.glass());
+        assertFalse(p.calm());
+        assertEquals("recent,apps", p.homeRows());
+        // Globals are untouched and still read from their own keys.
+        assertEquals(2, f.getInt("perf", 0));
+        assertFalse(p.motion());
+        assertTrue(p.offline() && p.weather());
+        assertEquals("pkg:1", p.recent());
+        assertEquals("123", p.crashes());
+        assertTrue(p.setupDone());
+        assertEquals(4, p.setupStep());
+        assertTrue(p.hasPhoto());
+        assertEquals("0.9.1", p.lastSeenVersion());
+        assertEquals("{}", p.weatherJson());
+        assertEquals("{\"c\":\"x\"}", p.placePinned());
+        // A second Prefs sees schema 4 and changes nothing (idempotent).
+        HashMap<String, Object> before = new HashMap<>(f.data);
+        Prefs again = new Prefs(f);
+        assertEquals(before, f.data);
+        assertEquals("Alex", again.name());
+    }
+
+    @Test
+    public void freshInstallSeedsDefaultMeProfileCleanly() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        assertEquals(Prefs.SCHEMA, f.getInt("v", 0));
+        assertEquals("me", f.getString("active_profile", ""));
+        List<Profiles.Profile> list = p.profiles();
+        assertEquals(1, list.size());
+        assertEquals("me", list.get(0).id);
+        assertEquals("Me", list.get(0).name);
+        assertEquals(Profiles.Kind.ADULT, list.get(0).kind);
+        assertEquals("me", p.activeProfile());
+        assertEquals("Me", p.currentProfile().name);
+        assertEquals("", p.name());
+        assertEquals(Prefs.DEFAULT_WALLPAPER, p.wallpaper());
+        assertTrue(p.hidden().isEmpty());
+    }
+
+    @Test
+    public void malformedProfileRegistryFallsBackWithoutWipingPerProfileKeys() {
+        FakePrefs f = new FakePrefs();
+        f.data.put("v", Prefs.SCHEMA);
+        f.data.put("profiles", "garbage\nkid|Kid|kid|||widgets|comfortable|0|");
+        f.data.put("active_profile", "ghost\n");
+        f.data.put("p.me.order", "kept,order");
+        f.data.put("p.me.wallpaper", 2);
+        f.data.put("p.kid.order", "kid-order");
+        Prefs p = new Prefs(f);
+        assertEquals("me", p.activeProfile());
+        assertEquals(Profiles.Kind.ADULT, p.currentProfile().kind);
+        assertEquals("me", p.profiles().get(0).id);
+        assertEquals("kept,order", p.order());
+        assertEquals(2, p.wallpaper());
+        assertTrue(f.contains("p.me.order"));
+        assertTrue(f.contains("p.kid.order"));
+        assertEquals("kid-order", f.getString("p.kid.order", ""));
+        assertEquals(
+                "raw registry is not overwritten",
+                "garbage\nkid|Kid|kid|||widgets|comfortable|0|",
+                f.getString("profiles", ""));
+        f.data.put("active_profile", "missing-id");
+        assertEquals("me", p.activeProfile());
+    }
+
+    @Test
+    public void profileApiIsolatesSettingsAndGuardsLastAdult() {
+        Prefs p = new Prefs(new FakePrefs());
+        p.setName("Dad");
+        p.setOrderAndHidden("a,b", new HashSet<>(Arrays.asList("c")));
+        p.setWallpaper(4);
+        p.setLook("oled");
+        p.setAppsBelow(false);
+        p.setNowPlayingChip(false);
+        p.setGlassStrength(Prefs.GLASS_DEEP);
+        Profiles.Profile kid =
+                new Profiles.Profile(
+                        "kid",
+                        "Kids",
+                        Profiles.Kind.KID,
+                        "x",
+                        Collections.singleton("y"),
+                        "f|F|x",
+                        "content",
+                        "cozy",
+                        1,
+                        "Hi kids");
+        assertTrue(p.createProfile(kid));
+        assertFalse("duplicate id rejected", p.createProfile(kid));
+        assertFalse(
+                "invalid id rejected",
+                p.createProfile(new Profiles.Profile("Bad", "Bad", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        assertEquals("kid", p.activeProfile());
+        assertEquals("Hi kids", p.name());
+        assertEquals("x", p.order());
+        assertEquals(Collections.singleton("y"), p.hidden());
+        assertEquals(1, p.wallpaper());
+        assertEquals("original", p.look());
+        assertTrue("default for new profile", p.appsBelow());
+        assertTrue(p.nowPlayingChip());
+        assertEquals(Prefs.GLASS_MEDIUM, p.glassStrength());
+        p.setWallpaper(6);
+        p.setName("Kid greeting");
+        p.setActiveProfile("me");
+        assertEquals("Dad", p.name());
+        assertEquals("a,b", p.order());
+        assertEquals(4, p.wallpaper());
+        assertEquals("oled", p.look());
+        assertFalse(p.appsBelow());
+        p.setActiveProfile("kid");
+        assertEquals("Kid greeting", p.name());
+        assertEquals(6, p.wallpaper());
+        p.setActiveProfile("not-there");
+        assertEquals("still kid", "kid", p.activeProfile());
+        // Last adult cannot be demoted or deleted.
+        Profiles.Profile kidNow = Profiles.find(p.profiles(), "kid");
+        assertFalse(p.updateProfile(new Profiles.Profile("me", "Me", Profiles.Kind.KID)));
+        assertFalse(p.deleteProfile("me"));
+        assertTrue(p.deleteProfile("kid"));
+        assertEquals(1, p.profiles().size());
+        assertEquals("me", p.profiles().get(0).id);
+        assertFalse("active deleted fallback never leaves no adult", p.deleteProfile("me"));
+        assertTrue(p.updateProfile(new Profiles.Profile("me", "Renamed", Profiles.Kind.ADULT)));
+        assertEquals("Renamed", p.currentProfile().name);
+        assertNotNull(kidNow);
+    }
+
+    @Test
+    public void deletingProfileClearsItsNamespacedKeysAndFallsBackActive() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        Profiles.Profile alex = new Profiles.Profile("alex", "Alex", Profiles.Kind.ADULT);
+        assertTrue(p.createProfile(alex));
+        p.setActiveProfile("alex");
+        p.setName("Alex greeting");
+        p.setOrderAndHidden("p,q", Collections.singleton("r"));
+        p.setKidAllowed("alex", Collections.singleton("com.allowed"));
+        p.setLockedApps("alex", Collections.singleton("com.locked"));
+        p.setPinHash("alex", "pbkdf2-sha256$10000$aa$bb");
+        assertTrue(f.contains("p.alex.pin_hash"));
+        assertTrue(p.deleteProfile("alex"));
+        assertEquals("me", p.activeProfile());
+        assertNull(Profiles.find(p.profiles(), "alex"));
+        for (String key : new ArrayList<>(f.data.keySet()))
+            assertFalse(key, key.startsWith("p.alex."));
+        assertEquals("", p.name());
+    }
+
+    @Test
+    public void kidAllowedLockedAndPinStorageValidateAndPinIsNotBackedUp() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        p.setKidAllowed(new HashSet<>(Arrays.asList("com.a", "com.b", "bad\npkg", "", null)));
+        assertEquals(new HashSet<>(Arrays.asList("com.a", "com.b")), p.kidAllowed());
+        assertEquals(
+                new HashSet<>(Arrays.asList("com.a", "com.b")),
+                f.getStringSet("p.me.kid_allowed", Collections.emptySet()));
+        Set<String> copy = p.kidAllowed();
+        copy.add("com.z");
+        assertEquals(2, p.kidAllowed().size());
+        p.setLockedApps(new HashSet<>(Arrays.asList("com.a", "bad\npkg")));
+        assertEquals(Collections.singleton("com.a"), p.lockedApps());
+        assertEquals(
+                Collections.singleton("com.a"),
+                f.getStringSet("p.me.locked", Collections.emptySet()));
+        p.setPinHash("pbkdf2-sha256$10000$aa$bb");
+        assertEquals("pbkdf2-sha256$10000$aa$bb", p.pinHash());
+        assertEquals("pbkdf2-sha256$10000$aa$bb", f.getString("p.me.pin_hash", ""));
+        assertTrue(p.kidAllowed("Bad").isEmpty());
+        assertTrue(p.lockedApps("bad.id").isEmpty());
+        assertEquals("", p.pinHash(null));
+        p.setKidAllowed("Bad", Collections.singleton("com.x"));
+        p.setLockedApps("Bad", Collections.singleton("com.x"));
+        p.setPinHash("Bad", "x");
+        assertFalse(f.contains("p.Bad.kid_allowed"));
+        p.setPinHash(null);
+        assertEquals("", p.pinHash());
+        assertFalse(f.contains("p.me.pin_hash"));
+        p.setPinHash("secret-hash");
+        Map<String, Object> backup = BackupFormat.collect(p.backupMap());
+        assertFalse("PIN hashes never enter backups", backup.containsKey("p.me.pin_hash"));
+        assertTrue(backup.containsKey("profiles"));
+        assertTrue(backup.containsKey("active_profile"));
+        assertTrue(backup.containsKey("p.me.kid_allowed"));
+        assertTrue(backup.containsKey("p.me.locked"));
+        assertNull(BackupFormat.kindOf("p.me.pin_hash"));
     }
 }

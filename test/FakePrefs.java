@@ -94,6 +94,7 @@ class FakePrefs implements SharedPreferences {
 
             @Override
             public Editor remove(String k) {
+                pending.remove(k);
                 removed.add(k);
                 return this;
             }

@@ -25,28 +25,30 @@ import java.util.TreeSet;
  *
  * <p><b>Included settings</b> (an explicit whitelist; keys not in the list are never written or
  * read): appearance (wallpaper, look, photo marker, glass strength, name, layout size, tile shape,
- * status icons, names on tiles, home style, All apps place, Home layout rows, Home layout,
- * folders, app names, Home rows, widgets order/off), all-apps order/hidden,
- * motion/sound/performance (flags,
+ * status icons, names on tiles, home style, All apps place, Home layout rows, Home layout, folders,
+ * app names, Home rows, widgets order/off), all-apps order/hidden, motion/sound/performance (flags,
  * performance, clock, Now Playing chip, calm), weather/city/temperature preferences (weather,
- * posters, offline, temperature unit), setup progress (setup_done, setup_step) and the debug
- * preview width.
+ * posters, offline, temperature unit), setup progress (setup_done, setup_step), the debug preview
+ * width, and schema 4 profiles: the {@code profiles} registry, {@code active_profile}, and dynamic
+ * namespaced personalisation keys {@code p.<validId>.<profileKey>} (see {@link ProfileKeys},
+ * including kid_allowed and locked). Older v1 backups with the pre-schema-4 base keys are still
+ * accepted and restored into the active/default profile namespace.
  *
- * <p><b>Excluded</b>: PIN hashes (reserved; none exist in v1), signing keys (never in prefs),
- * recent apps ({@code recent}), weather/city caches ({@code weather_json}, {@code weather_key},
- * {@code weather_at}, {@code place_pinned}), crash guard times ({@code crashes}), raw permission
- * grants and the permission-prompt flag ({@code asked_listings}), the schema marker and legacy
- * keys ({@code v}, {@code silver_default}, {@code scene_app_packages}), the What's new bookkeeping
- * ({@code last_seen_version}) and any unknown/future key. A crafted backup containing one is
- * rejected before anything is applied.
+ * <p><b>Excluded</b>: all PIN hashes ({@code pin_hash} and any {@code p.*.pin*}), signing keys
+ * (never in prefs), recent apps ({@code recent}), weather/city caches ({@code weather_json}, {@code
+ * weather_key}, {@code weather_at}, {@code place_pinned}), crash guard times ({@code crashes}), raw
+ * permission grants and the permission-prompt flag ({@code asked_listings}), the schema marker and
+ * legacy keys ({@code v}, {@code silver_default}, {@code scene_app_packages}), the What's new
+ * bookkeeping ({@code last_seen_version}), profile-prefix malformed/unknown keys and any
+ * unknown/future key. A crafted backup containing one is rejected before anything is applied.
  *
  * <p><b>Canonical settings text</b>: one {@code key=type:value} line per setting, sorted by key,
- * newline separated. Values are UTF-8 percent-encoded (uppercase hex; unreserved characters
- * {@code A-Za-z0-9._-~} literal), so newlines, {@code =}, {@code %} and Unicode are safe. A string
- * set is {@code S:<count>:<element>,...} with elements sorted and each element percent-encoded
- * (commas therefore cannot occur inside an element). The text is capped at 64 KB; non-empty text
- * must end with one newline and keys must be in ascending order. Duplicate keys, unknown keys, the
- * wrong type, malformed escapes and non-canonical encodings are rejected.
+ * newline separated. Values are UTF-8 percent-encoded (uppercase hex; unreserved characters {@code
+ * A-Za-z0-9._-~} literal), so newlines, {@code =}, {@code %} and Unicode are safe. A string set is
+ * {@code S:<count>:<element>,...} with elements sorted and each element percent-encoded (commas
+ * therefore cannot occur inside an element). The text is capped at 64 KB; non-empty text must end
+ * with one newline and keys must be in ascending order. Duplicate keys, unknown keys, the wrong
+ * type, malformed escapes and non-canonical encodings are rejected.
  */
 final class BackupFormat {
     private BackupFormat() {}
@@ -101,10 +103,11 @@ final class BackupFormat {
         STRING_SET
     }
 
-    /** Every key a v1 backup may contain, and its required SharedPreferences type. */
+    /** Every key a v1 backup may contain, and its required preference value type. */
     private static final TreeMap<String, Kind> ALLOWED = new TreeMap<>();
 
     static {
+        ALLOWED.put("active_profile", Kind.STRING);
         ALLOWED.put("ambient", Kind.BOOLEAN);
         ALLOWED.put("app_names", Kind.STRING);
         ALLOWED.put("apps_below", Kind.BOOLEAN);
@@ -131,6 +134,7 @@ final class BackupFormat {
         ALLOWED.put("photo", Kind.BOOLEAN);
         ALLOWED.put("posters", Kind.INTEGER);
         ALLOWED.put("preview_width", Kind.INTEGER);
+        ALLOWED.put("profiles", Kind.STRING);
         ALLOWED.put("setup_done", Kind.BOOLEAN);
         ALLOWED.put("setup_step", Kind.INTEGER);
         ALLOWED.put("sound", Kind.BOOLEAN);
@@ -149,11 +153,29 @@ final class BackupFormat {
     }
 
     static boolean allowedKey(String key) {
-        return key != null && ALLOWED.containsKey(key);
+        return key != null && kindOf(key) != null;
     }
 
     static Kind kindOf(String key) {
-        return key == null ? null : ALLOWED.get(key);
+        if (key == null) return null;
+        Kind fixed = ALLOWED.get(key);
+        if (fixed != null) return fixed;
+        String base = ProfileKeys.baseOf(key);
+        if (base == null || !ProfileKeys.isBackupBase(base)) return null;
+        ProfileKeys.Type type = ProfileKeys.typeOf(base);
+        if (type == null) return null;
+        switch (type) {
+            case BOOLEAN:
+                return Kind.BOOLEAN;
+            case INTEGER:
+                return Kind.INTEGER;
+            case STRING:
+                return Kind.STRING;
+            case STRING_SET:
+                return Kind.STRING_SET;
+            default:
+                return null;
+        }
     }
 
     private static boolean matches(Kind kind, Object value) {
@@ -177,12 +199,13 @@ final class BackupFormat {
     static Map<String, Object> collect(Map<String, ?> all) {
         TreeMap<String, Object> out = new TreeMap<>();
         if (all == null) return out;
-        for (Map.Entry<String, Kind> e : ALLOWED.entrySet()) {
+        for (Map.Entry<String, ?> e : all.entrySet()) {
             String key = e.getKey();
-            if (!all.containsKey(key)) continue;
-            Object value = all.get(key);
-            if (!matches(e.getValue(), value)) continue;
-            if (e.getValue() == Kind.STRING_SET) {
+            Kind kind = kindOf(key);
+            if (kind == null) continue;
+            Object value = e.getValue();
+            if (!matches(kind, value)) continue;
+            if (kind == Kind.STRING_SET) {
                 HashSet<String> copy = new HashSet<>();
                 for (Object item : (Set<?>) value) copy.add((String) item);
                 value = copy;
@@ -198,7 +221,10 @@ final class BackupFormat {
         return (c >= 'A' && c <= 'Z')
                 || (c >= 'a' && c <= 'z')
                 || (c >= '0' && c <= '9')
-                || c == '.' || c == '_' || c == '-' || c == '~';
+                || c == '.'
+                || c == '_'
+                || c == '-'
+                || c == '~';
     }
 
     private static String utf8(String value) throws Invalid {
@@ -333,13 +359,12 @@ final class BackupFormat {
         for (Map.Entry<String, ?> e : settings.entrySet()) {
             String key = e.getKey();
             Kind kind = kindOf(key);
-            if (kind == null || !matches(kind, e.getValue()))
-                throw new Invalid(ERROR_INVALID);
+            if (kind == null || !matches(kind, e.getValue())) throw new Invalid(ERROR_INVALID);
         }
         StringBuilder out = new StringBuilder();
         for (Map.Entry<String, Object> e : new TreeMap<String, Object>(settings).entrySet()) {
             String key = e.getKey();
-            Kind kind = ALLOWED.get(key);
+            Kind kind = kindOf(key);
             out.append(key).append('=').append(encodeValue(kind, e.getValue())).append('\n');
             if (out.length() > MAX_PREFS_BYTES) throw new Invalid(ERROR_TOO_LARGE);
         }
@@ -364,14 +389,15 @@ final class BackupFormat {
             int eq = line.indexOf('=');
             if (eq <= 0) throw new Invalid(ERROR_INVALID);
             String key = line.substring(0, eq);
-            Kind kind = ALLOWED.get(key);
+            Kind kind = kindOf(key);
             if (kind == null) throw new Invalid(ERROR_INVALID);
             if (previousKey != null && key.compareTo(previousKey) <= 0)
                 throw new Invalid(ERROR_INVALID);
             previousKey = key;
             String value = line.substring(eq + 1);
-            if (value.length() < 2 || value.charAt(1) != ':' || value.charAt(0) != typeTag(kind).charAt(0))
-                throw new Invalid(ERROR_INVALID);
+            if (value.length() < 2
+                    || value.charAt(1) != ':'
+                    || value.charAt(0) != typeTag(kind).charAt(0)) throw new Invalid(ERROR_INVALID);
             String rest = value.substring(2);
             Object parsed;
             switch (kind) {
@@ -441,8 +467,10 @@ final class BackupFormat {
     }
 
     static void validateManifest(Manifest manifest) throws Invalid {
-        if (manifest == null || manifest.format != FORMAT || manifest.schema <= 0 || manifest.app == null)
-            throw new Invalid(ERROR_INVALID);
+        if (manifest == null
+                || manifest.format != FORMAT
+                || manifest.schema <= 0
+                || manifest.app == null) throw new Invalid(ERROR_INVALID);
         if (manifest.app.length() > 256) throw new Invalid(ERROR_INVALID);
         if (manifest.assets.size() > MAX_ENTRIES - 2) throw new Invalid(ERROR_INVALID);
         HashSet<String> seen = new HashSet<>();
@@ -453,8 +481,8 @@ final class BackupFormat {
 
     /**
      * Parses and strictly validates a canonical manifest: one trailing newline, lines in the order
-     * format, app, schema, then sorted asset entries. A newer format is rejected with
-     * {@link #ERROR_NEWER}.
+     * format, app, schema, then sorted asset entries. A newer format is rejected with {@link
+     * #ERROR_NEWER}.
      */
     static Manifest parseManifest(String text) throws Invalid {
         if (text == null || text.isEmpty() || text.length() > MAX_MANIFEST_BYTES)
@@ -478,8 +506,7 @@ final class BackupFormat {
                 case "format":
                     if (expected != 0) throw new Invalid(ERROR_INVALID);
                     format = parseNonNegative(value);
-                    if (!Integer.toString(format).equals(value))
-                        throw new Invalid(ERROR_INVALID);
+                    if (!Integer.toString(format).equals(value)) throw new Invalid(ERROR_INVALID);
                     if (format > FORMAT) throw new Invalid(ERROR_NEWER, true);
                     if (format != FORMAT) throw new Invalid(ERROR_INVALID);
                     expected = 1;
@@ -510,8 +537,7 @@ final class BackupFormat {
             }
             start = end + 1;
         }
-        if (format != FORMAT || app == null || schema <= 0)
-            throw new Invalid(ERROR_INVALID);
+        if (format != FORMAT || app == null || schema <= 0) throw new Invalid(ERROR_INVALID);
         if (assets.size() > MAX_ENTRIES - 2) throw new Invalid(ERROR_INVALID);
         ArrayList<String> list = new ArrayList<>(assets);
         return new Manifest(FORMAT, app, schema, list);
