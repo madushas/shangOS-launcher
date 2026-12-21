@@ -35,7 +35,27 @@ public class ProfilesTest {
     @Test
     public void codecRoundTripsEscapingNewlinesAndUnicode() {
         Set<String> hidden =
-                new LinkedHashSet<>(Arrays.asList("com.pkg,one", "line\nbreak", "p%z|q", "✓ 日本"));
+                new LinkedHashSet<>(Arrays.asList("com.pkg.one", "com.pkg_2", "org.example.a1"));
+        assertEquals(
+                0,
+                new Profiles.Profile(
+                                "kid",
+                                "Kid",
+                                Profiles.Kind.KID,
+                                "",
+                                new LinkedHashSet<>(
+                                        Arrays.asList(
+                                                "com.pkg,one",
+                                                "line\nbreak",
+                                                "p%z|q",
+                                                "✓ 日本",
+                                                "single")),
+                                "",
+                                null,
+                                null,
+                                0,
+                                "")
+                        .hidden.size());
         Profiles.Profile kid =
                 new Profiles.Profile(
                         "kid-1",
@@ -101,6 +121,66 @@ public class ProfilesTest {
         assertEquals(Profiles.MAX_PROFILES, limit.size());
         assertEquals("p0", limit.get(0).id);
         assertEquals("p0", Profiles.encode(over).split("\n")[0].split("\\|")[0]);
+        // Raw text with > MAX_PROFILES valid encoded records is capped at the first 8.
+        StringBuilder rawMany = new StringBuilder("me|Me|adult||||widgets|comfortable|0|");
+        for (int i = 1; i <= Profiles.MAX_PROFILES + 2; i++)
+            rawMany.append("\np")
+                    .append(i)
+                    .append("|P")
+                    .append(i)
+                    .append("|kid||||widgets|comfortable|0|");
+        ArrayList<Profiles.Profile> rawParsed = Profiles.parse(rawMany.toString());
+        assertEquals(Profiles.MAX_PROFILES, rawParsed.size());
+        assertEquals("me", rawParsed.get(0).id);
+        assertFalse(Profiles.isCanonical(rawMany.toString()));
+        assertFalse(Profiles.isCanonical(duplicate));
+        String canonical =
+                Profiles.encode(
+                        Arrays.asList(
+                                profile("me", "Me", Profiles.Kind.ADULT),
+                                profile("kid", "Kid", Profiles.Kind.KID)));
+        assertTrue(Profiles.isCanonical(canonical));
+        assertFalse(Profiles.isCanonical(""));
+        assertFalse(Profiles.isCanonical(null));
+        assertFalse(Profiles.isCanonical("garbage"));
+    }
+
+    @Test
+    public void nullKindFailsClosedAndWithKindDoesNotPromote() {
+        Profiles.Profile unknown = new Profiles.Profile("kid", "Kid", null);
+        assertEquals(Profiles.Kind.KID, unknown.kind);
+        assertEquals(Profiles.Kind.KID, unknown.withKind(null).kind);
+        assertEquals(Profiles.Kind.KID, unknown.withKind(Profiles.Kind.KID).kind);
+        Profiles.Profile adult = profile("me", "Me", Profiles.Kind.ADULT);
+        assertEquals(Profiles.Kind.ADULT, adult.withKind(null).kind);
+        assertEquals(Profiles.Kind.KID, adult.withKind(Profiles.Kind.KID).kind);
+    }
+
+    @Test
+    public void packageValidationIsStrict() {
+        for (String pkg :
+                new String[] {"com.a", "com.example.app", "a.b", "org.example_a1.App2", "A.B"})
+            assertTrue(pkg, Profiles.validPkg(pkg));
+        for (String pkg :
+                new String[] {
+                    null,
+                    "",
+                    "a",
+                    "single",
+                    "1com.a",
+                    "com.1a",
+                    "com..a",
+                    ".com.a",
+                    "com.a.",
+                    "com.a-b",
+                    "com.a,b",
+                    "com.a/b",
+                    "com.a?b",
+                    "com.a b",
+                    "com.a\nb",
+                    "com.a/evil",
+                    "com.a.evil" + new String(new char[260]).replace('\0', 'x')
+                }) assertFalse(String.valueOf(pkg), Profiles.validPkg(pkg));
     }
 
     @Test
@@ -127,14 +207,14 @@ public class ProfilesTest {
                         "Me",
                         Profiles.Kind.ADULT,
                         null,
-                        new HashSet<>(Arrays.asList(null, "", "ok", "bad\npkg")),
+                        new HashSet<>(Arrays.asList(null, "", "com.ok.app", "bad\npkg", "single")),
                         null,
                         "nonsense",
                         "huge",
                         -4,
                         "  Hi  ");
         assertEquals("", p.order);
-        assertEquals(Collections.singleton("ok"), p.hidden);
+        assertEquals(Collections.singleton("com.ok.app"), p.hidden);
         assertEquals("", p.folders);
         assertEquals(HomeStyle.WIDGETS, p.homeStyle);
         assertEquals("comfortable", p.layoutSize);
@@ -210,7 +290,7 @@ public class ProfilesTest {
                         "New",
                         Profiles.Kind.KID,
                         "a",
-                        Collections.singleton("x"),
+                        Collections.singleton("com.x.hidden"),
                         "f|F|a",
                         "content",
                         "cozy",

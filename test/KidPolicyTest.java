@@ -21,22 +21,32 @@ public class KidPolicyTest {
         List<String> all = Arrays.asList("com.a", "com.b", "com.hidden", "com.x", null, "com.a");
         Set<String> allowed =
                 new HashSet<>(Arrays.asList("com.a", "com.x", "com.hidden", "bad\npkg"));
+        Profiles.Profile adult = adult();
+        Profiles.Profile kidEmpty = kid(Collections.emptySet());
         assertEquals(
                 Arrays.asList("com.a", "com.b", "com.hidden", "com.x"),
-                KidPolicy.visibleApps(Profiles.Kind.ADULT, Collections.emptySet(), all));
+                KidPolicy.visibleApps(adult, Collections.emptySet(), all));
         assertEquals(
                 Arrays.asList("com.a", "com.hidden", "com.x"),
-                KidPolicy.visibleApps(Profiles.Kind.KID, allowed, all));
-        assertTrue(KidPolicy.visibleApps(Profiles.Kind.KID, Collections.emptySet(), all).isEmpty());
-        assertTrue(KidPolicy.visibleApps(Profiles.Kind.KID, null, all).isEmpty());
-        assertTrue(KidPolicy.visibleApps((Profiles.Kind) null, allowed, all).isEmpty());
-        assertTrue(KidPolicy.visibleApps(Profiles.Kind.ADULT, allowed, null).isEmpty());
+                KidPolicy.visibleApps(kidEmpty, allowed, all));
+        assertTrue(KidPolicy.visibleApps(kidEmpty, Collections.emptySet(), all).isEmpty());
+        assertTrue(KidPolicy.visibleApps(kidEmpty, null, all).isEmpty());
+        assertTrue(KidPolicy.visibleApps(null, allowed, all).isEmpty());
+        assertTrue(KidPolicy.visibleApps(adult, allowed, null).isEmpty());
+        assertTrue(
+                "null-kind profile fails closed to kid with no allowlist",
+                KidPolicy.visibleApps(
+                                new Profiles.Profile("x", "X", null), Collections.emptySet(), all)
+                        .isEmpty());
         Set<String> hidden = Collections.singleton("com.hidden");
+        Profiles.Profile kidHidden = kid(hidden);
         assertEquals(
-                Arrays.asList("com.a", "com.x"), KidPolicy.visibleApps(kid(hidden), allowed, all));
+                Arrays.asList("com.a", "com.x"), KidPolicy.visibleApps(kidHidden, allowed, all));
+        assertFalse(
+                "hidden allowed app never appears through visibleApps",
+                KidPolicy.visibleApps(kidHidden, allowed, all).contains("com.hidden"));
 
-        Profiles.Profile adult = adult();
-        Profiles.Profile kid = kid(hidden);
+        Profiles.Profile kid = kidHidden;
         assertTrue(KidPolicy.canLaunch(adult, "com.b", Collections.emptySet()));
         assertTrue(
                 "adults can open a hidden app",
@@ -99,6 +109,17 @@ public class KidPolicyTest {
         assertEquals("com.a", KidPolicy.packageOf("package:com.a"));
         assertEquals("com.a", KidPolicy.packageOf("android-app://com.a/watch?x=1"));
         assertEquals("com.a", KidPolicy.packageOf("android-app://com.a/"));
+        assertNull(KidPolicy.packageOf("package://com.a"));
+        assertNull(KidPolicy.packageOf("package:com.a/play"));
+        assertNull(KidPolicy.packageOf("package:com.a?x=1"));
+        assertNull(KidPolicy.packageOf("package:com.a#frag"));
+        assertNull(KidPolicy.packageOf("package:com.a bad"));
+        assertNull(KidPolicy.packageOf(" com.a"));
+        assertNull(KidPolicy.packageOf("com.a "));
+        assertNull(KidPolicy.packageOf("single"));
+        assertNull(KidPolicy.packageOf("com..a"));
+        assertNull(KidPolicy.packageOf("com.a-b"));
+        assertNull(KidPolicy.packageOf("com.a/b"));
         assertNull(KidPolicy.packageOf("https://example.com/watch"));
         assertNull(KidPolicy.packageOf("content://provider/item"));
         assertNull(KidPolicy.packageOf(""));
@@ -106,6 +127,7 @@ public class KidPolicyTest {
         assertTrue(KidPolicy.canLaunchUri(adult, "android-app://com.b/play", allowed));
         assertTrue(KidPolicy.canLaunchUri(kid, "android-app://com.a/play", allowed));
         assertTrue(KidPolicy.canLaunchUri(kid, "package:com.a", allowed));
+        assertFalse(KidPolicy.canLaunchUri(kid, "package://com.a", allowed));
         assertFalse(KidPolicy.canLaunchUri(kid, "android-app://com.b/play", allowed));
         assertFalse(KidPolicy.canLaunchUri(kid, "https://example.com", allowed));
         assertTrue(KidPolicy.canLaunchPackage(adult, "com.a", allowed));

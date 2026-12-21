@@ -12,9 +12,8 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * All saved settings, typed, with their defaults. The only class that knows the key names (CI
- * checks this). Settings live in one private file; {@link #SCHEMA} lets future versions migrate old
- * data instead of guessing. Schema 4 keeps personalisation per profile under {@code
+ * All saved settings, typed, with defaults, {@link #SCHEMA} migrations and backup restore. Only
+ * class with SharedPreferences and key names. Schema 4 keeps personalisation under {@code
  * p.<id>.<baseKey>} (see {@link ProfileKeys}); privacy, network, performance, setup, caches and the
  * shared photo stay global.
  */
@@ -454,16 +453,36 @@ final class Prefs {
 
     // ---- Profiles (schema 4; pure model/codec in Profiles) ----
     List<Profiles.Profile> profiles() {
-        return Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
+        String saved = sp.getString(ProfileKeys.PROFILES, "");
+        List<Profiles.Profile> hydrated = ProfileKeys.hydrate(sp.getAll(), Profiles.parse(saved));
+        String encoded = Profiles.encode(hydrated);
+        if (!encoded.equals(saved)) sp.edit().putString(ProfileKeys.PROFILES, encoded).apply();
+        return hydrated;
     }
 
     void saveProfiles(List<Profiles.Profile> profiles) {
-        sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(profiles)).apply();
+        boolean deliberate = Profiles.isValid(profiles);
+        String encoded = Profiles.encode(profiles);
+        SharedPreferences.Editor e = sp.edit().putString(ProfileKeys.PROFILES, encoded);
+        if (deliberate) {
+            List<Profiles.Profile> next = Profiles.parse(encoded);
+            List<Profiles.Profile> old = Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
+            for (Profiles.Profile p : old)
+                if (p != null && Profiles.find(next, p.id) == null) removeProfileKeys(e, p.id);
+        }
+        e.apply();
+    }
+
+    private void removeProfileKeys(SharedPreferences.Editor e, String id) {
+        String prefix = ProfileKeys.prefix(id);
+        Map<String, ?> all = sp.getAll();
+        if (all != null && prefix != null)
+            for (String key : all.keySet()) if (key.startsWith(prefix)) e.remove(key);
     }
 
     /** The active profile id; missing/invalid ids fall back to "me" or another adult. */
     String activeProfile() {
-        List<Profiles.Profile> list = profiles();
+        List<Profiles.Profile> list = Profiles.parse(sp.getString(ProfileKeys.PROFILES, ""));
         String saved = sp.getString(ProfileKeys.ACTIVE_PROFILE, "");
         if (Profiles.validId(saved) && Profiles.find(list, saved) != null) return saved;
         Profiles.Profile me = Profiles.find(list, Profiles.DEFAULT_ID);
@@ -493,31 +512,26 @@ final class Prefs {
         if (next.size() == list.size()) return false;
         SharedPreferences.Editor e =
                 sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
-        write(
-                new String[] {
-                    "order", "hidden", "folders", "home_style", "layout_size", "wallpaper", "name"
-                },
-                new Object[] {
-                    profile.order,
-                    profile.hidden,
-                    profile.folders,
-                    profile.homeStyle,
-                    profile.layoutSize,
-                    profile.wallpaper,
-                    profile.greeting
-                },
-                profile.id,
-                e);
+        writeProfile(e, profile);
         e.apply();
         return true;
     }
 
-    private static void write(
-            String[] bases, Object[] values, String id, SharedPreferences.Editor e) {
-        for (int i = 0; i < bases.length; i++) {
-            String key = ProfileKeys.key(id, bases[i]);
-            putTyped(e, key, values[i]);
-        }
+    private static void writeProfile(SharedPreferences.Editor e, Profiles.Profile profile) {
+        String[] bases = {
+            "order", "hidden", "folders", "home_style", "layout_size", "wallpaper", "name"
+        };
+        Object[] values = {
+            profile.order,
+            profile.hidden,
+            profile.folders,
+            profile.homeStyle,
+            profile.layoutSize,
+            profile.wallpaper,
+            profile.greeting
+        };
+        for (int i = 0; i < bases.length; i++)
+            putTyped(e, ProfileKeys.key(profile.id, bases[i]), values[i]);
     }
 
     boolean updateProfile(Profiles.Profile updated) {
@@ -528,7 +542,12 @@ final class Prefs {
         if (before.kind == Profiles.Kind.ADULT
                 && updated.kind == Profiles.Kind.KID
                 && Profiles.adultCount(list) <= 1) return false;
-        saveProfiles(Profiles.update(list, updated));
+        List<Profiles.Profile> next = Profiles.update(list, updated);
+        if (Profiles.find(next, updated.id) == null) return false;
+        SharedPreferences.Editor e =
+                sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
+        writeProfile(e, updated);
+        e.apply();
         return true;
     }
 
@@ -541,10 +560,7 @@ final class Prefs {
         if (next.size() == list.size()) return false;
         SharedPreferences.Editor e =
                 sp.edit().putString(ProfileKeys.PROFILES, Profiles.encode(next));
-        String prefix = ProfileKeys.prefix(id);
-        Map<String, ?> all = sp.getAll();
-        if (all != null && prefix != null)
-            for (String key : all.keySet()) if (key.startsWith(prefix)) e.remove(key);
+        removeProfileKeys(e, id);
         if (id.equals(sp.getString(ProfileKeys.ACTIVE_PROFILE, ""))) {
             String fallback = Profiles.DEFAULT_ID;
             Profiles.Profile me = Profiles.find(next, Profiles.DEFAULT_ID);
@@ -630,6 +646,7 @@ final class Prefs {
 
     // ---- Local backup/restore and What's new ----
     Map<String, Object> backupMap() {
+        profiles();
         HashMap<String, Object> out = new HashMap<>();
         Map<String, ?> all = sp.getAll();
         if (all != null)

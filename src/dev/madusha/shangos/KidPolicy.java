@@ -22,29 +22,24 @@ final class KidPolicy {
         return profile != null && profile.kind == Profiles.Kind.KID;
     }
 
+    /**
+     * The only visibility path: ADULT sees every valid app; KID sees only allowlisted, non-hidden
+     * apps. Null/unknown profiles and empty allowlists show nothing (fail closed).
+     */
     static ArrayList<String> visibleApps(
-            Profiles.Kind kind, Set<String> allowedPackages, Collection<String> allApps) {
+            Profiles.Profile profile, Set<String> allowedPackages, Collection<String> allApps) {
         ArrayList<String> out = new ArrayList<>();
-        if (kind == null || allApps == null) return out;
-        boolean kid = kind == Profiles.Kind.KID;
-        Set<String> allowed = kid ? cleanPackages(allowedPackages) : null;
+        if (profile == null || allApps == null) return out;
+        boolean adult = profile.kind == Profiles.Kind.ADULT;
+        if (!adult && profile.kind != Profiles.Kind.KID) return out;
+        Set<String> allowed = adult ? null : cleanPackages(allowedPackages);
         Set<String> seen = new HashSet<>();
         for (String pkg : allApps) {
             if (!Profiles.validPkg(pkg) || !seen.add(pkg)) continue;
-            if (kid && !allowed.contains(pkg)) continue;
+            if (!adult && (!allowed.contains(pkg) || profile.hidden.contains(pkg))) continue;
             out.add(pkg);
         }
         return out;
-    }
-
-    static ArrayList<String> visibleApps(
-            Profiles.Profile profile, Set<String> allowedPackages, Collection<String> allApps) {
-        if (profile == null) return new ArrayList<>();
-        ArrayList<String> out = visibleApps(profile.kind, allowedPackages, allApps);
-        if (profile.kind != Profiles.Kind.KID) return out;
-        ArrayList<String> filtered = new ArrayList<>();
-        for (String pkg : out) if (!profile.hidden.contains(pkg)) filtered.add(pkg);
-        return filtered;
     }
 
     static boolean canOpenSettings(Profiles.Profile profile) {
@@ -95,24 +90,33 @@ final class KidPolicy {
 
     /** Extracts a package from a plain package name, package: URI or android-app:// URI. */
     static String packageOf(String uriOrPackage) {
-        if (uriOrPackage == null) return null;
-        String text = uriOrPackage.trim();
-        if (text.isEmpty()) return null;
+        if (uriOrPackage == null || uriOrPackage.isEmpty()) return null;
+        for (int i = 0; i < uriOrPackage.length(); i++) {
+            char c = uriOrPackage.charAt(i);
+            if (Character.isWhitespace(c) || Character.isISOControl(c)) return null;
+        }
+        String text = uriOrPackage;
         if (text.startsWith("package:")) {
-            text = text.substring("package:".length());
-        } else if (text.startsWith("android-app://")) {
-            text = text.substring("android-app://".length());
-            int end = text.length();
-            int slash = text.indexOf('/');
-            int query = text.indexOf('?');
-            int hash = text.indexOf('#');
+            String pkg = text.substring("package:".length());
+            return Profiles.validPkg(pkg) ? pkg : null;
+        }
+        if (text.startsWith("android-app://")) {
+            String rest = text.substring("android-app://".length());
+            int end = rest.length();
+            int slash = rest.indexOf('/');
+            int query = rest.indexOf('?');
+            int hash = rest.indexOf('#');
             if (slash >= 0) end = Math.min(end, slash);
             if (query >= 0) end = Math.min(end, query);
             if (hash >= 0) end = Math.min(end, hash);
-            text = text.substring(0, end);
-        } else if (text.contains("://") || text.contains("/") || text.contains(":")) {
-            return null;
+            String pkg = rest.substring(0, end);
+            return Profiles.validPkg(pkg) ? pkg : null;
         }
+        if (text.contains("://")
+                || text.contains("/")
+                || text.contains(":")
+                || text.contains("?")
+                || text.contains("#")) return null;
         return Profiles.validPkg(text) ? text : null;
     }
 

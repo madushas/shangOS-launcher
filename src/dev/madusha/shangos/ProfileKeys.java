@@ -1,7 +1,11 @@
 package dev.madusha.shangos;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -92,6 +96,64 @@ final class ProfileKeys {
 
     static Type typeOf(String base) {
         return base == null ? null : SCOPED.get(base);
+    }
+
+    /**
+     * Hydrates profiles from the live namespaced preference values (the authoritative settings),
+     * falling back to each registry profile's stored field when a key is absent or mistyped.
+     */
+    static ArrayList<Profiles.Profile> hydrate(
+            Map<String, ?> all, List<Profiles.Profile> profiles) {
+        ArrayList<Profiles.Profile> out = new ArrayList<>();
+        if (profiles == null) return out;
+        for (Profiles.Profile p : profiles) if (p != null) out.add(hydrate(all, p));
+        return out;
+    }
+
+    private static Profiles.Profile hydrate(Map<String, ?> all, Profiles.Profile p) {
+        if (all == null) return p;
+        String order = string(all, p.id, "order", p.order);
+        Set<String> hidden = strings(all, p.id, "hidden", p.hidden);
+        String folders = string(all, p.id, "folders", p.folders);
+        String homeStyle = string(all, p.id, "home_style", p.homeStyle);
+        String layoutSize = string(all, p.id, "layout_size", p.layoutSize);
+        int wallpaper = integer(all, p.id, "wallpaper", p.wallpaper);
+        String greeting = string(all, p.id, "name", p.greeting);
+        return new Profiles.Profile(
+                p.id,
+                p.name,
+                p.kind,
+                order,
+                hidden,
+                folders,
+                homeStyle,
+                layoutSize,
+                wallpaper,
+                greeting);
+    }
+
+    private static Object live(Map<String, ?> all, String id, String base) {
+        String key = key(id, base);
+        return key != null && all.containsKey(key) ? all.get(key) : null;
+    }
+
+    private static String string(Map<String, ?> all, String id, String base, String fallback) {
+        Object value = live(all, id, base);
+        return value instanceof String ? (String) value : fallback;
+    }
+
+    private static int integer(Map<String, ?> all, String id, String base, int fallback) {
+        Object value = live(all, id, base);
+        return value instanceof Integer ? (Integer) value : fallback;
+    }
+
+    private static Set<String> strings(
+            Map<String, ?> all, String id, String base, Set<String> fallback) {
+        Object value = live(all, id, base);
+        if (!(value instanceof Set)) return fallback;
+        HashSet<String> out = new HashSet<>();
+        for (Object item : (Set<?>) value) if (item instanceof String) out.add((String) item);
+        return out;
     }
 
     /** The canonical namespaced key, or null when the id or base key is invalid. */

@@ -861,12 +861,12 @@ public class BackupFormatTest {
     @Test
     public void restoreSettingsIsExactForWhitelistedKeysAndPreservesExcludedData() {
         FakePrefs f = new FakePrefs();
-        f.data.put("v", Prefs.SCHEMA);
-        f.data.put(
-                "profiles",
+        String meRegistry =
                 Profiles.encode(
                         Collections.singletonList(
-                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT))));
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT)));
+        f.data.put("v", Prefs.SCHEMA);
+        f.data.put("profiles", meRegistry);
         f.data.put("active_profile", "me");
         f.data.put("p.me.name", "Old");
         f.data.put("p.me.home_layout", "a:old");
@@ -887,6 +887,8 @@ public class BackupFormatTest {
         f.data.put("restore_txn", "old-txn");
         Prefs p = new Prefs(f);
         Map<String, Object> backup = new TreeMap<>();
+        backup.put("profiles", meRegistry);
+        backup.put("active_profile", "me");
         backup.put("p.me.name", "New");
         backup.put("clock", true);
         backup.put("p.me.hidden", set("new.pkg"));
@@ -1034,7 +1036,7 @@ public class BackupFormatTest {
         source.setFolders("fun|Fun|one,two");
         source.setAppNames("one|One");
         source.setAppsSort("az");
-        source.setOrderAndHidden("a,b", set("c"));
+        source.setOrderAndHidden("a,b", set("com.c.hidden"));
         source.setWeather(true);
         source.setOffline(true);
         source.setPostersMode(Prefs.POSTERS_ANY);
@@ -1062,7 +1064,7 @@ public class BackupFormatTest {
                         "Kids",
                         Profiles.Kind.KID,
                         "kid-order",
-                        set("kid-hidden"),
+                        set("com.kid.hidden"),
                         "f|Fun|a",
                         "content",
                         "compact",
@@ -1071,13 +1073,13 @@ public class BackupFormatTest {
         assertTrue(source.createProfile(kid));
         source.setActiveProfile("kid1");
         source.setName("Kid greeting");
-        source.setOrderAndHidden("kid-order", set("kid-hidden"));
+        source.setOrderAndHidden("kid-order", set("com.kid.hidden"));
         source.setFolders("fun|Fun|a");
         source.setHomeStyle("content");
         source.setLayoutSize("compact");
         source.setWallpaper(7);
-        source.setKidAllowed(set("one", "two"));
-        source.setLockedApps(set("one"));
+        source.setKidAllowed(set("com.one", "com.two"));
+        source.setLockedApps(set("com.one"));
         source.setPinHash("kid1", "kid-pin-never-backed-up");
         source.setActiveProfile("me");
 
@@ -1102,7 +1104,7 @@ public class BackupFormatTest {
         assertEquals("one|One", dest.appNames());
         assertEquals("az", dest.appsSort());
         assertEquals("a,b", dest.order());
-        assertEquals(set("c"), dest.hidden());
+        assertEquals(set("com.c.hidden"), dest.hidden());
         assertTrue(dest.weather() && dest.offline());
         assertEquals(Prefs.POSTERS_ANY, dest.postersMode());
         assertEquals("c", dest.tempUnit());
@@ -1133,14 +1135,14 @@ public class BackupFormatTest {
         dest.setActiveProfile("kid1");
         assertEquals("kid1", dest.activeProfile());
         assertEquals("kid-order", dest.order());
-        assertEquals(set("kid-hidden"), dest.hidden());
+        assertEquals(set("com.kid.hidden"), dest.hidden());
         assertEquals("fun|Fun|a", dest.folders());
         assertEquals("content", dest.homeStyle());
         assertEquals("compact", dest.layoutSize());
         assertEquals(7, dest.wallpaper());
         assertEquals("Kid greeting", dest.name());
-        assertEquals(set("one", "two"), dest.kidAllowed());
-        assertEquals(set("one"), dest.lockedApps());
+        assertEquals(set("com.one", "com.two"), dest.kidAllowed());
+        assertEquals(set("com.one"), dest.lockedApps());
         dest.setActiveProfile("me");
         assertEquals("Alex ✓", dest.name());
     }
@@ -1149,7 +1151,7 @@ public class BackupFormatTest {
     public void legacySchemaThreeBackupRestoresIntoActiveProfileNamespace() throws Exception {
         Map<String, Object> legacy = new TreeMap<>();
         legacy.put("name", "Old name");
-        legacy.put("hidden", set("old.pkg"));
+        legacy.put("hidden", set("com.old.pkg"));
         legacy.put("home_layout", "a:old");
         legacy.put("wallpaper", 4);
         legacy.put("clock", false);
@@ -1159,12 +1161,132 @@ public class BackupFormatTest {
         Prefs dest = new Prefs(destPrefs);
         dest.restoreSettings(decoded);
         assertEquals("Old name", dest.name());
-        assertEquals(set("old.pkg"), dest.hidden());
+        assertEquals(set("com.old.pkg"), dest.hidden());
         assertEquals("a:old", dest.homeLayout());
         assertEquals(4, dest.wallpaper());
         assertFalse(dest.clock());
         assertEquals("Old name", destPrefs.getString("p.me.name", ""));
         assertFalse(destPrefs.contains("name"));
         assertEquals(Prefs.SCHEMA, destPrefs.getInt("v", 0));
+    }
+
+    @Test
+    public void restoreRejectsMalformedProfileStateAndLegacyHybridsBeforeChanges() {
+        String meRegistry =
+                Profiles.encode(
+                        Collections.singletonList(
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT)));
+        String registry =
+                Profiles.encode(
+                        Arrays.asList(
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT),
+                                new Profiles.Profile("alex", "Alex", Profiles.Kind.ADULT),
+                                new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+        String kidOnly = "kid|Kid|kid||||widgets|comfortable|0|";
+        StringBuilder overCap = new StringBuilder(meRegistry);
+        for (int i = 1; i <= Profiles.MAX_PROFILES + 2; i++)
+            overCap.append("\np")
+                    .append(i)
+                    .append("|P")
+                    .append(i)
+                    .append("|kid||||widgets|comfortable|0|");
+        FakePrefs f = new FakePrefs();
+        f.data.put("v", Prefs.SCHEMA);
+        f.data.put("profiles", meRegistry);
+        f.data.put("active_profile", "me");
+        f.data.put("p.me.name", "Keep");
+        Prefs p = new Prefs(f);
+        HashMap<String, Object> before = new HashMap<>(f.data);
+        ArrayList<Map<String, Object>> bad = new ArrayList<>();
+        bad.add(map("profiles", meRegistry, "active_profile", "ME"));
+        bad.add(map("profiles", meRegistry, "active_profile", " me"));
+        bad.add(map("profiles", meRegistry, "active_profile", "ghost"));
+        bad.add(map("profiles", meRegistry, "active_profile", ""));
+        bad.add(map("active_profile", "me"));
+        bad.add(map("profiles", "garbage"));
+        bad.add(map("profiles", ""));
+        bad.add(map("profiles", meRegistry + "\n" + meRegistry));
+        bad.add(map("profiles", kidOnly));
+        bad.add(map("profiles", overCap.toString()));
+        bad.add(map("profiles", 7));
+        bad.add(map("p.me.order", "com.a"));
+        bad.add(map("profiles", meRegistry, "p.ghost.order", "com.a"));
+        bad.add(map("profiles", meRegistry, "p.alex.order", "com.a"));
+        bad.add(map("profiles", registry, "active_profile", "alex", "p.kid.order", 3));
+        bad.add(map("profiles", registry, "active_profile", "alex", "p.alex.order", 3));
+        bad.add(map("profiles", registry, "active_profile", "alex", "p.alex.badkey", "x"));
+        bad.add(
+                map(
+                        "profiles",
+                        registry,
+                        "active_profile",
+                        "alex",
+                        "name",
+                        "Legacy",
+                        "p.alex.order",
+                        "com.a"));
+        for (Map<String, Object> values : bad) {
+            try {
+                p.restoreSettings(values);
+                fail("should reject: " + values);
+            } catch (IllegalArgumentException expected) {
+            }
+            assertEquals("existing settings untouched", before, f.data);
+        }
+    }
+
+    private static Map<String, Object> map(Object... pairs) {
+        TreeMap<String, Object> out = new TreeMap<>();
+        for (int i = 0; i < pairs.length; i += 2) out.put((String) pairs[i], pairs[i + 1]);
+        return out;
+    }
+
+    @Test
+    public void legacyKeysMapToRestoredRegistryActiveAdult() {
+        String registry =
+                Profiles.encode(
+                        Arrays.asList(
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT),
+                                new Profiles.Profile("alex", "Alex", Profiles.Kind.ADULT),
+                                new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+        Map<String, Object> values =
+                map(
+                        "profiles",
+                        registry,
+                        "active_profile",
+                        "alex",
+                        "name",
+                        "Legacy name",
+                        "hidden",
+                        set("com.legacy.hidden"),
+                        "wallpaper",
+                        3);
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        p.restoreSettings(values);
+        assertEquals("alex", p.activeProfile());
+        assertEquals("Alex", p.currentProfile().name);
+        assertEquals("Legacy name", p.name());
+        assertEquals(set("com.legacy.hidden"), p.hidden());
+        assertEquals(3, p.wallpaper());
+        assertEquals("Legacy name", f.getString("p.alex.name", ""));
+        assertFalse(f.contains("p.me.name"));
+        assertFalse(f.contains("name"));
+        // With a kid active, legacy personalisation still maps to the restored adult profile.
+        String kidActive =
+                Profiles.encode(
+                        Arrays.asList(
+                                new Profiles.Profile("me", "Me", Profiles.Kind.ADULT),
+                                new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+        Map<String, Object> kidValues =
+                map("profiles", kidActive, "active_profile", "kid", "name", "Family greeting");
+        FakePrefs g = new FakePrefs();
+        Prefs q = new Prefs(g);
+        q.restoreSettings(kidValues);
+        assertEquals("kid", q.activeProfile());
+        assertEquals("Family greeting", g.getString("p.me.name", ""));
+        assertFalse(g.contains("p.kid.name"));
+        q.setActiveProfile("me");
+        assertEquals("Family greeting", q.name());
     }
 }

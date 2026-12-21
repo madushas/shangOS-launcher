@@ -417,6 +417,11 @@ final class BackupIo {
                 archive = BackupFormat.readArchive(in);
             }
             BackupFormat.checkSchema(archive.manifest, Prefs.SCHEMA);
+            try {
+                RestoreSettings.normalize(archive.settings);
+            } catch (IllegalArgumentException e) {
+                throw new BackupFormat.Invalid(BackupFormat.ERROR_INVALID);
+            }
             if (archive.photo != null) validatePhoto(archive.photo);
             for (Map.Entry<String, byte[]> e : archive.tileArt.entrySet())
                 validateTileArt(e.getValue());

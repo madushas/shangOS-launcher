@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Pure profile model, safe codec and registry operations. A profile has a stable id ({@code
@@ -74,7 +75,8 @@ final class Profiles {
             this.id = id;
             this.name =
                     cleanName(name, id != null && DEFAULT_ID.equals(id) ? DEFAULT_NAME : "Profile");
-            this.kind = kind == null ? Kind.ADULT : kind;
+            // Unknown/missing kind fails closed to the most restrictive profile kind.
+            this.kind = kind == null ? Kind.KID : kind;
             this.order = safeText(order, 4096);
             this.hidden = cleanHidden(hidden);
             this.folders = safeText(folders, MAX_FIELD);
@@ -99,6 +101,7 @@ final class Profiles {
         }
 
         Profile withKind(Kind next) {
+            if (next == null) return this;
             return new Profile(
                     id,
                     name,
@@ -159,14 +162,33 @@ final class Profiles {
         return true;
     }
 
+    /**
+     * Strict Android package name: 2..255 characters as dot-separated non-empty segments, each
+     * starting with an ASCII letter followed by ASCII letters, digits or underscores. No
+     * whitespace, slashes, queries, punctuation or trailing/empty segments.
+     */
     static boolean validPkg(String pkg) {
-        if (pkg == null || pkg.trim().isEmpty()) return false;
-        for (int i = 0; i < pkg.length(); ) {
-            int cp = pkg.codePointAt(i);
-            if (Character.isISOControl(cp)) return false;
-            i += Character.charCount(cp);
+        if (pkg == null || pkg.length() < 3 || pkg.length() > 255) return false;
+        int segments = 0;
+        int start = 0;
+        for (int i = 0; i <= pkg.length(); i++) {
+            if (i < pkg.length() && pkg.charAt(i) != '.') continue;
+            if (i == start) return false;
+            char first = pkg.charAt(start);
+            if (!isAsciiLetter(first)) return false;
+            for (int j = start + 1; j < i; j++) if (!isPkgPart(pkg.charAt(j))) return false;
+            segments++;
+            start = i + 1;
         }
-        return true;
+        return segments >= 2;
+    }
+
+    private static boolean isAsciiLetter(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    private static boolean isPkgPart(char c) {
+        return isAsciiLetter(c) || (c >= '0' && c <= '9') || c == '_';
     }
 
     /** Trims and bounds a name to 1..40 code points without control characters. */
@@ -221,10 +243,12 @@ final class Profiles {
 
     private static Set<String> cleanHidden(Set<String> hidden) {
         if (hidden == null || hidden.isEmpty()) return Collections.emptySet();
+        TreeSet<String> sorted = new TreeSet<>();
+        for (String pkg : hidden) if (validPkg(pkg)) sorted.add(pkg);
         LinkedHashSet<String> out = new LinkedHashSet<>();
-        for (String pkg : hidden) {
+        for (String pkg : sorted) {
             if (out.size() >= 512) break;
-            if (validPkg(pkg)) out.add(pkg);
+            out.add(pkg);
         }
         return Collections.unmodifiableSet(out);
     }
@@ -238,6 +262,26 @@ final class Profiles {
         ArrayList<Profile> out = new ArrayList<>();
         out.add(defaultProfile());
         return out;
+    }
+
+    /** True when a saved registry is already canonical (strict, no dropped/duplicate records). */
+    static boolean isCanonical(String saved) {
+        if (saved == null || saved.isEmpty()) return false;
+        return encode(parse(saved)).equals(saved);
+    }
+
+    /**
+     * True when a list is a valid registry: unique valid ids, 1..MAX profiles, at least one adult.
+     */
+    static boolean isValid(List<Profile> profiles) {
+        if (profiles == null || profiles.isEmpty() || profiles.size() > MAX_PROFILES) return false;
+        Set<String> ids = new HashSet<>();
+        boolean adult = false;
+        for (Profile p : profiles) {
+            if (p == null || p.kind == null || !validId(p.id) || !ids.add(p.id)) return false;
+            if (p.kind == Kind.ADULT) adult = true;
+        }
+        return adult;
     }
 
     /** Parses a registry; malformed/duplicate/unknown-kind/over-cap records are dropped. */

@@ -1,14 +1,18 @@
 package dev.madusha.shangos;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
 /**
  * Pure validation and normalization of a backup settings map before Prefs writes it. Every key must
- * be whitelisted by BackupFormat and carry its exact type; legacy schema 3 base profile keys are
- * mapped into the restored/default active profile namespace. Invalid input throws
- * IllegalArgumentException before any edit is made.
+ * be whitelisted by BackupFormat and carry its exact type. A present {@code profiles} registry must
+ * be canonical, {@code active_profile} must be a valid id in that registry, and dynamic {@code
+ * p.<id>.<key>} owners must exist in the restored registry. Legacy schema-3 base profile keys are
+ * mapped into the restored registry's active adult (or default "Me") namespace; mixing legacy and
+ * namespaced profile keys is rejected. Invalid input throws IllegalArgumentException before any
+ * edit is made.
  */
 final class RestoreSettings {
     private RestoreSettings() {}
@@ -23,22 +27,63 @@ final class RestoreSettings {
             if (!matches(kind, e.getValue()))
                 throw new IllegalArgumentException("wrong type for " + key);
         }
+        List<Profiles.Profile> registry = null;
+        if (values.containsKey(ProfileKeys.PROFILES)) {
+            String encoded = (String) values.get(ProfileKeys.PROFILES);
+            if (!Profiles.isCanonical(encoded))
+                throw new IllegalArgumentException("malformed profiles registry");
+            registry = Profiles.parse(encoded);
+        }
+        String active = null;
+        if (values.containsKey(ProfileKeys.ACTIVE_PROFILE)) {
+            active = (String) values.get(ProfileKeys.ACTIVE_PROFILE);
+            if (!Profiles.validId(active))
+                throw new IllegalArgumentException("malformed active profile id");
+            if (registry == null || Profiles.find(registry, active) == null)
+                throw new IllegalArgumentException("active profile not in registry");
+        }
+        boolean namespaced = false;
+        boolean legacy = false;
+        for (String key : values.keySet()) {
+            if (key.startsWith(ProfileKeys.PREFIX)) {
+                namespaced = true;
+                String owner = ProfileKeys.ownerOf(key);
+                if (owner == null) throw new IllegalArgumentException("malformed profile key");
+                if (registry == null || Profiles.find(registry, owner) == null)
+                    throw new IllegalArgumentException("undeclared profile key: " + key);
+            } else if (ProfileKeys.isPersonalKey(key)) {
+                legacy = true;
+            }
+        }
+        if (namespaced && legacy)
+            throw new IllegalArgumentException("mixed legacy and profile settings");
         String legacyTarget = Profiles.DEFAULT_ID;
-        Object active = values.get(ProfileKeys.ACTIVE_PROFILE);
-        if (active instanceof String && Profiles.validId((String) active))
-            legacyTarget = (String) active;
+        if (legacy && registry != null) legacyTarget = legacyTarget(registry, active);
         TreeMap<String, Object> normalized = new TreeMap<>();
         for (Map.Entry<String, Object> entry : values.entrySet()) {
             String key = entry.getKey();
-            boolean legacy = !key.startsWith(ProfileKeys.PREFIX) && ProfileKeys.isPersonalKey(key);
-            if (legacy) {
+            if (legacy && ProfileKeys.isPersonalKey(key)) {
                 String target = ProfileKeys.key(legacyTarget, key);
-                if (!normalized.containsKey(target)) normalized.put(target, entry.getValue());
+                if (target == null)
+                    throw new IllegalArgumentException("invalid legacy profile key");
+                normalized.put(target, entry.getValue());
             } else {
                 normalized.put(key, entry.getValue());
             }
         }
         return normalized;
+    }
+
+    private static String legacyTarget(List<Profiles.Profile> registry, String active) {
+        if (active != null) {
+            Profiles.Profile p = Profiles.find(registry, active);
+            if (p != null && p.kind == Profiles.Kind.ADULT) return active;
+        }
+        Profiles.Profile me = Profiles.find(registry, Profiles.DEFAULT_ID);
+        if (me != null && me.kind == Profiles.Kind.ADULT) return me.id;
+        for (Profiles.Profile p : registry)
+            if (p != null && p.kind == Profiles.Kind.ADULT) return p.id;
+        return Profiles.DEFAULT_ID;
     }
 
     private static boolean matches(BackupFormat.Kind kind, Object value) {

@@ -519,13 +519,15 @@ public class PrefsTest {
         assertEquals("me", p.profiles().get(0).id);
         assertEquals("kept,order", p.order());
         assertEquals(2, p.wallpaper());
+        assertEquals("kept,order", p.currentProfile().order);
         assertTrue(f.contains("p.me.order"));
         assertTrue(f.contains("p.kid.order"));
         assertEquals("kid-order", f.getString("p.kid.order", ""));
-        assertEquals(
-                "raw registry is not overwritten",
-                "garbage\nkid|Kid|kid|||widgets|comfortable|0|",
-                f.getString("profiles", ""));
+        String repaired = f.getString("profiles", "");
+        assertTrue(
+                "hydration normalizes malformed registry without wiping keys",
+                Profiles.isCanonical(repaired));
+        assertEquals("me", Profiles.find(Profiles.parse(repaired), "me").id);
         f.data.put("active_profile", "missing-id");
         assertEquals("me", p.activeProfile());
     }
@@ -546,7 +548,7 @@ public class PrefsTest {
                         "Kids",
                         Profiles.Kind.KID,
                         "x",
-                        Collections.singleton("y"),
+                        Collections.singleton("com.y.hidden"),
                         "f|F|x",
                         "content",
                         "cozy",
@@ -561,7 +563,7 @@ public class PrefsTest {
         assertEquals("kid", p.activeProfile());
         assertEquals("Hi kids", p.name());
         assertEquals("x", p.order());
-        assertEquals(Collections.singleton("y"), p.hidden());
+        assertEquals(Collections.singleton("com.y.hidden"), p.hidden());
         assertEquals(1, p.wallpaper());
         assertEquals("original", p.look());
         assertTrue("default for new profile", p.appsBelow());
@@ -591,6 +593,152 @@ public class PrefsTest {
         assertTrue(p.updateProfile(new Profiles.Profile("me", "Renamed", Profiles.Kind.ADULT)));
         assertEquals("Renamed", p.currentProfile().name);
         assertNotNull(kidNow);
+    }
+
+    @Test
+    public void profilesHydrateFromLiveSettingsAndRegistryStaysCoherent() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        p.setName("Dad");
+        p.setOrderAndHidden("com.a,com.b", new HashSet<>(Arrays.asList("com.dad.hidden")));
+        p.setFolders("f|F|com.a");
+        p.setHomeStyle("content");
+        p.setLayoutSize("cozy");
+        p.setWallpaper(4);
+        Profiles.Profile kid =
+                new Profiles.Profile(
+                        "kid",
+                        "Kids",
+                        Profiles.Kind.KID,
+                        "com.kid.a",
+                        Collections.singleton("com.kid.hidden"),
+                        "k|Kid|com.kid.a",
+                        "widgets",
+                        "compact",
+                        2,
+                        "Hey kid");
+        assertTrue(p.createProfile(kid));
+        p.setActiveProfile("kid");
+        p.setOrderAndHidden("com.kid.a,com.kid.b", new HashSet<>(Arrays.asList("com.hidden.app")));
+        p.setName("Hi kid");
+        p.setFolders("k|Kid2|com.kid.a");
+        p.setHomeStyle("content");
+        p.setLayoutSize("cozy");
+        p.setWallpaper(6);
+        Profiles.Profile current = p.currentProfile();
+        assertEquals("kid", current.id);
+        assertEquals("com.kid.a,com.kid.b", current.order);
+        assertTrue(
+                "hiding a kid app is reflected in the hydrated profile",
+                current.hidden.contains("com.hidden.app"));
+        assertEquals("k|Kid2|com.kid.a", current.folders);
+        assertEquals(HomeStyle.CONTENT, current.homeStyle);
+        assertEquals("cozy", current.layoutSize);
+        assertEquals(6, current.wallpaper);
+        assertEquals("Hi kid", current.greeting);
+        Set<String> kidAllowed = new HashSet<>(Arrays.asList("com.hidden.app", "com.kid.a"));
+        assertTrue(
+                KidPolicy.visibleApps(
+                                current, kidAllowed, Arrays.asList("com.hidden.app", "com.kid.a"))
+                        .contains("com.kid.a"));
+        assertFalse(
+                KidPolicy.visibleApps(
+                                current, kidAllowed, Arrays.asList("com.hidden.app", "com.kid.a"))
+                        .contains("com.hidden.app"));
+        String stored = f.getString("profiles", "");
+        assertTrue(Profiles.isCanonical(stored));
+        assertEquals(stored, Profiles.encode(p.profiles()));
+        Map<String, Object> backup = p.backupMap();
+        assertEquals(stored, backup.get("profiles"));
+        Profiles.Profile fromBackup =
+                Profiles.find(Profiles.parse((String) backup.get("profiles")), "kid");
+        assertEquals(current, fromBackup);
+        // Changing live personalisation again rewrites the registry on hydration/save.
+        p.setWallpaper(8);
+        p.setName("Later");
+        assertEquals(8, p.currentProfile().wallpaper);
+        assertEquals("Later", p.currentProfile().greeting);
+        assertEquals(
+                p.currentProfile(),
+                Profiles.find(Profiles.parse(f.getString("profiles", "")), "kid"));
+    }
+
+    @Test
+    public void updateProfileAppliesPersonalizationAndRenamePreservesIt() {
+        Prefs p = new Prefs(new FakePrefs());
+        assertTrue(p.createProfile(new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        Profiles.Profile updated =
+                new Profiles.Profile(
+                        "kid",
+                        "Teen",
+                        Profiles.Kind.KID,
+                        "com.new.a",
+                        Collections.singleton("com.new.hidden"),
+                        "f|Fun|com.new.a",
+                        "content",
+                        "cozy",
+                        9,
+                        "Hello");
+        assertTrue(p.updateProfile(updated));
+        assertEquals("com.new.a", p.order());
+        assertEquals(Collections.singleton("com.new.hidden"), p.hidden());
+        assertEquals("f|Fun|com.new.a", p.folders());
+        assertEquals("content", p.homeStyle());
+        assertEquals("cozy", p.layoutSize());
+        assertEquals(9, p.wallpaper());
+        assertEquals("Hello", p.name());
+        assertEquals(updated, p.currentProfile());
+        Profiles.Profile renamed =
+                Profiles.find(Profiles.rename(p.profiles(), "kid", "Renamed"), "kid");
+        assertTrue(p.updateProfile(renamed));
+        assertEquals("Renamed", p.currentProfile().name);
+        assertEquals("com.new.a", p.order());
+        assertEquals(Collections.singleton("com.new.hidden"), p.hidden());
+        assertEquals("f|Fun|com.new.a", p.folders());
+        assertEquals("content", p.homeStyle());
+        assertEquals("cozy", p.layoutSize());
+        assertEquals(9, p.wallpaper());
+        assertEquals("Hello", p.name());
+    }
+
+    @Test
+    public void saveProfilesCleansRemovedProfileKeysAndFallbackDoesNotWipe() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(f);
+        assertTrue(p.createProfile(new Profiles.Profile("kid", "Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        p.setName("Kid greeting");
+        p.setOrderAndHidden("com.kid.a", Collections.singleton("com.kid.hidden"));
+        p.setKidAllowed("kid", Collections.singleton("com.allowed.app"));
+        p.setLockedApps("kid", Collections.singleton("com.locked.app"));
+        p.setPinHash("kid", "secret-hash");
+        p.saveProfiles(Profiles.defaultRegistry());
+        assertNull(Profiles.find(p.profiles(), "kid"));
+        assertEquals("me", p.activeProfile());
+        for (String key : new ArrayList<>(f.data.keySet()))
+            assertFalse(key, key.startsWith("p.kid."));
+        assertFalse(f.contains("p.kid.pin_hash"));
+        // Recreating the id starts clean, with no inherited allowlist, lock or PIN.
+        assertTrue(p.createProfile(new Profiles.Profile("kid", "New Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        assertEquals("New Kid", p.currentProfile().name);
+        assertEquals("", p.name());
+        assertEquals(Collections.emptySet(), p.kidAllowed());
+        assertEquals(Collections.emptySet(), p.lockedApps());
+        assertEquals("", p.pinHash());
+        // Malformed/empty save lists fall back to the default registry without wiping data.
+        p.setActiveProfile("me");
+        p.setName("Keep me");
+        p.setKidAllowed("me", Collections.singleton("com.keep.app"));
+        p.saveProfiles(Collections.emptyList());
+        assertEquals("Keep me", f.getString("p.me.name", ""));
+        assertEquals(Collections.singleton("com.keep.app"), p.kidAllowed("me"));
+        assertEquals("Keep me", p.currentProfile().greeting);
+        p.saveProfiles(
+                Collections.singletonList(new Profiles.Profile("only", "Only", Profiles.Kind.KID)));
+        assertEquals("Keep me", f.getString("p.me.name", ""));
+        assertEquals("me", p.activeProfile());
     }
 
     @Test
