@@ -516,6 +516,19 @@ choose_variant() {
     case "$CHOICE" in 1) VARIANT=release ;; 2) VARIANT=offline ;; *) VARIANT=debug ;; esac
 }
 
+# signer_of FILE: the APK's signing certificate SHA-256, from apksigner on PATH or in the SDK build-tools
+# (the same lookup as docs/setup.sh). Prints nothing when no apksigner is found.
+signer_of() {
+    local tool=""
+    if command -v apksigner >/dev/null 2>&1; then
+        tool="apksigner"
+    else
+        tool="$(find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/nonexistent}}/build-tools" -name apksigner 2>/dev/null | sort | tail -n 1)"
+    fi
+    [ -n "$tool" ] || return 0
+    "$tool" verify --print-certs "$1" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+}
+
 # download_release: fetches the latest GitHub release's APK for $VARIANT and verifies its SHA-256 before using it.
 download_release() {
     need curl "Install curl, or pick another source."
@@ -549,11 +562,12 @@ download_release() {
         return 1
     fi
     echo "Checksum verified: $actual"
-    cert=""
-    if command -v apksigner >/dev/null 2>&1; then
+    cert="$(signer_of "$dir/$name")"
+    if [ -n "$cert" ]; then
         echo "Signing certificate (compare with the one on the website and in the app's Privacy screen):"
-        apksigner verify --print-certs "$dir/$name" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: /  SHA-256: /p'
-        cert="$(apksigner verify --print-certs "$dir/$name" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+        echo "  SHA-256: $cert"
+    else
+        echo "apksigner is not installed here, so the signing certificate cannot be checked." >&2
     fi
     cert_rc=0
     cert_check "$CERT_SHA256" "$cert" || cert_rc=$?

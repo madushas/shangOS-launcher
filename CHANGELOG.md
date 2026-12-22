@@ -2,6 +2,11 @@
 
 ## 1.0.0: Home for everyone (in progress)
 Work toward the 1.0 release; this is not a released version yet.
+- **Downloads are checked against the release key.** The install scripts (`shangos.sh`, `docs/setup.sh`
+  and `docs/setup.ps1`) compare a downloaded APK's signing certificate with the published release
+  fingerprint (`KNOWN_CERT_SHA256`) and refuse and delete a file signed by another key.
+  `SHANGOS_CERT_SHA256` overrides the expected value and `SHANGOS_ALLOW_ANY_CERT=1` skips the check
+  for a development build you trust.
 - **Tooling you can check.** `tools/audit.sh`, `tools/baseline.sh` and `docs/MEASURING.md` are now
   tracked (the docs and `build.sh` already pointed at them), the scripts no longer use GNU-only shell
   features (CI parses them with macOS's bash 3.2; it does not build there), and `tools/format.sh
