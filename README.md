@@ -8,7 +8,7 @@ accounts, no ads. Source: https://github.com/madushas/shangos-launcher. Forked f
 Website and setup guide: https://shangos.madusha.dev (source in `docs/`). Releases are signed; the fingerprint is on each release and in the app.
 
 ## What is in 0.9
-- **Personal Home.** Folders on Home (create, rename, delete; apps return to Home), custom app names, private custom app tile pictures (16:9, 4 MB cap, no storage permission), configurable Content first rows (Continue watching / Recently opened / Apps), a compact hero while browsing cards, the unified search overlay (apps, Continue watching programmes, Settings and actions; Search pill and remote Search key), and a shared Now Playing session across Content first, the Now Playing widget and the top-bar Now Playing chip.
+- **Personal Home.** Folders on Home (create, rename, delete; apps return to Home), custom app names, private custom app tile pictures (16:9, 4 MB cap, no storage permission), configurable Content first rows (Continue watching / Recently opened / Apps), a compact hero while browsing cards, the All apps search overlay (Search pill and remote Search key), and a shared Now Playing session across Content first, the Now Playing widget and the top-bar Now Playing chip.
 - **Keep and Shine.** Local backup and restore v1 through the system file picker (caps, atomic restore with rollback and startup recovery, PINs excluded, not encrypted), offline What's new read from the bundled changelog, the OLED / Midnight look (pure black, no wallpaper photo, dim glass, black screen saver), and tile shapes Soft / Standard / Squircle.
 - **Quiet Control.** The Quick panel and session-only Movie night (static veil, hidden top bar, no new blur or animation), profiles and Kids mode with PIN locks (launcher-level only), the bounded local network activity receipt in Settings, Privacy, and per-app locks for adult profiles.
 - **Open and Accountable.** All user-visible copy in string resources with System default / English / debug-only Pseudo language choices (broad language packs are planned for 1.0); opt-in Check for updates against the fixed GitHub Releases latest-release path, tag-only, with no download, install or browser; `api.github.com` is the one added optional network host. No new permission or library.
@@ -18,6 +18,9 @@ Website and setup guide: https://shangos.madusha.dev (source in `docs/`). Releas
 Target: Android 12+ (API 31), landscape, leanback. Developed on a 1.4 GB, 32-bit, 720p Android 14 stick: if it is smooth there, it is smooth anywhere.
 A screen saver (your wallpaper drifting slowly under a large clock), tiles tinted from each app's own icon, and a hero line that is real information are shangOS's own.
 A hardware check picks how much the wallpaper animates (Light, Balanced or Quality); Settings, Performance overrides it. On Light, the wallpaper stays still and Settings hides the switches for living wallpaper, room lighting and frosted glass, which Light turns off anyway.
+
+## Unreleased (1.0)
+- **Unified search.** One search field finds installed apps (with custom names), Continue watching programmes from Watch Next, and the launcher's Settings rows and quick actions such as Quick panel and Switch profile. Results are grouped and recycled; OK opens the app, resumes the programme through the same Kids/lock launch guard, or opens the Settings screen/action. Programmes appear only when the TV grants the Watch Next listings permission. Typed only: no microphone permission.
 
 ## Privacy, in one table
 | | Full build (`release`) | `offline` build |

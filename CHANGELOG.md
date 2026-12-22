@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0: Unified search (unreleased)
 
 - **Unified search (1.0).** The search overlay (the Search pill on the Apps page and the All apps
   panel, or the remote's Search key) now searches in one place: installed apps with their custom

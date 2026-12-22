@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -17,9 +18,9 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.widget.TextView;
 
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,9 +42,6 @@ import java.util.Map;
 final class SearchPanel {
     /** What the overlay needs from the launcher around it. */
     interface Host {
-        /** True on a pale wallpaper (dark text). */
-        boolean light();
-
         Wallpaper wallpaper();
 
         void launch(App app, View origin);
@@ -88,6 +86,7 @@ final class SearchPanel {
     private ArrayList<SearchIndex.Programme> programmes = new ArrayList<>();
     private Map<String, String> customLabels = new HashMap<>();
     private String lastQuery = "";
+    private boolean programmesLoading;
     private int programmeRequest;
 
     SearchPanel(
@@ -109,10 +108,6 @@ final class SearchPanel {
         this.host = host;
         this.overlays = overlays;
         this.fallbackFocus = fallbackFocus;
-    }
-
-    boolean isOpen() {
-        return active;
     }
 
     /**
@@ -174,6 +169,8 @@ final class SearchPanel {
         active = true;
         groups = new ArrayList<>();
         programmes = new ArrayList<>();
+        programmesLoading = false;
+        lastQuery = "";
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlay = o;
         overlays.onCancel(() -> cleanup(true));
@@ -196,6 +193,7 @@ final class SearchPanel {
         field.setPadding(ui.px(20), 0, ui.px(20), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setInputType(InputType.TYPE_CLASS_TEXT);
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(SearchIndex.MAX_QUERY)});
         Runnable ring =
                 () -> {
                     GradientDrawable bg = ui.shape(Theme.white(0x1F), Metrics.CONTROL);
@@ -243,7 +241,22 @@ final class SearchPanel {
             return;
         }
         if (field == null || results == null) return;
+        programmes = keptProgrammes();
         rebuild();
+        loadProgrammes();
+    }
+
+    /** The held programmes that are still visible and still owned by an installed app. */
+    private ArrayList<SearchIndex.Programme> keptProgrammes() {
+        ArrayList<SearchIndex.Programme> out = new ArrayList<>();
+        Profiles.Profile profile = prefs.currentProfile();
+        for (SearchIndex.Programme p : programmes) {
+            if (p.pkg == null) continue;
+            if (!ProfileRules.packageVisible(profile, p.pkg, prefs.kidAllowed())) continue;
+            if (repo.app(p.pkg) == null) continue;
+            out.add(p);
+        }
+        return out;
     }
 
     void pause() {
@@ -282,33 +295,39 @@ final class SearchPanel {
         if (results == null || field == null) return;
         String focused = results.focusedKey();
         customLabels = AppNames.parse(prefs.appNames());
+        // An empty field lists what is installed (apps and Continue watching), as before; the
+        // launcher's own Settings rows and actions join once the user types, so the empty state
+        // still means "nothing to search yet" and stays calm.
+        boolean typed = !SearchIndex.query(query()).isEmpty();
         ArrayList<SearchIndex.Setting> settings = new ArrayList<>();
-        SettingsRows.Context context =
-                new SettingsRows.Context(
-                        prefs.appsBelow(),
-                        performance.tier().animates(),
-                        Flavor.DEBUG,
-                        HomeStyle.content(prefs.homeStyle()));
-        for (SettingsRows.Spec spec : SettingsRows.all()) {
-            if (!spec.visible(context)) continue;
-            settings.add(
-                    new SearchIndex.Setting(
-                            spec.id,
-                            ui.stringName(spec.titleKey),
-                            ui.stringName(spec.section.titleKey)));
-        }
         ArrayList<SearchIndex.Action> actions = new ArrayList<>();
-        actions.add(
-                new SearchIndex.Action(
-                        ACTION_QUICK_PANEL,
-                        ui.stringName(QuickActions.TITLE),
-                        ui.stringName(QuickActions.SUBTITLE)));
-        if (host.switchProfileAvailable())
+        if (typed) {
+            SettingsRows.Context context =
+                    new SettingsRows.Context(
+                            prefs.appsBelow(),
+                            performance.tier().animates(),
+                            Flavor.DEBUG,
+                            HomeStyle.content(prefs.homeStyle()));
+            for (SettingsRows.Spec spec : SettingsRows.all()) {
+                if (!spec.visible(context)) continue;
+                settings.add(
+                        new SearchIndex.Setting(
+                                spec.id,
+                                ui.stringName(spec.titleKey),
+                                ui.stringName(spec.section.titleKey)));
+            }
             actions.add(
                     new SearchIndex.Action(
-                            ACTION_SWITCH_PROFILE,
-                            ui.stringName("quick_switch_profile_label"),
-                            ui.stringName(QuickActions.SWITCH_PROFILE_DETAIL)));
+                            ACTION_QUICK_PANEL,
+                            ui.stringName(QuickActions.TITLE),
+                            ui.stringName(QuickActions.SUBTITLE)));
+            if (host.switchProfileAvailable())
+                actions.add(
+                        new SearchIndex.Action(
+                                ACTION_SWITCH_PROFILE,
+                                ui.stringName("quick_switch_profile_label"),
+                                ui.stringName(QuickActions.SWITCH_PROFILE_DETAIL)));
+        }
         groups =
                 SearchIndex.search(
                         visibleApps(), this::customLabel, programmes, settings, actions, query());
@@ -343,11 +362,13 @@ final class SearchPanel {
     private void loadProgrammes() {
         final int token = ++programmeRequest;
         final Context context = activity.getApplicationContext();
+        programmesLoading = true;
         WidgetBoard.IO.execute(() -> {
             final ArrayList<WatchNext.Program> read = WatchNext.query(context);
             overlays.post(() -> {
                 if (token != programmeRequest || !active || field == null || results == null)
                     return;
+                programmesLoading = false;
                 programmes = programmes(read);
                 rebuild();
             });
@@ -370,12 +391,7 @@ final class SearchPanel {
                             AppOrder.label(prefs, app),
                             p.title,
                             p.episodeTitle,
-                            p.season,
-                            p.episode,
-                            p.description,
-                            p.art(),
-                            p.intentUri,
-                            p.engaged));
+                            p.intentUri));
         }
         return out;
     }
@@ -387,7 +403,10 @@ final class SearchPanel {
         status.setText(text);
         status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
         boolean loaded = repo.loaded();
-        String message = loaded && count == 0 ? SearchState.emptyMessage(ui, query()) : "";
+        String message =
+                loaded && !programmesLoading && count == 0
+                        ? SearchState.emptyMessage(ui, query())
+                        : "";
         empty.setText(message);
         empty.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -481,16 +500,33 @@ final class SearchPanel {
     }
 
     private void openProgramme(SearchIndex.Hit hit) {
-        if (hit.intentUri == null) return;
-        Intent intent;
-        try {
-            intent = Intent.parseUri(hit.intentUri, Intent.URI_INTENT_SCHEME);
-        } catch (URISyntaxException e) {
+        Intent intent = null;
+        if (hit.intentUri != null) {
+            try {
+                intent = Intent.parseUri(hit.intentUri, Intent.URI_INTENT_SCHEME);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } catch (Exception ignored) {
+                intent = null; // the app's own link is unreadable: fall back to the app
+            }
+        }
+        if (intent != null) {
+            cleanup(false);
+            overlays.close(false);
+            host.launchIntent(intent, hit.pkg);
             return;
         }
-        cleanup(false);
-        overlays.close(false);
-        host.launchIntent(intent, hit.pkg);
+        App app = hit.pkg == null ? null : repo.app(hit.pkg);
+        if (app != null) {
+            cleanup(false);
+            overlays.close(false);
+            host.launch(app, null);
+        } else {
+            Toast.makeText(
+                            activity,
+                            ui.string(R.string.content_toast_not_installed),
+                            Toast.LENGTH_SHORT)
+                    .show();
+        }
     }
 
     private void openSetting(String rowId) {
@@ -528,7 +564,6 @@ final class SearchPanel {
         if (!active) return;
         active = false;
         hideKeyboard();
-        if (results != null) results.clear();
         host.wallpaper().stageOff();
         if (cancelled && overlay != null) {
             final View closed = overlay;
@@ -551,6 +586,7 @@ final class SearchPanel {
         empty = null;
         results = null;
         lastQuery = "";
+        programmesLoading = false;
     }
 
     private static boolean inside(View view, View ancestor) {

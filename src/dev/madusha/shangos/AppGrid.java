@@ -256,13 +256,6 @@ final class AppGrid implements GrabController.Grid {
         if (tile != null) tile.requestFocus();
     }
 
-    /** Focuses the tile for {@code key} if present; false when it is gone. */
-    boolean focusKey(String key) {
-        int at = tiles.indexOf(key);
-        AppTile tile = at < 0 ? null : tiles.ensure(at);
-        return tile != null && tile.requestFocus();
-    }
-
     /** Focuses the tile in column {@code column} of the first row (clamped); false if none. */
     boolean focusColumn(int column) {
         return focusIndex(Math.max(0, Math.min(column, spec.columns - 1)));

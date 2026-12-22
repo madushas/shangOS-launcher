@@ -97,16 +97,6 @@ final class SearchResults {
         sync();
     }
 
-    void clear() {
-        entries.clear();
-        pool.clear();
-        content.removeAllViews();
-        slots = new TileSlots(0, 1, 1, 1);
-        slotRow = new int[0];
-        focusRow = -1;
-        shownFirst = shownLast = -1;
-    }
-
     /** Puts the list back at its top (a new query), binding the rows that show there. */
     void scrollToTop() {
         scroll.scrollTo(0, 0);

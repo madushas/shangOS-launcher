@@ -38,9 +38,7 @@ final class SearchIndex {
 
     /** One Watch Next programme, already read off the TV listing cursor. */
     static final class Programme {
-        final String id, pkg, appLabel, title, episodeTitle, season, episode, description;
-        final String art, intentUri;
-        final long engaged;
+        final String id, pkg, appLabel, title, episodeTitle, intentUri;
 
         Programme(
                 String id,
@@ -48,23 +46,13 @@ final class SearchIndex {
                 String appLabel,
                 String title,
                 String episodeTitle,
-                String season,
-                String episode,
-                String description,
-                String art,
-                String intentUri,
-                long engaged) {
+                String intentUri) {
             this.id = id;
             this.pkg = pkg;
             this.appLabel = appLabel;
             this.title = title;
             this.episodeTitle = episodeTitle;
-            this.season = season;
-            this.episode = episode;
-            this.description = description;
-            this.art = art;
             this.intentUri = intentUri;
-            this.engaged = engaged;
         }
     }
 
@@ -96,14 +84,13 @@ final class SearchIndex {
      */
     static final class Hit {
         final int kind;
-        final String group, key, label, detail;
+        final String key, label, detail;
         final String pkg, intentUri, rowId, actionId;
         final App app;
         final int score;
 
         private Hit(
                 int kind,
-                String group,
                 String key,
                 String label,
                 String detail,
@@ -114,7 +101,6 @@ final class SearchIndex {
                 App app,
                 int score) {
             this.kind = kind;
-            this.group = group;
             this.key = key;
             this.label = label;
             this.detail = detail == null ? "" : detail;
@@ -139,15 +125,14 @@ final class SearchIndex {
     }
 
     /**
-     * The query as it is matched: bounded to {@link #MAX_QUERY} code points, then trimmed,
-     * lowercased, accent-folded and whitespace-collapsed exactly like {@link AppSearch#normalize}.
+     * The query as it is matched: trimmed, lowercased, accent-folded and whitespace-collapsed
+     * exactly like {@link AppSearch#normalize}, then bounded to {@link #MAX_QUERY} code points (so
+     * leading whitespace or combining marks cannot use up the budget and hide the real words).
      */
     static String query(String raw) {
-        if (raw == null) return "";
-        String bounded = raw;
-        if (raw.codePointCount(0, raw.length()) > MAX_QUERY)
-            bounded = raw.substring(0, raw.offsetByCodePoints(0, MAX_QUERY));
-        return AppSearch.normalize(bounded);
+        String normalized = AppSearch.normalize(raw);
+        if (normalized.codePointCount(0, normalized.length()) <= MAX_QUERY) return normalized;
+        return normalized.substring(0, normalized.offsetByCodePoints(0, MAX_QUERY));
     }
 
     /**
@@ -205,7 +190,6 @@ final class SearchIndex {
             out.add(
                     new Hit(
                             KIND_APP,
-                            GROUP_APPS,
                             "app:" + app.pkg,
                             labels.get(app),
                             "",
@@ -238,7 +222,6 @@ final class SearchIndex {
             out.add(
                     new Hit(
                             KIND_PROGRAMME,
-                            GROUP_PROGRAMMES,
                             key,
                             title,
                             join(p.appLabel, p.episodeTitle),
@@ -266,7 +249,6 @@ final class SearchIndex {
                 out.add(
                         new Hit(
                                 KIND_SETTING,
-                                GROUP_SETTINGS,
                                 "set:" + s.rowId,
                                 title,
                                 clean(s.sectionTitle),
@@ -288,7 +270,6 @@ final class SearchIndex {
                 out.add(
                         new Hit(
                                 KIND_ACTION,
-                                GROUP_SETTINGS,
                                 "act:" + a.id,
                                 title,
                                 clean(a.detail),

@@ -36,7 +36,8 @@ final class SearchState {
     static String status(Words words, boolean loaded, String query, int count) {
         if (!loaded) return words.stringName("search_loading");
         if (count > 0) return countLabel(words, count);
-        return AppSearch.normalize(query).isEmpty() ? countLabel(words, 0) : "";
+        // The bounded query is what is matched, so a huge paste cannot turn into "all results".
+        return SearchIndex.query(query).isEmpty() ? countLabel(words, 0) : "";
     }
 
     /** The resource name of the title above a result group (see {@link SearchIndex.Group#id}). */

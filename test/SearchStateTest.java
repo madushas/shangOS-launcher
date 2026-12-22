@@ -72,6 +72,16 @@ public class SearchStateTest {
     }
 
     @Test
+    public void statusTreatsAPaddedQueryAsItsBoundedWords() {
+        StringBuilder pad = new StringBuilder();
+        for (int i = 0; i < SearchIndex.MAX_QUERY; i++) pad.append(' ');
+        // Leading whitespace is folded away before the query budget, so this is still empty.
+        assertEquals("0 results", SearchState.status(W, true, pad + "   ", 0));
+        // But real words past a wall of whitespace are not mistaken for an empty query.
+        assertEquals("", SearchState.status(W, true, pad + "tv", 0));
+    }
+
+    @Test
     public void enterActionLaunchesOneFocusesManyAndStaysOnNone() {
         assertEquals(SearchState.ENTER_STAY, SearchState.enterAction(0));
         assertEquals(SearchState.ENTER_LAUNCH, SearchState.enterAction(1));

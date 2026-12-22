@@ -20,8 +20,7 @@ public class SearchIndexTest {
 
     private static SearchIndex.Programme programme(
             String id, String pkg, String appLabel, String title, String episode, String intent) {
-        return new SearchIndex.Programme(
-                id, pkg, appLabel, title, episode, null, null, null, null, intent, 0);
+        return new SearchIndex.Programme(id, pkg, appLabel, title, episode, intent);
     }
 
     private static SearchIndex.Setting setting(String rowId, String title, String section) {
@@ -52,6 +51,13 @@ public class SearchIndexTest {
         StringBuilder longText = new StringBuilder();
         for (int i = 0; i < 300; i++) longText.append('a');
         assertEquals(SearchIndex.MAX_QUERY, SearchIndex.query(longText.toString()).length());
+        // Leading whitespace or combining marks are folded away before the budget is applied.
+        StringBuilder pad = new StringBuilder();
+        for (int i = 0; i < SearchIndex.MAX_QUERY; i++) pad.append(' ');
+        assertEquals("tv", SearchIndex.query(pad + "TV"));
+        StringBuilder marks = new StringBuilder();
+        for (int i = 0; i < SearchIndex.MAX_QUERY; i++) marks.append("\u0301");
+        assertEquals("tv", SearchIndex.query(marks + "tv"));
         StringBuilder emoji = new StringBuilder();
         for (int i = 0; i < 300; i++) emoji.append("\uD83D\uDE00");
         String bounded = SearchIndex.query(emoji.toString());
@@ -183,6 +189,18 @@ public class SearchIndexTest {
         assertEquals("com.yt", hit.pkg);
         assertEquals("intent:#Intent;end", hit.intentUri);
         assertEquals("YouTube Building a table", hit.detail);
+    }
+
+    @Test
+    public void programmesRankStartsBeforeWordAndSubstring() {
+        List<SearchIndex.Programme> programmes =
+                Arrays.asList(
+                        programme("1", "com.a", "App", "Alpha Show", "", "intent:#Intent;end"),
+                        programme("2", "com.b", "App", "Show Beta", "", "intent:#Intent;end"),
+                        programme("3", "com.c", "App", "ReShow", "", "intent:#Intent;end"));
+        assertEquals(
+                Arrays.asList("tv:com.b:2", "tv:com.a:1", "tv:com.c:3"),
+                keys(group(SearchIndex.search(null, null, programmes, null, null, "show"), SearchIndex.GROUP_PROGRAMMES)));
     }
 
     @Test
@@ -318,6 +336,46 @@ public class SearchIndexTest {
                         group(
                                 SearchIndex.search(null, null, null, settings, null, ""),
                                 SearchIndex.GROUP_SETTINGS)));
+    }
+
+    @Test
+    public void nullLabelLookupFallsBackToTheAppLabel() {
+        SearchIndex.Group group =
+                group(
+                        SearchIndex.search(
+                                Arrays.asList(app("com.a", "Apple"), app("com.b", null)),
+                                null,
+                                null,
+                                null,
+                                null,
+                                ""),
+                        SearchIndex.GROUP_APPS);
+        // A null label sorts first like AppSearch treats it (as ""), then the real label.
+        assertEquals(Arrays.asList("app:com.b", "app:com.a"), keys(group));
+        assertEquals("", group.hits.get(0).label);
+        assertEquals("Apple", group.hits.get(1).label);
+    }
+
+    @Test
+    public void validSettingsAndActionsSurviveMalformedNeighbours() {
+        List<SearchIndex.Setting> settings =
+                Arrays.asList(
+                        null,
+                        setting(null, "No id", ""),
+                        setting("ok", "Good row", "Home"),
+                        setting("blank", "   ", ""));
+        assertEquals(
+                Arrays.asList("set:ok"),
+                keys(group(SearchIndex.search(null, null, null, settings, null, ""), SearchIndex.GROUP_SETTINGS)));
+        List<SearchIndex.Action> actions =
+                Arrays.asList(
+                        null,
+                        action(null, "No id", ""),
+                        action("", "Empty id", ""),
+                        action("ok", "Good action", ""));
+        assertEquals(
+                Arrays.asList("act:ok"),
+                keys(group(SearchIndex.search(null, null, null, null, actions, ""), SearchIndex.GROUP_SETTINGS)));
     }
 
     @Test
