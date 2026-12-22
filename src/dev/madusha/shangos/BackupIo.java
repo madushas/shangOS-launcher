@@ -164,14 +164,14 @@ final class BackupIo {
         final boolean committed;
         AssetGate.acquireExclusive();
         try {
-            TileArtStore.invalidateAll();
+            invalidateArt();
             RestoreTxn.RecoverResult result =
                     RestoreTxn.recover(
                             app.getFilesDir(),
                             prefs.restoreTransaction(),
                             prefs::clearRestoreTransaction);
             AssetGate.bumpExclusive();
-            TileArtStore.invalidateAll();
+            invalidateArt();
             restoredOld = result.restoredOld;
             committed = result.committed;
             if (result.needsRecovery)
@@ -182,7 +182,7 @@ final class BackupIo {
         } finally {
             try {
                 AssetGate.bumpExclusive();
-                TileArtStore.invalidateAll();
+                invalidateArt();
             } catch (RuntimeException ignored) {
             }
             AssetGate.releaseExclusive();
@@ -511,21 +511,21 @@ final class BackupIo {
         boolean reverted = true;
         AssetGate.acquireExclusive();
         try {
-            TileArtStore.invalidateAll();
+            invalidateArt();
             AssetGate.bumpExclusive();
-            TileArtStore.invalidateAll();
+            invalidateArt();
             RestoreTxn.Hooks hooks =
                     new RestoreTxn.Hooks() {
                         @Override
                         public void beforeLiveSwap() {
                             AssetGate.bumpExclusive();
-                            TileArtStore.invalidateAll();
+                            invalidateArt();
                         }
 
                         @Override
                         public void afterLiveSwap() {
                             AssetGate.bumpExclusive();
-                            TileArtStore.invalidateAll();
+                            invalidateArt();
                         }
                     };
             result =
@@ -547,7 +547,7 @@ final class BackupIo {
         } finally {
             try {
                 AssetGate.bumpExclusive();
-                TileArtStore.invalidateAll();
+                invalidateArt();
             } catch (RuntimeException ignored) {
             }
             AssetGate.releaseExclusive();
@@ -613,5 +613,11 @@ final class BackupIo {
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** After a restore or recovery: every asset cache re-reads the files that are on disk now. */
+    private static void invalidateArt() {
+        TileArtStore.invalidateAll();
+        IconPackLoader.invalidateAll();
     }
 }

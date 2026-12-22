@@ -86,6 +86,21 @@ def _calls(source):
         pos = i
 
 
+_AAPT_ESCAPE = re.compile(r"\\(u[0-9a-fA-F]{4}|.)")
+
+
+def _android_text(raw):
+    """Undoes the aapt escapes used in string resources (\\', \\", \\n, \\uXXXX)."""
+
+    def repl(m):
+        c = m.group(1)
+        if c[0] == "u" and len(c) == 5:
+            return chr(int(c[1:], 16))
+        return {"n": "\n", "t": "\t"}.get(c, c)
+
+    return _AAPT_ESCAPE.sub(repl, raw)
+
+
 def read_strings(path=VALUES):
     """The resource name -> English text map from res/values/strings.xml."""
     root = ET.parse(path).getroot()
@@ -97,7 +112,7 @@ def read_strings(path=VALUES):
         if name in seen:
             raise ValueError("%s: duplicate string resource %s" % (path, name))
         seen.add(name)
-        out[name] = child.text or ""
+        out[name] = _android_text(child.text or "")
     return out
 
 

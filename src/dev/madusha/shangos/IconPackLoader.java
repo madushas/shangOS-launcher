@@ -6,7 +6,10 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.AssetFileDescriptor;
+import android.content.res.AssetManager;
 import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -16,6 +19,8 @@ import android.util.LruCache;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
+
+import org.xmlpull.v1.XmlPullParser;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -28,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -39,10 +45,14 @@ import java.util.concurrent.Executors;
  * uninstalled or broken pack simply yields no icon, so the bundled app icon shows.
  *
  * <p>The selected pack is process state set by {@link #configure} from {@link Prefs}; the Settings
- * row ({@link IconPackSettings}) changes it. {@link AppArt} and {@link FolderTile} ask for an icon
- * while drawing; a miss starts a background read and {@code onLoaded} redraws on the main thread.
- * {@link AppRepo}'s package-change receiver forwards changes so an updated or uninstalled pack is
- * re-read, and {@link Lifecycle} forwards memory trims.
+ * row ({@link IconPackSettings}) changes it. {@link AppArt}, {@link FolderTile} and {@link
+ * IconStack} ask for an icon while drawing; a miss starts a background read and {@code onLoaded}
+ * redraws on the main thread. {@link AppRepo}'s package-change receiver forwards changes so an
+ * updated or uninstalled pack is re-read, and {@link Lifecycle} forwards memory trims.
+ *
+ * <p>A pack's filter is looked for in {@code res/xml} (compiled XML: read with {@link
+ * XmlPullParser}, never as text), then {@code res/raw}, then {@code assets} (see {@link
+ * IconPackRules#SOURCES}); every path shares {@link IconPackFilter}'s byte, entry and name caps.
  */
 final class IconPackLoader {
     private IconPackLoader() {}
@@ -103,8 +113,13 @@ final class IconPackLoader {
 
     private static final LruCache<String, Bitmap> CACHE = new BytesCache(CACHE_BYTES);
     private static final Set<String> MISSING = new HashSet<>();
+    private static final Map<String, Integer> ATTEMPTS = new HashMap<>();
     private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
     private static final List<Runnable> FILTER_WAITING = new ArrayList<>();
+
+    /** Drawing views, weakly: a pack change or trim can ask them to repaint. */
+    private static final Map<Runnable, Boolean> OBSERVERS =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private static String active = "";
     private static IconPackFilter filter = IconPackFilter.empty();
@@ -160,13 +175,22 @@ final class IconPackLoader {
         }
     }
 
-    /** True when the package really ships an appfilter (a theme may only have wallpapers). */
+    /** True when the package ships an appfilter in any supported place (a theme may have none). */
     private static boolean hasFilter(PackageManager pm, String pkg) {
         try {
-            return pm.getResourcesForApplication(pkg).getIdentifier("appfilter", "xml", pkg) != 0;
+            Resources res = pm.getResourcesForApplication(pkg);
+            if (res.getIdentifier("appfilter", "xml", pkg) != 0
+                    || res.getIdentifier("appfilter", "raw", pkg) != 0) return true;
+            for (String name : IconPackRules.ASSET_NAMES)
+                try (InputStream in = res.getAssets().open(name)) {
+                    if (in != null) return true;
+                } catch (IOException ignored) {
+                    // try the next asset name
+                }
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
             return false;
         }
+        return false;
     }
 
     /** The installed pack's label, or null when it is not installed (anymore). */
@@ -185,13 +209,19 @@ final class IconPackLoader {
 
     // ---- The selected pack ----
 
-    /** Selects {@code pkg} (empty or invalid: none), dropping the previous pack's filter and art. */
+    /**
+     * Selects {@code pkg} (empty or invalid: none), dropping the previous pack's filter and art.
+     * Asking again for the same pack retries only an empty filter (a transient read failure); a
+     * usable filter or a read already in flight is left alone.
+     */
     static void configure(Context context, String pkg) {
-        final String safe = TileArtFiles.validPackage(pkg) ? pkg : "";
+        final String safe = IconPackRules.packageName(pkg);
         final int generation;
-        final List<Runnable> notify;
+        final List<Runnable> waiting, notify;
         synchronized (LOCK) {
-            if (safe.equals(active)) return;
+            if (safe.equals(active)) {
+                if (safe.isEmpty() || loadingFilter || IconPackRules.usable(filter)) return;
+            }
             active = safe;
             generation = ++filterGeneration;
             cacheGeneration++;
@@ -200,11 +230,14 @@ final class IconPackLoader {
             loadingFilter = !safe.isEmpty();
             CACHE.evictAll();
             MISSING.clear();
-            WAITING.clear();
+            ATTEMPTS.clear();
+            waiting = IconPackRules.drainWaiting(WAITING);
             notify = new ArrayList<>(FILTER_WAITING);
             FILTER_WAITING.clear();
         }
+        postAll(waiting);
         postAll(notify);
+        repaintAll();
         if (!safe.isEmpty()) scheduleFilter(context, safe, generation);
     }
 
@@ -249,6 +282,8 @@ final class IconPackLoader {
                 for (String key : new ArrayList<>(cached.keySet()))
                     if (key.contains("|" + pkg + "|")) CACHE.remove(key);
             for (String key : new ArrayList<>(MISSING)) if (key.contains("|" + pkg + "|")) MISSING.remove(key);
+            for (String key : new ArrayList<>(ATTEMPTS.keySet()))
+                if (key.contains("|" + pkg + "|")) ATTEMPTS.remove(key);
             for (String key : new ArrayList<>(WAITING.keySet()))
                 if (key.contains("|" + pkg + "|")) {
                     List<Runnable> list = WAITING.remove(key);
@@ -274,21 +309,113 @@ final class IconPackLoader {
     private static void loadFilterNow(Context app, String pack, int generation) {
         IconPackFilter parsed = IconPackFilter.empty();
         try {
-            Resources res = app.getPackageManager().getResourcesForApplication(pack);
-            int id = res.getIdentifier("appfilter", "xml", pack);
-            if (id != 0) {
-                try (InputStream in = res.openRawResource(id)) {
-                    byte[] data = TileArtFiles.readCapped(in, IconPackFilter.MAX_BYTES);
-                    if (data != null && data.length > 0)
-                        parsed =
-                                IconPackFilter.parse(
-                                        new String(data, StandardCharsets.UTF_8));
-                }
-            }
-        } catch (PackageManager.NameNotFoundException | IOException | RuntimeException e) {
+            parsed = readFilter(app, pack);
+        } catch (RuntimeException | StackOverflowError | OutOfMemoryError e) {
             Dbg.d("icon_pack", "filter unreadable: " + e.getClass().getSimpleName());
+        } finally {
+            finishFilter(generation, parsed);
         }
-        finishFilter(generation, parsed);
+    }
+
+    /**
+     * The first usable filter among the supported places: {@code res/xml} (compiled XML, read with
+     * a pull parser), {@code res/raw} (text) and {@code assets} (text). Every path is capped.
+     */
+    @WorkerThread
+    private static IconPackFilter readFilter(Context app, String pack) {
+        Resources res;
+        try {
+            res = app.getPackageManager().getResourcesForApplication(pack);
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return IconPackFilter.empty();
+        }
+        for (IconPackRules.Source source : IconPackRules.SOURCES) {
+            IconPackFilter parsed = null;
+            try {
+                switch (source) {
+                    case XML:
+                        int xml = res.getIdentifier("appfilter", "xml", pack);
+                        if (xml != 0) parsed = readXml(res, xml);
+                        break;
+                    case RAW:
+                        int raw = res.getIdentifier("appfilter", "raw", pack);
+                        if (raw != 0) parsed = readText(res, raw);
+                        break;
+                    default:
+                        parsed = readAssets(res.getAssets());
+                }
+            } catch (RuntimeException | StackOverflowError e) {
+                Dbg.d("icon_pack", "filter source failed: " + e.getClass().getSimpleName());
+                parsed = null;
+            }
+            if (IconPackRules.usable(parsed)) return parsed;
+        }
+        return IconPackFilter.empty();
+    }
+
+    /**
+     * Reads a compiled XML resource with {@link XmlPullParser}. Its bytes are binary AXML, so they
+     * are never handed to the text parser; {@link IconPackFilter.Entries} applies the same caps and
+     * validators as every other source.
+     */
+    @WorkerThread
+    @Nullable
+    private static IconPackFilter readXml(Resources res, int id) {
+        long length = resourceLength(res, id);
+        if (length > IconPackFilter.MAX_BYTES) return null;
+        XmlResourceParser parser = null;
+        try {
+            parser = res.getXml(id);
+            return IconPackFilter.read(parser);
+        } catch (Exception | StackOverflowError e) {
+            Dbg.d("icon_pack", "compiled filter unreadable: " + e.getClass().getSimpleName());
+            return null;
+        } finally {
+            if (parser != null)
+                try {
+                    parser.close();
+                } catch (RuntimeException ignored) {
+                }
+        }
+    }
+
+    /** Declared size of a resource, or -1 when unknown (the entry cap still bounds AXML). */
+    private static long resourceLength(Resources res, int id) {
+        try (AssetFileDescriptor fd = res.openRawResourceFd(id)) {
+            return fd == null ? -1 : fd.getLength();
+        } catch (IOException | RuntimeException e) {
+            return -1;
+        }
+    }
+
+    @WorkerThread
+    @Nullable
+    private static IconPackFilter readText(Resources res, int id) {
+        try (InputStream in = res.openRawResource(id)) {
+            byte[] data = TileArtFiles.readCapped(in, IconPackFilter.MAX_BYTES);
+            return data == null
+                    ? null
+                    : IconPackFilter.parse(new String(data, StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException | StackOverflowError e) {
+            return null;
+        }
+    }
+
+    @WorkerThread
+    @Nullable
+    private static IconPackFilter readAssets(AssetManager assets) {
+        for (String name : IconPackRules.ASSET_NAMES) {
+            try (InputStream in = assets.open(name)) {
+                byte[] data = TileArtFiles.readCapped(in, IconPackFilter.MAX_BYTES);
+                if (data == null) return null;
+                IconPackFilter parsed =
+                        IconPackFilter.parse(new String(data, StandardCharsets.UTF_8));
+                if (IconPackRules.usable(parsed)) return parsed;
+            } catch (IOException | RuntimeException | StackOverflowError ignored) {
+                // try the next asset name
+            }
+        }
+        return null;
     }
 
     private static void finishFilter(int generation, IconPackFilter parsed) {
@@ -314,6 +441,7 @@ final class IconPackLoader {
     @Nullable
     static Bitmap icon(Context context, App app, @Nullable Runnable onLoaded) {
         if (context == null || app == null || app.component == null) return null;
+        observe(onLoaded);
         final String activity = app.component.getClassName();
         final String pack, drawable, key;
         final int filterGen, cacheGen;
@@ -374,46 +502,75 @@ final class IconPackLoader {
             Context app, String pack, String pkg, String activity, String drawable, String key,
             int cacheGen) {
         Bitmap bitmap = null;
+        boolean permanent = false;
+        List<Runnable> done;
         try {
-            bitmap = render(app, pack, drawable);
-        } catch (RuntimeException | OutOfMemoryError e) {
+            Result result = render(app, pack, drawable);
+            if (result != null) {
+                bitmap = result.bitmap;
+                permanent = result.permanent;
+            }
+        } catch (RuntimeException | OutOfMemoryError | StackOverflowError e) {
             Dbg.d("icon_pack", "decode failed: " + e.getClass().getSimpleName());
             if (bitmap != null) {
                 bitmap.recycle();
                 bitmap = null;
             }
-        }
-        List<Runnable> done;
-        synchronized (LOCK) {
-            if (cacheGen == cacheGeneration) {
-                if (bitmap != null) CACHE.put(key, bitmap);
-                else MISSING.add(key);
-            } else if (bitmap != null) {
-                bitmap.recycle();
+        } finally {
+            synchronized (LOCK) {
+                if (cacheGen == cacheGeneration) {
+                    if (bitmap != null) {
+                        CACHE.put(key, bitmap);
+                        ATTEMPTS.remove(key);
+                    } else {
+                        int attempts = IconPackRules.nextAttempts(attemptsLocked(key));
+                        ATTEMPTS.put(key, attempts);
+                        // A transient OOM/read error is retried, then left alone; a trim expires it.
+                        if (IconPackRules.rememberFailure(permanent, attempts)) MISSING.add(key);
+                    }
+                } else if (bitmap != null) {
+                    bitmap.recycle();
+                }
+                done = WAITING.remove(key);
             }
-            done = WAITING.remove(key);
+            postAll(done);
         }
-        postAll(done);
+    }
+
+    private static int attemptsLocked(String key) {
+        Integer attempts = ATTEMPTS.get(key);
+        return attempts == null ? -1 : attempts;
+    }
+
+    /** A decoded picture, or the reason there is none: a permanent miss or a retryable failure. */
+    private static final class Result {
+        final Bitmap bitmap;
+        final boolean permanent;
+
+        Result(@Nullable Bitmap bitmap, boolean permanent) {
+            this.bitmap = bitmap;
+            this.permanent = permanent;
+        }
     }
 
     @WorkerThread
     @Nullable
-    private static Bitmap render(Context app, String pack, String drawable) {
+    private static Result render(Context app, String pack, String drawable) {
         PackageManager pm = app.getPackageManager();
         Resources res;
         try {
             res = pm.getResourcesForApplication(pack);
         } catch (PackageManager.NameNotFoundException | RuntimeException e) {
-            return null;
+            return new Result(null, false); // the pack may be being updated: retryable
         }
         int id;
         try {
             id = res.getIdentifier(drawable, "drawable", pack);
             if (id == 0) id = res.getIdentifier(drawable, "mipmap", pack);
         } catch (RuntimeException e) {
-            return null;
+            return new Result(null, false);
         }
-        if (id == 0) return null;
+        if (id == 0) return new Result(null, true); // the pack has no such drawable
         Bitmap bitmap = null;
         try (InputStream in = res.openRawResource(id)) {
             byte[] data = TileArtFiles.readCapped(in, MAX_DRAWABLE_BYTES);
@@ -423,7 +580,8 @@ final class IconPackLoader {
             // A vector or other non-bitmap drawable: draw it below instead.
         }
         if (bitmap == null) bitmap = draw(res, id);
-        return scaleDown(bitmap);
+        // A broken drawable retries a bounded number of times, then rests as a miss.
+        return new Result(scaleDown(bitmap), false);
     }
 
     /** Draws a non-bitmap (or undecodable) drawable into a fixed-size bitmap, bounds checked. */
@@ -474,13 +632,21 @@ final class IconPackLoader {
         }
     }
 
-    /** Frees pack icons under memory pressure (same levels as {@link AppRepo}/{@link TileArtStore}). */
+    /**
+     * Frees pack icons under memory pressure (same levels as {@link AppRepo}/{@link TileArtStore})
+     * and expires remembered failures, so a transient miss can be tried again. Visible views are
+     * asked to repaint and re-request.
+     */
     static void trim(int level) {
         synchronized (LOCK) {
             if (level >= AppRepo.TRIM_BACKGROUND) CACHE.evictAll();
             else if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
                 CACHE.trimToSize(CACHE.maxSize() / 3);
+            else return; // a small trim keeps pictures and failures
+            MISSING.clear();
+            ATTEMPTS.clear();
         }
+        repaintAll();
     }
 
     /** Drops every pack picture so the next draw re-reads the pack (used after a restore). */
@@ -489,7 +655,23 @@ final class IconPackLoader {
             cacheGeneration++;
             CACHE.evictAll();
             MISSING.clear();
+            ATTEMPTS.clear();
         }
+        repaintAll();
+    }
+
+    /** Remembers a drawing view's redraw callback weakly, so a change can repaint it. */
+    private static void observe(@Nullable Runnable callback) {
+        if (callback != null) OBSERVERS.put(callback, Boolean.TRUE);
+    }
+
+    /** Asks every remembered view to repaint; its next draw re-reads the pack. */
+    private static void repaintAll() {
+        List<Runnable> views;
+        synchronized (OBSERVERS) {
+            views = new ArrayList<>(OBSERVERS.keySet());
+        }
+        postAll(views);
     }
 
     private static void postAll(@Nullable List<Runnable> done) {

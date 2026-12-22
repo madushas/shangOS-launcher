@@ -48,6 +48,11 @@ import java.util.TreeSet;
  * including kid_allowed and locked). Older v1 backups with the pre-schema-4 base keys are still
  * accepted and restored into the active/default profile namespace.
  *
+ * <p><b>Downgrades are not supported.</b> A backup made by a later build that adds a personalisation
+ * key (for example {@code p.<id>.icon_pack}) is rejected by an older build as an invalid backup
+ * (unknown key), not reported as a newer version: the schema marker is not bumped for a new
+ * personal key and the format stays frozen. Restore on the same or a newer version.
+ *
  * <p><b>Excluded</b>: all PIN hashes ({@code pin_hash} and any {@code p.*.pin*}), signing keys
  * (never in prefs), recent apps ({@code recent}), weather/city caches ({@code weather_json}, {@code
  * weather_key}, {@code weather_at}, {@code place_pinned}), crash guard times ({@code crashes}), raw
@@ -136,6 +141,7 @@ final class BackupFormat {
         ALLOWED.put("home_layout_rows", Kind.INTEGER);
         ALLOWED.put("home_rows", Kind.STRING);
         ALLOWED.put("home_style", Kind.STRING);
+        // 1.0: a per-profile key; older builds reject it as invalid rather than "newer" (see above).
         ALLOWED.put("icon_pack", Kind.STRING);
         ALLOWED.put("language", Kind.STRING);
         ALLOWED.put("layout_size", Kind.STRING);

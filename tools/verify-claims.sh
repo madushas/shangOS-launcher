@@ -214,6 +214,16 @@ if len(src_files) < 10:
 # ---- ownership: SharedPreferences only in Prefs, sockets only in Net (comment-aware) ----
 src_code = {p.name: strip_java_comments(p.read_text(encoding="utf-8")) for p in src_files}
 
+# The icon-pack filter paths: compiled res/xml is AXML and must go through XmlPullParser, never the
+# text parser; raw and assets stay capped text sources.
+loader = src_code.get("IconPackLoader.java", "")
+check("res.getXml(" in loader and "XmlPullParser" in loader,
+      "icon pack reads compiled res/xml with XmlPullParser (not as text)")
+check('"appfilter", "xml"' in loader and '"appfilter", "raw"' in loader and "assets.open(" in loader,
+      "icon pack filter sources are res/xml, res/raw and assets")
+check("IconPackFilter.read(" in loader and "Entries" in src_code.get("IconPackFilter.java", ""),
+      "compiled and text icon-pack XML share IconPackFilter's bounded entry sink")
+
 # The icon-pack query actions in the manifest and the loader's list must be the same set.
 loader = src_code.get("IconPackLoader.java", "")
 constants = dict(re.findall(r'static final String ([A-Z_]+) = "([^"]+)";', loader))

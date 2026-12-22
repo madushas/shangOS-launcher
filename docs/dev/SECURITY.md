@@ -205,6 +205,8 @@ TV input services, Home/launcher intents and the theme intents installed icon pa
 4. **Backups are unencrypted local files** chosen through SAF; anyone with access to the file can
    read non-PIN settings and pictures. PIN hashes, permission grants, caches, recent apps, crash
    records and the network receipt are excluded, but settings/profile names/tile art/photo are not.
+   Downgrades are not supported: a backup from a later build with a new personalisation key is
+   rejected by an older build as invalid (unknown key), not as a newer version.
 5. **DNS rebinding** can make the second DNS answer differ from the checked public answer; impact
    is bounded by host/path locks, content-type/size caps and tag-only update parsing (see above).
 6. **Update check reads only the latest release tag**; it does not verify a release signature or

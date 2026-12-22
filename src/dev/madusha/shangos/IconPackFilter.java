@@ -13,6 +13,7 @@ import javax.xml.parsers.SAXParserFactory;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
+import org.xmlpull.v1.XmlPullParser;
 
 /**
  * Pure parser for an icon pack's {@code appfilter.xml}: a bounded, code-free map from an app
@@ -85,6 +86,61 @@ final class IconPackFilter {
         return byPackage.get(pkg);
     }
 
+    /**
+     * The bounded sink both readers feed: the text parser below and {@link IconPackLoader}'s
+     * compiled-XML ({@code XmlPullParser}) path. It applies every cap and validator here, so the two
+     * paths cannot drift.
+     */
+    static final class Entries {
+        private final Builder builder = new Builder();
+
+        private Entries() {}
+
+        /** One {@code <item>} element; any argument may be null. */
+        void item(String component, String pkg, String drawable) {
+            builder.add(component, pkg, drawable);
+        }
+
+        /** True once {@link #MAX_ENTRIES} items were considered: the reader may stop. */
+        boolean full() {
+            return builder.seen >= MAX_ENTRIES;
+        }
+
+        IconPackFilter build() {
+            return builder.build();
+        }
+    }
+
+    /** A fresh bounded sink. */
+    static Entries entries() {
+        return new Entries();
+    }
+
+    /**
+     * Reads {@code <item>} elements from a pull parser: the production path for a pack's compiled
+     * {@code res/xml} AXML, and the same loop a deterministic fixture drives in tests. Never throws;
+     * caps and validation are {@link Entries}'.
+     */
+    static IconPackFilter read(XmlPullParser parser) {
+        if (parser == null) return EMPTY;
+        Entries entries = entries();
+        try {
+            int type;
+            while ((type = parser.next()) != XmlPullParser.END_DOCUMENT) {
+                if (type != XmlPullParser.START_TAG) continue;
+                if (!"item".equals(parser.getName())) continue;
+                entries.item(
+                        parser.getAttributeValue(null, "component"),
+                        parser.getAttributeValue(null, "package"),
+                        parser.getAttributeValue(null, "drawable"));
+                if (entries.full()) break;
+            }
+        } catch (Exception | StackOverflowError e) {
+            return EMPTY;
+        }
+        return entries.build();
+    }
+
     /** Parses {@code xml}; never throws. An empty filter stands for "nothing usable". */
     static IconPackFilter parse(String xml) {
         if (xml == null) return EMPTY;
@@ -93,7 +149,7 @@ final class IconPackFilter {
         // Refuse declarations before the parser sees them: no external entities, no expansion.
         String lower = xml.toLowerCase(Locale.ROOT);
         if (lower.contains("<!doctype") || lower.contains("<!entity")) return EMPTY;
-        final Builder builder = new Builder();
+        final Entries entries = entries();
         try {
             SAXParserFactory factory = SAXParserFactory.newInstance();
             factory.setNamespaceAware(false);
@@ -106,7 +162,7 @@ final class IconPackFilter {
                         public void startElement(
                                 String uri, String localName, String qName, Attributes attributes) {
                             if (!"item".equals(qName)) return;
-                            builder.add(
+                            entries.item(
                                     attributes.getValue("component"),
                                     attributes.getValue("package"),
                                     attributes.getValue("drawable"));
@@ -115,7 +171,7 @@ final class IconPackFilter {
         } catch (Exception | StackOverflowError e) {
             return EMPTY;
         }
-        return builder.build();
+        return entries.build();
     }
 
     private static void feature(SAXParserFactory factory, String name, boolean value) {
