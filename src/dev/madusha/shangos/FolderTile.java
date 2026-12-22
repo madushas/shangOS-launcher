@@ -89,7 +89,9 @@ final class FolderTile extends View {
                 c.restoreToCount(save);
                 continue;
             }
-            Bitmap bitmap = repo.icon(members[i], redraw);
+            // Same precedence as a full tile: custom art (above), icon pack, bundled icon.
+            Bitmap bitmap = IconPackLoader.icon(getContext(), members[i], redraw);
+            if (bitmap == null) bitmap = repo.icon(members[i], redraw);
             if (bitmap == null) continue;
             float box = Math.min(cellW, cellH) * .66f;
             float ratio = Math.min(box / bitmap.getWidth(), box / bitmap.getHeight());

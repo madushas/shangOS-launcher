@@ -11,7 +11,7 @@ public class ProfileKeysTest {
     public void personalKeysAreNamespacedAndGlobalsStayGlobal() {
         String[] perProfile = {
             "order", "hidden", "folders", "home_layout", "home_layout_rows", "home_rows",
-            "home_style", "layout_size", "wallpaper", "look", "tile_shape", "app_names",
+            "home_style", "layout_size", "wallpaper", "look", "tile_shape", "icon_pack", "app_names",
             "widget_order", "widget_off", "posters", "now_playing_chip", "apps_below", "apps_sort",
             "glass", "glass_strength", "name", "calm"
         };

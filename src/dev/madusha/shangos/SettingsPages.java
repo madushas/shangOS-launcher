@@ -36,6 +36,7 @@ final class SettingsPages {
     private final DisplaySettings display;
     private final HomeRowSettings homeRows;
     private final LookSettings look;
+    private final IconPackSettings iconPack;
     private final ProfileLink profiles;
     private final LockedAppsSettings lockedApps;
     private final UpdateSettings updateCheck;
@@ -84,6 +85,7 @@ final class SettingsPages {
         homeRows = new HomeRowSettings(activity, prefs, overlays, host::reload);
         updateCheck = new UpdateSettings(activity, ui, prefs, overlays);
         look = new LookSettings(prefs, ui, overlays, host::reload);
+        iconPack = new IconPackSettings(activity, ui, prefs, overlays, host::reload);
         appearance();
         motion();
         home();
@@ -218,6 +220,16 @@ final class SettingsPages {
                                         0,
                                         ui.string(R.string.settings_row_tile_shape_title),
                                         look.tileShapeAbout())));
+        add(
+                SettingsRow.value(
+                        ICON_PACK,
+                        iconPack::label,
+                        () -> iconPack.menu(ICON_PACK),
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_icon_pack_title),
+                                        iconPack.about())));
         add(
                 SettingsRow.value(
                         STATUS,

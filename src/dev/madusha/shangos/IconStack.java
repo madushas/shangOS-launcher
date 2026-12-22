@@ -52,7 +52,8 @@ final class IconStack extends View {
         for (int i = apps.size() - 1; i >= 0; i--) {
             paint.setColor(Theme.CHIP);
             canvas.drawPath(circles[i], paint);
-            Bitmap icon = repo.icon(apps.get(i), redraw);
+            Bitmap icon = IconPackLoader.icon(getContext(), apps.get(i), redraw);
+            if (icon == null) icon = repo.icon(apps.get(i), redraw);
             if (icon != null) {
                 canvas.save();
                 canvas.clipPath(circles[i]);

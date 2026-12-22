@@ -13,7 +13,7 @@ Website and setup guide: https://shangos.madusha.dev (source in `docs/`). Releas
 - **Quiet Control.** The Quick panel and session-only Movie night (static veil, hidden top bar, no new blur or animation), profiles and Kids mode with PIN locks (launcher-level only), the bounded local network activity receipt in Settings, Privacy, and per-app locks for adult profiles.
 - **Open and Accountable.** All user-visible copy in string resources with System default / English / debug-only Pseudo language choices (broad language packs are planned for 1.0); opt-in Check for updates against the fixed GitHub Releases latest-release path, tag-only, with no download, install or browser; `api.github.com` is the one added optional network host. No new permission or library.
 - **Hardening.** Frozen backup v1 compatibility fixtures (0.9.1 and 0.9.4), seeded property and cap tests, the threat model in `docs/dev/SECURITY.md`, and `tools/verify-claims.sh` wired into lint.
-- **Known limits.** Translations broad packs, per-profile tile art and per-profile recent-apps isolation are planned for 1.0; Kids mode and PINs are launcher-level only; backups are not encrypted; icon packs are deferred to 1.0.
+- **Known limits.** Translations broad packs, per-profile tile art and per-profile recent-apps isolation are planned for 1.0; Kids mode and PINs are launcher-level only; backups are not encrypted; icon packs (installed packs only, no storage permission) arrive in 1.0.
 
 Target: Android 12+ (API 31), landscape, leanback. Developed on a 1.4 GB, 32-bit, 720p Android 14 stick: if it is smooth there, it is smooth anywhere.
 A screen saver (your wallpaper drifting slowly under a large clock), tiles tinted from each app's own icon, and a hero line that is real information are shangOS's own.
@@ -25,6 +25,7 @@ A hardware check picks how much the wallpaper animates (Light, Balanced or Quali
 | INTERNET permission | yes | **none**: Android blocks every connection |
 | Weather | **off** until you turn it on; contacts `api.open-meteo.com`. Your city comes from a list built into the app: no location lookup | not available |
 | Remote Up Next posters | Wi-Fi/Ethernet only by default; https only, never to local addresses | not available |
+| Icon packs | installed packs only: Android package queries find theme packages; the chosen pack's own filter and pictures are read, with no storage or network permission. Your custom tile pictures still win | same |
 | Update check | **off** until you choose Check now; contacts `api.github.com` for the latest release tag only; never downloads, installs or opens a browser | not available |
 | Network activity receipt | local only: host, kind, time and outcome of each attempt/result (e.g. allowed then succeeded or failed); no URLs, paths, bodies or tokens; Clear in Settings → Privacy; excluded from backups | same |
 | Profiles, Kids mode and PIN | launcher-level only: limits what this launcher shows and opens; the PIN is a salted PBKDF2 hash and a convenience, not a system security boundary — Android, other launchers, TV settings or ADB can bypass it. Custom tile pictures are shared across profiles and recent apps are one TV-wide list filtered by visibility in 0.9 | same |

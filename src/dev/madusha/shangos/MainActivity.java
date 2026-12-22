@@ -68,6 +68,7 @@ public final class MainActivity extends Activity {
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
         TileShape.apply(prefs.tileShape());
+        IconPackLoader.configure(this, prefs.iconPack());
         Ui ui =
                 new Ui(
                         this,

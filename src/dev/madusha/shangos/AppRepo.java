@@ -196,6 +196,8 @@ final class AppRepo {
                                     : intent.getData().getSchemeSpecificPart();
                     if (pkg != null) {
                         forget(pkg);
+                        // An updated/uninstalled pack (or app) must not keep stale pack icons.
+                        IconPackLoader.packageChanged(context, pkg);
                         staleArt = true; // an updated app may keep its label but change its icon
                     }
                     markDirty();

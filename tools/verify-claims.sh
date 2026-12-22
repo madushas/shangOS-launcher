@@ -133,6 +133,7 @@ expected_components = [
     "service .AmbientDream exported=true permission=android.permission.BIND_DREAM_SERVICE",
     "service .PowerService exported=false permission=android.permission.BIND_ACCESSIBILITY_SERVICE",
 ]
+query_actions = set()
 try:
     mroot = ET.parse(root / "AndroidManifest.xml").getroot()
     perms = sorted(e.get(AND + "name", "") for e in mroot.findall("uses-permission"))
@@ -161,6 +162,44 @@ try:
     check(components_sorted == expected_sorted,
           "manifest components match the expected activity/provider/services/no receiver/alias (no duplicates)",
           "missing=%s unexpected=%s duplicates=%s" % (missing, unexpected, duplicates))
+    # Package visibility: only the known TV/launcher packages and intents, including icon packs.
+    query_packages, query_actions, query_pairs = set(), set(), set()
+    for queries in mroot.findall("queries"):
+        for child in queries:
+            tag = child.tag.split("}")[-1]
+            if tag == "package":
+                query_packages.add(child.get(AND + "name", ""))
+            elif tag == "intent":
+                action = category = None
+                for part in child:
+                    ptag = part.tag.split("}")[-1]
+                    if ptag == "action":
+                        action = part.get(AND + "name")
+                    elif ptag == "category":
+                        category = part.get(AND + "name")
+                if action:
+                    query_actions.add(action)
+                    query_pairs.add((action, category))
+    expected_query_packages = {
+        "com.android.providers.tv", "com.google.android.tvlauncher",
+        "com.google.android.apps.tv.launcherx", "com.google.android.leanbacklauncher",
+    }
+    expected_query_actions = {
+        "android.intent.action.MAIN", "android.media.tv.TvInputService",
+        "android.intent.action.VIEW",
+        "org.adw.launcher.THEME", "com.gau.go.launcherex.theme", "com.novalauncher.THEME",
+        "com.teslacoilsw.launcher.THEME", "com.anddoes.launcher.THEME",
+        "org.zeam.intent.action.THEME", "ch.deletescape.lawnchair.ICONPACK",
+    }
+    check(query_packages == expected_query_packages,
+          "manifest queries name only the known TV provider/launcher packages",
+          "expected=%s got=%s" % (sorted(expected_query_packages), sorted(query_packages)))
+    check(query_actions == expected_query_actions,
+          "manifest queries declare only the known TV and icon-pack intents",
+          "expected=%s got=%s" % (sorted(expected_query_actions), sorted(query_actions)))
+    check(("android.intent.action.MAIN", "android.intent.category.HOME") in query_pairs
+          and ("android.intent.action.MAIN", "com.gau.go.launcherex.theme") in query_pairs,
+          "manifest queries keep the Home and Go icon-pack MAIN categories", str(sorted(query_pairs)))
 except Exception as exc:
     fail("AndroidManifest.xml parses", exc)
 
@@ -174,6 +213,22 @@ if len(src_files) < 10:
 
 # ---- ownership: SharedPreferences only in Prefs, sockets only in Net (comment-aware) ----
 src_code = {p.name: strip_java_comments(p.read_text(encoding="utf-8")) for p in src_files}
+
+# The icon-pack query actions in the manifest and the loader's list must be the same set.
+loader = src_code.get("IconPackLoader.java", "")
+constants = dict(re.findall(r'static final String ([A-Z_]+) = "([^"]+)";', loader))
+theme_actions = re.search(r"THEME_ACTIONS\s*=\s*\{(.*?)\};", loader, re.S)
+declared_theme = {
+    constants.get(token.strip())
+    for token in (theme_actions.group(1).split(",") if theme_actions else [])
+}
+declared_theme.discard(None)
+manifest_theme = query_actions - {
+    "android.intent.action.MAIN", "android.media.tv.TvInputService", "android.intent.action.VIEW",
+}
+check(declared_theme and declared_theme == manifest_theme,
+      "IconPackLoader.THEME_ACTIONS mirrors the manifest icon-pack queries",
+      "declared=%s manifest=%s" % (sorted(declared_theme), sorted(manifest_theme)))
 bad = [name for name in sorted(src_code)
        if name != "Prefs.java"
        and re.search(r"SharedPreferences|getSharedPreferences", src_code[name])]

@@ -79,6 +79,7 @@ public class SettingsRowsTest {
                         "Home style",
                         "Layout size",
                         "Tile shape",
+                        "Icon pack",
                         "Status icons",
                         "All apps",
                         "Names on tiles"),
@@ -98,6 +99,7 @@ public class SettingsRowsTest {
                         "Home style",
                         "Layout size",
                         "Tile shape",
+                        "Icon pack",
                         "Status icons",
                         "All apps",
                         "Home layout",
@@ -141,8 +143,8 @@ public class SettingsRowsTest {
     public void aDebugBuildEndsAppearanceWithThePreviewSize() {
         List<String> shown = titles(Section.APPEARANCE, false, true, true);
         assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
-        assertEquals(14, shown.size());
-        assertEquals(13, titles(Section.APPEARANCE, false, true, false).size());
+        assertEquals(15, shown.size());
+        assertEquals(14, titles(Section.APPEARANCE, false, true, false).size());
     }
 
     @Test
@@ -227,7 +229,7 @@ public class SettingsRowsTest {
             assertTrue(s.titleKey, s.titleKey.matches("[a-z][a-z0-9_]*"));
             assertTrue(s.id, TestStrings.has(s.titleKey));
         }
-        assertEquals(38, SettingsRows.all().size());
+        assertEquals(39, SettingsRows.all().size());
     }
 
     @Test
@@ -244,6 +246,7 @@ public class SettingsRowsTest {
                         "home-style",
                         "size",
                         "tile-shape",
+                        "icon-pack",
                         "status",
                         "all-apps",
                         "home-layout",
@@ -352,6 +355,7 @@ public class SettingsRowsTest {
                                 "Appearance: Home style",
                                 "Appearance: Layout size",
                                 "Appearance: Tile shape",
+                                "Appearance: Icon pack",
                                 "Appearance: Status icons",
                                 "Appearance: All apps",
                                 "Appearance: Home layout",
@@ -375,7 +379,7 @@ public class SettingsRowsTest {
                                 "System: About",
                                 "System: Check for updates")),
                 new HashSet<>(labels));
-        assertEquals(31, labels.size());
+        assertEquals(32, labels.size());
         // The nine 0.9 rows are bound to their website strings by the hyphen-to-underscore rule.
         for (String id :
                 new String[] {

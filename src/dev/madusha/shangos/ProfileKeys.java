@@ -14,8 +14,10 @@ import java.util.Set;
  * so Prefs migration and BackupFormat validate them the same way.
  *
  * <p>Per-profile personalisation: order, hidden, folders, home_layout, home_layout_rows, home_rows,
- * home_style, layout_size, wallpaper, look, tile_shape, app_names, widget_order, widget_off,
- * posters, now_playing_chip, apps_below, apps_sort, glass, glass_strength, name and calm. Reserved
+ * home_style, layout_size, wallpaper, look, tile_shape, icon_pack, app_names, widget_order,
+ * widget_off, posters, now_playing_chip, apps_below, apps_sort, glass, glass_strength, name and
+ * calm. The icon pack is a package name; a restore to a TV without that pack falls back to the
+ * bundled icons. Reserved
  * profile data: kid_allowed, locked and pin_hash (never backed up). Everything else (setup,
  * performance, motion/sound, clock/ambient/stage display, privacy/network, weather caches, recent
  * apps, crashes, schema/version flags, restore transaction and the shared photo file/marker) stays
@@ -56,6 +58,7 @@ final class ProfileKeys {
         personal("wallpaper", Type.INTEGER);
         personal("look", Type.STRING);
         personal("tile_shape", Type.STRING);
+        personal("icon_pack", Type.STRING);
         personal("app_names", Type.STRING);
         personal("widget_order", Type.STRING);
         personal("widget_off", Type.STRING);

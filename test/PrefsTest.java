@@ -28,6 +28,7 @@ public class PrefsTest {
         assertEquals(1, p.homeLayoutRows());
         assertEquals("original", p.look());
         assertEquals("standard", p.tileShape());
+        assertEquals("", p.iconPack());
         assertEquals("", p.language());
     }
 
@@ -37,8 +38,12 @@ public class PrefsTest {
         Prefs p = new Prefs(W, f);
         p.setLook("oled");
         p.setTileShape("squircle");
+        p.setIconPack("com.example.pack");
         assertEquals("oled", p.look());
         assertEquals("squircle", p.tileShape());
+        assertEquals("com.example.pack", p.iconPack());
+        p.setIconPack("../bad pack");
+        assertEquals("", p.iconPack());
         p.setLook("nonsense");
         p.setTileShape("nonsense");
         assertEquals("original", p.look());
@@ -401,6 +406,7 @@ public class PrefsTest {
         f.data.put("wallpaper", 3);
         f.data.put("look", "oled");
         f.data.put("tile_shape", "squircle");
+        f.data.put("icon_pack", "com.example.pack");
         f.data.put("app_names", "a|Alpha");
         f.data.put("widget_order", "weather,upnext");
         f.data.put("widget_off", "music");
@@ -452,6 +458,7 @@ public class PrefsTest {
         assertEquals(3, f.getInt("p.me.wallpaper", 0));
         assertEquals("oled", f.getString("p.me.look", ""));
         assertEquals("squircle", f.getString("p.me.tile_shape", ""));
+        assertEquals("com.example.pack", f.getString("p.me.icon_pack", ""));
         assertEquals("a|Alpha", f.getString("p.me.app_names", ""));
         assertEquals("weather,upnext", f.getString("p.me.widget_order", ""));
         assertEquals("music", f.getString("p.me.widget_off", ""));

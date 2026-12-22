@@ -43,6 +43,15 @@ icon packs, translations) must update this file in the same change.
   `/v1/forecast` (optional query), 200 KB cap, JSON content type, public addresses only; latitude and
   longitude are rounded to two decimals from the chosen built-in city (no GPS/location permission).
   Response text is parsed into fields and never rendered as HTML (no `WebView` anywhere in the app).
+- **Icon packs** (`IconPackLoader`/`IconPackFilter`): only installed packages matched by the
+  manifest's theme-intent `<queries>` are discovered (a package query, not a permission). The
+  selected pack's `appfilter.xml` is read from the pack's own resources with a 256 KB cap and parsed
+  by pure bounded code (at most 5,000 entries, length- and character-checked names and components,
+  DOCTYPE/ENTITY refused, no external entities); its pictures are decoded with the same side/pixel
+  bounds as other images into an 8 MB byte-bounded cache. There is no class loader, reflection, code
+  loading, file write or network. A missing, broken or uninstalled pack falls back to the bundled
+  icon. The chosen pack is a per-profile package name in `Prefs` (backup-whitelisted); restoring it
+  on a TV without that pack is safe.
 - **Update check JSON** (`UpdateCheck`/`UpdateSettings`): fixed host `api.github.com`, exact path
   `/repos/madushas/shangos-launcher/releases/latest`, no query/fragment; strict bounded JSON reader
   extracts only a validated `tag_name`, 48 KB cap, rejects malformed/duplicate/oversized/deep input;
@@ -181,7 +190,8 @@ is requested. Component-bound protections (not app requests): `BIND_NOTIFICATION
 on `MediaListener`, `BIND_DREAM_SERVICE` on `AmbientDream`, `BIND_ACCESSIBILITY_SERVICE` on
 `PowerService`, and `android.permission.DUMP` protecting `PhotoProvider`. `allowBackup="false"`;
 `networkSecurityConfig` disallows cleartext; `<queries>` are limited to the TV provider/launchers,
-TV input services and Home/launcher intents.
+TV input services, Home/launcher intents and the theme intents installed icon packs declare
+(`IconPackLoader.THEME_ACTIONS` plus Go's MAIN category; checked by `tools/verify-claims.sh`).
 
 ## Known residual risks and planned 1.0 work
 
@@ -200,10 +210,11 @@ TV input services and Home/launcher intents.
 6. **Update check reads only the latest release tag**; it does not verify a release signature or
    download anything; the user must visit GitHub themselves to update, and the notice never opens a
    browser.
-7. **Icon packs are not implemented in 0.9** (deferred to 1.0). 0.9.4 cap tests cover existing image
-   bounds (`Images`/`TileArtFiles`) and backup/archive parsers only. The planned 1.0 icon-pack
-   parser must add strict pure cap tests (bounded XML/size/entry counts, traversal-looking names)
-   and extend `tools/verify-claims.sh`/`tools/audit.sh` before shipping.
+7. **Icon packs are installed-only and read-only** (1.0): a pack's `appfilter.xml` and pictures are
+   untrusted input from another app, bounded by the parser caps, image bounds and the cache, with no
+   code loading or file writes. Installed theme packages are discovered through package queries;
+   a pack that lies about its theme intent simply yields no usable icons. Device behaviour of real
+   packs (and of an uninstall while selected) is covered by TV checks, not by unit tests.
 8. **Release/offline TV checks** and the 1.0 two-week/multi-TV matrix remain release tasks; code
    tests cannot prove TV firmware behavior.
 
@@ -215,8 +226,8 @@ TV input services and Home/launcher intents.
   `test/NetTest.java`, `test/NetReceiptTest.java`, `test/UpdateCheckTest.java`,
   `test/ReleaseVersionTest.java`, `test/PinHashTest.java`, `test/PinThrottleTest.java`,
   `test/ProfileRulesTest.java`, `test/KidPolicyTest.java`, `test/ProfilesTest.java`,
-  `test/PrefsTest.java`, `test/TileArtFilesTest.java`, `test/PhotoStore`-adjacent checks in
-  `RestoreTxnTest`/`TileArtFilesTest`.
+  `test/PrefsTest.java`, `test/TileArtFilesTest.java`, `test/IconPackFilterTest.java`,
+  `test/PhotoStore`-adjacent checks in `RestoreTxnTest`/`TileArtFilesTest`.
 - `tools/verify-claims.sh` (manifest/component lists, network hosts/paths and side effects, backup
   exclusions, `Prefs`/socket ownership, privacy/README claims, privacy-scan invocation; wired into
   `tools/lint.sh`), `tools/audit.sh`, `tools/privacy-scan.sh`, `tools/lint.sh`,
