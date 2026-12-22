@@ -19,7 +19,7 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34"
           fi
-      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils
+      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy
       - run: ./tools/lint.sh
       - name: The website matches its generator, and the benchmark file is valid
         run: |

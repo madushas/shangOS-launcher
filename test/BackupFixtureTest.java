@@ -31,6 +31,7 @@ public class BackupFixtureTest {
     private static final Words W = TestStrings.words();
     private static final String FIXTURE_091 = "backup-v1-0.9.1.zip";
     private static final String FIXTURE_094 = "backup-v1-0.9.4.zip";
+    private static final String FIXTURE_094_PHOTO = "backup-v1-0.9.4-photo.zip";
     private static final String TILE_094 =
             "tile_art/d170b2634c3f9c5d4db2a44dd4628148ecdd23dc2323598c96104e0de086e517.img";
 
@@ -208,7 +209,8 @@ public class BackupFixtureTest {
         assertEquals(settings, BackupFormat.encodeSettings(archive.settings));
         assertEquals(archive.settings, BackupFormat.decodeSettings(settings));
 
-        Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings);
+        Map<String, Object> normalized =
+                RestoreSettings.normalize(W, archive.settings, archive.manifest.schema);
         assertEquals("f:fun\na:com.example.solo", normalized.get("p.me.home_layout"));
         assertEquals(set("com.example.hidden"), normalized.get("p.me.hidden"));
         assertEquals("oled", normalized.get("p.me.look"));
@@ -348,7 +350,8 @@ public class BackupFixtureTest {
                             || key.equals("v"));
         }
 
-        Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings);
+        Map<String, Object> normalized =
+                RestoreSettings.normalize(W, archive.settings, archive.manifest.schema);
         assertEquals(archive.settings, normalized);
 
         FakePrefs f = new FakePrefs();
@@ -434,6 +437,65 @@ public class BackupFixtureTest {
     }
 
     @Test
+    public void schema4BackupWithSavedPhotoRestoresTheNewPhotoIndex() throws Exception {
+        byte[] bytes = fixture(FIXTURE_094_PHOTO);
+        BackupFormat.Archive archive = read(bytes);
+        assertEquals(1, archive.manifest.format);
+        assertEquals("0.9.4", archive.manifest.app);
+        assertEquals(4, archive.manifest.schema);
+        assertEquals(11, archive.settings.get("p.me.wallpaper"));
+        assertNotNull(archive.photo);
+
+        // The backup's schema moves the old photo index 11 to 16 (five calm looks were added
+        // before "Your photo"), in the live key and in the registry copy of it.
+        Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings, 4);
+        assertEquals(16, normalized.get("p.me.wallpaper"));
+        assertEquals(
+                16,
+                Profiles.find(Profiles.parse(W, (String) normalized.get("profiles")), "me")
+                        .wallpaper);
+
+        FakePrefs f = new FakePrefs();
+        Prefs prefs = new Prefs(W, f);
+        prefs.restoreSettings(normalized);
+        assertTrue(prefs.hasPhoto());
+        assertEquals(16, prefs.wallpaper());
+        assertEquals("me", prefs.activeProfile());
+        assertEquals(16, prefs.currentProfile().wallpaper);
+        assertTrue(Profiles.isCanonical(W, f.getString(ProfileKeys.PROFILES, "")));
+
+        // The production apply path commits the archive map with the manifest schema: a raw
+        // schema-4 map must come out as the photo, not as calm look 11.
+        FakePrefs raw = new FakePrefs();
+        Prefs committed = new Prefs(W, raw);
+        assertTrue(committed.commitRestore(archive.settings, "txn-photo", 4));
+        assertTrue(committed.hasPhoto());
+        assertEquals(16, committed.wallpaper());
+        assertEquals(16, committed.currentProfile().wallpaper);
+    }
+
+    @Test
+    public void legacySchema3BackupRestoresThroughThePrepareThenCommitSequence() throws Exception {
+        BackupFormat.Archive archive = read(fixture(FIXTURE_091));
+        assertEquals(3, archive.manifest.schema);
+        // prepare validates and stages the normalized map...
+        RestoreSettings.Normalized staged =
+                RestoreSettings.normalize(W, archive.settings, archive.manifest.schema);
+        FakePrefs f = new FakePrefs();
+        Prefs prefs = new Prefs(W, f);
+        // ...and apply commits it without normalizing a second time (which used to reject the
+        // namespaced keys it had just produced as undeclared).
+        assertTrue(prefs.commitRestore(staged, "txn-091", archive.manifest.schema));
+        assertEquals("Ada ✓ 100%", prefs.name());
+        assertEquals(
+                "com.example.one,com.example.two,com.example.hidden,com.example.solo",
+                prefs.order());
+        assertEquals("fun|Fun % 100|com.example.one,com.example.two", prefs.folders());
+        assertEquals(3, prefs.wallpaper());
+        assertEquals("me", prefs.activeProfile());
+    }
+
+    @Test
     public void craftedMutationsOfTheFixturesAreRejectedOrFlaggedNewer() throws Exception {
         byte[] bytes094 = fixture(FIXTURE_094);
         LinkedHashMap<String, byte[]> base = entries(bytes094);
@@ -444,11 +506,11 @@ public class BackupFixtureTest {
         LinkedHashMap<String, byte[]> newerSchema = new LinkedHashMap<>(base);
         newerSchema.put(
                 BackupFormat.MANIFEST,
-                manifest.replace("schema=4\n", "schema=5\n").getBytes(StandardCharsets.UTF_8));
-        BackupFormat.Archive schema5 = read(zip(newerSchema));
+                manifest.replace("schema=4\n", "schema=6\n").getBytes(StandardCharsets.UTF_8));
+        BackupFormat.Archive schema6 = read(zip(newerSchema));
         try {
-            BackupFormat.checkSchema(schema5.manifest, Prefs.SCHEMA);
-            fail("schema 5 should be rejected as newer");
+            BackupFormat.checkSchema(schema6.manifest, Prefs.SCHEMA);
+            fail("schema 6 should be rejected as newer");
         } catch (BackupFormat.Invalid e) {
             assertTrue(e.newer);
             assertTrue(e.getMessage().contains("newer version"));
@@ -510,7 +572,7 @@ public class BackupFixtureTest {
         LinkedHashMap<String, byte[]> base091 = entries(bytes091);
         base091.put(
                 BackupFormat.MANIFEST,
-                "format=1\napp=0.9.1\nschema=5\n".getBytes(StandardCharsets.UTF_8));
+                "format=1\napp=0.9.1\nschema=6\n".getBytes(StandardCharsets.UTF_8));
         BackupFormat.Archive future091 = read(zip(base091));
         try {
             BackupFormat.checkSchema(future091.manifest, Prefs.SCHEMA);
@@ -521,7 +583,7 @@ public class BackupFixtureTest {
     }
 
     @Test
-    public void legacy084PrefsMapUpgradesThroughPrefsMigrationToSchema4() {
+    public void legacy084PrefsMapUpgradesThroughPrefsMigrationToSchema5() {
         FakePrefs f = new FakePrefs();
         f.data.put("v", 2);
         f.data.put("wallpaper", 3);
@@ -653,7 +715,7 @@ public class BackupFixtureTest {
         assertTrue(f.contains("silver_default"));
         HashMap<String, Object> after = new HashMap<>(f.data);
         Prefs again = new Prefs(W, f);
-        assertEquals("schema 4 migration is idempotent", after, f.data);
+        assertEquals("current schema migration is idempotent", after, f.data);
         assertEquals("Niluka", again.name());
     }
 }

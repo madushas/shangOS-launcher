@@ -9,19 +9,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * All saved settings, typed, with defaults, {@link #SCHEMA} migrations and backup restore. Only
  * class with SharedPreferences and key names. Schema 4 keeps personalisation under {@code
- * p.<id>.<baseKey>} (see {@link ProfileKeys}); privacy, network, performance, setup, caches and the
- * shared photo stay global.
+ * p.<id>.<baseKey>} (see {@link ProfileKeys}); schema 5 moves the saved photo slot from 11 to 16
+ * (five calm looks were added before it, see {@link PrefsMigration}). Privacy, network,
+ * performance, setup, caches and the shared photo stay global.
  */
 final class Prefs {
     /** Bump when a key changes meaning, and add a step to {@link #migrate}. */
-    static final int SCHEMA = 4;
+    static final int SCHEMA = 5;
 
-    static final int DEFAULT_WALLPAPER = 0; // Aurora
+    static final int DEFAULT_WALLPAPER = Profiles.DEFAULT_WALLPAPER;
 
     static final int POSTERS_OFF = 0, POSTERS_UNMETERED = 1, POSTERS_ANY = 2;
 
@@ -654,12 +654,10 @@ final class Prefs {
         return out;
     }
 
-    void restoreSettings(Map<String, Object> values) {
-        restoreEditor(values).apply();
-    }
+    void restoreSettings(Map<String, Object> values) { restoreEditor(values, SCHEMA).apply(); }
 
-    private SharedPreferences.Editor restoreEditor(Map<String, Object> values) {
-        TreeMap<String, Object> normalized = RestoreSettings.normalize(words, values);
+    private SharedPreferences.Editor restoreEditor(Map<String, Object> values, int schema) {
+        Map<String, Object> normalized = RestoreSettings.once(words, values, schema);
         SharedPreferences.Editor e = sp.edit();
         Map<String, ?> all = sp.getAll();
         if (all != null)
@@ -672,14 +670,14 @@ final class Prefs {
         return e;
     }
 
-    boolean commitRestore(Map<String, Object> values, String txnId) {
+    boolean commitRestore(Map<String, Object> values, String txnId, int schema) {
         if (txnId == null || txnId.isEmpty())
             throw new IllegalArgumentException("missing restore transaction");
-        return restoreEditor(values).putString("restore_txn", txnId).commit();
+        return restoreEditor(values, schema).putString("restore_txn", txnId).commit();
     }
 
     boolean revertRestore(Map<String, Object> oldValues) {
-        return restoreEditor(oldValues).remove("restore_txn").commit();
+        return restoreEditor(oldValues, SCHEMA).remove("restore_txn").commit();
     }
 
     String restoreTransaction() {

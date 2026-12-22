@@ -52,6 +52,7 @@ final class BackupIo {
         final String txn;
         final File dir;
         final Map<String, Object> settings;
+        final int schema;
         final boolean hasPhoto;
         final int tileArtCount;
 
@@ -59,11 +60,13 @@ final class BackupIo {
                 String txn,
                 File dir,
                 Map<String, Object> settings,
+                int schema,
                 boolean hasPhoto,
                 int tileArtCount) {
             this.txn = txn;
             this.dir = dir;
             this.settings = settings;
+            this.schema = schema;
             this.hasPhoto = hasPhoto;
             this.tileArtCount = tileArtCount;
         }
@@ -411,8 +414,11 @@ final class BackupIo {
                 archive = BackupFormat.readArchive(in);
             }
             BackupFormat.checkSchema(archive.manifest, Prefs.SCHEMA);
+            Map<String, Object> settings;
             try {
-                RestoreSettings.normalize(Ui.words(ui), archive.settings);
+                settings =
+                        RestoreSettings.normalize(
+                                Ui.words(ui), archive.settings, archive.manifest.schema);
             } catch (IllegalArgumentException e) {
                 throw new BackupFormat.Invalid(BackupFormat.ERROR_INVALID);
             }
@@ -442,7 +448,13 @@ final class BackupIo {
                 }
             }
             Staged staged =
-                    new Staged(txn, stage, archive.settings, archive.photo != null, archive.tileArt.size());
+                    new Staged(
+                            txn,
+                            stage,
+                            settings,
+                            archive.manifest.schema,
+                            archive.photo != null,
+                            archive.tileArt.size());
             ok = true;
             return staged;
         } finally {
@@ -533,7 +545,7 @@ final class BackupIo {
                             base,
                             staged.txn,
                             expectedStage,
-                            () -> prefs.commitRestore(staged.settings, staged.txn),
+                            () -> prefs.commitRestore(staged.settings, staged.txn, staged.schema),
                             hooks);
             if (result.ok) {
                 if (result.markerCleared) prefs.clearRestoreTransaction();

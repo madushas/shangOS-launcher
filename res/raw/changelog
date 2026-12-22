@@ -2,6 +2,12 @@
 
 ## 1.0.0: Home for everyone (in progress)
 Work toward the 1.0 release; this is not a released version yet.
+- **Calm wallpapers and a cleaner programme backdrop.** Home offers five calm shangOS-made
+  wallpapers (Hush, Slate, Dusk, Moss, Drift) beside the eleven photographs and your photo, and a
+  new install starts on Hush. Programme artwork in the Content first hero (and the Widgets first
+  resume strip) is drawn on one opaque surface that fades only at the far edges, instead of a
+  second semi-transparent photograph over the wallpaper. Settings schema 5 moves a saved photo
+  index from 11 to 16, and older backups restore their photo to the same picture.
 - **Icon packs.** Settings, Appearance, Icon pack lists installed ADW/Go/Nova-style packs with
   None/Clear. A pack restyles app icons on Home, the Apps grid, folders, search and the panel
   handle; custom tile pictures still win, and uninstalling the pack returns the built-in icons. The
@@ -16,6 +22,8 @@ Work toward the 1.0 release; this is not a released version yet.
   recycled as you type; OK launches the app, resumes the programme through the same Kids/lock
   launch guard, or opens the Settings screen/action, Menu opens an app's menu, and Back returns
   focus where you were. Typed only: no microphone permission.
+
+## 0.9.4
 
 ## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
 0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in

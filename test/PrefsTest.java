@@ -105,17 +105,59 @@ public class PrefsTest {
         withPhoto.data.put("v", 1);
         withPhoto.data.put("wallpaper", 8);
         withPhoto.data.put("photo", true);
-        assertEquals(11, new Prefs(W, withPhoto).wallpaper());
+        // The v1 photo slot 8 became 11 in schema 2, and schema 5 moved it to 16.
+        assertEquals(16, new Prefs(W, withPhoto).wallpaper());
 
         FakePrefs outOfRange = new FakePrefs();
         outOfRange.data.put("v", 1);
         outOfRange.data.put("wallpaper", 12);
-        assertEquals(Prefs.DEFAULT_WALLPAPER, new Prefs(W, outOfRange).wallpaper());
+        assertEquals("an out-of-range v1 choice falls back to Aurora", 0, new Prefs(W, outOfRange).wallpaper());
 
         FakePrefs ordinary = new FakePrefs();
         ordinary.data.put("v", 1);
         ordinary.data.put("wallpaper", 3);
         assertEquals("a normal choice is kept", 3, new Prefs(W, ordinary).wallpaper());
+    }
+
+    @Test
+    public void schemaFiveMovesTheSavedPhotoIndexAndKeepsOtherChoices() {
+        FakePrefs photo = new FakePrefs();
+        photo.data.put("v", 4);
+        photo.data.put("p.me.wallpaper", 11);
+        photo.data.put("photo", true);
+        assertEquals(16, new Prefs(W, photo).wallpaper());
+        assertEquals(16, photo.getInt("p.me.wallpaper", -1));
+
+        FakePrefs kidPhoto = new FakePrefs();
+        kidPhoto.data.put("v", 4);
+        kidPhoto.data.put("p.me.wallpaper", 11);
+        kidPhoto.data.put("p.kid.wallpaper", 11);
+        new Prefs(W, kidPhoto);
+        assertEquals("every profile namespace moves", 16, kidPhoto.getInt("p.kid.wallpaper", -1));
+
+        FakePrefs scenic = new FakePrefs();
+        scenic.data.put("v", 4);
+        scenic.data.put("p.me.wallpaper", 7);
+        assertEquals("other saved looks keep their meaning", 7, new Prefs(W, scenic).wallpaper());
+        assertEquals(7, scenic.getInt("p.me.wallpaper", -1));
+    }
+
+    @Test
+    public void defaultAndNewProfilesKeepTheDefaultWallpaperWhenRenamedOrCreated() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(W, f);
+        assertEquals(Prefs.DEFAULT_WALLPAPER, p.wallpaper());
+        assertEquals(p.wallpaper(), p.currentProfile().wallpaper);
+        assertTrue(p.updateProfile(p.currentProfile().withName("Renamed")));
+        assertEquals(
+                "renaming must not write the old Aurora default",
+                Prefs.DEFAULT_WALLPAPER,
+                p.wallpaper());
+        assertEquals(p.wallpaper(), p.currentProfile().wallpaper);
+        assertTrue(p.createProfile(new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        assertEquals("a new profile starts on the default", Prefs.DEFAULT_WALLPAPER, p.wallpaper());
+        assertEquals(p.wallpaper(), p.currentProfile().wallpaper);
     }
 
     @Test
@@ -352,7 +394,7 @@ public class PrefsTest {
         assertEquals("", p.restoreTransaction());
         Map<String, Object> values = new HashMap<>();
         values.put("name", "Ada");
-        assertTrue(p.commitRestore(values, "txn-123"));
+        assertTrue(p.commitRestore(values, "txn-123", Prefs.SCHEMA));
         assertEquals("txn-123", p.restoreTransaction());
         assertEquals("Ada", p.name());
         assertFalse(
@@ -363,14 +405,14 @@ public class PrefsTest {
         assertEquals("txn-123", p.restoreTransaction());
         p.clearRestoreTransaction();
         assertEquals("", p.restoreTransaction());
-        assertTrue(p.commitRestore(values, "txn-456"));
+        assertTrue(p.commitRestore(values, "txn-456", Prefs.SCHEMA));
         Map<String, Object> old = new HashMap<>();
         old.put("name", "Old");
         assertTrue(p.revertRestore(old));
         assertEquals("", p.restoreTransaction());
         assertEquals("Old", p.name());
         try {
-            p.commitRestore(values, "");
+            p.commitRestore(values, "", Prefs.SCHEMA);
             fail("empty transaction id should fail");
         } catch (IllegalArgumentException expected) {
         }
@@ -489,7 +531,7 @@ public class PrefsTest {
         assertEquals("0.9.1", p.lastSeenVersion());
         assertEquals("{}", p.weatherJson());
         assertEquals("{\"c\":\"x\"}", p.placePinned());
-        // A second Prefs sees schema 4 and changes nothing (idempotent).
+        // A second Prefs sees the current schema and changes nothing (idempotent).
         HashMap<String, Object> before = new HashMap<>(f.data);
         Prefs again = new Prefs(W, f);
         assertEquals(before, f.data);

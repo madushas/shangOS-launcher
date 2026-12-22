@@ -11,13 +11,33 @@ import java.util.TreeMap;
  * be canonical, {@code active_profile} must be a valid id in that registry, and dynamic {@code
  * p.<id>.<key>} owners must exist in the restored registry. Legacy schema-3 base profile keys are
  * mapped into the restored registry's active adult (or default "Me") namespace; mixing legacy and
- * namespaced profile keys is rejected. Invalid input throws IllegalArgumentException before any
- * edit is made.
+ * namespaced profile keys is rejected. A backup written with an older schema keeps the meaning of
+ * its saved wallpaper indices: schema 4 and older stored "Your photo" at index 11, which schema 5
+ * moved to 16 when five calm looks were added before it. Invalid input throws
+ * IllegalArgumentException before any edit is made.
  */
 final class RestoreSettings {
     private RestoreSettings() {}
 
-    static TreeMap<String, Object> normalize(Words words, Map<String, Object> values) {
+    /**
+     * A map this class has already validated and normalized for one schema. Committing it again
+     * (the prepare-then-apply path) must not normalize it a second time, so {@link Prefs} checks
+     * for this type instead of re-running the legacy-key mapping.
+     */
+    static final class Normalized extends TreeMap<String, Object> {
+        private Normalized() {}
+    }
+
+    /**
+     * {@code schema} is the manifest schema of the backup being restored (already checked against
+     * {@link Prefs#SCHEMA}).
+     */
+    /** Returns an already-normalized map unchanged, or normalizes a raw one once. */
+    static Map<String, Object> once(Words words, Map<String, Object> values, int schema) {
+        return values instanceof Normalized ? values : normalize(words, values, schema);
+    }
+
+    static Normalized normalize(Words words, Map<String, Object> values, int schema) {
         if (values == null) throw new IllegalArgumentException("missing settings");
         for (Map.Entry<String, Object> e : values.entrySet()) {
             String key = e.getKey();
@@ -59,7 +79,7 @@ final class RestoreSettings {
             throw new IllegalArgumentException("mixed legacy and profile settings");
         String legacyTarget = Profiles.DEFAULT_ID;
         if (legacy && registry != null) legacyTarget = legacyTarget(registry, active);
-        TreeMap<String, Object> normalized = new TreeMap<>();
+        Normalized normalized = new Normalized();
         for (Map.Entry<String, Object> entry : values.entrySet()) {
             String key = entry.getKey();
             if (legacy && ProfileKeys.isPersonalKey(key)) {
@@ -71,6 +91,7 @@ final class RestoreSettings {
                 normalized.put(key, entry.getValue());
             }
         }
+        PrefsMigration.normalizeWallpaper(words, normalized, schema < 5);
         return normalized;
     }
 

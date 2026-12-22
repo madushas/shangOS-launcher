@@ -29,6 +29,13 @@ final class Profiles {
     static final int MAX_FIELD = 16384;
     static final String DEFAULT_ID = "me";
 
+    /**
+     * The wallpaper a profile starts on: the first calm look (see Wallpaper.LOOKS). Kept here
+     * because the profile model owns the wallpaper field; {@code Prefs.DEFAULT_WALLPAPER} is the
+     * same value and a unit test keeps it in step with the look table.
+     */
+    static final int DEFAULT_WALLPAPER = 11;
+
     /** The localized default name seeded for a fresh default profile ("Me" in English). */
     static String defaultName(Words words) {
         return words.stringName("profiles_default_name");
@@ -83,7 +90,18 @@ final class Profiles {
         final String greeting;
 
         Profile(Words words, String id, String name, Kind kind) {
-            this(words, id, name, kind, "", Collections.emptySet(), "", null, null, 0, "");
+            this(
+                    words,
+                    id,
+                    name,
+                    kind,
+                    "",
+                    Collections.emptySet(),
+                    "",
+                    null,
+                    null,
+                    DEFAULT_WALLPAPER,
+                    "");
         }
 
         Profile(
@@ -164,6 +182,21 @@ final class Profiles {
                     homeStyle,
                     layoutSize,
                     wallpaper,
+                    greeting,
+                    name);
+        }
+
+        Profile withWallpaper(int next) {
+            return new Profile(
+                    id,
+                    name,
+                    kind,
+                    order,
+                    hidden,
+                    folders,
+                    homeStyle,
+                    layoutSize,
+                    next,
                     greeting,
                     name);
         }

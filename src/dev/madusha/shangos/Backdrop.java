@@ -9,9 +9,9 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Shader;
 
 /**
- * The soft picture behind the hero when an app has something to resume: the programme's artwork,
- * fading out to the left (where the text is) and downwards (into the wallpaper), so it needs no
- * overlay views and no blur at draw time. Made once per programme from a small poster.
+ * The picture behind the hero when an app has something to resume: the programme's artwork on one
+ * opaque surface (never blended over the wallpaper as a second photograph), so it needs no overlay
+ * views and no blur at draw time. Made once per programme from a small poster.
  */
 final class Backdrop {
     private Backdrop() {}
@@ -20,10 +20,12 @@ final class Backdrop {
     static final float CLEAR = .32f;
 
     /**
-     * {@code poster} scaled to cover {@code width} x {@code height} (cropped in the middle), with
-     * its alpha faded left to right and top to bottom.
+     * {@code poster} scaled to cover {@code width} x {@code height} (cropped in the middle) on one
+     * opaque surface, the same single-picture rule as {@link #wide}: the art fades into the surface
+     * at the edges and the wallpaper never shows through it. {@code light} makes the surface pale so
+     * the hero's dark text stays readable.
      */
-    static Bitmap make(Bitmap poster, int width, int height) {
+    static Bitmap make(Bitmap poster, int width, int height, boolean light) {
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         float scale =
@@ -42,8 +44,14 @@ final class Backdrop {
                         0,
                         width,
                         0,
-                        new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0xFF)},
-                        new float[] {0, CLEAR, 1},
+                        new int[] {
+                            Theme.black(0x00),
+                            Theme.black(0x00),
+                            Theme.black(0xFF),
+                            Theme.black(0xFF),
+                            Theme.black(0x00)
+                        },
+                        new float[] {0, CLEAR / 2, .38f, .78f, 1},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
         mask.setShader(
@@ -52,23 +60,71 @@ final class Backdrop {
                         0,
                         0,
                         height,
-                        new int[] {Theme.black(0x00), Theme.black(0xFF), Theme.black(0xB3), Theme.black(0x00)},
-                        new float[] {0, .28f, .6f, 1},
+                        new int[] {
+                            Theme.black(0x00),
+                            Theme.black(0xFF),
+                            Theme.black(0xFF),
+                            Theme.black(0x00)
+                        },
+                        new float[] {0, .28f, .56f, 1},
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, mask);
+        Paint surface = new Paint();
+        surface.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OVER));
+        surface.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        0,
+                        height,
+                        new int[] {
+                            light ? Theme.WHITE : Theme.BACKDROP,
+                            light ? Tint.mix(Theme.WHITE, Theme.INK, .10f) : Theme.black(0xFF)
+                        },
+                        null,
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, surface);
+        // The surface itself fades at the far edges so the band meets the wallpaper softly.
+        mask.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        width,
+                        0,
+                        new int[] {
+                            Theme.black(0x00), Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)
+                        },
+                        new float[] {0, .10f, .90f, 1},
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, mask);
+        mask.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        0,
+                        height,
+                        new int[] {
+                            Theme.black(0x00), Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)
+                        },
+                        new float[] {0, .18f, .62f, 1},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
         return out;
     }
 
     /** How much of the width, from the left, stays clear on the Content first Home. */
-    static final float WIDE_CLEAR = .16f;
+    static final float WIDE_CLEAR = .24f;
 
     /**
      * The Content first Home's picture: {@code poster} scaled to cover the whole {@code width} x
-     * {@code height} screen, faded out to the left (where the text is) and downwards (where the
-     * rows are), so the wallpaper shows through at both and no overlay view is needed. Made once
-     * per programme from a small poster, like {@link #make}.
+     * {@code height} screen on top of one opaque surface, so the art is the only picture visible
+     * where it is drawn and the wallpaper never shows through it as a muddy second photo. The
+     * surface is near-black on a dark wallpaper and pale on a pale one (so the hero's dark text
+     * stays readable), the art fades into it towards the text column and the rows, and only the
+     * far edges fade out to the wallpaper. Made once per programme from a small poster, like
+     * {@link #make}.
      */
-    static Bitmap wide(Bitmap poster, int width, int height) {
+    static Bitmap wide(Bitmap poster, int width, int height, boolean light) {
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         float scale =
@@ -81,6 +137,7 @@ final class Backdrop {
         c.restore();
         Paint mask = new Paint();
         mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        // The art fades in to the right of the text column.
         mask.setShader(
                 new LinearGradient(
                         0,
@@ -88,17 +145,55 @@ final class Backdrop {
                         width,
                         0,
                         new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0xFF)},
-                        new float[] {0, WIDE_CLEAR, .54f},
+                        new float[] {0, light ? .38f : WIDE_CLEAR, light ? .76f : .62f},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
+        // and downwards into the surface behind the rows.
         mask.setShader(
                 new LinearGradient(
                         0,
                         0,
                         0,
                         height,
-                        new int[] {Theme.black(0xFF), Theme.black(0xE6), Theme.black(0x00)},
-                        new float[] {0, .4f, .78f},
+                        new int[] {Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)},
+                        new float[] {0, .34f, .74f},
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, mask);
+        // One opaque surface underneath whatever the art left transparent: no wallpaper in it.
+        Paint surface = new Paint();
+        surface.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OVER));
+        surface.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        0,
+                        height,
+                        new int[] {
+                            light ? Theme.WHITE : Theme.BACKDROP,
+                            light ? Tint.mix(Theme.WHITE, Theme.INK, .08f) : Theme.black(0xFF)
+                        },
+                        null,
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, surface);
+        // Only the far edges meet the wallpaper; everything above stays one surface.
+        mask.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        0,
+                        height,
+                        new int[] {Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)},
+                        new float[] {0, .80f, 1f},
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, mask);
+        mask.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        width,
+                        0,
+                        new int[] {Theme.black(0x00), Theme.black(0xFF)},
+                        new float[] {0, .05f},
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, mask);
         return out;

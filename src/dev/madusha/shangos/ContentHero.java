@@ -44,9 +44,8 @@ final class ContentHero {
     private ContentItem current;
     private String key = "", artLink;
     private boolean expanded = true;
-
+    private float nextAlpha = 1f; // art is opaque; the calm tint stays soft on a pale wallpaper
     private Runnable pending, fallback;
-
     /** The last few composed backdrops, so going back and forth makes none. */
     private final LinkedHashMap<String, Bitmap> composed =
             new LinkedHashMap<String, Bitmap>(4, .75f, true) {
@@ -368,15 +367,15 @@ final class ContentHero {
                             ? View.VISIBLE
                             : View.GONE);
         button.setVisibility(ContentHeroState.buttonVisible(expanded) ? View.VISIBLE : View.GONE);
-        focusable(button, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(button, ContentHeroState.controlFocusable(expanded));
         boolean nowPlaying = item.kind == ContentItem.NOW_PLAYING;
         boolean showPrev =
                 ContentHeroState.showPrevious(expanded, nowPlaying, item.canPrevious);
         boolean showNext = ContentHeroState.showNext(expanded, nowPlaying, item.canNext);
         prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
-        focusable(prev, ContentHeroState.controlFocusable(expanded));
-        focusable(next, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(prev, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(next, ContentHeroState.controlFocusable(expanded));
         info.setVisibility(ContentHeroState.infoVisible(expanded) ? View.VISIBLE : View.GONE);
         boolean bar = ContentHeroState.progressVisible(expanded, item.progress >= 0);
         track.setVisibility(bar ? View.VISIBLE : View.GONE);
@@ -395,11 +394,11 @@ final class ContentHero {
     private void applyEmptyChrome() {
         if (description != null) description.setVisibility(View.GONE);
         button.setVisibility(ContentHeroState.buttonVisible(expanded) ? View.VISIBLE : View.GONE);
-        focusable(button, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(button, ContentHeroState.controlFocusable(expanded));
         prev.setVisibility(View.GONE);
         next.setVisibility(View.GONE);
-        focusable(prev, ContentHeroState.controlFocusable(expanded));
-        focusable(next, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(prev, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(next, ContentHeroState.controlFocusable(expanded));
         info.setVisibility(ContentHeroState.infoVisible(expanded) ? View.VISIBLE : View.GONE);
         track.setVisibility(View.GONE);
         fill.setVisibility(View.GONE);
@@ -409,11 +408,6 @@ final class ContentHero {
             tp.height = ui.px(ContentLayout.compactHeroH());
             texts.setLayoutParams(tp);
         }
-    }
-
-    private static void focusable(View v, boolean on) {
-        v.setFocusable(on);
-        v.setFocusableInTouchMode(on);
     }
 
     /** Places the action row at the current vertical position and shifts the progress info. */
@@ -554,6 +548,7 @@ final class ContentHero {
     private void composeInto(final String link, final Bitmap source) {
         if (fallback != null && backdropBox != null) backdropBox.removeCallbacks(fallback);
         fallback = null;
+        nextAlpha = 1f; // programme art is opaque, unlike the calm tint
         Bitmap done = composed.get(link);
         if (done != null) {
             applyBitmap(done);
@@ -563,7 +558,7 @@ final class ContentHero {
         final FrameLayout box = backdropBox;
         WidgetBoard.IO.execute(
                 () -> {
-                    Bitmap out = Backdrop.wide(source, w, h);
+                    Bitmap out = Backdrop.wide(source, w, h, light);
                     box.post(
                             () -> {
                                 if (backdropBox == null || ui.oled() || !link.equals(artLink))
@@ -607,6 +602,7 @@ final class ContentHero {
         if (link.equals(artLink)) return;
         artLink = link;
         cancelPending();
+        nextAlpha = light ? .6f : 1f;
         Bitmap done = composed.get(link);
         if (done != null) {
             applyBitmap(done);
@@ -645,7 +641,7 @@ final class ContentHero {
         next.setImageBitmap(bitmap);
         next.animate().cancel();
         next.setAlpha(0f);
-        float target = light ? .6f : 1f;
+        float target = nextAlpha;
         if (feedback.motion()) {
             next.animate()
                     .alpha(target)

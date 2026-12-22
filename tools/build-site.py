@@ -491,7 +491,7 @@ def page_guide():
         *site_rows(),  # the Settings table is SettingsRows.java (the rows the app draws)
     ])))
     s.append(("wallpapers", "Wallpapers and your own photo", """
-<p>Eleven looks are included: Aurora, Veil, Horizon, Prism, Doha, Mountain Lake, Xinjiang, Iceland, Blue Sky Sea, Namibia and Swiss Alps. They are photographs from Pexels, used under the Pexels License (the photographers are credited in Settings, About, Licences, and in <code>NOTICE.md</code>).</p>
+<p>Sixteen looks are included: Aurora, Veil, Horizon, Prism, Doha, Mountain Lake, Xinjiang, Iceland, Blue Sky Sea, Namibia and Swiss Alps are photographs from Pexels, used under the Pexels License (the photographers are credited in Settings, About, Licences, and in <code>NOTICE.md</code>). Hush, Slate, Dusk, Moss and Drift are calm fields made by shangOS (low contrast, no text), and a new install starts on Hush.</p>
 <p><strong>Your own photo</strong> (from 0.4.5)<strong>:</strong> from a computer on the same network, with a copy of the repository, run <code>./shangos.sh wallpaper ~/photo.jpg</code>. The picture goes straight into shangOS&rsquo;s private storage over adb: no media permission, no Photos or cloud account, no network. It appears in Settings, Wallpaper as &ldquo;Your photo&rdquo;, and the screen saver shows it dimmed. <code>./shangos.sh wallpaper --remove</code> deletes it.</p>
 <p>The screen saver (optional, in the setup wizard) shows your wallpaper, dimmed and drifting slowly, with a large clock that changes corner every few minutes, after your TV&rsquo;s own screen-saver delay. It stays still on the Light performance setting.</p>"""))
     s.append(("look", "Look and tile shapes", """
@@ -593,7 +593,7 @@ def page_licenses():
     ]) + """
 <p>shangOS contains no third-party Java libraries. The full texts are bundled in the app (Settings, About, Licences) and kept as <code>LICENSE</code> and <code>NOTICE.md</code> in the repository.</p>"""))
     s.append(("wallpapers", "Wallpapers", """
-<p>Aurora, Ember, Tide, Orchid, Glacier and Daybreak were generated in code for this project and are published under the MIT licence. Milky Way and Calm Sea are photographs from <a href="https://polyhaven.com" rel="noopener">Poly Haven</a>, released as CC0.</p>"""))
+<p>Hush, Slate, Dusk, Moss and Drift were generated in code for this project by <code>artwork/calm_wallpapers.py</code> and are published under the MIT licence. Aurora, Veil, Horizon, Prism, Doha, Mountain Lake, Xinjiang, Iceland, Blue Sky Sea, Namibia and Swiss Alps are photographs from <a href="https://www.pexels.com" rel="noopener">Pexels</a>, used under the Pexels License.</p>"""))
     s.append(("trademarks", "Names, icons and screenshots", """
 <p>The screenshots on this site are pictures of the shangOS interface running on a real device, taken to show what the product looks like. Product names, app names, icons and other artwork that appear in them belong to their owners and are shown under nominative fair use only: an app tile in a screenshot describes the shangOS screen, not the app, and is not an endorsement of it. shangOS is not affiliated with, sponsored by or endorsed by Google, Sony, or any TV, streaming or app maker. The wallpaper photographs visible in the screenshots are credited on this page and in the app (Settings, About, Licences).</p>"""))
     return doc_page("/licenses/", "/licenses/", "Licences and credits | shangOS",
