@@ -7,8 +7,14 @@
 :root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
 :root:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
 
+/* Inter is self-hosted from the same subsetted static fonts the app bundles (res/font/), so the
+   site makes no request to another origin. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/inter_regular.ttf') format('truetype')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('/assets/fonts/inter_medium.ttf') format('truetype')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/inter_semibold.ttf') format('truetype')}
+
 :root{
-  --font:'Inter Tight',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --bg:light-dark(#F6F8FB,#0B0F14);
   --bg-2:light-dark(#EDF1F6,#0F141B);
@@ -51,6 +57,8 @@ code{font-size:.88em;background:var(--bg-2);border:1px solid var(--line);padding
 .h1{font-size:clamp(2.5rem,4.4vw,4.25rem);font-weight:500;line-height:1.02;letter-spacing:-.045em;text-wrap:balance}
 .h2{font-size:clamp(1.875rem,3.4vw,3rem);font-weight:500;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
 .h3{font-size:1.125rem;font-weight:500;line-height:1.3;letter-spacing:-.01em}
+.page-title{font-size:clamp(2rem,4vw + .5rem,3.25rem);font-weight:500;line-height:1.04;letter-spacing:-.04em;text-wrap:balance}
+.fine{font-size:.875rem;line-height:1.5;color:var(--text-3);margin-top:var(--s4)}
 .lead{font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.55;color:var(--text-2);max-width:44ch;text-wrap:pretty}
 .body{color:var(--text-2);max-width:58ch;text-wrap:pretty}
 .small{font-size:.875rem;line-height:1.55;color:var(--text-3)}

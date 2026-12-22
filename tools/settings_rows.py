@@ -13,6 +13,9 @@ import xml.etree.ElementTree as ET
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JAVA = ROOT / "src/dev/madusha/shangos/SettingsRows.java"
 VALUES = ROOT / "res/values/strings.xml"
+# Rows the website deliberately does not list (their explanation lives on the page already, or they
+# are device-specific). A new row without site text must be added here on purpose, never silently.
+NOT_ON_SITE = {"preview-size", "motion", "living", "sound", "home-screen", "screensaver", "device"}
 
 
 def _strings(text):
@@ -112,7 +115,7 @@ def read_strings(path=VALUES):
         if name in seen:
             raise ValueError("%s: duplicate string resource %s" % (path, name))
         seen.add(name)
-        out[name] = _android_text(child.text or "")
+        out[name] = _android_text("".join(child.itertext()))
     return out
 
 
@@ -182,6 +185,9 @@ def load(path=JAVA, values=VALUES):
         )
     if not rows or any(r["section"] not in sections for r in rows):
         raise ValueError("SettingsRows.java: no rows, or a row in an unknown section")
+    unlisted = [r["id"] for r in rows if r["text"] is None and r["id"] not in NOT_ON_SITE]
+    if unlisted:
+        raise ValueError("SettingsRows.java: rows without website text, not in NOT_ON_SITE: %s" % unlisted)
     return sections, rows
 
 

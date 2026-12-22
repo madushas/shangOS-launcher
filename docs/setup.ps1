@@ -79,6 +79,21 @@ $script:Pkg = 'dev.madusha.shangos'
 $script:HomeAct = "$($script:Pkg)/.MainActivity"
 $script:Ambient = "$($script:Pkg)/$($script:Pkg).AmbientDream"
 $script:Repo = 'madushas/shangos-launcher'
+# >>> cert pin (the same rule as the bash installers; static-checked by tools/tests/cert_pin_test.py)
+# The SHA-256 of the signing certificate of official releases (colons and case do not matter).
+# SHANGOS_CERT_SHA256 overrides it; SHANGOS_ALLOW_ANY_CERT=1 skips the check for a build you trust.
+$script:KnownCertSha256 = 'e3016f29f53bc0f2dc90ab43a9096d8e47af1303398ca98615e69f2598baa1b7'
+$script:CertSha256 = if ($env:SHANGOS_CERT_SHA256) { $env:SHANGOS_CERT_SHA256 } else { $script:KnownCertSha256 }
+function Cert-Norm([string]$value) { if (-not $value) { return '' }; return ($value -replace '[: ]', '').ToLowerInvariant() }
+function Cert-Check([string]$pin, [string]$actual) {
+    $want = Cert-Norm $pin
+    if (-not $want) { return 0 }
+    $got = Cert-Norm $actual
+    if (-not $got) { return 2 }
+    if ($want -eq $got) { return 0 }
+    return 1
+}
+# <<< cert pin
 $script:Known = @('com.google.android.tvlauncher', 'com.google.android.apps.tv.launcherx', 'com.google.android.leanbacklauncher', 'com.google.android.tungsten.setupwraith')
 # Only these may be switched off, and only with -DisableStock. Never the setup app: some Google TVs cannot start without it.
 $script:Disablable = @('com.google.android.tvlauncher', 'com.google.android.apps.tv.launcherx', 'com.google.android.leanbacklauncher')
@@ -840,7 +855,20 @@ function Download-Release {
     Good "Checksum verified $($script:D)$actual$($script:R)"
     $cert = Signer-Of $dest
     if ($cert) { Good "Signing certificate SHA-256 $($script:D)$cert$($script:R)"; Note 'Compare with the release page and Settings, Privacy, This build (on the TV).' }
-    else { Note 'apksigner is not installed here, so the signing certificate is not shown. Compare it on the TV: Settings, Privacy, This build.' }
+    else { Note 'apksigner is not installed here, so the signing certificate cannot be checked. It is refused unless SHANGOS_ALLOW_ANY_CERT=1.' }
+    $certRc = Cert-Check $script:CertSha256 $cert
+    if ($certRc -eq 1 -or $certRc -eq 2) {
+        if ($env:SHANGOS_ALLOW_ANY_CERT -eq '1') {
+            Warn "The signing certificate $(if ($cert) { $cert } else { 'is unknown' }), not the pinned $($script:CertSha256) (allowed by SHANGOS_ALLOW_ANY_CERT=1)."
+        }
+        else {
+            Remove-Item $dest -Force -ErrorAction SilentlyContinue
+            if ($certRc -eq 2) { Bad "The APK's signing certificate could not be read (apksigner is needed to check it against $($script:CertSha256)), so it was deleted. Install the Android SDK build-tools, or set SHANGOS_ALLOW_ANY_CERT=1 if you trust this file." }
+            else { Bad "The APK is signed by $cert, not the expected $($script:CertSha256), so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1." }
+            return $false
+        }
+    }
+    elseif ($script:CertSha256) { Good 'Signing certificate matches the pinned fingerprint' }
     $script:ApkPath = $dest
     return $true
 }

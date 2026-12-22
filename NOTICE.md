@@ -9,7 +9,8 @@ Changes made here are listed in `CHANGELOG.md`.
 
 Typeface: Inter (Regular, Medium and SemiBold, subset to Latin with fontTools; the static instances were made from the variable font), Copyright
 2020 The Inter Project Authors, licensed under the SIL Open Font License 1.1 (`res/raw/license_ofl.txt`). Not modified except by
-subsetting and instancing.
+subsetting and instancing. The app also bundles Atkinson Hyperlegible Next (Regular and Medium), Copyright 2020-2024 The Atkinson
+Hyperlegible Next Project Authors, under the same SIL Open Font License 1.1; both copyright notices are in `res/raw/license_ofl.txt`.
 
 Upstream was last checked against Luma 2.5 (`1c1bc52`). Taken from it: the keyboard window setting. The weather city picker is this
 project's own, built on the same idea but with a list inside the app (see Data below). Not taken: Luma 2.5's automatic city from the TV's

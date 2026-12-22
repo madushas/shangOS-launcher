@@ -8,6 +8,18 @@ Work toward the 1.0 release; this is not a released version yet.
   resume strip) is drawn on one opaque surface that fades only at the far edges, instead of a
   second semi-transparent photograph over the wallpaper. Settings schema 5 moves a saved photo
   index from 11 to 16, and older backups restore their photo to the same picture.
+- **Downloads are checked against the release key.** The install scripts (`shangos.sh`, `docs/setup.sh`
+  and `docs/setup.ps1`) compare a downloaded APK's signing certificate with the published release
+  fingerprint (`KNOWN_CERT_SHA256`) and refuse and delete a file signed by another key.
+  `SHANGOS_CERT_SHA256` overrides the expected value and `SHANGOS_ALLOW_ANY_CERT=1` skips the check
+  for a development build you trust.
+- **Tooling you can check.** `tools/audit.sh`, `tools/baseline.sh` and `docs/MEASURING.md` are now
+  tracked (the docs and `build.sh` already pointed at them), the scripts no longer use GNU-only shell
+  features (CI parses them with macOS's bash 3.2; it does not build there), and `tools/format.sh
+  --check` passes (it checks shell style always and Java style only with the formatter version the
+  tree was written for). The site's typeface is self-hosted (no third-party
+  request, matching its privacy page), CI runs the tool tests, QR, formatting, privacy and built-APK
+  audit steps, and `tools/check-translations.py` guards future locale folders.
 - **Icon packs.** Settings, Appearance, Icon pack lists installed ADW/Go/Nova-style packs with
   None/Clear. A pack restyles app icons on Home, the Apps grid, folders, search and the panel
   handle; custom tile pictures still win, and uninstalling the pack returns the built-in icons. The
@@ -22,8 +34,6 @@ Work toward the 1.0 release; this is not a released version yet.
   recycled as you type; OK launches the app, resumes the programme through the same Kids/lock
   launch guard, or opens the Settings screen/action, Menu opens an app's menu, and Back returns
   focus where you were. Typed only: no microphone permission.
-
-## 0.9.4
 
 ## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
 0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in

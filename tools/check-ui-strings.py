@@ -136,7 +136,21 @@ def strip_comments(text):
 
 
 def unescape(lit):
-    return bytes(lit, "utf-8").decode("unicode_escape") if "\\" in lit else lit
+    """Undoes Java string escapes without touching the literal's own UTF-8 characters.
+
+    bytes(...).decode("unicode_escape") would reinterpret non-ASCII text as Latin-1 (mojibake),
+    so only the backslash escapes are decoded here.
+    """
+    if "\\" not in lit:
+        return lit
+
+    def repl(m):
+        c = m.group(1)
+        if c[0] == "u" and len(c) == 5:
+            return chr(int(c[1:], 16))
+        return {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f"}.get(c, c)
+
+    return re.sub(r"\\(u[0-9a-fA-F]{4}|.)", repl, lit)
 
 
 def is_technical(lit):

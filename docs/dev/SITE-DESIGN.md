@@ -53,7 +53,7 @@ Theme state lives in `<meta name="color-scheme">` (`light dark`, `light` or `dar
 - Keyboard: tabs use arrows, Home, End; menu popover closes with Esc; visible 2px focus ring everywhere.
 - Contrast: text tokens at least 4.5:1, control borders at least 3:1, checked with axe-core in both themes.
 - Needs: `light-dark()`, `:has()`, `popover` (Baseline 2024-2025). Older browsers get the light palette and an unstyled-but-working menu button.
-- CSP: `_headers` allows one inline script by SHA-256 (printed by `build.py`; regenerate after editing `BOOT`), Google Fonts, and nothing else. No inline styles are used.
+- CSP: `_headers` allows one inline script by SHA-256 (printed by `build.py`; regenerate after editing `BOOT`) and nothing else: the typeface is self-hosted (`docs/assets/fonts/`, `@font-face` in `astra.css`), so there is no Google Fonts origin. No inline styles are used.
 
 ## Open items
 

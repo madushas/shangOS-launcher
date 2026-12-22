@@ -27,7 +27,8 @@ QUIET = 2  # light modules around the code; the scripts print on white, so two i
 
 
 def url():
-    src = io.open(SETUP_GUIDE, encoding="utf-8").read()
+    with io.open(SETUP_GUIDE, encoding="utf-8") as f:
+        src = f.read()
     m = re.search(r'SETUP_URL\s*=\s*"([^"]+)"', src)
     if not m:
         sys.exit("qr-art: SETUP_URL not found in SetupGuide.java")
@@ -36,7 +37,8 @@ def url():
 
 def matrix():
     """The modules of the drawable: a list of rows of booleans (True = dark)."""
-    xml = io.open(DRAWABLE, encoding="utf-8").read()
+    with io.open(DRAWABLE, encoding="utf-8") as f:
+        xml = f.read()
     size = int(re.search(r'viewportWidth="(\d+)"', xml).group(1))
     path = re.search(r'pathData="([^"]+)"', xml).group(1)
     grid = [[False] * size for _ in range(size)]
@@ -109,23 +111,28 @@ def main(argv):
     body = "\n".join(lines)
     if "--write" in argv:
         for path, rx in targets():
-            text = io.open(path, encoding="utf-8", newline="").read()
+            with io.open(path, encoding="utf-8", newline="") as f:
+                text = f.read()
             if not rx.search(text):
                 sys.exit("qr-art: no QR block in " + path)
             text = rx.sub(lambda m: m.group(1) + body + m.group(3), text, count=1)
-            io.open(path, "w", encoding="utf-8", newline="").write(text)
+            with io.open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
             print("updated", os.path.relpath(path, ROOT))
         return 0
     if "--check" in argv:
         bad = False
         for path, rx in targets():
-            m = rx.search(io.open(path, encoding="utf-8", newline="").read())
+            with io.open(path, encoding="utf-8", newline="") as f:
+                m = rx.search(f.read())
             if not m or m.group(2) != body:
                 print("qr-art: " + os.path.relpath(path, ROOT) + " does not hold the current QR art; run tools/qr-art.py --write")
                 bad = True
         text = decode(lines)
         if text is None:
             print("qr-art: OpenCV not installed; the art was not decoded")
+            if os.environ.get("QR_STRICT") == "1":
+                bad = True
         elif text != url():
             print("qr-art: the art decodes to %r, not %r" % (text, url()))
             bad = True

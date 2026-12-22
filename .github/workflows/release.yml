@@ -12,6 +12,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     environment: release # add required reviewers to this environment: nothing is signed until you approve
     permissions:
       contents: write # create the GitHub release
@@ -41,10 +42,17 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34"
           fi
-      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy
+      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy python3-opencv
       - name: Checks (the same as every push)
         run: |
           ./tools/lint.sh
+          python3 tools/build-site.py --check
+          [ ! -f docs/data/bench.json ] || python3 tools/bench-json.py --check docs/data/bench.json
+          python3 -m unittest discover -s tools/tests -p '*_test.py'
+          QR_STRICT=1 python3 tools/qr-art.py --check
+          QR_STRICT=1 python3 tools/qr-drawable.py
+          ./tools/format.sh --check
+          ./tools/privacy-scan.sh
           ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/android-34/android.jar" ./test/run.sh
 
       - name: Build and sign
@@ -82,6 +90,10 @@ jobs:
           print("reproducible:", len(ia), "entries identical")
           PY
 
+      - name: Built-APK audit (all three variants)
+        run: |
+          ./build.sh debug
+          ./tools/audit.sh
       - name: The signing certificate must be the expected one
         env:
           EXPECTED: ${{ vars.SHANGOS_CERT_SHA256 }}
