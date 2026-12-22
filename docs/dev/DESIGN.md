@@ -20,6 +20,14 @@ The look of the app, in one page. Every colour is a token in `Theme`, every corn
 - **Plain words:** sentence case, short.
 - **Strings:** every user-visible word is an English string resource in `res/values/strings.xml` (positional formats, `<plurals>` for counts, escaped apostrophes/quotes), read through `Ui` or a `Words` lookup; screens never hard-code copy, and stored user profile names are user data while new default/fallback profile names come from resources. `tools/lint.sh` runs `tools/check-ui-strings.py --strict` over every source file with a narrow technical allowlist (resource-name identifiers are accepted only in `stringName`/`pluralName` calls), and `tools/strings-table.py`/`tools/pseudo-strings.py` keep the pure-logic lookup table and debug pseudo locale in step.
 
+## Responsive stage
+`StageMath` (pure, `StageMathTest`) places the 960 x 540 design on any display by containing it: the scale is the smaller of `width / 960` and `height / 540`, and the 960 x 540 base is centred.
+- **16:9** (720p, 1080p, 4K): exactly today's layout; the stage is the base and one design unit is the screen width / 960.
+- **Wider than 16:9** (21:9, 20:9, 19.5:9): the height sets the scale, so the stage is wider than 960 units and the base is centred with equal side bands. Nothing is cropped and the extra width is usable by layouts that want it.
+- **Narrower than 16:9** (4:3, 5:4, 16:10): the width sets the scale, so the stage is taller than 540 units and the base is centred with equal top and bottom letterbox; bottom rows, the all apps handle and overlays stay inside the visible screen.
+
+`safeInsets` reports the extra margin around the base in design units; the base keeps its own `Metrics.SAFE` and `Metrics.INSET` margins inside it. Density does not move the geometry (a design unit already follows the screen width), it only feeds `Metrics.textScale`. A non-positive display size falls back by aspect, so the stage is always finite, centred and at least the base.
+
 ## Tokens
 | Token | Value | Use |
 |---|---|---|
