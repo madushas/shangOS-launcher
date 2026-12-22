@@ -18,6 +18,10 @@ import java.time.LocalDateTime;
  * used the device today. Usage is per local day: {@link #usedTodayMillis} discards a cached value
  * from an earlier day and keeps a future one (a backwards clock cannot reset the allowance).
  * Bedtime wins over the daily allowance when both apply, because the clock is the clearer reason.
+ *
+ * <p>DST is the wall clock's: on a spring-forward day the bedtime window and the weekday are the
+ * ones the child sees, while the used time is elapsed foreground time (a 23-hour day still resets
+ * at local midnight). The allowance is minutes of real use, not clock arithmetic.
  */
 final class KidLimits {
     private KidLimits() {}
@@ -249,6 +253,25 @@ final class KidLimits {
     static long usedTodayMillis(long usedMillis, long usageEpochDay, long todayEpochDay) {
         if (usedMillis <= 0) return 0;
         return usageEpochDay < todayEpochDay ? 0 : usedMillis;
+    }
+
+    /**
+     * Today's used millis for enforcement: the cached reading (an earlier day resets to 0, a
+     * same-day or future reading is kept so a backwards clock cannot hand back a fresh allowance)
+     * plus the foreground time elapsed since that reading. A negative elapsed time adds nothing.
+     */
+    static long estimatedUsedMillis(
+            long usedMillis, long usageEpochDay, long todayEpochDay, long elapsedMillis) {
+        if (usageEpochDay < todayEpochDay) return 0;
+        return usedTodayMillis(usedMillis, usageEpochDay, todayEpochDay)
+                + Math.max(0L, elapsedMillis);
+    }
+
+    /** "20:30" for a minute of the day, through the localized clock resource. */
+    static String clockText(Words words, int minuteOfDay) {
+        if (words == null) return "";
+        int minute = clamp(minuteOfDay, 0, MINUTES_PER_DAY - 1);
+        return words.stringName("kid_limits_clock", minute / 60, minute % 60);
     }
 
     // ---- words ----

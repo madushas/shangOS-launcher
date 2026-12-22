@@ -183,6 +183,7 @@ public class SettingsRowsTest {
                 Arrays.asList(
                         "Profile",
                         "Locked apps",
+                        "Kids limits",
                         "Setup guide",
                         "Screen saver",
                         "Backup & restore",
@@ -229,7 +230,7 @@ public class SettingsRowsTest {
             assertTrue(s.titleKey, s.titleKey.matches("[a-z][a-z0-9_]*"));
             assertTrue(s.id, TestStrings.has(s.titleKey));
         }
-        assertEquals(39, SettingsRows.all().size());
+        assertEquals(40, SettingsRows.all().size());
     }
 
     @Test
@@ -270,6 +271,7 @@ public class SettingsRowsTest {
                         "privacy",
                         "profile",
                         "locked-apps",
+                        "kids-limits",
                         "setup",
                         "screensaver",
                         "backup",
@@ -324,7 +326,7 @@ public class SettingsRowsTest {
                     SettingsRows.GLASS_STRENGTH, SettingsRows.PERFORMANCE, SettingsRows.WIDGETS,
                     SettingsRows.HOME_ROWS, SettingsRows.CITY, SettingsRows.APPS_ORDER,
                     SettingsRows.HIDDEN, SettingsRows.PROFILE, SettingsRows.LOCKED_APPS,
-                    SettingsRows.BACKUP, SettingsRows.UPDATE_CHECK
+                    SettingsRows.KIDS_LIMITS, SettingsRows.BACKUP, SettingsRows.UPDATE_CHECK
                 }) assertNotNull(id, SettingsRows.of(id));
     }
 
@@ -374,12 +376,13 @@ public class SettingsRowsTest {
                                 "Privacy",
                                 "System: Profile",
                                 "System: Locked apps",
+                                "System: Kids limits",
                                 "System: Setup guide",
                                 "System: Backup & restore",
                                 "System: About",
                                 "System: Check for updates")),
                 new HashSet<>(labels));
-        assertEquals(32, labels.size());
+        assertEquals(33, labels.size());
         // The nine 0.9 rows are bound to their website strings by the hyphen-to-underscore rule.
         for (String id :
                 new String[] {
@@ -390,6 +393,7 @@ public class SettingsRowsTest {
                     "home-rows",
                     "profile",
                     "locked-apps",
+                    "kids-limits",
                     "backup",
                     "update-check"
                 }) {

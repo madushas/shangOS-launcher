@@ -56,7 +56,9 @@ final class UsageAccess {
     /**
      * Sums foreground time from local midnight to now. The window is bounded to today so nothing
      * older leaks in, and the sum is capped at the window length in case the system rounds across
-     * the boundary. Blocking: never on the main thread.
+     * the boundary. An empty aggregate map is a real zero (the grant answered, nothing ran), not
+     * "unavailable": only a missing grant, missing service or an exception answers unavailable.
+     * Blocking: never on the main thread.
      */
     static Today usedToday(Context context) {
         if (context == null || !granted(context)) return Today.UNAVAILABLE;

@@ -92,6 +92,18 @@ public class BackPolicyTest {
     // ---- which row wins when several apply ----
 
     @Test
+    public void aKidsLimitsLockIgnoresBackOverEverything() {
+        s.locked = true;
+        s.overlayOpen = true;
+        s.grabActive = true;
+        s.page = "apps";
+        assertEquals(IGNORE, BackPolicy.decide(s));
+        s.overlayOpen = false;
+        s.grabActive = false;
+        assertEquals("the lock stays even with no overlay flag", IGNORE, BackPolicy.decide(s));
+    }
+
+    @Test
     public void aPickedUpTileBeatsADialogAndTheOtherPages() {
         s.grabActive = true;
         s.overlayOpen = true;

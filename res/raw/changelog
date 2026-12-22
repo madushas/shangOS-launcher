@@ -8,6 +8,14 @@ Work toward the 1.0 release; this is not a released version yet.
   resume strip) is drawn on one opaque surface that fades only at the far edges, instead of a
   second semi-transparent photograph over the wallpaper. Settings schema 5 moves a saved photo
   index from 11 to 16, and older backups restore their photo to the same picture.
+- **Kids limits with a lock screen.** Settings, System, Kids limits sets a weekday and weekend
+  allowance, a bedtime window (overnight included) and the days that count as weekdays for each Kid
+  profile. When a kid runs out of time or bedtime starts, one full-screen lock covers Home (tabs,
+  quick panel, search and the profile button are unreachable and Back is ignored) and every app or
+  programme launch is blocked; a parent unlocks 15 more minutes with any adult profile's PIN. It
+  uses the existing optional usage access to count the TV's foreground time today (without it
+  limits stay off) and is launcher-level: it cannot close an app already open (press Home to return
+  to the lock). Overrides are process memory only.
 - **Downloads are checked against the release key.** The install scripts (`shangos.sh`, `docs/setup.sh`
   and `docs/setup.ps1`) compare a downloaded APK's signing certificate with the published release
   fingerprint (`KNOWN_CERT_SHA256`) and refuse and delete a file signed by another key.

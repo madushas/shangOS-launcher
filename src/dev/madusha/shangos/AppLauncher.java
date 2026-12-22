@@ -42,6 +42,7 @@ final class AppLauncher {
     private final Consumer<String> openFolder;
     private final Supplier<ArrayList<String>> order;
     private final ProfileLink profiles;
+    private final KidLock kidLock;
     private String pendingTileArtPkg;
 
     AppLauncher(
@@ -55,7 +56,8 @@ final class AppLauncher {
             Consumer<String> changedKey,
             Consumer<String> openFolder,
             Supplier<ArrayList<String>> order,
-            ProfileLink profiles) {
+            ProfileLink profiles,
+            KidLock kidLock) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -67,6 +69,7 @@ final class AppLauncher {
         this.openFolder = openFolder;
         this.order = order;
         this.profiles = profiles;
+        this.kidLock = kidLock;
         TileArtStore.warm(activity, HomeData.installed(repo));
     }
 
@@ -80,6 +83,7 @@ final class AppLauncher {
      */
     void launch(App app, View origin) {
         if (app == null || app.pkg == null) return;
+        if (kidLock != null && kidLock.guard()) return;
         Profiles.Profile current = prefs.currentProfile();
         boolean hasPin = PinHash.isValid(prefs.pinHash(current.id));
         ProfileRules.Launch decision =
@@ -150,6 +154,7 @@ final class AppLauncher {
      */
     void launchIntent(Intent intent, String pkgHint) {
         if (intent == null || activity.isDestroyed() || activity.isFinishing()) return;
+        if (kidLock != null && kidLock.guard()) return;
         Profiles.Profile current = prefs.currentProfile();
         String hint = Profiles.validPkg(pkgHint) ? pkgHint : intent.getPackage();
         if (hint == null && intent.getComponent() != null)

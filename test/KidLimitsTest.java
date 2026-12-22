@@ -207,6 +207,33 @@ public class KidLimitsTest {
     }
 
     @Test
+    public void estimatedUsageKeepsAFutureReadingAndAddsElapsedTime() {
+        assertEquals(0L, KidLimits.estimatedUsedMillis(5000, 99, 100, 1000));
+        assertEquals(6000L, KidLimits.estimatedUsedMillis(5000, 100, 100, 1000));
+        assertEquals(
+                "a backwards clock keeps the reading",
+                6000L,
+                KidLimits.estimatedUsedMillis(5000, 101, 100, 1000));
+        assertEquals(
+                "negative elapsed adds nothing",
+                5000L,
+                KidLimits.estimatedUsedMillis(5000, 100, 100, -1000));
+        assertEquals(
+                "no saved usage still counts foreground time",
+                1000L,
+                KidLimits.estimatedUsedMillis(0, 100, 100, 1000));
+        assertEquals(1000L, KidLimits.estimatedUsedMillis(-5, 100, 100, 1000));
+    }
+
+    @Test
+    public void clockTextIsLocalizedAndClamped() {
+        assertEquals("20:30", KidLimits.clockText(W, 1230));
+        assertEquals("00:00", KidLimits.clockText(W, -5));
+        assertEquals("23:59", KidLimits.clockText(W, 5000));
+        assertEquals("", KidLimits.clockText(null, 0));
+    }
+
+    @Test
     public void negativeUsedTimeNeverGrantsExtraAllowance() {
         KidLimits.Result result = KidLimits.evaluate(weekdays(60, 60), MONDAY, -123456L);
         assertEquals(KidLimits.State.ALLOWED, result.state);

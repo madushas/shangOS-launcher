@@ -47,6 +47,7 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
     private PageMotion pageMotion;
     private QuickPanel quickPanel;
     private ProfileLink profiles;
+    private KidLock kidLock;
 
     Navigator(
             Prefs prefs,
@@ -97,6 +98,10 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     void bindProfiles(ProfileLink link) {
         profiles = link;
+    }
+
+    void bindKidLock(KidLock lock) {
+        kidLock = lock;
     }
 
     // ---- state the collaborators read ----
@@ -293,6 +298,7 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
         s.grabActive = pages.grabActive();
         s.settingsRowFocused = settings.rowFocused();
         s.overlayOpen = overlays.isOpen();
+        s.locked = kidLock != null && kidLock.locked();
         s.guardActive = lifecycle.backGuardActive();
         s.stageLevel = pages.level();
         s.widgetPage = pages.widgetPage();
