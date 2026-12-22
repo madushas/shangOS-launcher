@@ -100,7 +100,7 @@ final class AllApps {
                 ui.text(
                         ui.string(R.string.all_apps_shelf_title),
                         Metrics.CAPTION,
-                        Theme.ink(light, 0x99),
+                        Theme.text(light, 0x99),
                         "sans-serif-medium");
         title.setLetterSpacing(.06f);
         return title;

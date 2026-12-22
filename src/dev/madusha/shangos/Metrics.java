@@ -195,9 +195,25 @@ final class Metrics {
         return Math.max(88, heroH());
     }
 
-    /** Home's greeting slot: its usual place, moved up only if the scaled text would reach tiles. */
+    /** Where Home's widget row starts (WidgetBoard reads this, so it is one source of truth). */
+    static final float WIDGET_ROW_Y = 190;
+
+    /**
+     * Home's greeting height: the full title and date, or the title alone when the widget row
+     * leaves no room for the date at this text scale.
+     */
+    static float homeHeroH(boolean widgets) {
+        if (!widgets) return heroSlotH();
+        return heroSlotH() <= WIDGET_ROW_Y - homeHeroY(1, true) ? heroSlotH() : textH(54);
+    }
+
+    /**
+     * Home's greeting slot: its usual place, moved up only if the scaled text would reach the
+     * widget row (when widgets are shown) or the tiles.
+     */
     static float homeHeroY(int rows, boolean widgets, float heroH) {
-        return Math.min(homeHeroY(rows, widgets), homeTilesY(rows) - heroH);
+        float y = Math.min(homeHeroY(rows, widgets), homeTilesY(rows) - heroH);
+        return widgets ? Math.min(y, WIDGET_ROW_Y - heroH) : y;
     }
 
     /**

@@ -131,11 +131,17 @@ public class MetricsTest {
                     Metrics.apply(size);
                     for (int rows : new int[] {1, 2})
                         for (boolean widgets : new boolean[] {false, true}) {
-                            String at = size + " scale=" + scale + " rows=" + rows;
+                            String at =
+                                    size + " scale=" + scale + " rows=" + rows + " widgets=" + widgets;
+                            float slot = Metrics.homeHeroH(widgets);
+                            // The date is dropped (the title kept) rather than clipped.
                             assertTrue(
                                     at,
-                                    Metrics.homeHeroY(rows, widgets, h) + h
-                                            <= Metrics.homeTilesY(rows) + 1e-3f);
+                                    slot == Metrics.heroSlotH() || slot == Metrics.textH(54));
+                            float y = Metrics.homeHeroY(rows, widgets, slot);
+                            assertTrue(at, y + slot <= Metrics.homeTilesY(rows) + 1e-3f);
+                            if (widgets)
+                                assertTrue(at, y + slot <= Metrics.WIDGET_ROW_Y + 1e-3f);
                         }
                     float appsY = Metrics.appsHeroY(h);
                     assertTrue(size + " " + scale, appsY >= ChromeLayout.bottom() + 2);

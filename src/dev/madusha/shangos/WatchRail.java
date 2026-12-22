@@ -108,7 +108,7 @@ final class WatchRail {
                 ui.text(
                         R.string.content_heading_empty_rail,
                         Metrics.BODY,
-                        Theme.ink(light, 0x99),
+                        Theme.text(light, 0x99),
                         "sans-serif");
         empty.setVisibility(View.GONE);
         window.addView(
@@ -305,13 +305,13 @@ final class WatchRail {
         cell.addView(face, ui.pos(w, h, 0, 0));
         ImageView poster = null;
         if (item.kind == ContentItem.ALLOW) {
-            Glyph g = new Glyph(activity).kind("tv").color(Theme.ink(light, 0xD9));
+            Glyph g = new Glyph(activity).kind("tv").color(Theme.text(light, 0xD9));
             face.addView(g, ui.pos(26, 26, (w - 26) / 2, h / 2 - 26));
             TextView t =
                     ui.line(
                             R.string.content_watch_next_allow,
                             Metrics.CAPTION,
-                            Theme.ink(light, 0xD9),
+                            Theme.text(light, 0xD9),
                             "sans-serif-medium");
             t.setGravity(Gravity.CENTER);
             face.addView(t, ui.pos(w, 16, 0, h / 2 + 4));
@@ -319,7 +319,7 @@ final class WatchRail {
                     ui.line(
                             R.string.content_watch_next_read,
                             Metrics.MICRO,
-                            Theme.ink(light, 0x99),
+                            Theme.text(light, 0x99),
                             "sans-serif");
             hint.setGravity(Gravity.CENTER);
             face.addView(hint, ui.pos(w, 14, 0, h / 2 + 20));

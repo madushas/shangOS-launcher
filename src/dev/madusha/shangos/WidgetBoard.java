@@ -18,7 +18,7 @@ final class WidgetBoard extends FrameLayout {
     static final float W = 960,
             H = 392,
             X = 48,
-            ROW_Y = 190,
+            ROW_Y = Metrics.WIDGET_ROW_Y,
             ROW_H = 186,
             ROW_W = 864,
             GAP = 16,

@@ -234,6 +234,8 @@ final class StringTable {
                 return R.string.settings_row_sound_title;
             case "settings_row_widgets_title":
                 return R.string.settings_row_widgets_title;
+            case "widget_editor_row_description":
+                return R.string.widget_editor_row_description;
             case "settings_row_home_rows_title":
                 return R.string.settings_row_home_rows_title;
             case "settings_row_city_title":

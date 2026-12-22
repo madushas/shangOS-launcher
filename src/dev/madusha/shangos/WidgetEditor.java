@@ -122,7 +122,6 @@ final class WidgetEditor {
         FrameLayout row = new FrameLayout(activity);
         ui.focus(row);
         row.setClipChildren(false);
-        row.setContentDescription(WidgetBoard.title(ui, id));
         View disc = new View(activity);
         row.addView(disc, ui.pos(32, 32, 12, 11));
         Glyph glyph = new Glyph(activity).kind(WidgetBoard.glyph(id));
@@ -159,6 +158,13 @@ final class WidgetEditor {
                     sw.setAlpha(m ? 0 : 1);
                     grip.setAlpha(m ? 1 : 0);
                     row.setAlpha(available(id) ? 1 : .5f);
+                    // The row is one stop: what the widget is and whether it is shown.
+                    row.setContentDescription(
+                            ui.string(
+                                    R.string.widget_editor_row_description,
+                                    WidgetBoard.title(ui, id),
+                                    available(id) ? WidgetBoard.about(ui, id) : unavailable(id),
+                                    ui.string(on ? R.string.common_on : R.string.common_off)));
                 };
         paints.put(id, paint);
         paint.run();

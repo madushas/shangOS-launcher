@@ -140,6 +140,7 @@
     <string name="settings_row_performance_title">Performance</string>
     <string name="settings_row_sound_title">Navigation sounds</string>
     <string name="settings_row_widgets_title">Home widgets</string>
+    <string name="widget_editor_row_description">%1$s. %2$s. %3$s</string>
     <string name="settings_row_home_rows_title">Home rows</string>
     <string name="settings_row_city_title">City</string>
     <string name="settings_row_temperature_title">Temperature</string>
