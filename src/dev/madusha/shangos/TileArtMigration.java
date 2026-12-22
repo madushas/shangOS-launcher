@@ -24,12 +24,14 @@ final class TileArtMigration {
 
     /**
      * Deletes one profile's art directory under the shared {@link AssetGate}, after any running
-     * restore. Canonical containment keeps it inside the tile-art root; a failure is ignored so a
-     * later create/reuse or prune can retry.
+     * restore. A stale epoch means a restore ran since this delete was queued, so the delete is
+     * abandoned rather than risking the restored profile's pictures. Canonical containment keeps
+     * it inside the tile-art root; a failure is ignored so a later create/reuse or prune can
+     * retry.
      */
     static void delete(Context app, String profile, long expectedEpoch) {
         if (app == null || !Profiles.validId(profile)) return;
-        if (!AssetGate.enterShared(expectedEpoch)) AssetGate.enterSharedFresh();
+        if (!AssetGate.enterShared(expectedEpoch)) return;
         try {
             File root = new File(app.getFilesDir(), TileArtFiles.DIR);
             File dir = TileArtFiles.profileDir(root, profile);
