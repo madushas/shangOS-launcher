@@ -108,12 +108,28 @@ final class Prefs {
         return ProfileKeys.isPersonalKey(base) ? ProfileKeys.key(activeProfile(), base) : base;
     }
 
+    /** Accessibility/comfort settings that are not personalisation: shared by every profile. */
+    static final String HIGH_CONTRAST = "high_contrast", TEXT_SIZE = "text_size";
+
     boolean flag(String key) {
-        return sp.getBoolean(pkey(key), true);
+        return flag(key, true);
+    }
+
+    /** A switch whose default is {@code def}; High contrast is off until the user turns it on. */
+    boolean flag(String key, boolean def) {
+        return sp.getBoolean(pkey(key), def);
     }
 
     void setFlag(String key, boolean on) {
         sp.edit().putBoolean(pkey(key), on).apply();
+    }
+
+    String textSize() {
+        return sp.getString(TEXT_SIZE, Metrics.TEXT_NORMAL);
+    }
+
+    void setTextSize(String size) {
+        sp.edit().putString(TEXT_SIZE, size).apply();
     }
 
     boolean clock() { return flag(CLOCK); }
@@ -211,13 +227,9 @@ final class Prefs {
     void setWallpaper(int index) { sp.edit().putInt(pkey("wallpaper"), index).apply(); }
 
     /** Settings, Layout size: "compact", "comfortable" or "cozy" (see Metrics). */
-    String layoutSize() {
-        return sp.getString(pkey("layout_size"), "comfortable");
-    }
+    String layoutSize() { return sp.getString(pkey("layout_size"), "comfortable"); }
 
-    void setLayoutSize(String size) {
-        sp.edit().putString(pkey("layout_size"), size).apply();
-    }
+    void setLayoutSize(String size) { sp.edit().putString(pkey("layout_size"), size).apply(); }
 
     int previewWidth() { return sp.getInt("preview_width", 0); }
 
@@ -235,13 +247,9 @@ final class Prefs {
     }
 
     /** All apps below Home on one page (the default), not on an Apps tab (see AllApps). */
-    boolean appsBelow() {
-        return sp.getBoolean(pkey("apps_below"), true);
-    }
+    boolean appsBelow() { return sp.getBoolean(pkey("apps_below"), true); }
 
-    void setAppsBelow(boolean below) {
-        sp.edit().putBoolean(pkey("apps_below"), below).apply();
-    }
+    void setAppsBelow(boolean below) { sp.edit().putBoolean(pkey("apps_below"), below).apply(); }
 
     /** Rows of apps on Widgets first Home: 1 (with the widgets above) or 2 (without them). */
     int homeLayoutRows() {
@@ -283,22 +291,14 @@ final class Prefs {
     }
 
     /** Names under the tiles: "focus" (focused tile only) or "always" (dimmed when unfocused). */
-    String namesMode() {
-        return sp.getString("names_mode", "focus");
-    }
+    String namesMode() { return sp.getString("names_mode", "focus"); }
 
-    void setNamesMode(String mode) {
-        sp.edit().putString("names_mode", mode).apply();
-    }
+    void setNamesMode(String mode) { sp.edit().putString("names_mode", mode).apply(); }
 
     /** Status icons beside the clock: "all" (network, VPN, muted) or "alerts" (only a problem). */
-    String statusMode() {
-        return sp.getString("status_mode", "all");
-    }
+    String statusMode() { return sp.getString("status_mode", "all"); }
 
-    void setStatusMode(String mode) {
-        sp.edit().putString("status_mode", mode).apply();
-    }
+    void setStatusMode(String mode) { sp.edit().putString("status_mode", mode).apply(); }
 
     /** When shangOS last crashed (comma-separated times); see CrashGuard. */
     String crashes() {
@@ -578,11 +578,13 @@ final class Prefs {
     }
 
     void setKidAllowed(String id, Set<String> packages) {
+        setProfileSet(id, ProfileKeys.KID_ALLOWED, packages);
+    }
+
+    private void setProfileSet(String id, String base, Set<String> packages) {
         if (!Profiles.validId(id)) return;
         sp.edit()
-                .putStringSet(
-                        ProfileKeys.key(id, ProfileKeys.KID_ALLOWED),
-                        Profiles.cleanPackages(packages))
+                .putStringSet(ProfileKeys.key(id, base), Profiles.cleanPackages(packages))
                 .apply();
     }
 
@@ -601,11 +603,7 @@ final class Prefs {
     }
 
     void setLockedApps(String id, Set<String> packages) {
-        if (!Profiles.validId(id)) return;
-        sp.edit()
-                .putStringSet(
-                        ProfileKeys.key(id, ProfileKeys.LOCKED), Profiles.cleanPackages(packages))
-                .apply();
+        setProfileSet(id, ProfileKeys.LOCKED, packages);
     }
 
     String pinHash() {

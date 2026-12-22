@@ -98,14 +98,14 @@ final class NowPlayingChip extends LinearLayout {
         LinearLayout.LayoutParams prevLp =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.CHIP_CONTROL), ui.px(ChromeLayout.CHIP_CONTROL));
-        prevLp.rightMargin = ui.px(ChromeLayout.CHIP_GAP);
+        prevLp.setMarginEnd(ui.px(ChromeLayout.CHIP_GAP));
         addView(previous, prevLp);
 
         main = new LinearLayout(context);
         main.setOrientation(HORIZONTAL);
         main.setGravity(Gravity.CENTER_VERTICAL);
         int pad = ui.px(ChromeLayout.CHIP_PAD_X);
-        main.setPadding(pad, 0, pad, 0);
+        main.setPaddingRelative(pad, 0, pad, 0);
         title = ui.line("", ChromeLayout.CHIP_TEXT, Theme.ink(false, 0xF2), "sans-serif-medium");
         title.setGravity(Gravity.CENTER_VERTICAL);
         main.addView(title, new LinearLayout.LayoutParams(-2, -1));
@@ -113,7 +113,7 @@ final class NowPlayingChip extends LinearLayout {
         LinearLayout.LayoutParams playLp =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.CHIP_GLYPH), ui.px(ChromeLayout.CHIP_GLYPH));
-        playLp.leftMargin = ui.px(ChromeLayout.CHIP_GAP);
+        playLp.setMarginStart(ui.px(ChromeLayout.CHIP_GAP));
         main.addView(play, playLp);
         ui.focus(main);
         main.setOnClickListener(v -> {
@@ -181,7 +181,7 @@ final class NowPlayingChip extends LinearLayout {
         LinearLayout.LayoutParams nextLp =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.CHIP_CONTROL), ui.px(ChromeLayout.CHIP_CONTROL));
-        nextLp.leftMargin = ui.px(ChromeLayout.CHIP_GAP);
+        nextLp.setMarginStart(ui.px(ChromeLayout.CHIP_GAP));
         addView(next, nextLp);
 
         session.addListener(listener);

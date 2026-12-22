@@ -47,6 +47,7 @@
     <string name="language_system">[Sýstém défáült]</string>
     <string name="language_english">[Éñglîsh]</string>
     <string name="language_pseudo">[Pséüdö (tést)]</string>
+    <string name="language_pseudo_rtl">[Pséüdö RTL (tést)]</string>
 
     <!-- About screen. -->
     <string name="about_build_version">[Vérsîöñ %1$s]</string>
@@ -126,6 +127,10 @@
     <string name="settings_row_all_apps_title">[Áll ápps]</string>
     <string name="settings_row_home_layout_title">[Hömé láýöüt]</string>
     <string name="settings_row_names_title">[Ñámés öñ tîlés]</string>
+    <string name="settings_row_high_contrast_title">[Hîgh çöñtrást]</string>
+    <string name="settings_row_text_size_title">[Téxt sîzé]</string>
+    <!-- A row read by TalkBack: its name and its current value or switch state. -->
+    <string name="settings_row_state_description">[%1$s, %2$s]</string>
     <string name="settings_row_preview_size_title">[Prévîéw sîzé (débüg)]</string>
     <string name="settings_row_motion_title">[Flüîd mötîöñ]</string>
     <string name="settings_row_living_title">[Lîvîñg wállpápér]</string>
@@ -164,6 +169,8 @@
     <string name="settings_site_all_apps_text">[Évérý ápp öñ áñ Ápps táb, ör öñ á séçöñd páñél bélöw Hömé thát Döwñ slîdés tö (fröm 0.7.0).]</string>
     <string name="settings_site_home_layout_text">[Wîdgéts áñd öñé röw öf ápps (thé üsüál Hömé), ör twö röws öf ápps wîthöüt wîdgéts (fröm 0.7.0).]</string>
     <string name="settings_site_names_text">[Thé ñámé üñdér éáçh ápp tîlé: öñlý thé föçüséd öñé (Öñ föçüs), ör évérý öñé, söftlý (Álwáýs) (fröm 0.7.0).]</string>
+    <string name="settings_site_high_contrast_text">[Sölîd páñéls, brîghtér téxt áñd çléárér édgés för éásîér réádîñg fröm thé söfá.]</string>
+    <string name="settings_site_text_size_text">[Ñörmál, Lárgé ör Éxtrá lárgé téxt för évérý sçrééñ.]</string>
     <string name="settings_site_lighting_text">[Thé çölöüréd lîght béhîñd thé ápp röw (fröm 0.4.3).]</string>
     <string name="settings_site_glass_text">[Bárs, çárds áñd méñüs shöw á blürréd çöpý öf thé wállpápér béhîñd thém. Öff wîth thé Lîght pérförmáñçé lévél (fröm 0.5.0).]</string>
     <string name="settings_site_glass_strength_text">[Höw müçh öf thé wállpápér shöws thröügh thé gláss: Söft, Médîüm ör Déép (fröm 0.6.9).]</string>
@@ -518,6 +525,11 @@
     <string name="display_all_below_home">[Bélöw Hömé]</string>
     <string name="display_names_on_focus">[Öñ föçüs]</string>
     <string name="display_names_always">[Álwáýs]</string>
+    <string name="display_contrast_normal">[Ñörmál]</string>
+    <string name="display_contrast_high">[Hîgh çöñtrást]</string>
+    <string name="display_text_normal">[Ñörmál]</string>
+    <string name="display_text_large">[Lárgé]</string>
+    <string name="display_text_xlarge">[Éxtrá lárgé]</string>
     <string name="display_preview_real">[Réál sçrééñ]</string>
     <string name="display_preview_1080">[1080p]</string>
     <string name="display_preview_4k">[4K]</string>
@@ -537,6 +549,8 @@
     <string name="display_all_about">[Whéré évérý ápp lîvés. Bélöw Hömé (thé défáült) püts thém üñdér Hömé: préss Döwñ öñ thé lást röw tö slîdé döwñ tö thém, Üp ör Báçk tö rétürñ, áñd thé Ápps táb îs göñé. Ápps táb kééps thém öñ á págé öf théîr öwñ.]</string>
     <string name="display_home_about">[Whát Hömé shöws üñdér thé gréétîñg: ýöür wîdgéts wîth öñé röw öf ápps (thé üsüál Hömé), ör twö röws öf ápps áñd ñö wîdgéts. Évérý ápp îs öñ thé Ápps táb (ör bélöw Hömé) éîthér wáý. Ñöt üséd whîlé Áll ápps îs bélöw Hömé.]</string>
     <string name="display_names_about">[Ñámés üñdér thé ápp tîlés. Öñ föçüs shöws thé ñámé öf thé séléçtéd ápp öñlý; Álwáýs shöws évérý ñámé, söftlý, sö ýöü çáñ réád thém fröm thé çöüçh.]</string>
+    <string name="display_contrast_about">[Sölîd páñéls, brîghtér téxt áñd çléárér édgés, för éásîér réádîñg fröm thé söfá. Évérý sçrééñ föllöws ît, áñd thé ÖLÉD löök kééps îts bláçk.]</string>
+    <string name="display_text_about">[Mákés évérý lábél, röw, dîálög áñd wîdgét téxt lárgér: Ñörmál, Lárgé ör Éxtrá lárgé. Vérý löñg lîñés stîll éñd îñ áñ éllîpsîs sö ñöthîñg övérláps.]</string>
     <string name="display_preview_size_title">[Prévîéw sîzé]</string>
     <string name="display_preview_about">[Débüg büîlds öñlý: láýs thé láüñçhér öüt át 1080p, 4K, 21:9 ör 4:3 áñd fîts ît öñtö thîs sçrééñ, tö séé höw áñöthér TV wöüld dráw ît.]</string>
     <string name="screensaver_name">[sháñgÖS Ámbîéñt]</string>
@@ -575,6 +589,8 @@
     <string name="quick_screen_saver_label">[Sçrééñ sávér]</string>
     <string name="quick_screen_saver_detail">[Öpéñ thé TV\'s sçrééñ sávér séttîñgs, whéré ýöü çáñ çhöösé sháñgÖS Ámbîéñt ör thé TV\'s öwñ sçrééñ sávér.]</string>
     <string name="quick_movie_night_label">[Mövîé ñîght]</string>
+    <string name="announce_movie_night_on">[Mövîé ñîght öñ]</string>
+    <string name="announce_movie_night_off">[Mövîé ñîght öff]</string>
     <string name="quick_movie_night_end_label">[Éñd mövîé ñîght]</string>
     <string name="quick_movie_night_detail">[Dîm thé láüñçhér áñd hîdé thé töp bár. Préss Méñü tö öpéñ Qüîçk páñél áñd éñd ît.]</string>
     <string name="quick_movie_night_end_detail">[Réstöré thé töp bár áñd wállpápér éfféçts.]</string>
@@ -625,6 +641,8 @@
     </plurals>
     <string name="recency_over_month">[Öpéñéd övér á möñth ágö]</string>
     <string name="recent_recently_used">[Réçéñtlý üséd]</string>
+    <string name="weather_widget_description">[Wéáthér îñ %1$s: %2$s, %3$s]</string>
+    <string name="weather_error_description">[Wéáthér îñ %1$s: %2$s]</string>
     <string name="search_title">[Séárçh]</string>
     <string name="search_loading">[Löádîñg…]</string>
     <string name="search_no_apps_installed">[Ñöthîñg tö séárçh ýét.]</string>
@@ -702,6 +720,7 @@
     <string name="app_tile_open_description">[%1$s. ÖK: öpéñ. Höld ÖK: örgáñîzé ápp.]</string>
     <string name="app_tile_move_ok">[Mövé · ÖK tö pláçé]</string>
     <string name="app_tile_folder_description">[%1$s, földér, %2$d ápps. ÖK: öpéñ. Méñü: földér öptîöñs.]</string>
+    <string name="app_tile_move_description">[%1$s, mövîñg. D-pád: mövé. ÖK: pláçé.]</string>
 
     <!-- Home screen settings. -->
     <string name="home_screen_title">[Hömé sçrééñ]</string>
@@ -1014,6 +1033,8 @@
     <string name="now_playing_shortcut_hero">[Öpéñ %1$s áñd stárt söméthîñg. Ît wîll shöw üp héré, wîth pláý, páüsé áñd skîp.]</string>
     <string name="now_playing_previous_track">[Prévîöüs tráçk]</string>
     <string name="now_playing_next_track">[Ñéxt tráçk]</string>
+    <string name="now_playing_play">[Pláý]</string>
+    <string name="now_playing_pause">[Páüsé]</string>
     <string name="now_playing_chip_description">[Ñöw pláýîñg: %1$s. ÖK: %2$s]</string>
     <string name="now_playing_action_pause">[páüsé]</string>
     <string name="now_playing_action_play">[pláý]</string>
@@ -1043,6 +1064,7 @@
     <string name="weather_error_retry">[%1$s. ÖK trîés ágáîñ.]</string>
 
     <!-- Chrome tabs and buttons. -->
+    <string name="tab_selected_description">[%1$s, séléçtéd]</string>
     <string name="tab_home">[Hömé]</string>
     <string name="tab_apps">[Ápps]</string>
     <string name="tab_settings">[Séttîñgs]</string>

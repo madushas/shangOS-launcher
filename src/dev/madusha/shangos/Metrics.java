@@ -44,6 +44,33 @@ final class Metrics {
     /** The most text is enlarged for a screen that asks for bigger things (see textScale). */
     static final float MAX_TEXT_SCALE = 1.15f;
 
+    /**
+     * Text size (Settings, Appearance): Normal, Large or Extra large, applied to the whole type
+     * scale on top of the screen's own scale. The ceiling keeps a row, tab or label from outgrowing
+     * its box even when a big Display size and Extra large are combined.
+     */
+    static final String TEXT_NORMAL = "normal", TEXT_LARGE = "large", TEXT_XLARGE = "xlarge";
+
+    static final float TEXT_LARGE_FACTOR = 1.12f, TEXT_XLARGE_FACTOR = 1.25f;
+    static final float MAX_TEXT_SCALE_USER = 1.6f;
+
+    private static float textFactor = 1f;
+
+    /** Applies the saved text size: a pure factor, read by {@link #textScale}. */
+    static void applyTextSize(String size) {
+        textFactor = TEXT_XLARGE.equals(size) ? TEXT_XLARGE_FACTOR
+                : TEXT_LARGE.equals(size) ? TEXT_LARGE_FACTOR : 1f;
+    }
+
+    static float textFactor() {
+        return textFactor;
+    }
+
+    /** The design-unit height that keeps a row or button readable at the chosen text size. */
+    static float rowHeight(float base) {
+        return base * Math.min(textFactor, TEXT_XLARGE_FACTOR);
+    }
+
     static float tileW = 140, tileH = 79, gap = 40;
 
     /** Height of a tile row: the tile and the name under it. */
@@ -70,7 +97,8 @@ final class Metrics {
      */
     static float textScale(float unit, float density) {
         if (unit <= 0 || density <= 0) return 1;
-        return Math.max(1, Math.min(MAX_TEXT_SCALE, density / unit));
+        float screen = Math.max(1, Math.min(MAX_TEXT_SCALE, density / unit));
+        return Math.max(1, Math.min(MAX_TEXT_SCALE_USER, screen * textFactor));
     }
 
     /** Text of {@code units} design units, in pixels: scaled, but never below the floor. */

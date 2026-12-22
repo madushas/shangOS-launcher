@@ -20,11 +20,11 @@ final class AppSkeleton {
                     new LinearLayout.LayoutParams(ui.px(spec.tileW), ui.px(spec.tileH)));
             LinearLayout.LayoutParams name = new LinearLayout.LayoutParams(ui.px(70), ui.px(8));
             name.topMargin = ui.px(16);
-            name.leftMargin = ui.px(31);
+            name.setMarginStart(ui.px(31));
             cell.addView(new Shimmer(activity, light, ui.px(4), moving), name);
             LinearLayout.LayoutParams lp =
                     new LinearLayout.LayoutParams(ui.px(spec.tileW), ui.px(spec.tileH + 32));
-            if (i > 0) lp.leftMargin = ui.px(spec.gap);
+            if (i > 0) lp.setMarginStart(ui.px(spec.gap));
             row.addView(cell, lp);
         }
         return row;

@@ -117,6 +117,7 @@ final class WhatsNew {
             overlays.onCancel(markSeen);
         }
         TextView title = ui.text(R.string.whats_new_title, 34, Theme.WHITE, "sans-serif-medium");
+        overlays.announce(title.getText());
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(700, 44, 48, 30));
         o.addView(

@@ -245,6 +245,7 @@ final class KidLock {
                         "sans-serif-medium");
         title.setGravity(Gravity.CENTER);
         column.addView(title);
+        overlays.announce(title.getText());
         TextView left =
                 ui.text(
                         bedtime

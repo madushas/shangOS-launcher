@@ -51,6 +51,7 @@ final class WidgetEditor {
         pages = new FrameLayout(activity);
         for (String id : WidgetBoard.IDS) if (!WidgetBoard.on(prefs, id)) off.add(id);
         FrameLayout o = overlays.open(Theme.SCRIM_DEEP);
+        overlays.announce(ui.string(R.string.settings_row_widgets_title));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         FrameLayout panel = new FrameLayout(activity);
         panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));

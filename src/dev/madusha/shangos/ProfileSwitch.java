@@ -63,6 +63,7 @@ final class ProfileSwitch {
                 ui.text(R.string.profile_switch_title, 34, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 28));
+        overlays.announce(title.getText());
         o.addView(
                 ui.line(
                         ui.string(R.string.profile_switch_subtitle),

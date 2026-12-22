@@ -137,6 +137,8 @@ final class SettingsRows {
     static final String ALL_APPS = "all-apps";
     static final String HOME_LAYOUT = "home-layout";
     static final String NAMES = "names";
+    static final String HIGH_CONTRAST = "high-contrast";
+    static final String TEXT_SIZE = "text-size";
     static final String PREVIEW_SIZE = "preview-size";
     static final String MOTION = "motion";
     static final String LIVING = "living";
@@ -290,6 +292,22 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 "settings_site_names_text");
+        row(
+                Section.APPEARANCE,
+                HIGH_CONTRAST,
+                "settings_row_high_contrast_title",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                "settings_site_high_contrast_text");
+        row(
+                Section.APPEARANCE,
+                TEXT_SIZE,
+                "settings_row_text_size_title",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                "settings_site_text_size_text");
         row(
                 Section.APPEARANCE,
                 PREVIEW_SIZE,

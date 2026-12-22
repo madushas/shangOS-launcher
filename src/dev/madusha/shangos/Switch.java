@@ -20,7 +20,7 @@ final class Switch extends FrameLayout {
         addView(track, new LayoutParams(-1, -1));
         knob = new View(context);
         LayoutParams kp = new LayoutParams(ui.px(22), ui.px(22), Gravity.CENTER_VERTICAL);
-        kp.leftMargin = ui.px(2);
+        kp.setMarginStart(ui.px(2));
         addView(knob, kp);
         knob.setBackground(ui.shape(Theme.KNOB, 11));
         knob.setElevation(ui.px(1.5f));
@@ -32,8 +32,9 @@ final class Switch extends FrameLayout {
      */
     void paint(boolean on, boolean focused, boolean pale, boolean motion) {
         track.setBackground(
-                ui.shape(on ? Theme.ON : focused ? Theme.OFF_ON_FOCUS : Theme.ink(pale, 0x33), 13));
+                ui.shape(on ? Theme.ON : focused ? Theme.offOnFocus() : Theme.ink(pale, 0x33), 13));
         float x = on ? ui.px(18) : 0;
+        if (ui.rtl()) x = -x; // the knob rests at the start (right in RTL)
         knob.animate().cancel();
         if (motion)
             knob.animate().translationX(x).setDuration(200).setInterpolator(Motion.EASE).start();

@@ -435,7 +435,7 @@ final class ContentHero {
 
     private void move(View v, float x, float y) {
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
-        lp.leftMargin = ui.px(x);
+        lp.setMarginStart(ui.px(x));
         lp.topMargin = ui.px(y);
         v.setLayoutParams(lp);
     }

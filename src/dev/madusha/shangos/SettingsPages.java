@@ -275,6 +275,26 @@ final class SettingsPages {
                                         display.namesAbout())));
         add(
                 SettingsRow.value(
+                        HIGH_CONTRAST,
+                        display::contrastLabel,
+                        display::contrastMenu,
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_high_contrast_title),
+                                        display.contrastAbout())));
+        add(
+                SettingsRow.value(
+                        TEXT_SIZE,
+                        display::textLabel,
+                        display::textMenu,
+                        () ->
+                                new SettingsRow.Preview(
+                                        0,
+                                        ui.string(R.string.settings_row_text_size_title),
+                                        display.textAbout())));
+        add(
+                SettingsRow.value(
                         PREVIEW_SIZE,
                         display::previewLabel,
                         display::previewMenu,

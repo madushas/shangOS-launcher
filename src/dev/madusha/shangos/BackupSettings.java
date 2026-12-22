@@ -196,7 +196,7 @@ final class BackupSettings {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setClipChildren(false);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(-1, -2);
-        buttonsLp.gravity = Gravity.RIGHT;
+        buttonsLp.gravity = Gravity.END;
         column.addView(buttons, buttonsLp);
         TextView cancel =
                 overlays.button(

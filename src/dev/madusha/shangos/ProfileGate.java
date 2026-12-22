@@ -63,6 +63,7 @@ final class ProfileGate {
         active = true;
         cancelAction = onCancel;
         final FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
+        overlays.announce(title);
         overlay = o;
         overlays.onCancel(() -> cancelled(token));
         final PinPad created =

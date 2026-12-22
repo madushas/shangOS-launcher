@@ -40,6 +40,7 @@ final class LicensesScreen {
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text(R.string.licences_title, 34, Color.WHITE, "sans-serif-medium");
+        overlays.announce(title.getText());
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(700, 44, 48, 32));
         o.addView(
@@ -101,6 +102,7 @@ final class LicensesScreen {
                         "sans-serif-medium",
                         ui.string(credit.name),
                         credit.spdx);
+        overlays.announce(title.getText());
         o.addView(title, ui.pos(860, 34, 48, 30));
         ScrollView scroll = new ScrollView(activity);
         scroll.setFocusable(true);

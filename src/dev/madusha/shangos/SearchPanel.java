@@ -172,6 +172,7 @@ final class SearchPanel {
         programmesLoading = false;
         lastQuery = "";
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
+        overlays.announce(ui.string(R.string.search_title));
         overlay = o;
         overlays.onCancel(() -> cleanup(true));
 
@@ -180,7 +181,7 @@ final class SearchPanel {
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(300, 44, 48, 22));
         status = ui.line("", Metrics.CAPTION, Theme.white(0x99), "sans-serif");
-        status.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        status.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         o.addView(status, ui.pos(360, 24, 960 - 48 - 360, 32));
 
         field = new EditText(activity);

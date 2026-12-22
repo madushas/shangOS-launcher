@@ -57,11 +57,12 @@ final class ProfileButton extends FrameLayout {
         setOnKeyListener(
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                    if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    boolean rtl = ui.rtl();
+                    if (key == (rtl ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT)) {
                         host.focusPrevious();
                         return true;
                     }
-                    if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    if (key == (rtl ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT)) {
                         host.focusQuick();
                         return true;
                     }

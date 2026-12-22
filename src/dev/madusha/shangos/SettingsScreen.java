@@ -193,7 +193,7 @@ final class SettingsScreen {
         } else helpImage.setVisibility(View.GONE);
         help.setText(body);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) help.getLayoutParams();
-        lp.leftMargin = ui.px(thumb != 0 ? 104 : 24);
+        lp.setMarginStart(ui.px(thumb != 0 ? 104 : 24));
         lp.width = ui.px(thumb != 0 ? 480 : 560);
         help.setLayoutParams(lp);
     }
@@ -205,15 +205,23 @@ final class SettingsScreen {
         for (int g = 0; g < SECTIONS.length; g++) {
             View item = sectionItem(g);
             rail.add(item);
-            content.addView(item, ui.pos(RAIL_W, ITEM_H, RAIL_X, TOP + g * (ITEM_H + ITEM_GAP)));
+            content.addView(
+                    item,
+                    ui.pos(
+                            RAIL_W,
+                            Metrics.rowHeight(ITEM_H),
+                            RAIL_X,
+                            TOP + g * (Metrics.rowHeight(ITEM_H) + ITEM_GAP)));
         }
         FrameLayout panel = new FrameLayout(activity);
         panel.setBackground(ui.glass(panel, host.light(), Metrics.CARD));
         content.addView(panel, ui.pos(PANEL_W, PANEL_H, PANEL_X, TOP));
+        // Heights follow the text size so a Larger or Extra large label never clips its box.
+        float titleH = Metrics.rowHeight(40), aboutH = Metrics.rowHeight(24);
         title = ui.text("", 32, ink(0xFF), "sans-serif-medium");
-        panel.addView(title, ui.pos(540, 40, 24, 20));
+        panel.addView(title, ui.pos(540, titleH, 24, 20));
         about = ui.text("", 16, ink(0xB3), "sans-serif");
-        panel.addView(about, ui.pos(540, 24, 24, 62));
+        panel.addView(about, ui.pos(540, aboutH, 24, 22 + titleH));
         // The list scrolls itself (reveal) so a focused row is never cut at the edge.
         scroll =
                 new ScrollView(activity) {
@@ -230,20 +238,22 @@ final class SettingsScreen {
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
         // A slim bar beside the rows says where the visible part sits in the list, so nobody
-        // thinks it ends early.
-        panel.addView(scroll, ui.pos(PANEL_W - 32, 240, 8, 96));
+        // thinks it ends early. The list gives up height as the title grows, never the help line.
+        float listY = 24 + titleH + aboutH + 8, listH = 336 - listY;
+        panel.addView(scroll, ui.pos(PANEL_W - 32, listH, 8, listY));
         indicator = new Indicator(activity);
-        panel.addView(indicator, ui.pos(4, 224, PANEL_W - 16, 104));
+        panel.addView(indicator, ui.pos(4, listH - 16, PANEL_W - 16, listY + 8));
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> indicator.update(scroll, list));
         helpImage = new ImageView(activity);
         helpImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         helpImage.setBackground(ui.shape(Theme.white(0x1F), 6));
         helpImage.setClipToOutline(true);
         helpImage.setVisibility(View.GONE);
-        panel.addView(helpImage, ui.pos(64, 36, 24, 348));
+        A11y.decorative(helpImage); // the help text describes it
+        panel.addView(helpImage, ui.pos(64, Metrics.rowHeight(36), 24, 348));
         help = ui.text("", 15, ink(0xD9), "sans-serif");
         help.setMaxLines(2);
-        panel.addView(help, ui.pos(560, 40, 24, 344));
+        panel.addView(help, ui.pos(560, Metrics.rowHeight(40), 24, 344));
         build();
         paintSections();
         if (restoreRow != null) screens.post(this::focusRestore);
@@ -306,6 +316,10 @@ final class SettingsScreen {
                 (v, f) -> {
                     boolean current = g == group;
                     boolean pale = host.light();
+                    item.setContentDescription(
+                            current
+                                    ? ui.string(R.string.tab_selected_description, sectionTitle)
+                                    : sectionTitle);
                     int mark = pale ? Theme.black(0x33) : Theme.white(0x29);
                     item.setBackground(
                             f
@@ -398,8 +412,13 @@ final class SettingsScreen {
         TextView detail = null;
         if (value != null) {
             String text = value.get();
-            detail = ui.text(text + (text.isEmpty() ? "›" : "   ›"), 16, Theme.white(0xB3), "sans-serif");
-            detail.setGravity(Gravity.RIGHT);
+            detail =
+                    ui.text(
+                            text + (text.isEmpty() ? ui.chevron() : "   " + ui.chevron()),
+                            16,
+                            Theme.detail(false, host.light()),
+                            "sans-serif");
+            detail.setGravity(Gravity.END);
             row.addView(detail, ui.pos(240, 24, 312, 16));
         }
         final Switch toggleView = toggle != null ? new Switch(activity, ui) : null;
@@ -413,9 +432,20 @@ final class SettingsScreen {
                     name.setTextColor(f ? on : ink(0xFF));
                     if (valueView != null)
                         valueView.setTextColor(
-                                f ? (pale ? Theme.DETAIL : Theme.DETAIL_ON_FOCUS) : ink(0xA6));
+                                f ? Theme.detail(true, pale) : Theme.detail(false, pale));
                     if (toggleView != null)
                         toggleView.paint(isOn(toggle), f, pale, screens.motion());
+                    // The row says its value or switch state, not just its name.
+                    String state =
+                            toggle != null
+                                    ? ui.string(
+                                            isOn(toggle) ? R.string.common_on : R.string.common_off)
+                                    : value != null ? value.get() : "";
+                    row.setContentDescription(
+                            state.isEmpty()
+                                    ? label
+                                    : ui.string(
+                                            R.string.settings_row_state_description, label, state));
                 };
         paint.run();
         row.setOnFocusChangeListener(
@@ -440,7 +470,6 @@ final class SettingsScreen {
                     }
                     def.action.run();
                 });
-        row.setContentDescription(label);
         row.setOnKeyListener(
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
@@ -463,7 +492,8 @@ final class SettingsScreen {
                     }
                     return key == KeyEvent.KEYCODE_DPAD_RIGHT;
                 });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(ROW_H));
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, ui.px(Metrics.rowHeight(ROW_H)));
         lp.bottomMargin = ui.px(ROW_GAP);
         parent.addView(row, lp);
         return row;

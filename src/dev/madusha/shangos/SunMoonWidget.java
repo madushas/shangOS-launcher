@@ -43,7 +43,7 @@ final class SunMoonWidget extends Widget {
         sunrise = text("", Metrics.CAPTION, ink(0xB3), "sans-serif");
         addView(sunrise, pos((w - 2 * PAD) / 2, 16, PAD, 100));
         sunset = text("", Metrics.CAPTION, ink(0xB3), "sans-serif");
-        sunset.setGravity(android.view.Gravity.RIGHT);
+        sunset.setGravity(android.view.Gravity.END);
         addView(sunset, pos((w - 2 * PAD) / 2, 16, w / 2, 100));
         moon = new MoonDisc(context);
         addView(moon, pos(40, 40, PAD, 124));

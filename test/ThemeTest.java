@@ -137,6 +137,35 @@ public class ThemeTest {
     }
 
     @Test
+    public void highContrastStrengthensFaintTextBordersAndPanels() {
+        int faint = Theme.ink(false, 0x40), edge = Theme.line(false);
+        try {
+            Theme.contrast(true);
+            assertTrue(Theme.highContrast());
+            assertTrue((Theme.ink(false, 0x40) >>> 24) >= Theme.CONTRAST_TEXT);
+            assertTrue((Theme.line(false) >>> 24) > (edge >>> 24));
+            assertEquals(0xFF, Theme.panel(false) >>> 24);
+            assertEquals(0xFF, Theme.panel(true) >>> 24);
+            assertTrue((Theme.glass(false) >>> 24) >= 0xF0);
+            assertTrue((Theme.widgetLine(false) >>> 24) >= 0xE0);
+            assertTrue(Theme.detail(false, false) != Theme.DETAIL);
+            assertTrue(Theme.offOnFocus() != 0x2E1D1D1F);
+        } finally {
+            Theme.contrast(false);
+        }
+        assertEquals(faint, Theme.ink(false, 0x40)); // back to the usual tokens
+        assertEquals(edge, Theme.line(false));
+        assertTrue(!Theme.highContrast());
+    }
+
+    @Test
+    public void atLeastOnlyRaisesAlpha() {
+        assertEquals(0xE6FFFFFF, Theme.atLeast(0xE6FFFFFF, 0xE6));
+        assertEquals(0xE6FFFFFF, Theme.atLeast(0x40FFFFFF, 0xE6));
+        assertEquals(0xFF1D1D1F, Theme.atLeast(Theme.INK, 0xE6));
+    }
+
+    @Test
     public void oledBlackIsPureBlackAndItsGlassIsDimmerThanTheDarkLook() {
         assertEquals(0xFF000000, Theme.BLACK);
         assertEquals(0, Theme.BLACK & 0xFFFFFF);

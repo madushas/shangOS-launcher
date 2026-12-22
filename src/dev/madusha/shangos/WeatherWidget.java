@@ -49,10 +49,10 @@ final class WeatherWidget extends Widget {
         glyph = new Glyph(context).kind("partly").color(ink(0xF2));
         addView(glyph, pos(34, 34, w - PAD - 34, 14));
         condition = text("", 12.5f, ink(0xD9), "sans-serif-medium");
-        condition.setGravity(Gravity.RIGHT);
+        condition.setGravity(Gravity.END);
         addView(condition, pos(140, 16, w - PAD - 140, 56));
         range = text("", 12, ink(0x99), "sans-serif");
-        range.setGravity(Gravity.RIGHT);
+        range.setGravity(Gravity.END);
         addView(range, pos(140, 15, w - PAD - 140, 76));
         divider = new View(context);
         divider.setBackgroundColor(ink(0x1F));
@@ -227,6 +227,8 @@ final class WeatherWidget extends Widget {
         slots.removeAllViews();
         error.setText(message);
         error.setVisibility(VISIBLE);
+        setContentDescription(
+                ui.string(R.string.weather_error_description, city.getText(), message));
     }
 
     private String deg(double v) {
@@ -247,6 +249,12 @@ final class WeatherWidget extends Widget {
                             deg(day.getJSONArray("temperature_2m_max").getDouble(0)),
                             deg(day.getJSONArray("temperature_2m_min").getDouble(0))));
             fillSlots(false);
+            setContentDescription(
+                    ui.string(
+                            R.string.weather_widget_description,
+                            city.getText(),
+                            temp.getText(),
+                            condition.getText()));
         } catch (JSONException e) {
             showError(ui.string(R.string.weather_unavailable));
         }
@@ -277,7 +285,10 @@ final class WeatherWidget extends Widget {
                                                     : (i == 0 ? ui.string(R.string.weather_now) : t.substring(11, 13));
                             TextView l = text(label, 11, ink(0x99), "sans-serif-medium");
                             l.setGravity(Gravity.CENTER);
-                            col.addView(l, new LinearLayout.LayoutParams(-1, px(14)));
+                            col.addView(
+                                    l,
+                                    new LinearLayout.LayoutParams(
+                                            -1, px(Metrics.rowHeight(14))));
                             boolean isDay =
                                     daily
                                             || series.optJSONArray("is_day") == null
@@ -320,7 +331,10 @@ final class WeatherWidget extends Widget {
                                                 ink(0xF2),
                                                 "sans-serif-medium");
                             v.setGravity(Gravity.CENTER);
-                            col.addView(v, new LinearLayout.LayoutParams(-1, px(16)));
+                            col.addView(
+                                    v,
+                                    new LinearLayout.LayoutParams(
+                                            -1, px(Metrics.rowHeight(16))));
                             slots.addView(col, new LinearLayout.LayoutParams(0, -1, 1));
                         }
                     } catch (Exception ignored) {

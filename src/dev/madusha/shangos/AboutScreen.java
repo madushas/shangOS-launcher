@@ -49,6 +49,7 @@ final class AboutScreen {
     void show() {
         String name = activity.getString(R.string.app_name);
         FrameLayout o = overlays.open(Theme.SCRIM);
+        overlays.announce(name);
         FrameLayout panel = overlays.panel(o, 560, 400);
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(activity.getDrawable(R.mipmap.app_icon));

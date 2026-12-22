@@ -50,7 +50,7 @@ final class SearchResults {
     private final ArrayList<Row> pool = new ArrayList<>();
     private TileSlots slots = new TileSlots(0, 1, 1, 1);
     private int[] slotRow = new int[0];
-    private int focusRow = -1, shownFirst = -1, shownLast = -1;
+    private int focusRow = -1, shownFirst = -1, shownLast = -1, lastCount = -1;
 
     SearchResults(
             Activity activity,
@@ -83,6 +83,7 @@ final class SearchResults {
     void update(List<SearchIndex.Group> groups) {
         for (Row row : pool) if (row.hasFocus()) row.clearFocus();
         gather(groups);
+        announceCount();
         int keep = TileSlots.reusablePool(entries.size(), 1, rowH, viewportH, pool.size());
         if (keep == 0) {
             build();
@@ -126,6 +127,19 @@ final class SearchResults {
             if (!entry.header() && key.equals(entry.hit.key)) return focusIndex(i);
         }
         return false;
+    }
+
+    /**
+     * Says how many hits there are, once per change (not once per keystroke that keeps the same
+     * count). The list itself is never a live region, so it cannot talk over the user's typing.
+     */
+    private void announceCount() {
+        int hits = 0;
+        for (Entry entry : entries) if (!entry.header()) hits++;
+        if (hits == lastCount) return;
+        lastCount = hits;
+        A11y.announce(
+                content, ui.plural(R.plurals.search_result_count, hits, hits));
     }
 
     private void gather(List<SearchIndex.Group> groups) {
@@ -332,6 +346,7 @@ final class SearchResults {
                 label.setTranslationY(ui.px(10));
                 detail.setVisibility(GONE);
                 setBackground(null);
+                label.setAccessibilityHeading(true);
                 setContentDescription(next.header);
                 return;
             }
@@ -371,7 +386,7 @@ final class SearchResults {
         private void paint(boolean focused) {
             setBackground(focused ? ui.shape(Theme.focusFill(false), Metrics.CONTROL) : null);
             label.setTextColor(focused ? Theme.focusInk(false) : Theme.WHITE);
-            detail.setTextColor(focused ? Theme.DETAIL_ON_FOCUS : Theme.white(0xB3));
+            detail.setTextColor(focused ? Theme.detail(true, false) : Theme.detail(false, false));
             glyph.color(focused ? Theme.focusInk(false) : Theme.white(0xCC));
         }
     }

@@ -457,7 +457,7 @@ final class SetupGuide {
                         Metrics.CAPTION,
                         Theme.white(0x99),
                         "sans-serif-medium");
-        counter.setGravity(Gravity.RIGHT);
+        counter.setGravity(Gravity.END);
         o.addView(counter, ui.pos(120, 18, 790, 30));
         float gap = 6, total = 860;
         float w = (total - gap * (count - 1)) / count;

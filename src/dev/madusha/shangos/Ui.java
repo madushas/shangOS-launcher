@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -79,14 +80,28 @@ final class Ui implements Words {
         return Math.round(units * unit);
     }
 
+    /** Right-to-left layout (a debug pseudo-RTL locale; release ships LTR languages only). */
+    boolean rtl() {
+        return context.getResources().getConfiguration().getLayoutDirection()
+                == android.view.View.LAYOUT_DIRECTION_RTL;
+    }
+
+    /** The chevron that points "into" a row: it follows the reading direction. */
+    String chevron() {
+        return rtl() ? "‹" : "›";
+    }
+
     /**
      * Frame layout params in design units; a negative size is passed through (MATCH_PARENT /
-     * WRAP_CONTENT).
+     * WRAP_CONTENT). Positions are start-relative: in RTL the same x is measured from the right
+     * edge, so a mirrored layout needs no per-screen maths.
      */
     FrameLayout.LayoutParams pos(float w, float h, float x, float y) {
         FrameLayout.LayoutParams lp =
                 new FrameLayout.LayoutParams(w < 0 ? (int) w : px(w), h < 0 ? (int) h : px(h));
-        lp.leftMargin = px(x);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        if (rtl()) lp.setMarginStart(px(x));
+        else lp.leftMargin = px(x);
         lp.topMargin = px(y);
         return lp;
     }

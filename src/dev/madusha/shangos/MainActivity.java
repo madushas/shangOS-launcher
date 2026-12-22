@@ -67,6 +67,8 @@ public final class MainActivity extends Activity {
         uiBuilt = true;
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
+        Metrics.applyTextSize(prefs.textSize());
+        Theme.contrast(prefs.flag(Prefs.HIGH_CONTRAST, false));
         TileShape.apply(prefs.tileShape());
         IconPackLoader.configure(this, prefs.iconPack());
         Ui ui =

@@ -122,7 +122,7 @@ final class PinPad extends FrameLayout {
                                 : action == 2 ? ui.string(R.string.pin_clear_description) : label;
                 TextView cell = cell(label, description, action);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(120), ui.px(46));
-                if (c < 2) lp.rightMargin = ui.px(8);
+                if (c < 2) lp.setMarginEnd(ui.px(8));
                 row.addView(cell, lp);
                 if (firstCell == null && label.equals("1")) firstCell = cell;
             }
@@ -137,7 +137,7 @@ final class PinPad extends FrameLayout {
         addView(actions, ui.pos(330, 44, 315, 404));
         cancel = pill(ui.string(R.string.common_cancel), false);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.px(160), -1);
-        cl.rightMargin = ui.px(10);
+        cl.setMarginEnd(ui.px(10));
         actions.addView(cancel, cl);
         cancel.setOnClickListener(v -> {
             if (busy) return;

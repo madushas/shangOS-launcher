@@ -88,6 +88,29 @@ public class MetricsTest {
     }
 
     @Test
+    public void textSizePresetsMultiplyTheScreenScaleAndStayClamped() {
+        try {
+            Metrics.applyTextSize(Metrics.TEXT_NORMAL);
+            assertEquals(1f, Metrics.textFactor(), 0f);
+            assertEquals(1.1f, Metrics.textScale(2f, 2.2f), 1e-4f);
+            Metrics.applyTextSize(Metrics.TEXT_LARGE);
+            assertEquals(Metrics.TEXT_LARGE_FACTOR, Metrics.textFactor(), 0f);
+            assertEquals(1.1f * Metrics.TEXT_LARGE_FACTOR, Metrics.textScale(2f, 2.2f), 1e-4f);
+            Metrics.applyTextSize(Metrics.TEXT_XLARGE);
+            // A big Display size and Extra large multiply, but never past the safe ceiling.
+            float big = Metrics.textScale(2f, 4f);
+            assertEquals(Metrics.MAX_TEXT_SCALE * Metrics.TEXT_XLARGE_FACTOR, big, 1e-4f);
+            assertTrue(big <= Metrics.MAX_TEXT_SCALE_USER);
+            assertEquals(40 * Metrics.TEXT_XLARGE_FACTOR, Metrics.rowHeight(40), 1e-4f);
+            assertEquals(1f, Metrics.textScale(0f, 2f), 0f);
+            Metrics.applyTextSize("unknown");
+            assertEquals(1f, Metrics.textFactor(), 0f);
+        } finally {
+            Metrics.applyTextSize(Metrics.TEXT_NORMAL);
+        }
+    }
+
+    @Test
     public void theTypeScaleOnlyGoesDown() {
         float[] scale = {
             Metrics.DISPLAY,

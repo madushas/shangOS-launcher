@@ -144,6 +144,10 @@ final class AppTile extends FrameLayout {
         label.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(label, 6, host.light());
         addView(label, ui.pos(spec.tileW + 28, 22, -14, spec.tileH + 12));
+        // The tile is one labelled control: its picture, folder preview, shine and name are not
+        // separate stops for TalkBack (the name is already in the tile's description).
+        A11y.hideSubtree(face);
+        A11y.decorative(label);
         movement = new TileMotion(this, ui, host);
         setOnFocusChangeListener((v, focused) -> onFocus(focused));
         setOnClickListener(v -> host.open(item, face));
@@ -186,14 +190,23 @@ final class AppTile extends FrameLayout {
         rim.setAlpha(0);
         setTranslationZ(0);
         face.setElevation(Layers.elevation(ui.px(2)));
+        describe();
+        if (held) onFocus(true); // the hero, the stage and the scroll follow the new item
+    }
+
+    /** The tile's spoken label: what it is and what OK and hold OK do. */
+    private void describe() {
+        if (item == null) {
+            setContentDescription("");
+            return;
+        }
         setContentDescription(
-                entry.isFolder()
+                item.isFolder()
                         ? ui.string(
                                 R.string.app_tile_folder_description,
-                                entry.label,
-                                entry.members.size())
-                        : ui.string(R.string.app_tile_open_description, entry.label));
-        if (held) onFocus(true); // the hero, the stage and the scroll follow the new item
+                                item.label,
+                                item.members.size())
+                        : ui.string(R.string.app_tile_open_description, item.label));
     }
 
     /** Debug builds: puts the tile's clipping and shadow back after {@link Layers} changed them. */
@@ -255,6 +268,10 @@ final class AppTile extends FrameLayout {
                 value
                         ? ui.string(R.string.app_tile_move_ok)
                         : item == null ? "" : item.label);
+        if (value && item != null)
+            setContentDescription(
+                    ui.string(R.string.app_tile_move_description, item.label));
+        else describe();
     }
 
     /** Keys while the tile is picked up: the d-pad moves it, OK puts it down. */

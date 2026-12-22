@@ -83,7 +83,7 @@ final class NowPlayingWidget extends Widget {
         elapsed = text("", 10.5f, ink(0x80), "sans-serif");
         addView(elapsed, pos(60, 13, TX, 104));
         remaining = text("", 10.5f, ink(0x80), "sans-serif");
-        remaining.setGravity(Gravity.RIGHT);
+        remaining.setGravity(Gravity.END);
         addView(remaining, pos(60, 13, w - PAD - 60, 104));
         prev =
                 button(
@@ -131,8 +131,8 @@ final class NowPlayingWidget extends Widget {
                         });
         // Right-aligned by layout, not by translation: focus search goes by layout position.
         LayoutParams op = new LayoutParams(-2, px(32));
-        op.gravity = Gravity.TOP | Gravity.RIGHT;
-        op.rightMargin = px(PAD);
+        op.gravity = Gravity.TOP | Gravity.END;
+        op.setMarginEnd(px(PAD));
         op.topMargin = px(CTRL_Y + 5);
         addView(openPill, op);
         shortcuts = new LinearLayout(context);
@@ -158,6 +158,10 @@ final class NowPlayingWidget extends Widget {
     private FrameLayout button(
             String kind, float size, float x, float y, int index, Runnable action) {
         FrameLayout b = new FrameLayout(getContext());
+        if (kind.equals("previous"))
+            b.setContentDescription(ui.string(R.string.now_playing_previous_track));
+        else if (kind.equals("next"))
+            b.setContentDescription(ui.string(R.string.now_playing_next_track));
         View disc = new View(getContext());
         b.addView(disc, new LayoutParams(-1, -1));
         Glyph g = new Glyph(getContext()).kind(kind);
@@ -186,6 +190,7 @@ final class NowPlayingWidget extends Widget {
     /** A rounded text button; hero overrides the Home title while it is focused (app shortcuts). */
     private TextView pill(String label, int index, String[] hero, Runnable action) {
         TextView p = text(label, 12.5f, ink(0xF2), "sans-serif-medium");
+        p.setContentDescription(label);
         p.setGravity(Gravity.CENTER);
         p.setPadding(px(16), 0, px(16), 0);
         control(
@@ -252,6 +257,8 @@ final class NowPlayingWidget extends Widget {
             prev.setAlpha(session.canPrevious() ? 1 : .4f);
             next.setAlpha(session.canNext() ? 1 : .4f);
             playGlyph.kind(playing() ? "pause" : "play");
+            play.setContentDescription(
+                    ui.string(playing() ? R.string.now_playing_pause : R.string.now_playing_play));
             openPill.setText(ui.string(R.string.now_playing_open_app, appName(pkg)));
             artwork();
             progress();
@@ -290,6 +297,8 @@ final class NowPlayingWidget extends Widget {
         title.setText(ui.stringName(Promo.SONG));
         artist.setText(ui.stringName(Promo.ARTIST));
         playGlyph.kind(Promo.playing ? "pause" : "play");
+        play.setContentDescription(
+                ui.string(Promo.playing ? R.string.now_playing_pause : R.string.now_playing_play));
         openPill.setText(ui.string(R.string.now_playing_open_app, sourceLabel));
         if (!artKey.equals("promo")) {
             artKey = "promo";
@@ -349,7 +358,7 @@ final class NowPlayingWidget extends Widget {
                                 else host.launch(pkg);
                             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
-            lp.rightMargin = px(8);
+            lp.setMarginEnd(px(8));
             lp.topMargin = px(1);
             shortcuts.addView(p, lp);
         }

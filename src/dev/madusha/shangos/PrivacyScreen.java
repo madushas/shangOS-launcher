@@ -223,6 +223,7 @@ final class PrivacyScreen {
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         TextView title = ui.text(R.string.privacy_title, 34, Color.WHITE, "sans-serif-medium");
+        overlays.announce(title.getText());
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 32));
         o.addView(
@@ -387,6 +388,7 @@ final class PrivacyScreen {
         overlays.onCancel(() -> show(NETWORK_ACTIVITY_ROW));
         TextView title =
                 ui.text(R.string.privacy_activity_title, 34, Color.WHITE, "sans-serif-medium");
+        overlays.announce(title.getText());
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 24));
         TextView intro =

@@ -260,7 +260,8 @@ final class WidgetBoard extends FrameLayout {
 
     LayoutParams lp(float w, float h, float x, float y) {
         LayoutParams p = new LayoutParams(px(w), px(h));
-        p.leftMargin = px(x);
+        p.gravity = Gravity.TOP | Gravity.START;
+        p.setMarginStart(px(x));
         p.topMargin = px(y);
         return p;
     }

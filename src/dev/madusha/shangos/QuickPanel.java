@@ -74,6 +74,7 @@ final class QuickPanel {
         active = true;
         inputs = discovered;
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
+        overlays.announce(ui.stringName(QuickActions.TITLE));
         overlay = o;
         overlays.onCancel(this::cancel);
 

@@ -45,15 +45,16 @@ final class AppChecklist {
                     if (onDone != null) onDone.run();
                 });
 
-        o.addView(
+        TextView heading =
                 ui.line(
                         kidAllowed
                                 ? ui.string(R.string.checklist_allowed_title, name)
                                 : ui.string(R.string.checklist_locked_title),
                         32,
                         Theme.WHITE,
-                        "sans-serif-medium"),
-                ui.pos(780, 44, 48, 26));
+                        "sans-serif-medium");
+        o.addView(heading, ui.pos(780, 44, 48, 26));
+        overlays.announce(heading.getText());
         o.addView(
                 ui.line(
                         kidAllowed

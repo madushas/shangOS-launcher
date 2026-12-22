@@ -82,7 +82,9 @@ public class SettingsRowsTest {
                         "Icon pack",
                         "Status icons",
                         "All apps",
-                        "Names on tiles"),
+                        "Names on tiles",
+                        "High contrast",
+                        "Text size"),
                 titles(Section.APPEARANCE, true, true, false));
     }
 
@@ -103,7 +105,9 @@ public class SettingsRowsTest {
                         "Status icons",
                         "All apps",
                         "Home layout",
-                        "Names on tiles"),
+                        "Names on tiles",
+                        "High contrast",
+                        "Text size"),
                 titles(Section.APPEARANCE, false, true, false));
     }
 
@@ -143,8 +147,8 @@ public class SettingsRowsTest {
     public void aDebugBuildEndsAppearanceWithThePreviewSize() {
         List<String> shown = titles(Section.APPEARANCE, false, true, true);
         assertEquals("Preview size (debug)", shown.get(shown.size() - 1));
-        assertEquals(15, shown.size());
-        assertEquals(14, titles(Section.APPEARANCE, false, true, false).size());
+        assertEquals(17, shown.size());
+        assertEquals(16, titles(Section.APPEARANCE, false, true, false).size());
     }
 
     @Test
@@ -230,7 +234,7 @@ public class SettingsRowsTest {
             assertTrue(s.titleKey, s.titleKey.matches("[a-z][a-z0-9_]*"));
             assertTrue(s.id, TestStrings.has(s.titleKey));
         }
-        assertEquals(40, SettingsRows.all().size());
+        assertEquals(42, SettingsRows.all().size());
     }
 
     @Test
@@ -252,6 +256,8 @@ public class SettingsRowsTest {
                         "all-apps",
                         "home-layout",
                         "names",
+                        "high-contrast",
+                        "text-size",
                         "preview-size",
                         "motion",
                         "living",
@@ -295,8 +301,8 @@ public class SettingsRowsTest {
         ArrayList<String> expected = new ArrayList<>(with);
         expected.remove("home-layout");
         assertEquals(expected, without);
-        assertEquals("names", without.get(without.size() - 1));
-        assertEquals("names", with.get(with.size() - 1));
+        assertEquals("text-size", without.get(without.size() - 1));
+        assertEquals("text-size", with.get(with.size() - 1));
     }
 
     @Test
@@ -362,6 +368,8 @@ public class SettingsRowsTest {
                                 "Appearance: All apps",
                                 "Appearance: Home layout",
                                 "Appearance: Names on tiles",
+                                "Appearance: High contrast",
+                                "Appearance: Text size",
                                 "Motion and sound: Room lighting",
                                 "Motion and sound: Frosted glass",
                                 "Motion and sound: Glass strength",
@@ -382,7 +390,7 @@ public class SettingsRowsTest {
                                 "System: About",
                                 "System: Check for updates")),
                 new HashSet<>(labels));
-        assertEquals(33, labels.size());
+        assertEquals(35, labels.size());
         // The nine 0.9 rows are bound to their website strings by the hyphen-to-underscore rule.
         for (String id :
                 new String[] {

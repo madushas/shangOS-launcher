@@ -125,6 +125,7 @@ final class WallpaperPicker {
             final int index = i;
             FrameLayout cell = new FrameLayout(context);
             ui.focus(cell);
+            cell.setContentDescription(Wallpaper.name(ui, i));
             cell.setClipToOutline(true);
             cell.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CONTROL));
             ImageView img = new ImageView(context);
@@ -160,8 +161,9 @@ final class WallpaperPicker {
                         fadeBackIn();
                         host.reload(settingsRow);
                     });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
-            if (i > 0) lp.leftMargin = ui.px(9);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
+            if (i > 0) lp.setMarginStart(ui.px(9));
             row.addView(cell, lp);
             cells.add(cell);
         }
@@ -169,6 +171,7 @@ final class WallpaperPicker {
         // "Browse…" tile — opens the system image picker for a custom picture
         FrameLayout browseCell = new FrameLayout(context);
         ui.focus(browseCell);
+        browseCell.setContentDescription(ui.string(R.string.wallpaper_picker_browse));
         browseCell.setClipToOutline(true);
         browseCell.setBackground(ui.shape(Theme.white(0x26), Metrics.CONTROL));
         LinearLayout browseContent = new LinearLayout(context);
@@ -208,7 +211,7 @@ final class WallpaperPicker {
         });
         LinearLayout.LayoutParams browseLp =
                 new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
-        browseLp.leftMargin = ui.px(9);
+        browseLp.setMarginStart(ui.px(9));
         row.addView(browseCell, browseLp);
 
         screens.post(() -> cells.get(saved).requestFocus());
