@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0: Home for everyone (in progress)
+Work toward the 1.0 release; this is not a released version yet.
+- **Icon packs.** Settings, Appearance, Icon pack lists installed ADW/Go/Nova-style packs with
+  None/Clear. A pack restyles app icons on Home, the Apps grid, folders, search and the panel
+  handle; custom tile pictures still win, and uninstalling the pack returns the built-in icons. The
+  pack's own `appfilter.xml` and pictures are read with strict size, entry and name caps, from
+  `res/xml` (compiled XML), `res/raw` or `assets`; no code is loaded, no file is written and no
+  storage or network permission is used. The choice is per profile and included in backups (a
+  restore on a TV without the pack falls back safely).
+
 ## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
 0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in
 0.9.3 adds `api.github.com` as one optional network host beside weather and remote posters, and all

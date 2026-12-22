@@ -281,6 +281,12 @@ final class Prefs {
         sp.edit().putString(pkey("tile_shape"), TileShape.normalize(shape)).apply();
     }
 
+    String iconPack() { return sp.getString(pkey("icon_pack"), ""); }
+
+    void setIconPack(String pkg) {
+        sp.edit().putString(pkey("icon_pack"), Profiles.validPkg(pkg) ? pkg : "").apply();
+    }
+
     /** UI language tag: "" system default, "en" English, or debug-only "en-XA" pseudo. */
     String language() {
         return LocaleChoice.normalizeTag(sp.getString("language", ""), Flavor.DEBUG);

@@ -21,6 +21,7 @@ final class IconStack extends View {
     private final List<App> apps;
     private final Path[] circles;
     private final RectF[] frames;
+    private final RectF fitted = new RectF();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Runnable redraw = this::invalidate;
@@ -39,6 +40,9 @@ final class IconStack extends View {
             frames[i] = new RectF(x, 0, x + d, d);
             circles[i] = new Path();
             circles[i].addOval(frames[i], Path.Direction.CW);
+            String pkg = apps.get(i).pkg;
+            if (TileArtStore.cached(pkg) == null)
+                TileArtStore.request(context, pkg, TileArtFiles.MAX_WIDTH, redraw);
         }
     }
 
@@ -52,12 +56,27 @@ final class IconStack extends View {
         for (int i = apps.size() - 1; i >= 0; i--) {
             paint.setColor(Theme.CHIP);
             canvas.drawPath(circles[i], paint);
-            Bitmap icon = repo.icon(apps.get(i), redraw);
+            // Highest precedence first: custom tile art, icon pack, bundled icon.
+            Bitmap icon = TileArtStore.cached(apps.get(i).pkg);
+            if (icon == null) icon = IconPackLoader.icon(getContext(), apps.get(i), redraw);
+            if (icon == null) icon = repo.icon(apps.get(i), redraw);
             if (icon != null) {
-                canvas.save();
-                canvas.clipPath(circles[i]);
-                canvas.drawBitmap(icon, null, frames[i], paint);
-                canvas.restore();
+                int bw = icon.getWidth(), bh = icon.getHeight();
+                if (bw > 0 && bh > 0) {
+                    // Fit inside the circle without stretching a 16:9 custom picture or a square icon.
+                    float ratio =
+                            Math.min(frames[i].width() / bw, frames[i].height() / bh);
+                    float w = bw * ratio, h = bh * ratio;
+                    fitted.set(
+                            frames[i].centerX() - w / 2,
+                            frames[i].centerY() - h / 2,
+                            frames[i].centerX() + w / 2,
+                            frames[i].centerY() + h / 2);
+                    canvas.save();
+                    canvas.clipPath(circles[i]);
+                    canvas.drawBitmap(icon, null, fitted, paint);
+                    canvas.restore();
+                }
             }
             canvas.drawPath(circles[i], rim);
         }

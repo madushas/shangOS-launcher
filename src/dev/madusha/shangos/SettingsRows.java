@@ -132,6 +132,7 @@ final class SettingsRows {
     static final String HOME_STYLE = "home-style";
     static final String SIZE = "size";
     static final String TILE_SHAPE = "tile-shape";
+    static final String ICON_PACK = "icon-pack";
     static final String STATUS = "status";
     static final String ALL_APPS = "all-apps";
     static final String HOME_LAYOUT = "home-layout";
@@ -248,6 +249,14 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 "settings_site_tile_shape_text");
+        row(
+                Section.APPEARANCE,
+                ICON_PACK,
+                "settings_row_icon_pack_title",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                "settings_site_icon_pack_text");
         row(
                 Section.APPEARANCE,
                 STATUS,

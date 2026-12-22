@@ -133,7 +133,16 @@ final class AppArt extends View {
                         TileArtFiles.MAX_WIDTH,
                         () -> onCustomLoaded(target, token));
             }
-            if (repo.hasBanner(app)) {
+            // Precedence: custom tile art (above), then the chosen icon pack, then the app's own
+            // banner or icon. The pack's icon replaces the banner too: choosing a pack should be
+            // visible on every app.
+            Bitmap packed = IconPackLoader.icon(getContext(), app, redraw);
+            if (packed != null) {
+                paint.setShader(glow);
+                c.drawRoundRect(bounds, r, r, paint);
+                float box = Math.min(ui.px(48), Math.min(w, h) * .72f);
+                drawFitted(c, packed, box, box, 1f);
+            } else if (repo.hasBanner(app)) {
                 // Fill the card instead of letterboxing a non-16:9 banner; until it arrives show
                 // the icon on the tint rather than a blank slab.
                 Bitmap banner = repo.banner(app, redraw);

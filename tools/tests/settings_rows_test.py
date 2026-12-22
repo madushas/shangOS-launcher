@@ -96,14 +96,18 @@ class SettingsRowsTest(unittest.TestCase):
         self.assertIsNotNone(row["text"])
         self.assertIn("System: Check for updates", dict(settings_rows.site_rows()))
 
-    def test_site_table_has_the_same_31_rows(self):
+    def test_site_table_has_the_same_32_rows(self):
         names = dict(settings_rows.site_rows())
-        self.assertEqual(len(names), 31)
+        self.assertEqual(len(names), 32)
+        # aapt escapes are decoded for the website, like the app's own text
+        self.assertIn("pack's", names["Appearance: Icon pack"])
+        self.assertNotIn("\\", names["Appearance: Icon pack"])
         for name in (
             "Appearance: Look",
             "Appearance: Language",
             "Appearance: Now Playing chip",
             "Appearance: Tile shape",
+            "Appearance: Icon pack",
             "Home: Home rows",
             "System: Profile",
             "System: Locked apps",

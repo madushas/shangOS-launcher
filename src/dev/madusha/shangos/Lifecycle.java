@@ -103,6 +103,7 @@ final class Lifecycle {
     /** The list of apps was read: clean stale Home settings, then rebuild the page around it. */
     void appsLoaded() {
         if (activity.isDestroyed()) return;
+        IconPackLoader.verify(activity);
         if (repo.authoritative()) {
             HomeData.cleanup(prefs, repo);
             TileArtStore.prune(activity, HomeData.installed(repo));
@@ -240,6 +241,7 @@ final class Lifecycle {
     void onTrimMemory(int level) {
         repo.trim(level);
         TileArtStore.trim(level);
+        IconPackLoader.trim(level);
         // In the background the process may be killed: give back the wallpaper's pictures too.
         if (level >= AppRepo.TRIM_BACKGROUND && wallpaper != null) wallpaper.release();
     }

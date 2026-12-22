@@ -158,6 +158,7 @@ public class BackupFormatTest {
                                 "home_layout_rows",
                                 "home_rows",
                                 "home_style",
+                                "icon_pack",
                                 "layout_size",
                                 "look",
                                 "motion",
@@ -187,6 +188,7 @@ public class BackupFormatTest {
         assertTrue(BackupFormat.allowedKey("p.me.order"));
         assertEquals(BackupFormat.Kind.BOOLEAN, BackupFormat.kindOf("p.me.glass"));
         assertEquals(BackupFormat.Kind.INTEGER, BackupFormat.kindOf("p.kid-1.wallpaper"));
+        assertEquals(BackupFormat.Kind.STRING, BackupFormat.kindOf("p.me.icon_pack"));
         assertEquals(BackupFormat.Kind.STRING_SET, BackupFormat.kindOf("p.kid_1.kid_allowed"));
         assertEquals(BackupFormat.Kind.STRING_SET, BackupFormat.kindOf("p.kid_1.locked"));
         for (String key :

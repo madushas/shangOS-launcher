@@ -196,6 +196,8 @@ final class StringTable {
                 return R.string.settings_row_size_title;
             case "settings_row_tile_shape_title":
                 return R.string.settings_row_tile_shape_title;
+            case "settings_row_icon_pack_title":
+                return R.string.settings_row_icon_pack_title;
             case "settings_row_status_title":
                 return R.string.settings_row_status_title;
             case "settings_row_all_apps_title":
@@ -310,6 +312,8 @@ final class StringTable {
                 return R.string.settings_site_now_playing_chip_text;
             case "settings_site_tile_shape_text":
                 return R.string.settings_site_tile_shape_text;
+            case "settings_site_icon_pack_text":
+                return R.string.settings_site_icon_pack_text;
             case "settings_site_home_rows_text":
                 return R.string.settings_site_home_rows_text;
             case "settings_site_profile_text":
@@ -842,6 +846,14 @@ final class StringTable {
                 return R.string.look_about;
             case "tile_shape_about":
                 return R.string.tile_shape_about;
+            case "icon_pack_none":
+                return R.string.icon_pack_none;
+            case "icon_pack_clear":
+                return R.string.icon_pack_clear;
+            case "icon_pack_missing":
+                return R.string.icon_pack_missing;
+            case "icon_pack_about":
+                return R.string.icon_pack_about;
             case "home_rows_about":
                 return R.string.home_rows_about;
             case "home_rows_hide_continue":
