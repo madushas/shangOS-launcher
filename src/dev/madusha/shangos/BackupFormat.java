@@ -45,7 +45,8 @@ import java.util.TreeSet;
  * (setup_done, setup_step), the debug preview width, and schema 4 profiles: the {@code profiles}
  * registry, {@code active_profile}, and dynamic
  * namespaced personalisation keys {@code p.<validId>.<profileKey>} (see {@link ProfileKeys},
- * including kid_allowed and locked). Older v1 backups with the pre-schema-4 base keys are still
+ * including kid_allowed, locked and the 1.0 kid time-limit string). Older v1 backups with the
+ * pre-schema-4 base keys are still
  * accepted and restored into the active/default profile namespace.
  *
  * <p><b>Excluded</b>: all PIN hashes ({@code pin_hash} and any {@code p.*.pin*}), signing keys

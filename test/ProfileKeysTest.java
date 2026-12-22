@@ -13,7 +13,7 @@ public class ProfileKeysTest {
             "order", "hidden", "folders", "home_layout", "home_layout_rows", "home_rows",
             "home_style", "layout_size", "wallpaper", "look", "tile_shape", "app_names",
             "widget_order", "widget_off", "posters", "now_playing_chip", "apps_below", "apps_sort",
-            "glass", "glass_strength", "name", "calm"
+            "glass", "glass_strength", "name", "calm", "kid_limits"
         };
         for (String key : perProfile) {
             assertTrue(key, ProfileKeys.isPersonalKey(key));

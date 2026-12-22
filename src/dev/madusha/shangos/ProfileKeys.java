@@ -15,8 +15,9 @@ import java.util.Set;
  *
  * <p>Per-profile personalisation: order, hidden, folders, home_layout, home_layout_rows, home_rows,
  * home_style, layout_size, wallpaper, look, tile_shape, app_names, widget_order, widget_off,
- * posters, now_playing_chip, apps_below, apps_sort, glass, glass_strength, name and calm. Reserved
- * profile data: kid_allowed, locked and pin_hash (never backed up). Everything else (setup,
+ * posters, now_playing_chip, apps_below, apps_sort, glass, glass_strength, name, calm and the 1.0
+ * kid time-limit string.
+ * Reserved profile data: kid_allowed, locked and pin_hash (never backed up). Everything else (setup,
  * performance, motion/sound, clock/ambient/stage display, privacy/network, weather caches, recent
  * apps, crashes, schema/version flags, restore transaction and the shared photo file/marker) stays
  * global. Recent apps stay global and are visibility-filtered only (not per-profile isolated):
@@ -67,6 +68,7 @@ final class ProfileKeys {
         personal("glass_strength", Type.INTEGER);
         personal("name", Type.STRING);
         personal("calm", Type.BOOLEAN);
+        personal("kid_limits", Type.STRING);
         SCOPED.put(PIN_HASH, Type.STRING);
         SCOPED.put(KID_ALLOWED, Type.STRING_SET);
         SCOPED.put(LOCKED, Type.STRING_SET);

@@ -1028,6 +1028,21 @@
     <string name="navigator_power_kids">The power menu is for adults.</string>
     <string name="overlays_row_selected">%1$s, selected</string>
 
+    <!-- Kid time limits (pure model in KidLimits). -->
+    <string name="kid_limits_off">No time limit</string>
+    <string name="kid_limits_bedtime">Bedtime</string>
+    <string name="kid_limits_reached">Time\'s up for today</string>
+    <string name="kid_limits_less_than_minute">Less than a minute left</string>
+    <plurals name="kid_limits_minutes_left">
+        <item quantity="one">%1$d minute left</item>
+        <item quantity="other">%1$d minutes left</item>
+    </plurals>
+    <plurals name="kid_limits_hours_left">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
+    <string name="kid_limits_hours_minutes_left">%1$d h %2$d min left</string>
+
     <!-- Debug promo demo content (never shown in release builds). -->
     <string name="promo_city">Miami</string>
     <string name="promo_video_1_title">Under the Northern Lights</string>

@@ -1323,4 +1323,34 @@ public class BackupFormatTest {
         restoredPseudo.restoreSettings(pseudo);
         assertEquals("pseudo stays debug-only and falls back to system in release", "", restoredPseudo.language());
     }
+
+    @Test
+    public void kidLimitsKeysRoundTripAndOldBackupsStillRestore() throws Exception {
+        String limits = KidLimits.encode(new KidLimits.Config(60, 120, 1230, 420, 31));
+        assertTrue(BackupFormat.allowedKey("p.kid1.kid_limits"));
+        assertEquals(BackupFormat.Kind.STRING, BackupFormat.kindOf("p.kid1.kid_limits"));
+        assertEquals(BackupFormat.Kind.STRING, BackupFormat.kindOf("p.me.kid_limits"));
+        assertFalse(BackupFormat.allowedKey("p.me.kid_limits_extra"));
+        Map<String, Object> settings = sampleSettings();
+        settings.put("p.kid1.kid_limits", limits);
+        String text = BackupFormat.encodeSettings(settings);
+        assertEquals(settings, BackupFormat.decodeSettings(text));
+
+        // A backup made before the limits existed still parses and restores without inventing them.
+        Map<String, Object> oldSettings = sampleSettings();
+        oldSettings.put("photo", Boolean.FALSE);
+        byte[] old = validArchive(BackupFormat.encodeSettings(oldSettings), null, new LinkedHashMap<>());
+        BackupFormat.Archive archive = BackupFormat.readArchive(new ByteArrayInputStream(old));
+        assertFalse(archive.settings.containsKey("p.kid1.kid_limits"));
+        FakePrefs f = new FakePrefs();
+        f.data.put("v", Prefs.SCHEMA);
+        Prefs prefs = new Prefs(W, f);
+        assertTrue(prefs.createProfile(new Profiles.Profile(W, "kid1", "Kids", Profiles.Kind.KID)));
+        prefs.setActiveProfile("kid1");
+        prefs.setKidLimits(limits);
+        assertEquals(limits, prefs.kidLimits());
+        prefs.restoreSettings(archive.settings);
+        prefs.setActiveProfile("kid1");
+        assertEquals("an old backup leaves no limits behind", "", prefs.kidLimits());
+    }
 }
