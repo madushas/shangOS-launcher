@@ -27,7 +27,8 @@ QUIET = 2  # light modules around the code; the scripts print on white, so two i
 
 
 def url():
-    src = io.open(SETUP_GUIDE, encoding="utf-8").read()
+    with io.open(SETUP_GUIDE, encoding="utf-8") as f:
+        src = f.read()
     m = re.search(r'SETUP_URL\s*=\s*"([^"]+)"', src)
     if not m:
         sys.exit("qr-art: SETUP_URL not found in SetupGuide.java")
@@ -36,7 +37,8 @@ def url():
 
 def matrix():
     """The modules of the drawable: a list of rows of booleans (True = dark)."""
-    xml = io.open(DRAWABLE, encoding="utf-8").read()
+    with io.open(DRAWABLE, encoding="utf-8") as f:
+        xml = f.read()
     size = int(re.search(r'viewportWidth="(\d+)"', xml).group(1))
     path = re.search(r'pathData="([^"]+)"', xml).group(1)
     grid = [[False] * size for _ in range(size)]
@@ -126,6 +128,8 @@ def main(argv):
         text = decode(lines)
         if text is None:
             print("qr-art: OpenCV not installed; the art was not decoded")
+            if os.environ.get("QR_STRICT") == "1":
+                bad = True
         elif text != url():
             print("qr-art: the art decodes to %r, not %r" % (text, url()))
             bad = True

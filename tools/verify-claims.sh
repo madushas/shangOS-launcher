@@ -26,7 +26,8 @@ fail() {
 }
 
 py_status=0
-report="$(python3 - <<'PY'
+report="$(
+    python3 - <<'PY'
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -163,12 +164,13 @@ try:
           "manifest components match the expected activity/provider/services/no receiver/alias (no duplicates)",
           "missing=%s unexpected=%s duplicates=%s" % (missing, unexpected, duplicates))
     # Package visibility: only the known TV/launcher packages and intents, including icon packs.
-    query_packages, query_actions, query_pairs = set(), set(), set()
+    # Lists, not sets: a duplicated <queries> entry must fail too.
+    query_packages, query_intents = [], []
     for queries in mroot.findall("queries"):
         for child in queries:
             tag = child.tag.split("}")[-1]
             if tag == "package":
-                query_packages.add(child.get(AND + "name", ""))
+                query_packages.append(child.get(AND + "name", ""))
             elif tag == "intent":
                 action = category = None
                 for part in child:
@@ -177,29 +179,32 @@ try:
                         action = part.get(AND + "name")
                     elif ptag == "category":
                         category = part.get(AND + "name")
-                if action:
-                    query_actions.add(action)
-                    query_pairs.add((action, category))
-    expected_query_packages = {
+                query_intents.append((action, category))
+    expected_query_packages = [
         "com.android.providers.tv", "com.google.android.tvlauncher",
         "com.google.android.apps.tv.launcherx", "com.google.android.leanbacklauncher",
-    }
-    expected_query_actions = {
-        "android.intent.action.MAIN", "android.media.tv.TvInputService",
-        "android.intent.action.VIEW",
+    ]
+    theme_actions = [
         "org.adw.launcher.THEME", "com.gau.go.launcherex.theme", "com.novalauncher.THEME",
         "com.teslacoilsw.launcher.THEME", "com.anddoes.launcher.THEME",
         "org.zeam.intent.action.THEME", "ch.deletescape.lawnchair.ICONPACK",
-    }
-    check(query_packages == expected_query_packages,
-          "manifest queries name only the known TV provider/launcher packages",
+    ]
+    expected_query_intents = [
+        ("android.intent.action.MAIN", "android.intent.category.HOME"),
+        ("android.media.tv.TvInputService", None),
+        ("android.intent.action.VIEW", None),
+        ("android.intent.action.MAIN", "android.intent.category.LEANBACK_LAUNCHER"),
+        ("android.intent.action.MAIN", "android.intent.category.LAUNCHER"),
+        *[(action, None) for action in theme_actions],
+        ("android.intent.action.MAIN", "com.gau.go.launcherex.theme"),
+    ]
+    check(sorted(query_packages) == sorted(expected_query_packages),
+          "manifest queries name only the known TV provider/launcher packages (each once)",
           "expected=%s got=%s" % (sorted(expected_query_packages), sorted(query_packages)))
-    check(query_actions == expected_query_actions,
-          "manifest queries declare only the known TV and icon-pack intents",
-          "expected=%s got=%s" % (sorted(expected_query_actions), sorted(query_actions)))
-    check(("android.intent.action.MAIN", "android.intent.category.HOME") in query_pairs
-          and ("android.intent.action.MAIN", "com.gau.go.launcherex.theme") in query_pairs,
-          "manifest queries keep the Home and Go icon-pack MAIN categories", str(sorted(query_pairs)))
+    check(sorted(query_intents) == sorted(expected_query_intents),
+          "manifest queries declare only the known TV and icon-pack intents (each once)",
+          "expected=%s got=%s" % (sorted(expected_query_intents), sorted(query_intents)))
+    query_actions = {action for action, _ in query_intents if action}
 except Exception as exc:
     fail("AndroidManifest.xml parses", exc)
 
@@ -347,6 +352,43 @@ check("if (base == null || !ProfileKeys.isBackupBase(base)) return null;"
       "BackupFormat.kindOf routes dynamic keys through ProfileKeys.isBackupBase")
 
 # ---- README/website/app privacy claims ----
+# The privacy page's permission table is generated from the manifest: every exact name must be there.
+try:
+    mroot = ET.parse(root / "AndroidManifest.xml").getroot()
+    names = [node.get(AND + "name") for node in mroot.findall("uses-permission")]
+    names += [node.get(AND + "permission") for tag in ("activity", "service", "provider", "receiver")
+              for node in mroot.iter(tag) if node.get(AND + "permission")]
+    privacy = read("docs/privacy/index.html")
+    missing = [name for name in names if name not in privacy]
+    check(not missing, "the privacy page names every manifest permission exactly", ", ".join(missing))
+except Exception as exc:
+    fail("privacy permissions match the manifest", exc)
+
+# Self-hosted typeface: no site source or generated page may point at a third-party font host.
+font_hosts = ("fonts.googleapis.com", "fonts.gstatic.com")
+offenders = []
+for rel in ["tools/build-site.py", "docs/_headers", "docs/assets/astra.css",
+            "docs/index.html", "docs/privacy/index.html", "docs/licenses/index.html"]:
+    text = read(rel)
+    offenders += [f"{rel}:{host}" for host in font_hosts if host in text]
+check(not offenders, "the site loads no typeface or style from another origin", ", ".join(offenders))
+css = read("docs/assets/astra.css")
+local_fonts = re.findall(r"url\('(/assets/[^']+)'\)", css)
+check(bool(local_fonts) and all((root / "docs" / f.lstrip("/")).is_file() for f in local_fonts),
+      "every @font-face points at a committed local font", ", ".join(local_fonts))
+
+# The wallpaper licence page covers every Pexels wallpaper the app strings name, and no retired one.
+strings = read("res/values/strings.xml")
+labels = {k: v for k, v in re.findall(r'<string name="wallpaper_([a-z0-9_]+)">([^<]*)</string>', strings)
+          if not k.endswith("_credit")}
+credits = dict(re.findall(r'<string name="wallpaper_([a-z0-9_]+)_credit">([^<]*)</string>', strings))
+pexels_names = [labels[k] for k in labels if k in credits and "Pexels" in credits[k]]
+licences = read("docs/licenses/index.html")
+missing = [name for name in pexels_names if name not in licences]
+check(bool(pexels_names) and not missing, "the licences page credits every bundled wallpaper", ", ".join(missing))
+retired = [name for name in ("Poly Haven", "Milky Way", "Calm Sea") if name in licences]
+check(not retired, "the licences page no longer credits retired assets", ", ".join(retired))
+
 def markers(desc, rel, *required):
     try:
         text = norm(read(rel))

@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+# shellcheck disable=SC2034 # CHOICE is the result choose() hands back to its caller.
 # shangOS TUI: arrow-key choices and yes/no, with no dependencies (bash 3.2 and later).
 # This is the source of truth for the block inlined into shangos.sh (tools/inline-tui.py keeps the copies in step).
 # Without a terminal (a pipe, TERM=dumb, or SHANGOS_PLAIN=1) every prompt falls back to typed numbers and y/n.
@@ -11,18 +13,31 @@ tui_init() { # decides between the drawn menus and plain prompts; call once at s
         C_DIM="" C_BOLD="" C_ACC="" C_INV="" C_RESET=""
     fi
     case "${BASH_VERSINFO[0]:-3}" in 3) TUI_ESC_T=1 ;; *) TUI_ESC_T=0.1 ;; esac
+    TUI_PREV_EXIT="$(trap -p EXIT)"
     trap 'tui_restore' EXIT
 }
 
-tui_restore() { # shows the cursor again whatever happened
+tui_restore() { # shows the cursor again whatever happened, then runs any EXIT trap it replaced
     [ "${TUI_OK:-0}" = 1 ] && printf '\033[?25h'
+    trap - EXIT
+    [ -n "${TUI_PREV_EXIT:-}" ] && eval "$TUI_PREV_EXIT"
     return 0
+}
+
+tui_cut() { # tui_cut TEXT WIDTH: at most WIDTH bytes, never half of a UTF-8 character
+    case "$1" in
+        *[!\ -~]*) printf '%s' "$1" ;; # non-ASCII: a byte cut could split a character, so show it whole
+        *) printf '%s' "${1:0:$2}" ;;
+    esac
 }
 
 tui_key() { # reads one key into KEY: up down left right enter back space esc eof, or the character typed
     local c1 c2 c3
     KEY=""
-    if ! IFS= read -rsn1 c1; then KEY=eof; return 0; fi
+    if ! IFS= read -rsn1 c1; then
+        KEY=eof
+        return 0
+    fi
     case "$c1" in
         "" | $'\n' | $'\r') KEY=enter ;;
         $'\177' | $'\b') KEY=back ;;
@@ -75,7 +90,7 @@ choose() { # choose "Title" option... -> CHOICE (1-based). Up/Down move, Enter c
             echo "Please type a number from 1 to $n."
         done
     fi
-    width=$(( $(tui_width) - 8 ))
+    width=$(($(tui_width) - 8))
     printf '\033[?25l'
     while true; do
         [ "$drawn" -gt 0 ] && printf '\033[%dA' "$drawn"
@@ -83,9 +98,9 @@ choose() { # choose "Title" option... -> CHOICE (1-based). Up/Down move, Enter c
         i=1
         for opt in "${opts[@]}"; do
             if [ "$i" -eq "$sel" ]; then
-                printf '\r\033[K  %s›%s %s%s %s %s\n' "$C_ACC" "$C_RESET" "$C_INV" "$C_BOLD" "${opt:0:$width}" "$C_RESET"
+                printf '\r\033[K  %s›%s %s%s %s %s\n' "$C_ACC" "$C_RESET" "$C_INV" "$C_BOLD" "$(tui_cut "$opt" "$width")" "$C_RESET"
             else
-                printf '\r\033[K    %s%s%s\n' "$C_DIM" "${opt:0:$width}" "$C_RESET"
+                printf '\r\033[K    %s%s%s\n' "$C_DIM" "$(tui_cut "$opt" "$width")" "$C_RESET"
             fi
             i=$((i + 1))
         done
@@ -95,9 +110,16 @@ choose() { # choose "Title" option... -> CHOICE (1-based). Up/Down move, Enter c
             up | k | K) [ "$sel" -gt 1 ] && sel=$((sel - 1)) ;;
             down | j | J) [ "$sel" -lt "$n" ] && sel=$((sel + 1)) ;;
             q | Q) sel=$n ;;
-            enter) CHOICE=$sel; break ;;
+            enter)
+                CHOICE=$sel
+                break
+                ;;
             [1-9]) [ "$KEY" -le "$n" ] && sel=$KEY ;;
-            eof | ctrl-c) printf '\033[?25h'; echo; exit 130 ;;
+            eof | ctrl-c)
+                printf '\033[?25h'
+                echo
+                exit 130
+                ;;
         esac
     done
     printf '\033[?25h'
@@ -129,10 +151,23 @@ yesno() { # yesno "Question" [y|n default] -> status 0 for yes. Left/Right or Y/
         key="$KEY"
         case "$key" in
             left | right | up | down | h | l | tab) yes=$((1 - yes)) ;;
-            y | Y) ans=1; break ;;
-            n | N) ans=0; break ;;
-            enter) ans=$yes; break ;;
-            eof | ctrl-c) printf '\033[?25h'; echo; exit 130 ;;
+            y | Y)
+                ans=1
+                break
+                ;;
+            n | N)
+                ans=0
+                break
+                ;;
+            enter)
+                ans=$yes
+                break
+                ;;
+            eof | ctrl-c)
+                printf '\033[?25h'
+                echo
+                exit 130
+                ;;
         esac
     done
     printf '\033[?25h'

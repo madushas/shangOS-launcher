@@ -31,7 +31,8 @@ command -v javac >/dev/null || {
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 BT=""
 if [ -n "$SDK" ] && [ -d "$SDK/build-tools" ]; then
-    BUILD_TOOLS="${BUILD_TOOLS:-$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -1)}"
+    # Newest build-tools by version. Portable: BSD find has no -printf and BSD sort has no -V.
+    BUILD_TOOLS="${BUILD_TOOLS:-$(for d in "$SDK"/build-tools/*/; do basename "$d"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)}"
     BT="$SDK/build-tools/$BUILD_TOOLS"
 fi
 PLATFORM="${PLATFORM:-android-34}"
@@ -79,10 +80,22 @@ package $PKG;
 final class Flavor { static final boolean DEBUG=$DEBUG, NETWORK=$NETWORK; private Flavor(){} }
 JAVA
 
-# Manifest copy per variant.
-sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$versionCode\"/" \
-    -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"$versionName\"/" AndroidManifest.xml >"$OUT/AndroidManifest.xml"
-if [ "$NETWORK" = false ]; then sed -i '/android.permission.INTERNET/d' "$OUT/AndroidManifest.xml"; fi
+# Manifest copy per variant. The version fields are substituted from VERSION, and the result is
+# asserted below: a manifest that does not match VERSION must never be packaged.
+MANIFEST_SED=(-e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$versionCode\"/"
+    -e "s/android:versionName=\"[^\"]*\"/android:versionName=\"$versionName\"/")
+[ "$NETWORK" = false ] && MANIFEST_SED+=(-e '/android.permission.INTERNET/d')
+sed "${MANIFEST_SED[@]}" AndroidManifest.xml >"$OUT/AndroidManifest.xml"
+for want in "android:versionCode=\"$versionCode\"" "android:versionName=\"$versionName\""; do
+    grep -qF "$want" "$OUT/AndroidManifest.xml" || {
+        echo "build: $OUT/AndroidManifest.xml is missing $want (VERSION substitution failed)" >&2
+        exit 1
+    }
+done
+[ "$NETWORK" = true ] || ! grep -q "android.permission.INTERNET" "$OUT/AndroidManifest.xml" || {
+    echo "build: the offline manifest still has INTERNET" >&2
+    exit 1
+}
 
 # The Home greeting: SHANGOS_GREETING, else the first line of .local/greeting.txt, else "Hello".
 GREETING="${SHANGOS_GREETING:-$(head -n 1 .local/greeting.txt 2>/dev/null || true)}"
@@ -109,7 +122,10 @@ find src "$OUT/gen" "$OUT/generated" -name '*.java' >"$OUT/sources.txt"
 # Compile-only libraries (libs/*.jar: today androidx.annotation). Their annotations are not kept in the DEX.
 LIBS=("$ANDROID_JAR")
 for jar in libs/*.jar; do [ -f "$jar" ] && LIBS+=("$jar"); done
-CLASSPATH_LIBS="$(IFS=:; echo "${LIBS[*]}")"
+CLASSPATH_LIBS="$(
+    IFS=:
+    echo "${LIBS[*]}"
+)"
 if [ "${#LIBS[@]}" -eq 1 ] && grep -rlq "androidx.annotation" src; then
     echo "libs/ has no jar, but the sources use androidx.annotation: see libs/README.md"
     exit 1
@@ -119,7 +135,13 @@ JAVAC_FLAGS=(-encoding UTF-8 --release 8 -Xlint:-options -Xlint:deprecation -Xli
 javac "${JAVAC_FLAGS[@]}" @"$OUT/sources.txt" 2>"$OUT/javac.log" || {
     cat "$OUT/javac.log" >&2
     exit 1
-} # warnings are kept for tools/audit.sh
+}
+# Warnings are errors: a warning in our own sources (not in the compile-only annotation jar) fails the build.
+if grep -qE '^src/.*: warning:' "$OUT/javac.log"; then
+    cat "$OUT/javac.log" >&2
+    echo "build: compiler warnings in src/ are errors (see above)" >&2
+    exit 1
+fi
 # DEX. Release and offline go through R8 (shrinks unused code and optimises, keeps names readable);
 # debug, SHRINK=0 and a build-tools without R8 use plain d8.
 R8_JAR=""
@@ -162,12 +184,16 @@ else
     mkdir -p .signing
     KS=.signing/dev.keystore
     if [ ! -f "$KS" ]; then
-        head -c 18 /dev/urandom | base64 | tr -d '/+=\n' >.signing/dev.pass
-        chmod 600 .signing/dev.pass
-        DP="$(cat .signing/dev.pass)"
-        keytool -genkeypair -keystore "$KS" -storepass "$DP" -keypass "$DP" -alias shangos-dev -keyalg RSA -keysize 3072 \
-            -validity 10000 -dname 'CN=shangOS dev, O=Local build' >/dev/null 2>&1
+        # umask 077: the password file AND the keystore are readable by this user only.
+        (
+            umask 077
+            head -c 18 /dev/urandom | base64 | tr -d '/+=\n' >.signing/dev.pass
+            DP="$(cat .signing/dev.pass)"
+            keytool -genkeypair -keystore "$KS" -storepass "$DP" -keypass "$DP" -alias shangos-dev -keyalg RSA -keysize 3072 \
+                -validity 10000 -dname 'CN=shangOS dev, O=Local build' >/dev/null 2>&1
+        )
     fi
+    chmod 600 "$KS" .signing/dev.pass 2>/dev/null || true
     DEV_PASS="$(cat .signing/dev.pass)"
     export DEV_PASS
     PASS_ARGS=(--ks "$KS" --ks-pass env:DEV_PASS --ks-key-alias shangos-dev)

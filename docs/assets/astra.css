@@ -7,8 +7,14 @@
 :root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
 :root:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
 
+/* Inter is self-hosted from the same subsetted static fonts the app bundles (res/font/), so the
+   site makes no request to another origin. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/inter_regular.ttf') format('truetype')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('/assets/fonts/inter_medium.ttf') format('truetype')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url('/assets/fonts/inter_semibold.ttf') format('truetype')}
+
 :root{
-  --font:'Inter Tight',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --bg:light-dark(#F6F8FB,#0B0F14);
   --bg-2:light-dark(#EDF1F6,#0F141B);

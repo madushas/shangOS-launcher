@@ -21,7 +21,7 @@ anything signed by a different key.
      `SHANGOS_KEY_ALIAS` (`shangos`).
    - Add a repository *variable* (not a secret) `SHANGOS_CERT_SHA256` with the fingerprint from step 2. A build signed with any other key fails.
    - Optionally protect `main` (pull requests, the `build` check required) and add a tag rule so only maintainers can create `v*` tags.
-4. Publish the fingerprint where users can find it: the website's download page and the release notes (the workflow adds it to the notes).
+4. Publish the fingerprint where users can find it: the website's download page and the release notes (the workflow adds it to the notes). The installers check it when it is pinned: set `SHANGOS_CERT_SHA256` in the environment (or fill in `CERT_SHA256` in `shangos.sh`/`docs/setup.sh`) so a download signed by another key is refused instead of only printed.
 
 ## Making a release
 

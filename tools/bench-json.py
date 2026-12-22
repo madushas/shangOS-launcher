@@ -31,21 +31,22 @@ NOT_PUBLISHED = {"jank_pct"}
 
 def parse(path):
     label, ts, info, metrics = None, None, {}, {}
-    for line in open(path, encoding="utf-8", errors="replace"):
-        line = line.rstrip("\n")
-        m = re.match(r"== (\S+)\s+(\S+)", line)
-        if m:
-            label, ts = m.group(1), m.group(2)
-        m = re.match(r"INFO (\w+)=(.*)$", line)
-        if m:
-            info[m.group(1)] = m.group(2).strip()
-        m = re.match(r"METRIC (\w+)=(.*)$", line)
-        if m and m.group(1) not in NOT_PUBLISHED:
-            try:
-                v = float(m.group(2))
-                metrics[m.group(1)] = int(v) if v.is_integer() else v
-            except ValueError:
-                pass
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            m = re.match(r"== (\S+)\s+(\S+)", line)
+            if m:
+                label, ts = m.group(1), m.group(2)
+            m = re.match(r"INFO (\w+)=(.*)$", line)
+            if m:
+                info[m.group(1)] = m.group(2).strip()
+            m = re.match(r"METRIC (\w+)=(.*)$", line)
+            if m and m.group(1) not in NOT_PUBLISHED:
+                try:
+                    v = float(m.group(2))
+                    metrics[m.group(1)] = int(v) if v.is_integer() else v
+                except ValueError:
+                    pass
     if not label:
         sys.exit(f"{path}: not a baseline.sh report (no '== label' line)")
     return label, ts, info, metrics
@@ -76,12 +77,16 @@ def build(paths):
         devices.append((info.get("device"), info.get("memory"), info.get("display")))
     if len(set(devices)) > 1:
         sys.exit("These reports come from different TVs; a comparison needs the same TV: " + "; ".join(str(d[0]) for d in devices))
+    ids = [r["id"] for r in results]
+    if len(ids) != len(set(ids)):
+        sys.exit("Two reports have the same id (the same launcher measured twice): " + ", ".join(sorted({i for i in ids if ids.count(i) > 1})))
     dev, mem, disp = devices[0]
     dev = re.sub(r"^(\S+?)\.? \1\b", r"\1", dev or "")
     mem_kb = re.search(r"(\d+)", mem or "")
     return {
         "schema": 1,
-        "generated": max((r["measured_at"] for r in results if r.get("measured_at")), default=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")),
+        # The generation time, not the newest measurement: the file says when it was made.
+        "generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tool": "tools/bench.sh (tools/baseline.sh)",
         "method": "https://github.com/madushas/shangos-launcher/blob/main/docs/MEASURING.md",
         "device": {"description": dev, "memory_kb": int(mem_kb.group(1)) if mem_kb else None, "display": (lambda m: f"{m.group(1)} at {m.group(2)} dpi" if m else (disp or ""))(re.search(r"(\d+x\d+).*?(\d+)\s*$", disp or ""))},
@@ -89,24 +94,57 @@ def build(paths):
     }
 
 
+def timestamp(value):
+    """True for an ISO-8601 UTC timestamp like 2026-12-23T01:00:00Z."""
+    try:
+        datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return True
+    except ValueError:
+        return False
+
+
+def expected_highlights(metrics):
+    out = {}
+    for name, (metric, div, dec) in HIGHLIGHTS.items():
+        if metric in metrics:
+            out[name] = round(metrics[metric] / div, dec) if dec else int(round(metrics[metric] / div))
+    return out
+
+
 def check(path):
-    d = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
     problems = []
     if d.get("schema") != 1:
         problems.append("schema must be 1")
-    if not d.get("device", {}).get("description"):
+    if not timestamp(d.get("generated")):
+        problems.append("generated is not an ISO-8601 timestamp: %r" % d.get("generated"))
+    device = d.get("device", {})
+    if not device.get("description"):
         problems.append("device.description is missing")
-    if not d.get("results"):
+    if not isinstance(device.get("memory_kb"), int) or device.get("memory_kb", 0) <= 0:
+        problems.append("device.memory_kb is missing or not a positive number")
+    results = d.get("results", [])
+    ids = [r.get("id") for r in results]
+    if len(ids) != len(set(ids)):
+        problems.append("duplicate result ids: %s" % sorted({i for i in ids if ids.count(i) > 1}))
+    if not results:
         problems.append("no results")
-    for r in d.get("results", []):
+    for r in results:
+        rid = r.get("id", "?")
         for k in ("id", "name", "version", "metrics", "highlights"):
             if not r.get(k):
-                problems.append(f"{r.get('id', '?')}: {k} is missing")
+                problems.append(f"{rid}: {k} is missing")
+        if not timestamp(r.get("measured_at")):
+            problems.append(f"{rid}: measured_at is not an ISO-8601 timestamp: %r" % r.get("measured_at"))
         if "launch_median_ms" not in r.get("metrics", {}):
-            problems.append(f"{r.get('id', '?')}: no valid launch runs")
+            problems.append(f"{rid}: no valid launch runs")
         for k, v in r.get("highlights", {}).items():
             if not isinstance(v, (int, float)) or v < 0:
-                problems.append(f"{r.get('id', '?')}: {k} is not a number")
+                problems.append(f"{rid}: {k} is not a number")
+        want = expected_highlights(r.get("metrics", {}))
+        if r.get("highlights") != want:
+            problems.append(f"{rid}: highlights do not match metrics (expected {want}, got {r.get('highlights')})")
     return problems
 
 

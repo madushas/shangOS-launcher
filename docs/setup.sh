@@ -34,6 +34,10 @@ PKG="dev.madusha.shangos"
 SHANGOS="$PKG/.MainActivity"
 AMBIENT="$PKG/$PKG.AmbientDream"
 REPO="madushas/shangos-launcher"
+# The signing certificate of official releases, as SHA-256 hex (with or without colons). Set it in the
+# environment (SHANGOS_CERT_SHA256) or fill it in here to pin it: a downloaded APK signed by another
+# key is then refused. Empty only prints the certificate. SHANGOS_ALLOW_ANY_CERT=1 skips the pin.
+CERT_SHA256="${SHANGOS_CERT_SHA256:-}"
 # System homes this script knows: restore switches them back on; it switches none off unless you pass --disable-stock.
 KNOWN="com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.google.android.tungsten.setupwraith"
 # Only these may be switched off, and only with --disable-stock. Never the setup app: some Google TVs cannot start without it.
@@ -54,7 +58,7 @@ DISABLE_STOCK=0
 DO_WIDGETS=1
 DO_AOT=1
 DO_SAVER=0
-DO_DNS=0 # 1 = also turn on ad and tracker blocking (Private DNS) while installing
+DO_DNS=0      # 1 = also turn on ad and tracker blocking (Private DNS) while installing
 DNS_CHOICE="" # --dns: adguard, a hostname, or off
 ASSUME_YES=0
 PLAIN=0
@@ -232,8 +236,14 @@ fi
 READ_ESC_T=1
 [ "${BASH_VERSINFO[0]:-0}" -ge 4 ] && READ_ESC_T=0.05
 
-ui_cursor_hide() { [ "$UI" = 1 ] && printf '\033[?25l'; return 0; }
-ui_cursor_show() { [ "$UI" = 1 ] && printf '\033[?25h'; return 0; }
+ui_cursor_hide() {
+    [ "$UI" = 1 ] && printf '\033[?25l'
+    return 0
+}
+ui_cursor_show() {
+    [ "$UI" = 1 ] && printf '\033[?25h'
+    return 0
+}
 cols() {
     local c=""
     c="$(tput cols 2>/dev/null)" || c=""
@@ -253,7 +263,10 @@ repeat() { # repeat STRING COUNT
 fit() { # fit TEXT [reserve]: cut plain text so a line never wraps (a wrapped line breaks redrawing)
     local w room="${2:-4}" t="$1"
     w="$(cols)"
-    if [ "${#t}" -gt $((w - room)) ]; then t="${t:0:$((w - room - 1))}…"; [ "$UTF8" = 1 ] || t="${t%…}~"; fi
+    if [ "${#t}" -gt $((w - room)) ]; then
+        t="${t:0:$((w - room - 1))}…"
+        [ "$UTF8" = 1 ] || t="${t%…}~"
+    fi
     printf '%s' "$t"
 }
 say() { printf '%s\n' "$*"; }
@@ -753,10 +766,19 @@ ensure_adb() {
 tv() { adb -s "$DEVICE" shell "$@" 2>/dev/null | tr -d '\r'; }
 prop() { tv getprop "$1"; }
 home_now() { tv cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1; }
-installed() { tv pm list packages "$1" | grep -qx "package:$1"; }
+installed() {
+    local list
+    list="$(tv pm list packages "$1")"
+    grep -qx "package:$1" <<<"$list"
+}
+pkg_disabled() {
+    local list
+    list="$(tv pm list packages -d "$1")"
+    grep -qx "package:$1" <<<"$list"
+}
 installed_version() { tv dumpsys package "$PKG" | sed -n 's/^ *versionName=//p' | head -n 1; }
 show_home() {
-    if tv dumpsys power | grep -q 'mWakefulness=Awake'; then tv input keyevent KEYCODE_HOME >/dev/null; fi
+    if grep -q 'mWakefulness=Awake' <<<"$(tv dumpsys power)"; then tv input keyevent KEYCODE_HOME >/dev/null; fi
 }
 serial_tag() { tv getprop ro.serialno | tr -cd 'A-Za-z0-9'; }
 private_dir() {
@@ -779,7 +801,7 @@ saved_endpoints() {
     if [ -f "$ENDPOINTS" ]; then grep -E '^[A-Za-z0-9._-]+(:[0-9]{1,5})?$' "$ENDPOINTS" || true; fi
 }
 valid_endpoint() { [[ "$1" =~ ^[A-Za-z0-9._-]+(:[0-9]{1,5})?$ ]]; }
-with_port() { case "$1" in *:*) echo "$1" ;; *) echo "$1:5555" ;; esac; }
+with_port() { case "$1" in *:*) echo "$1" ;; *) echo "$1:5555" ;; esac }
 
 connect_endpoint() {
     local endpoint out
@@ -794,7 +816,7 @@ connect_endpoint() {
         *"connected to"* | *"already connected"*)
             DEVICE="$endpoint"
             good "Connected to $endpoint"
-            if ! saved_endpoints | grep -qx "$endpoint" && [ "$ASSUME_YES" = 0 ] && confirm "Remember $endpoint for next time?" n; then
+            if ! grep -qx "$endpoint" <<<"$(saved_endpoints)" && [ "$ASSUME_YES" = 0 ] && confirm "Remember $endpoint for next time?" n; then
                 private_dir
                 echo "$endpoint" >>"$ENDPOINTS"
                 chmod 600 "$ENDPOINTS" 2>/dev/null || true
@@ -883,12 +905,15 @@ pick_tv() {
         while IFS= read -r line; do [ -n "$line" ] && saved+=("$line"); done < <(saved_endpoints)
         while IFS= read -r line; do
             [ -n "$line" ] || continue
-            printf '%s\n' "${serials[@]+"${serials[@]}"}" | grep -qx "$line" || found+=("$line")
+            grep -qx "$line" <<<"${serials[@]+"${serials[@]}"}" || found+=("$line")
         done < <(discover_mdns)
         n_dev=${#serials[@]}
         n_saved=${#saved[@]}
         if [ "$UI" != 1 ] && [ "$SCRIPTED" = 0 ] || [ "$ASSUME_YES" = 1 ]; then
-            [ "$n_dev" -gt 0 ] || { qr_card; die "no TV found. On the TV turn on USB debugging (Settings, System, Developer options), then run again with --tv <TV IP>:5555"; }
+            [ "$n_dev" -gt 0 ] || {
+                qr_card
+                die "no TV found. On the TV turn on USB debugging (Settings, System, Developer options), then run again with --tv <TV IP>:5555"
+            }
             [ "$n_dev" = 1 ] || die "several TVs are connected; choose one with --tv ADDRESS"
             DEVICE="${serials[0]}"
             return 0
@@ -1020,6 +1045,21 @@ download_release() {
     else
         note "apksigner is not installed here, so the signing certificate is not shown. Compare it on the TV: Settings, Privacy, This build."
     fi
+    if [ -n "$CERT_SHA256" ]; then
+        if [ -z "$cert" ]; then
+            warn "The signing certificate could not be checked against the pinned fingerprint (install apksigner)."
+        elif [ "$(tr -d ': ' <<<"$cert" | tr 'A-F' 'a-f')" != "$(tr -d ': ' <<<"$CERT_SHA256" | tr 'A-F' 'a-f')" ]; then
+            if [ "${SHANGOS_ALLOW_ANY_CERT:-0}" = 1 ]; then
+                warn "Signed by $cert, not the pinned $CERT_SHA256 (allowed by SHANGOS_ALLOW_ANY_CERT=1)."
+            else
+                rm -f "$TMP/$APK_NAME"
+                bad "The APK is signed by $cert, not the expected $CERT_SHA256, so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1."
+                return 1
+            fi
+        else
+            good "Signing certificate matches the pinned fingerprint"
+        fi
+    fi
     APK="$TMP/$APK_NAME"
 }
 signer_of() {
@@ -1043,7 +1083,7 @@ adb_do() { # adb_do LABEL ARGS... : prints the command, runs it with a spinner, 
 }
 do_install() {
     local flags=(-r) rc
-    adb install --help 2>&1 | grep -q -- '--no-incremental' && flags=(--no-incremental -r)
+    if grep -q -- '--no-incremental' <<<"$(adb install --help 2>&1)"; then flags=(--no-incremental -r); fi
     cmdline "adb -s $DEVICE install ${flags[*]} $(basename "$1")"
     CHANGED=1
     step "Installing $(basename "$1")" adb -s "$DEVICE" install "${flags[@]}" "$1"
@@ -1103,8 +1143,8 @@ undo_saver() {
 # answers "not found" for known ad and tracker domains. It does not touch shangOS. Apps that bring their own
 # DNS (or a hard-coded one) are not affected; that needs a rule on your router.
 valid_dns_host() { [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$ ]] && [[ "$1" == *.* ]]; }
-dns_host_of() { case "$1" in adguard | AdGuard | adguard-dns) echo "dns.adguard-dns.com" ;; *) echo "$1" ;; esac; }
-dns_lookup_works() { tv ping -c 1 -W 5 example.com 2>&1 | grep -qE '1 (packets )?received|bytes from'; }
+dns_host_of() { case "$1" in adguard | AdGuard | adguard-dns) echo "dns.adguard-dns.com" ;; *) echo "$1" ;; esac }
+dns_lookup_works() { grep -qE '1 (packets )?received|bytes from' <<<"$(tv ping -c 1 -W 5 example.com 2>&1)"; }
 do_dns() { # do_dns CHOICE
     local host state mode spec worked=0
     host="$(dns_host_of "$1")"
@@ -1195,7 +1235,7 @@ flow_dns() {
 reenable_system_homes() {
     local pkg
     for pkg in $KNOWN; do
-        if installed "$pkg" && tv pm list packages -d "$pkg" | grep -qx "package:$pkg"; then
+        if installed "$pkg" && pkg_disabled "$pkg"; then
             warn "$pkg was switched off. Some TVs cannot restart without it, so it is being switched back on."
             adb_do "Switching $pkg back on" shell pm enable --user 0 "$pkg" || true
         fi
@@ -1256,7 +1296,7 @@ do_restore() {
     else
         disabled=""
         original=""
-        for pkg in $KNOWN; do installed "$pkg" && tv pm list packages -d "$pkg" | grep -qx "package:$pkg" && disabled="$disabled $pkg"; done
+        for pkg in $KNOWN; do installed "$pkg" && pkg_disabled "$pkg" && disabled="$disabled $pkg"; done
     fi
     for pkg in $disabled; do
         adb_do "Switching $pkg back on" shell pm enable --user 0 "$pkg" || true
@@ -1312,7 +1352,10 @@ flow_install() {
     while [ "$s" -ge 1 ] && [ "$s" -le 5 ]; do
         case "$s" in
             1) # TV
-                [ "$UI" = 1 ] && { echo; stepbar 1; }
+                [ "$UI" = 1 ] && {
+                    echo
+                    stepbar 1
+                }
                 pick_tv
                 rc=$?
                 if [ "$rc" != 0 ]; then return "$rc"; fi
@@ -1329,7 +1372,7 @@ flow_install() {
                     s=3
                     continue
                 fi
-                                MENU_DESC=("The normal build. Weather (off until you turn it on) and Up Next pictures use the internet." "No internet permission at all: Android itself blocks every connection. No weather, no remote posters.")
+                MENU_DESC=("The normal build. Weather (off until you turn it on) and Up Next pictures use the internet." "No internet permission at all: Android itself blocks every connection. No weather, no remote posters.")
                 [ "$VARIANT" = offline ] && MENU_START=2
                 if [ "$ASSUME_YES" = 1 ] || { [ "$SCRIPTED" = 0 ] && [ "$UI" != 1 ]; }; then
                     s=3
@@ -1346,7 +1389,7 @@ flow_install() {
                 s=3
                 ;;
             3) # Options
-                                if [ "$ASSUME_YES" = 1 ]; then
+                if [ "$ASSUME_YES" = 1 ]; then
                     s=4
                     continue
                 fi
@@ -1376,7 +1419,10 @@ flow_install() {
                 s=5
                 ;;
             5) # Install
-                [ "$UI" = 1 ] && { echo; stepbar 5; }
+                [ "$UI" = 1 ] && {
+                    echo
+                    stepbar 5
+                }
                 if run_install; then
                     finish_card
                     return 0
@@ -1439,7 +1485,7 @@ flow_status() {
     say "  Screen saver:      $(tv settings get secure screensaver_components)"
     say "  Private DNS:       $(dns_status_line)"
     local disabled=""
-    for pkg in $KNOWN; do tv pm list packages -d "$pkg" | grep -qx "package:$pkg" && disabled="$disabled $pkg"; done
+    for pkg in $KNOWN; do pkg_disabled "$pkg" && disabled="$disabled $pkg"; done
     say "  Switched off:      ${disabled:-nothing}"
     say "  Saved state:       $(state_file)"
 }

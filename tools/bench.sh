@@ -16,28 +16,66 @@ COMPILE="${COMPILE:-speed}" # each launcher is compiled first, so all are measur
 PERF="auto"                 # shangOS Performance, as you set it by hand in its Settings: auto, light or quality
 export SET_HOME COMPILE
 DEV="" ONLY="shangos,luma,stock" OUT="docs/data/bench.json" WORK=""
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() {
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    exit "${1:-0}"
+}
 while [ $# -gt 0 ]; do
     case "$1" in
-        -s) DEV="${2:?-s needs the TV address}"; shift 2 ;;
-        --only) ONLY="${2:?--only needs a list: shangos,luma,stock}"; shift 2 ;;
-        --out) OUT="${2:?--out needs a path}"; shift 2 ;;
-        --perf) PERF="${2:?--perf needs auto, light or quality}"; shift 2 ;;
+        -s)
+            DEV="${2:?-s needs the TV address}"
+            shift 2
+            ;;
+        --only)
+            ONLY="${2:?--only needs a list: shangos,luma,stock}"
+            shift 2
+            ;;
+        --out)
+            OUT="${2:?--out needs a path}"
+            shift 2
+            ;;
+        --perf)
+            PERF="${2:?--perf needs auto, light or quality}"
+            shift 2
+            ;;
         --help | -h) usage 0 ;;
         *) usage 1 >&2 ;;
     esac
 done
-case "$PERF" in auto | light | quality) ;; *) echo "--perf takes auto, light or quality"; exit 1 ;; esac
+case "$PERF" in auto | light | quality) ;; *)
+    echo "--perf takes auto, light or quality"
+    exit 1
+    ;;
+esac
 ADB=(adb)
 [ -n "$DEV" ] && ADB=(adb -s "$DEV")
 sh() { "${ADB[@]}" shell "$@" | tr -d '\r'; }
-command -v adb >/dev/null 2>&1 || { echo "adb is needed"; exit 1; }
-command -v python3 >/dev/null 2>&1 || { echo "python3 is needed"; exit 1; }
-"${ADB[@]}" get-state >/dev/null 2>&1 || { echo "No TV connected: adb connect <IP>:5555"; exit 1; }
+command -v adb >/dev/null 2>&1 || {
+    echo "adb is needed"
+    exit 1
+}
+command -v python3 >/dev/null 2>&1 || {
+    echo "python3 is needed"
+    exit 1
+}
+"${ADB[@]}" get-state >/dev/null 2>&1 || {
+    echo "No TV connected: adb connect <IP>:5555"
+    exit 1
+}
 STOCK_PKGS="com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher"
-ALL_MANAGED_PKGS="$STOCK_PKGS com.google.android.tungsten.setupwraith"
-installed() { sh pm list packages "$1" | grep -qx "package:$1"; }
-disabled() { sh pm list packages -d "$1" | grep -qx "package:$1"; }
+# The TV's setup app is deliberately NOT managed: AGENTS.md forbids switching it off, and on some Google TVs
+# that leaves the TV looping at every restart. The stock launcher alone holds the HOME intent.
+ALL_MANAGED_PKGS="$STOCK_PKGS"
+installed() {
+    local list
+    list="$(sh pm list packages "$1")"
+    grep -qx "package:$1" <<<"$list"
+}
+disabled() {
+    local list
+    list="$(sh pm list packages -d "$1")"
+    grep -qx "package:$1" <<<"$list"
+}
 home_activity_of() { sh cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME "$1" | tail -1; }
 ORIGINAL_HOME="$(sh cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1)"
 WAS_DISABLED=""
@@ -58,14 +96,16 @@ restore() {
     for p in $WAS_ENABLED; do sh pm enable --user 0 "$p" >/dev/null 2>&1; done
     [[ "$ORIGINAL_HOME" =~ ^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$ ]] && sh cmd package set-home-activity --user 0 "$ORIGINAL_HOME" >/dev/null 2>&1
     rm -rf "$WORK"
+    rm -f "${TMP_JSON:-}"
     echo "The TV's Home is back to $ORIGINAL_HOME."
 }
 trap restore EXIT
 trap 'echo; echo "Stopped."; exit 130' INT TERM
 
 disable_stock_all() {
-    # Disable Google TV launcher and its home hooker / setup wrapper so third-party launchers receive the Home intent
-    for p in $STOCK_PKGS com.google.android.tungsten.setupwraith; do
+    # Disable Google TV launcher (and the other stock launchers) so third-party launchers receive the Home intent.
+    # The setup app is never touched (see ALL_MANAGED_PKGS).
+    for p in $STOCK_PKGS; do
         if installed "$p" && ! disabled "$p"; then
             echo "   Disabling $p so third-party launchers receive the Home intent"
             sh pm disable-user --user 0 "$p" >/dev/null 2>&1
@@ -94,15 +134,19 @@ predict_tier() {
     cores="$(sh grep -c '^processor' /proc/cpuinfo | tr -dc '0-9')"
     abi="$(sh getprop ro.product.cpu.abi)"
     lowram="$(sh getprop ro.config.low_ram)"
-    bytes=$(( ${kb:-0} * 1024 ))
+    bytes=$((${kb:-0} * 1024))
     case "$abi" in arm64* | x86_64*) is64=1 ;; esac
-    if [ "$lowram" = true ]; then echo LIGHT
-    elif [ "$bytes" -lt $(( 3 * gb / 2 )) ]; then echo LIGHT
-    elif [ "$bytes" -lt $(( 2 * gb )) ] && [ "$is64" = 0 ]; then echo LIGHT
-    elif [ "$bytes" -ge $(( 3 * gb )) ] && [ "$is64" = 1 ] && [ "${cores:-0}" -ge 4 ]; then echo QUALITY
+    if [ "$lowram" = true ]; then
+        echo LIGHT
+    elif [ "$bytes" -lt $((3 * gb / 2)) ]; then
+        echo LIGHT
+    elif [ "$bytes" -lt $((2 * gb)) ] && [ "$is64" = 0 ]; then
+        echo LIGHT
+    elif [ "$bytes" -ge $((3 * gb)) ] && [ "$is64" = 1 ] && [ "${cores:-0}" -ge 4 ]; then
+        echo QUALITY
     else echo BALANCED; fi
 }
-tier_for() { case "$1" in light) echo LIGHT ;; quality) echo QUALITY ;; *) predict_tier ;; esac; }
+tier_for() { case "$1" in light) echo LIGHT ;; quality) echo QUALITY ;; *) predict_tier ;; esac }
 
 REPORTS=()
 run_one() { # run_one LABEL PACKAGE/ACTIVITY
@@ -120,14 +164,15 @@ case ",$ONLY," in *,stock,*)
         disabled "$p" && sh pm enable --user 0 "$p" >/dev/null 2>&1
         act="$(home_activity_of "$p")"
         if [[ "$act" == "$p/"* ]]; then
-            found="$act"; foundpkg="$p"
+            found="$act"
+            foundpkg="$p"
             break
         fi
         [[ " $WAS_DISABLED " == *" $p "* ]] && sh pm disable-user --user 0 "$p" >/dev/null 2>&1
     done
     # The label names the launcher (googletv, androidtv or tvhome), so the site can say which one was measured.
     case "$foundpkg" in
-        com.google.android.tvlauncher|com.google.android.apps.tv.launcherx) lbl=googletv ;;
+        com.google.android.tvlauncher | com.google.android.apps.tv.launcherx) lbl=googletv ;;
         com.google.android.leanbacklauncher) lbl=androidtv ;;
         *) lbl=tvhome ;;
     esac
@@ -152,15 +197,24 @@ case ",$ONLY," in *,shangos,*)
         if [ -f "$WORK/measure-shangos.txt" ]; then
             printf 'INFO perf_setting=%s\nINFO perf_tier=%s\n' "$PERF" "$TIER" >>"$WORK/measure-shangos.txt"
         fi
-    else echo "shangOS is not installed on this TV: skipped"; fi ;;
+    else echo "shangOS is not installed on this TV: skipped"; fi
+    ;;
 esac
 
 # 3. Measure luma
 case ",$ONLY," in *,luma,*)
     disable_stock_all
-    if installed dev.luma.tv; then run_one luma dev.luma.tv/.MainActivity; else echo "Luma TV is not installed (install the latest from https://github.com/0xProbabillity/luma-tv/releases): skipped"; fi ;;
+    if installed dev.luma.tv; then run_one luma dev.luma.tv/.MainActivity; else echo "Luma TV is not installed (install the latest from https://github.com/0xProbabillity/luma-tv/releases): skipped"; fi
+    ;;
 esac
 
-if [ "${#REPORTS[@]}" -eq 0 ]; then echo "Nothing was measured."; exit 1; fi
-python3 tools/bench-json.py "${REPORTS[@]}" --out "$OUT" && python3 tools/bench-json.py --check "$OUT"
+if [ "${#REPORTS[@]}" -eq 0 ]; then
+    echo "Nothing was measured."
+    exit 1
+fi
+# Write to a temporary file and replace the published JSON only when the run produced a valid file:
+# a failed run must never leave a partial (but valid-looking) docs/data/bench.json behind.
+TMP_JSON="$(mktemp "${TMPDIR:-/tmp}/bench-json.XXXXXX")"
+python3 tools/bench-json.py "${REPORTS[@]}" --out "$TMP_JSON" && python3 tools/bench-json.py --check "$TMP_JSON" || exit 1
+mv "$TMP_JSON" "$OUT"
 echo "Next: python3 tools/build-site.py   (the website shows this file), then commit $OUT"

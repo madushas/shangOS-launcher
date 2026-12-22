@@ -19,6 +19,9 @@ SOURCES=("$SRC/Words.java" "$SRC/Net.java" "$SRC/NetReceipt.java" "$SRC/ReleaseV
 LIBS=""
 for jar in libs/*.jar; do [ -f "$jar" ] && LIBS="$LIBS:$jar"; done
 javac -encoding UTF-8 -d "$OUT" -cp "$ANDROID_JAR:$J:$H$LIBS" "$OUT/gen/Flavor.java" "${SOURCES[@]}"
-mapfile -t TESTS < <(find test -name '*Test.java' -printf '%f
-' | sed "s/\.java\$//; s/^/$PKG./" | sort)
+# Portable replacement for `mapfile -t` (macOS ships bash 3.2, which has no mapfile).
+TESTS=()
+while IFS= read -r file; do
+    TESTS+=("$PKG.$(basename "$file" .java)")
+done < <(find test -name '*Test.java' | sort)
 java -cp "$OUT:$J:$H:$ANDROID_JAR" org.junit.runner.JUnitCore "${TESTS[@]}"

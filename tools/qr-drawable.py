@@ -23,7 +23,8 @@ DRAWABLES = [("HOME_URL", "qr_home", True), ("SETUP_URL", "qr_setup", False)]
 
 
 def url(name):
-    src = io.open(GUIDE, encoding="utf-8").read()
+    with io.open(GUIDE, encoding="utf-8") as f:
+        src = f.read()
     m = re.search(name + r'\s*=\s*"([^"]+)"', src)
     if not m:
         sys.exit("qr-drawable: %s not found in SetupGuide.java" % name)
@@ -35,7 +36,8 @@ def path_of(stem):
 
 
 def read(stem):
-    xml = io.open(path_of(stem), encoding="utf-8").read()
+    with io.open(path_of(stem), encoding="utf-8") as f:
+        xml = f.read()
     size = int(re.search(r'viewportWidth="(\d+)"', xml).group(1))
     grid = [[False] * size for _ in range(size)]
     for x, y, w in re.findall(r"M(\d+),(\d+)h(\d+)v1h-\d+z", re.search(r'pathData="([^"]+)"', xml).group(1)):
@@ -106,6 +108,8 @@ def main():
         got = decode(grid)
         if got is None:
             print("%s: OpenCV is not installed, so the code was not read back" % stem)
+            if os.environ.get("QR_STRICT") == "1":
+                bad += 1
         elif got != text:
             print("%s: reads back as %r, expected %r" % (stem, got, text))
             bad += 1

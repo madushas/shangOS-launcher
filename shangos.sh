@@ -19,6 +19,10 @@ PKG="dev.madusha.shangos"
 SHANGOS="$PKG/.MainActivity"
 AMBIENT="$PKG/$PKG.AmbientDream"
 REPO="madushas/shangos-launcher"
+# The signing certificate of official releases, as SHA-256 hex (with or without colons). Set it in the
+# environment (SHANGOS_CERT_SHA256) or fill it in here to pin it: a downloaded APK signed by another
+# key is then refused. Empty only prints the certificate. SHANGOS_ALLOW_ANY_CERT=1 skips the pin.
+CERT_SHA256="${SHANGOS_CERT_SHA256:-}"
 # Earlier ids of this app, and the project it started from: cleanup can remove them, nothing else ever does.
 EARLIER_IDS="com.madushas.shangos app.vela.tv"
 LUMA_ID="dev.luma.tv"
@@ -144,9 +148,9 @@ do_home() {
 do_widgets() {
     # The Home widgets work without this; it switches on what a TV remote makes tedious to allow by hand.
     installed "$PKG" || die "shangOS is not installed yet: ./shangos.sh install"
-    run adb -s "$DEVICE" shell pm grant "$PKG" android.permission.READ_TV_LISTINGS && echo "Up Next: Continue watching from your apps."
-    run adb -s "$DEVICE" shell cmd notification allow_listener "$PKG/$PKG.MediaListener" && echo "Now Playing: music playing on the TV."
-    run adb -s "$DEVICE" shell appops set "$PKG" GET_USAGE_STATS allow && echo "Up Next: recently used apps."
+    if run adb -s "$DEVICE" shell pm grant "$PKG" android.permission.READ_TV_LISTINGS; then echo "Up Next: Continue watching from your apps."; else echo "Could not grant TV listings; allow it by hand (see below)." >&2; fi
+    if run adb -s "$DEVICE" shell cmd notification allow_listener "$PKG/$PKG.MediaListener"; then echo "Now Playing: music playing on the TV."; else echo "Could not enable notification access for Now Playing; allow it by hand (see below)." >&2; fi
+    if run adb -s "$DEVICE" shell appops set "$PKG" GET_USAGE_STATS allow; then echo "Up Next: recently used apps."; else echo "Could not allow usage access; allow it by hand (see below)." >&2; fi
     echo "Undo any of these in the TV's Settings → Apps → Special app access, or Settings → Apps → shangOS → Permissions."
 }
 
@@ -240,6 +244,8 @@ ask() { # ask "Question" [default] -> REPLY
     fi
 }
 # >>> shangOS TUI (generated from tools/tui.sh by tools/inline-tui.py; do not edit) >>>
+# shellcheck shell=bash
+# shellcheck disable=SC2034 # CHOICE is the result choose() hands back to its caller.
 # shangOS TUI: arrow-key choices and yes/no, with no dependencies (bash 3.2 and later).
 # This is the source of truth for the block inlined into shangos.sh (tools/inline-tui.py keeps the copies in step).
 # Without a terminal (a pipe, TERM=dumb, or SHANGOS_PLAIN=1) every prompt falls back to typed numbers and y/n.
@@ -253,18 +259,31 @@ tui_init() { # decides between the drawn menus and plain prompts; call once at s
         C_DIM="" C_BOLD="" C_ACC="" C_INV="" C_RESET=""
     fi
     case "${BASH_VERSINFO[0]:-3}" in 3) TUI_ESC_T=1 ;; *) TUI_ESC_T=0.1 ;; esac
+    TUI_PREV_EXIT="$(trap -p EXIT)"
     trap 'tui_restore' EXIT
 }
 
-tui_restore() { # shows the cursor again whatever happened
+tui_restore() { # shows the cursor again whatever happened, then runs any EXIT trap it replaced
     [ "${TUI_OK:-0}" = 1 ] && printf '\033[?25h'
+    trap - EXIT
+    [ -n "${TUI_PREV_EXIT:-}" ] && eval "$TUI_PREV_EXIT"
     return 0
+}
+
+tui_cut() { # tui_cut TEXT WIDTH: at most WIDTH bytes, never half of a UTF-8 character
+    case "$1" in
+        *[!\ -~]*) printf '%s' "$1" ;; # non-ASCII: a byte cut could split a character, so show it whole
+        *) printf '%s' "${1:0:$2}" ;;
+    esac
 }
 
 tui_key() { # reads one key into KEY: up down left right enter back space esc eof, or the character typed
     local c1 c2 c3
     KEY=""
-    if ! IFS= read -rsn1 c1; then KEY=eof; return 0; fi
+    if ! IFS= read -rsn1 c1; then
+        KEY=eof
+        return 0
+    fi
     case "$c1" in
         "" | $'\n' | $'\r') KEY=enter ;;
         $'\177' | $'\b') KEY=back ;;
@@ -317,7 +336,7 @@ choose() { # choose "Title" option... -> CHOICE (1-based). Up/Down move, Enter c
             echo "Please type a number from 1 to $n."
         done
     fi
-    width=$(( $(tui_width) - 8 ))
+    width=$(($(tui_width) - 8))
     printf '\033[?25l'
     while true; do
         [ "$drawn" -gt 0 ] && printf '\033[%dA' "$drawn"
@@ -325,9 +344,9 @@ choose() { # choose "Title" option... -> CHOICE (1-based). Up/Down move, Enter c
         i=1
         for opt in "${opts[@]}"; do
             if [ "$i" -eq "$sel" ]; then
-                printf '\r\033[K  %s›%s %s%s %s %s\n' "$C_ACC" "$C_RESET" "$C_INV" "$C_BOLD" "${opt:0:$width}" "$C_RESET"
+                printf '\r\033[K  %s›%s %s%s %s %s\n' "$C_ACC" "$C_RESET" "$C_INV" "$C_BOLD" "$(tui_cut "$opt" "$width")" "$C_RESET"
             else
-                printf '\r\033[K    %s%s%s\n' "$C_DIM" "${opt:0:$width}" "$C_RESET"
+                printf '\r\033[K    %s%s%s\n' "$C_DIM" "$(tui_cut "$opt" "$width")" "$C_RESET"
             fi
             i=$((i + 1))
         done
@@ -337,9 +356,16 @@ choose() { # choose "Title" option... -> CHOICE (1-based). Up/Down move, Enter c
             up | k | K) [ "$sel" -gt 1 ] && sel=$((sel - 1)) ;;
             down | j | J) [ "$sel" -lt "$n" ] && sel=$((sel + 1)) ;;
             q | Q) sel=$n ;;
-            enter) CHOICE=$sel; break ;;
+            enter)
+                CHOICE=$sel
+                break
+                ;;
             [1-9]) [ "$KEY" -le "$n" ] && sel=$KEY ;;
-            eof | ctrl-c) printf '\033[?25h'; echo; exit 130 ;;
+            eof | ctrl-c)
+                printf '\033[?25h'
+                echo
+                exit 130
+                ;;
         esac
     done
     printf '\033[?25h'
@@ -371,10 +397,23 @@ yesno() { # yesno "Question" [y|n default] -> status 0 for yes. Left/Right or Y/
         key="$KEY"
         case "$key" in
             left | right | up | down | h | l | tab) yes=$((1 - yes)) ;;
-            y | Y) ans=1; break ;;
-            n | N) ans=0; break ;;
-            enter) ans=$yes; break ;;
-            eof | ctrl-c) printf '\033[?25h'; echo; exit 130 ;;
+            y | Y)
+                ans=1
+                break
+                ;;
+            n | N)
+                ans=0
+                break
+                ;;
+            enter)
+                ans=$yes
+                break
+                ;;
+            eof | ctrl-c)
+                printf '\033[?25h'
+                echo
+                exit 130
+                ;;
         esac
     done
     printf '\033[?25h'
@@ -497,9 +536,26 @@ download_release() {
         return 1
     fi
     echo "Checksum verified: $actual"
+    cert=""
     if command -v apksigner >/dev/null 2>&1; then
         echo "Signing certificate (compare with the one on the website and in the app's Privacy screen):"
         apksigner verify --print-certs "$dir/$name" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: /  SHA-256: /p'
+        cert="$(apksigner verify --print-certs "$dir/$name" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+    fi
+    if [ -n "$CERT_SHA256" ]; then
+        if [ -z "$cert" ]; then
+            echo "The signing certificate could not be checked against the pinned fingerprint (install apksigner)." >&2
+        elif [ "$(tr -d ': ' <<<"$cert" | tr 'A-F' 'a-f')" != "$(tr -d ': ' <<<"$CERT_SHA256" | tr 'A-F' 'a-f')" ]; then
+            if [ "${SHANGOS_ALLOW_ANY_CERT:-0}" = 1 ]; then
+                echo "Signed by $cert, not the pinned $CERT_SHA256 (allowed by SHANGOS_ALLOW_ANY_CERT=1)." >&2
+            else
+                rm -f "$dir/$name"
+                echo "The APK is signed by $cert, not the expected $CERT_SHA256, so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1." >&2
+                return 1
+            fi
+        else
+            echo "Signing certificate matches the pinned fingerprint."
+        fi
     fi
     APK_PATH="$dir/$name"
 }

@@ -14,6 +14,7 @@ import json
 import pathlib
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from settings_rows import site_rows  # noqa: E402
@@ -43,6 +44,66 @@ def _vt(v):
 def nx(v):
     """A small tag for something that is in the source but not in the latest release yet. It disappears once VERSION reaches v."""
     return f' <span class="tag" title="Added in {v}; the latest release is {RELEASED}">In {v}</span>' if _vt(v) > _vt(RELEASED) else ""
+
+
+AND = "{http://schemas.android.com/apk/res/android}"
+
+# One description per permission or protected component the manifest declares. A new entry in the
+# manifest without a description here stops the build: the privacy page cannot silently go stale.
+PERMISSION_TEXT = {
+    "android.permission.INTERNET": ("Weather, poster pictures and the opt-in update check. Not present in the Offline build.", "Standard build only"),
+    "android.permission.READ_TV_LISTINGS": ("Lets Up Next show Continue watching items that streaming apps share. Read only.", "Optional"),
+    "com.android.providers.tv.permission.READ_EPG_DATA": ("Goes with the permission above: the system&rsquo;s TV provider asks for both before it shares Continue watching items.", "Optional"),
+    "android.permission.ACCESS_NETWORK_STATE": ("Tells whether you are on Wi-Fi or Ethernet before fetching posters.", "System"),
+    "android.permission.PACKAGE_USAGE_STATS": ("Orders recent apps by when you last opened them.", "Optional"),
+    "android.permission.REQUEST_DELETE_PACKAGES": ("Lets shangOS ask Android to show its uninstall confirmation. Nothing is removed unless you confirm there.", "When you choose Uninstall" + nx("0.4.5")),
+}
+COMPONENT_TEXT = {
+    "service .MediaListener": ("Lets Now Playing see media sessions. It reads media playback only, not your notifications, and it overrides nothing.", "Optional"),
+    "service .AmbientDream": ("The screen saver. Only the system can start it.", "Optional"),
+    "service .PowerService": ("Optional and off until you turn it on in Accessibility. Its only job is to open the TV&rsquo;s own power dialog when you press the power button. It is declared with no access to the screen&rsquo;s content and ignores every event.", "Only if you turn it on" + nx("0.6.4")),
+    "provider .PhotoProvider": ("The &ldquo;your photo&rdquo; wallpaper, written only from a computer over adb. Protected by a permission the adb shell holds and apps cannot get.", "Only with <code>shangos.sh wallpaper</code>"),
+}
+
+
+def manifest():
+    return ET.parse(ROOT / "AndroidManifest.xml").getroot()
+
+
+def permissions_html():
+    """The permission table, generated from the manifest (exact names) and separated from the components Android protects."""
+    root = manifest()
+    rows = []
+    for node in root.findall("uses-permission"):
+        name = node.get(AND + "name")
+        if name not in PERMISSION_TEXT:
+            raise SystemExit(f"build-site.py: no privacy text for manifest permission {name}: add it to PERMISSION_TEXT")
+        why, when = PERMISSION_TEXT[name]
+        rows.append([f"<code>{e(name)}</code>", why, when])
+    comps = []
+    for tag in ("activity", "service", "provider", "receiver"):
+        for node in root.iter(tag):
+            permission = node.get(AND + "permission")
+            if not permission:
+                continue
+            name = node.get(AND + "name")
+            key = f"{tag} {name}"
+            if key not in COMPONENT_TEXT:
+                raise SystemExit(f"build-site.py: no privacy text for manifest component {key}: add it to COMPONENT_TEXT")
+            why, when = COMPONENT_TEXT[key]
+            comps.append([f"<code>{e(name.lstrip('.'))}</code>", f"<code>{e(permission)}</code>", why, when])
+    return (table(["Permission", "Why", "When"], rows) +
+            "<p>These are components, not permissions the app asks for: Android can only bind or open them when the caller already holds the system permission named, so no ordinary app can reach them.</p>" +
+            table(["Component", "Protected by", "Why", "When"], comps) + """
+<p>Icon packs need no permission. shangOS asks Android which installed packages declare a theme or icon-pack intent (a package query), reads the chosen pack&rsquo;s own app filter and pictures, and keeps only the pack&rsquo;s package name. It never downloads anything, writes into the pack or asks for storage access; a pack that is uninstalled simply falls back to the built-in icons.</p>""")
+
+
+def pexels_wallpapers():
+    """(name, photographer credit) for each bundled Pexels wallpaper, read from the app's own strings."""
+    text = (ROOT / "res/values/strings.xml").read_text(encoding="utf-8")
+    labels = dict(re.findall(r'<string name="wallpaper_([a-z0-9_]+)">([^<]*)</string>', text))
+    credits = dict(re.findall(r'<string name="wallpaper_([a-z0-9_]+)_credit">([^<]*)</string>', text))
+    return [(labels[key], html.unescape(credits[key])) for key in labels if key in credits and "Pexels" in credits[key]]
 
 
 def load_bench():
@@ -217,8 +278,6 @@ def shell(path, title, desc, body, *, nav_key=None, og_title=None, jsonld="", no
 <meta property="og:title" content="{e(og_title or title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{canon}">
 <meta property="og:image" content="{SITE}/assets/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&amp;display=swap">
 <link rel="stylesheet" href="/assets/astra.css">
 {jsonld}</head>
 <body>
@@ -247,7 +306,7 @@ def shell(path, title, desc, body, *, nav_key=None, og_title=None, jsonld="", no
       <nav aria-label="Trust it"><h2>Trust it</h2><ul><li><a href="/privacy/">Privacy</a></li><li><a href="/licenses/">Licences and credits</a></li><li><a href="/setup/#verify">Verify a download</a></li></ul></nav>
       <nav aria-label="Source"><h2>Source</h2><ul><li><a href="{REPO}" rel="noopener">GitHub</a></li><li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li><li><a href="{REPO}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></li></ul></nav>
     </div>
-    <div class="footer-bottom small"><span>&copy; shangOS contributors. MIT licence. Not affiliated with Google, Sony or any TV maker.</span><span>This site loads its typeface from Google Fonts. The app does not.</span></div>
+    <div class="footer-bottom small"><span>&copy; shangOS contributors. MIT licence. Not affiliated with Google, Sony or any TV maker.</span><span>Its typeface is self-hosted: this site makes no third-party requests.</span></div>
   </div>
 </footer>
 <script src="/assets/astra.js" defer></script>
@@ -548,17 +607,7 @@ def page_privacy():
 <div class="callout"><h3>Offline, two ways</h3><p><strong>Offline mode</strong> in Settings, Privacy stops the app&rsquo;s own network use immediately. The <strong>Offline build</strong> is compiled without the <code>INTERNET</code> permission, so Android itself refuses it any network access.</p></div>"""))
     s.append(("receipt", "Network activity receipt", """
 <p>Settings, Privacy, Network activity lists recent attempts the app tried: the host, the kind of request, the time and the outcome (allowed, blocked, succeeded or failed; an allowed check and its later success or failure can be separate entries, and failed means no usable response arrived). It is a bounded local record of at most 30 recent entries and aggregate counts, kept only in the app&rsquo;s private storage on the TV. It never stores a URL path, query, request body, token or credential, is never uploaded, and is excluded from backups. <strong>Clear</strong> on that screen deletes all of it.</p>"""))
-    s.append(("permissions", "Permissions it asks for", table(["Permission", "Why", "When"], [
-        ["<code>READ_TV_LISTINGS</code>", "Lets Up Next show Continue watching items that streaming apps share. Read only.", "Optional"],
-        ["<code>READ_EPG_DATA</code>", "Goes with the permission above: the system&rsquo;s TV provider asks for both before it shares Continue watching items.", "Optional"],
-        ["<code>PACKAGE_USAGE_STATS</code>", "Orders recent apps by when you last opened them.", "Optional"],
-        ["<code>BIND_NOTIFICATION_LISTENER</code>", "Lets Now Playing see media sessions. It reads media playback only, not your notifications.", "Optional"],
-        ["<code>REQUEST_DELETE_PACKAGES</code>", "Lets shangOS ask Android to show its uninstall confirmation. Nothing is removed unless you confirm there.", "When you choose Uninstall" + nx("0.4.5")],
-        ["Accessibility service: shangOS power button", "Optional and off until you turn it on in Accessibility. Its only job is to open the TV&rsquo;s own power dialog when you press the power button. It is declared with no access to the screen&rsquo;s content and ignores every event.", "Only if you turn it on" + nx("0.6.4")],
-        ["<code>ACCESS_NETWORK_STATE</code>", "Tells whether you are on Wi-Fi or Ethernet before fetching posters.", "System"],
-        ["<code>INTERNET</code>", "Weather, poster pictures and the opt-in update check. Not present in the Offline build.", "Standard build only"],
-    ]) + """
-<p>Icon packs need no permission. shangOS asks Android which installed packages declare a theme or icon-pack intent (a package query), reads the chosen pack&rsquo;s own app filter and pictures, and keeps only the pack&rsquo;s package name. It never downloads anything, writes into the pack or asks for storage access; a pack that is uninstalled simply falls back to the built-in icons.</p>"""))
+    s.append(("permissions", "Permissions it asks for", permissions_html()))
     s.append(("dns", "Ad blocking is separate", f"""
 <p>The optional ad and tracker filter is a setting of your TV, not a feature of the app. shangOS does not look up or send any names itself. If you switch it on, the DNS provider you chose sees the domain names your TV looks up, for every app. See <a href="/setup/#block-ads">the setup page</a> for what to weigh first.</p>"""))
     s.append(("storage", "What is stored", """
@@ -584,7 +633,7 @@ def page_licenses():
     s.append(("components", "What is in it", table(["Component", "From", "Licence", "Used for"], [
         ["shangOS", "madushas and contributors", "MIT", "The launcher itself."],
         ["Luma TV", "0xProbabillity", "MIT", "The project shangOS began as a fork of. Its licence notice is kept."],
-        ["Poly Haven photographs", "Poly Haven and its artists", "CC0 1.0", "The Milky Way and Calm Sea wallpapers."],
+        ["Pexels photographs", "Pexels photographers", "Pexels License", "The wallpapers (listed below)."],
         ["Open-Meteo", "Open-Meteo.com", "CC BY 4.0", "Weather forecasts, only if you turn Weather on."],
         ["IANA time zone database", "IANA", "Public domain", "Linking a time zone to a city for weather and sunrise when no city is chosen."],
         ["Inter", "The Inter Project Authors", "OFL-1.1", "The typeface of the launcher, bundled (Regular, Medium and SemiBold, subset to Latin). From 0.6.4; SemiBold from 0.8.4."],
@@ -593,7 +642,8 @@ def page_licenses():
     ]) + """
 <p>shangOS contains no third-party Java libraries. The full texts are bundled in the app (Settings, About, Licences) and kept as <code>LICENSE</code> and <code>NOTICE.md</code> in the repository.</p>"""))
     s.append(("wallpapers", "Wallpapers", """
-<p>Aurora, Ember, Tide, Orchid, Glacier and Daybreak were generated in code for this project and are published under the MIT licence. Milky Way and Calm Sea are photographs from <a href="https://polyhaven.com" rel="noopener">Poly Haven</a>, released as CC0.</p>"""))
+<p>%d wallpaper photographs are from <a href="https://www.pexels.com" rel="noopener">Pexels</a>, used under the Pexels License (free for personal and commercial use):</p>""" % len(pexels_wallpapers()) + table(["Wallpaper", "Credit"], [[name, credit] for name, credit in pexels_wallpapers()]) + """
+<p>&ldquo;Your photo&rdquo; is your own picture, stored only on the TV. The launcher icon and the TV banner were made for this project and are under the MIT licence.</p>"""))
     s.append(("trademarks", "Names, icons and screenshots", """
 <p>The screenshots on this site are pictures of the shangOS interface running on a real device, taken to show what the product looks like. Product names, app names, icons and other artwork that appear in them belong to their owners and are shown under nominative fair use only: an app tile in a screenshot describes the shangOS screen, not the app, and is not an endorsement of it. shangOS is not affiliated with, sponsored by or endorsed by Google, Sony, or any TV, streaming or app maker. The wallpaper photographs visible in the screenshots are credited on this page and in the app (Settings, About, Licences).</p>"""))
     return doc_page("/licenses/", "/licenses/", "Licences and credits | shangOS",
@@ -620,7 +670,7 @@ def outputs():
                             + "</urlset>\n")
     pages["robots.txt"] = f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n"
     pages["_headers"] = f"""/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' '{_boot_hash()}'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' '{_boot_hash()}'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
@@ -641,7 +691,7 @@ def main():
     for rel, content in pages.items():
         p = DOCS / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(content, encoding="utf-8")
+        p.write_text(content, encoding="utf-8", newline="\n")
         print("wrote", rel, len(content.encode()) // 1024, "KB")
 
 

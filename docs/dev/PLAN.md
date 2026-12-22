@@ -47,7 +47,7 @@ Not adopting: web-tech UI, a required computer bridge, AI control of the TV, oth
 
 ## Rules for every feature
 1. Must run on the Light tier, or be off there. 2. No new permission unless it is the point (and then documented and audited).
-3. Nothing leaves the TV except the three optional network features (weather, remote posters and the opt-in update check). 4. One class, one job; `MainActivity` stays under 800 lines (lint).
+3. Nothing leaves the TV except the three optional network features (weather, remote posters and the opt-in update check). 4. One class, one job; `MainActivity` stays under 399 lines (lint; the composition root).
 5. Pure logic gets unit tests. 6. Every claim in the UI or docs is true. 7. Each release has a checklist in `TESTING.md`.
 
 ## Animation decision: no Lottie library

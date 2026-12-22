@@ -51,6 +51,23 @@ class SettingsRowsTest(unittest.TestCase):
             self.assertTrue(text.strip(), name)
             self.assertNotIn("\n", text)
 
+    def test_rows_off_the_site_are_the_allowlist(self):
+        unlisted = {r["id"] for r in self.rows if not r["text"]}
+        self.assertEqual(unlisted, settings_rows.NOT_ON_SITE)
+
+    def test_nested_markup_keeps_all_its_text(self):
+        import tempfile
+
+        with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8") as f:
+            f.write('<resources><string name="s">before <b>bold</b> after</string></resources>')
+            path = f.name
+        try:
+            self.assertEqual(settings_rows.read_strings(path), {"s": "before bold after"})
+        finally:
+            import os
+
+            os.unlink(path)
+
     def test_the_generator_has_no_settings_row_of_its_own(self):
         source = (ROOT / "tools/build-site.py").read_text(encoding="utf-8")
         self.assertIn("*site_rows()", source)

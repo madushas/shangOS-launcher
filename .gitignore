@@ -5,3 +5,11 @@ dist/
 .DS_Store
 __pycache__/
 *.py[cod]
+# Prebuilt/benchmark APKs are local artifacts; only their READMEs are committed.
+apks/*.apk
+baseline/*.apk
+# Benchmark reports and the method's raw output are local measurements.
+docs/measure-*.txt
+docs/measurements/
+# The release checklist is a local developer artifact (TV-CHECKS-*.md are the committed ones).
+docs/TESTING.md

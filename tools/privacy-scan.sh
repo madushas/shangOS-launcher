@@ -2,8 +2,13 @@
 # Looks for things that must never be published: private network addresses, MAC addresses, e-mail addresses, keys and
 # secret files. Run it before pushing (and in a pre-commit hook: ln -s ../../tools/privacy-scan.sh .git/hooks/pre-commit).
 # Placeholders used in the docs (192.168.1.50, example.com) and the address tests in Net are allowed.
-set -u
-cd "$(dirname "$0")/.."
+#
+# In a git checkout only tracked files are scanned. Generated or binary content is left out on purpose:
+# the city/zone databases (res/raw/cities.txt, res/raw/zones.txt), the checked-in artwork and site
+# assets (artwork/, docs/assets/), and build outputs (apks/, dist/, build/): they are generated or
+# binary, and a private address in a generated file is caught at its source.
+set -euo pipefail
+cd "$(dirname "$0")/.." || exit 1
 
 list() {
     if git rev-parse --git-dir >/dev/null 2>&1; then git ls-files; else
@@ -18,7 +23,12 @@ found() {
 }
 
 # Text files only (grep -I skips binaries), and not the generated city list or the checked-in brand art.
-mapfile -t files < <(list | grep -Ev '^(res/raw/cities\.txt|res/raw/zones\.txt|artwork/|docs/assets/|apks/|dist/|build/)')
+files=()
+while IFS= read -r file; do files+=("$file"); done < <(list | grep -Ev '^(res/raw/cities\.txt|res/raw/zones\.txt|artwork/|docs/assets/|apks/|dist/|build/)' || true)
+[ "${#files[@]}" -gt 0 ] || {
+    echo "privacy-scan: nothing to scan"
+    exit 0
+}
 
 private_ip='\b(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})\b'
 hits="$(grep -InE "$private_ip" "${files[@]}" 2>/dev/null |
