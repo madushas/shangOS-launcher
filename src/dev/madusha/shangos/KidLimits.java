@@ -255,6 +255,25 @@ final class KidLimits {
         return usageEpochDay < todayEpochDay ? 0 : usedMillis;
     }
 
+    /**
+     * Today's used millis for enforcement: the cached reading (an earlier day resets to 0, a
+     * same-day or future reading is kept so a backwards clock cannot hand back a fresh allowance)
+     * plus the foreground time elapsed since that reading. A negative elapsed time adds nothing.
+     */
+    static long estimatedUsedMillis(
+            long usedMillis, long usageEpochDay, long todayEpochDay, long elapsedMillis) {
+        if (usageEpochDay < todayEpochDay) return 0;
+        return usedTodayMillis(usedMillis, usageEpochDay, todayEpochDay)
+                + Math.max(0L, elapsedMillis);
+    }
+
+    /** "20:30" for a minute of the day, through the localized clock resource. */
+    static String clockText(Words words, int minuteOfDay) {
+        if (words == null) return "";
+        int minute = clamp(minuteOfDay, 0, MINUTES_PER_DAY - 1);
+        return words.stringName("kid_limits_clock", minute / 60, minute % 60);
+    }
+
     // ---- words ----
 
     /** The user-facing line for a result, through resource names only. */

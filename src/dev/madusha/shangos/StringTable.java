@@ -1854,8 +1854,12 @@ final class StringTable {
                 return R.string.kid_lock_bedtime_title;
             case "kid_lock_time_body":
                 return R.string.kid_lock_time_body;
+            case "kid_lock_time_ends":
+                return R.string.kid_lock_time_ends;
             case "kid_lock_bedtime_body":
                 return R.string.kid_lock_bedtime_body;
+            case "kid_lock_bedtime_ends":
+                return R.string.kid_lock_bedtime_ends;
             case "kid_lock_unlock":
                 return R.string.kid_lock_unlock;
             case "kid_lock_no_pin_title":

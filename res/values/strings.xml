@@ -1110,8 +1110,10 @@
     <string name="kid_limits_day_7">Sun</string>
     <string name="kid_lock_time_title">Time\'s up</string>
     <string name="kid_lock_bedtime_title">Bedtime</string>
-    <string name="kid_lock_time_body">%1$s has used today\'s screen time. Ask a grown-up to unlock, or come back tomorrow.</string>
+    <string name="kid_lock_time_body">Today\'s screen time is used up. Ask a grown-up to unlock.</string>
+    <string name="kid_lock_time_ends">Resets at midnight</string>
     <string name="kid_lock_bedtime_body">It\'s bedtime for %1$s. Ask a grown-up to unlock.</string>
+    <string name="kid_lock_bedtime_ends">Bedtime ends at %1$s</string>
     <string name="kid_lock_unlock">Unlock with a parent PIN</string>
     <string name="kid_lock_no_pin_title">No parent PIN set</string>
     <string name="kid_lock_no_pin_body">Ask a grown-up to set a PIN in Settings, System, Profile first. Without one, the lock cannot be unlocked.</string>

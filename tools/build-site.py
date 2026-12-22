@@ -551,7 +551,7 @@ def page_privacy():
     s.append(("permissions", "Permissions it asks for", table(["Permission", "Why", "When"], [
         ["<code>READ_TV_LISTINGS</code>", "Lets Up Next show Continue watching items that streaming apps share. Read only.", "Optional"],
         ["<code>READ_EPG_DATA</code>", "Goes with the permission above: the system&rsquo;s TV provider asks for both before it shares Continue watching items.", "Optional"],
-        ["<code>PACKAGE_USAGE_STATS</code>", "Orders recent apps by when you last opened them.", "Optional"],
+        ["<code>PACKAGE_USAGE_STATS</code>", "Orders recent apps by when you last opened them, and counts today&rsquo;s TV foreground time for Kids limits (shared by every profile).", "Optional"],
         ["<code>BIND_NOTIFICATION_LISTENER</code>", "Lets Now Playing see media sessions. It reads media playback only, not your notifications.", "Optional"],
         ["<code>REQUEST_DELETE_PACKAGES</code>", "Lets shangOS ask Android to show its uninstall confirmation. Nothing is removed unless you confirm there.", "When you choose Uninstall" + nx("0.4.5")],
         ["Accessibility service: shangOS power button", "Optional and off until you turn it on in Accessibility. Its only job is to open the TV&rsquo;s own power dialog when you press the power button. It is declared with no access to the screen&rsquo;s content and ignores every event.", "Only if you turn it on" + nx("0.6.4")],

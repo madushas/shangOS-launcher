@@ -363,6 +363,8 @@ final class ProfileSettings {
                                         ui.string(R.string.profile_settings_add_error));
                                 return;
                             }
+                            // An id can be reused after a delete: never inherit its old override.
+                            KidLock.forgetOverride(id);
                             host.profileChanged();
                             if (kid)
                                 overlays.notice(
@@ -454,6 +456,7 @@ final class ProfileSettings {
                                 ui.string(R.string.profile_settings_delete_last_adult));
                         return;
                     }
+                    KidLock.forgetOverride(target.id);
                     if (target.id.equals(activeBefore)) host.recreate();
                     else host.reloadSettingsRow();
                 });

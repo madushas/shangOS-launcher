@@ -295,8 +295,7 @@ final class KidLimitSettings {
     }
 
     private String clockText(int minuteOfDay) {
-        int minute = Math.max(0, Math.min(KidLimits.MINUTES_PER_DAY - 1, minuteOfDay));
-        return ui.string(R.string.kid_limits_clock, minute / 60, minute % 60);
+        return KidLimits.clockText(ui, minuteOfDay);
     }
 
     private String daysText(int mask) {

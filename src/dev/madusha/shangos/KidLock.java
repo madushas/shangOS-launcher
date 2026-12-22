@@ -13,7 +13,6 @@ import android.widget.TextView;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 
 /**
  * Enforces Kids time limits at the launcher level: a full-screen lock over Home when a Kid profile
@@ -45,7 +44,7 @@ final class KidLock {
     static final long TICK_MS = 30_000L;
 
     /** Expiry per profile id on the monotonic clock (process memory only). */
-    private static final HashMap<String, Long> OVERRIDES = new HashMap<>();
+    private static final KidOverrides OVERRIDES = new KidOverrides();
 
     private final Activity activity;
     private final Ui ui;
@@ -76,22 +75,17 @@ final class KidLock {
 
     // ---- override (transient, per profile, process memory only) ----
 
-    static synchronized void grantOverride(String profileId, int minutes, long nowMillis) {
-        if (!Profiles.validId(profileId) || minutes <= 0) return;
-        long current = OVERRIDES.containsKey(profileId) ? OVERRIDES.get(profileId) : 0L;
-        long from = Math.max(nowMillis, current);
-        OVERRIDES.put(profileId, from + minutes * 60000L);
+    static void grantOverride(String profileId, int minutes, long nowMillis) {
+        OVERRIDES.grant(profileId, minutes, nowMillis);
     }
 
-    static synchronized long overrideExpiry(String profileId, long nowMillis) {
-        if (!Profiles.validId(profileId)) return 0;
-        Long expiry = OVERRIDES.get(profileId);
-        if (expiry == null) return 0;
-        if (expiry <= nowMillis) {
-            OVERRIDES.remove(profileId);
-            return 0;
-        }
-        return expiry;
+    static long overrideExpiry(String profileId, long nowMillis) {
+        return OVERRIDES.expiry(profileId, nowMillis);
+    }
+
+    /** Drops an id's override: its profile was deleted, or a new profile reuses the id. */
+    static void forgetOverride(String profileId) {
+        OVERRIDES.forget(profileId);
     }
 
     // ---- state ----
@@ -140,8 +134,14 @@ final class KidLock {
 
     /** Cached foreground millis today, plus the launcher's own foreground time since the read. */
     private long usedToday(long nowUptime) {
-        if (!usageKnown || cachedEpochDay != LocalDate.now().toEpochDay()) return 0;
-        return cachedUsedMillis + Math.max(0L, nowUptime - cachedUptime);
+        if (!usageKnown) return 0;
+        // Same rule as KidLimits.usedTodayMillis: an earlier day resets, a same-day or future
+        // cached reading is kept (a backwards clock must not hand back a fresh allowance).
+        return KidLimits.estimatedUsedMillis(
+                cachedUsedMillis,
+                cachedEpochDay,
+                LocalDate.now().toEpochDay(),
+                nowUptime - cachedUptime);
     }
 
     private KidLimitGate.Decision decision() {
@@ -246,18 +246,26 @@ final class KidLock {
         title.setGravity(Gravity.CENTER);
         column.addView(title);
         TextView left =
-                ui.text(KidLimitGate.text(ui, decision), 20, Theme.WHITE, "sans-serif-medium");
+                ui.text(
+                        bedtime
+                                ? ui.string(
+                                        R.string.kid_lock_bedtime_ends,
+                                        KidLimits.clockText(ui, decision.endsAtMinuteOfDay))
+                                : ui.string(R.string.kid_lock_time_ends),
+                        20,
+                        Theme.WHITE,
+                        "sans-serif-medium");
         left.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(-1, -2);
         leftLp.topMargin = ui.px(14);
         column.addView(left, leftLp);
         TextView body =
                 ui.text(
-                        ui.string(
-                                bedtime
-                                        ? R.string.kid_lock_bedtime_body
-                                        : R.string.kid_lock_time_body,
-                                Profiles.displayName(prefs.currentProfile(), ui)),
+                        bedtime
+                                ? ui.string(
+                                        R.string.kid_lock_bedtime_body,
+                                        Profiles.displayName(prefs.currentProfile(), ui))
+                                : ui.string(R.string.kid_lock_time_body),
                         Metrics.BODY,
                         Theme.white(0xC7),
                         "sans-serif");

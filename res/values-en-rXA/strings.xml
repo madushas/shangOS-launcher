@@ -1111,8 +1111,10 @@
     <string name="kid_limits_day_7">[Süñ]</string>
     <string name="kid_lock_time_title">[Tîmé\'s üp]</string>
     <string name="kid_lock_bedtime_title">[Bédtîmé]</string>
-    <string name="kid_lock_time_body">[%1$s hás üséd tödáý\'s sçrééñ tîmé. Ásk á gröwñ-üp tö üñlöçk, ör çömé báçk tömörröw.]</string>
+    <string name="kid_lock_time_body">[Tödáý\'s sçrééñ tîmé îs üséd üp. Ásk á gröwñ-üp tö üñlöçk.]</string>
+    <string name="kid_lock_time_ends">[Réséts át mîdñîght]</string>
     <string name="kid_lock_bedtime_body">[Ît\'s bédtîmé för %1$s. Ásk á gröwñ-üp tö üñlöçk.]</string>
+    <string name="kid_lock_bedtime_ends">[Bédtîmé éñds át %1$s]</string>
     <string name="kid_lock_unlock">[Üñlöçk wîth á páréñt PÎÑ]</string>
     <string name="kid_lock_no_pin_title">[Ñö páréñt PÎÑ sét]</string>
     <string name="kid_lock_no_pin_body">[Ásk á gröwñ-üp tö sét á PÎÑ îñ Séttîñgs, Sýstém, Pröfîlé fîrst. Wîthöüt öñé, thé löçk çáññöt bé üñlöçkéd.]</string>
