@@ -346,7 +346,7 @@ final class Overlays {
                 });
         LinearLayout.LayoutParams lp =
                 new LinearLayout.LayoutParams(ui.px(BUTTON_W), ui.px(BUTTON_H));
-        lp.rightMargin = ui.px(10);
+        lp.setMarginEnd(ui.px(10));
         row.addView(button, lp);
         return button;
     }
@@ -494,7 +494,7 @@ final class Overlays {
         column.setPadding(ui.px(28), ui.px(26), ui.px(28), ui.px(18));
         panel.addView(column, new FrameLayout.LayoutParams(-1, -2));
         column.addView(ui.text(title, Metrics.TITLE, Color.WHITE, "sans-serif-medium"));
-        TextView body = ui.text(message, Metrics.BODY, Theme.white(0xD9), "sans-serif");
+        TextView body = ui.text(message, Metrics.BODY, Theme.textWhite(0xD9), "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(-1, -2);
         bodyLp.topMargin = ui.px(12);

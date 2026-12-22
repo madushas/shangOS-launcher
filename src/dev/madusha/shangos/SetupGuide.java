@@ -210,7 +210,7 @@ final class SetupGuide {
         TextView title = ui.text(title(step), Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
         title.setSingleLine(true);
         o.addView(title, ui.pos(860, 44, 48, 78));
-        TextView body = ui.text(body(step), Metrics.BODY, Theme.white(0xBF), "sans-serif");
+        TextView body = ui.text(body(step), Metrics.BODY, Theme.textWhite(0xBF), "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         body.setSingleLine(false);
         boolean showCode = step == HOME && !isHome(activity);
@@ -430,14 +430,14 @@ final class SetupGuide {
                 ui.text(
                         ui.string(R.string.setup_qr_caption, HOME_URL.replace("https://", "")),
                         12,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif");
         caption.setGravity(Gravity.CENTER_HORIZONTAL);
         caption.setSingleLine(false);
         caption.setLineSpacing(ui.px(3), 1);
         o.addView(caption, ui.pos(240, 40, 656, 312));
         TextView script =
-                ui.text(ui.string(R.string.setup_qr_script), 12, Theme.white(0x99), "sans-serif");
+                ui.text(ui.string(R.string.setup_qr_script), 12, Theme.textWhite(0x99), "sans-serif");
         script.setGravity(Gravity.CENTER_HORIZONTAL);
         o.addView(script, ui.pos(280, 18, 636, 360));
     }
@@ -449,13 +449,13 @@ final class SetupGuide {
      */
     private void header(FrameLayout o, int current, int count) {
         o.addView(
-                ui.text(activity.getString(R.string.app_name), Metrics.CAPTION, Theme.white(0xCC), "sans-serif-medium"),
+                ui.text(activity.getString(R.string.app_name), Metrics.CAPTION, Theme.textWhite(0xCC), "sans-serif-medium"),
                 ui.pos(200, 18, 50, 30));
         TextView counter =
                 ui.text(
                         ui.string(R.string.setup_header_counter, current + 1, count),
                         Metrics.CAPTION,
-                        Theme.white(0x99),
+                        Theme.textWhite(0x99),
                         "sans-serif-medium");
         counter.setGravity(Gravity.END);
         o.addView(counter, ui.pos(120, 18, 790, 30));

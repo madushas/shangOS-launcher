@@ -8,7 +8,6 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -92,13 +91,13 @@ final class CityPicker {
                     ui.text(R.string.city_title, 22, Color.WHITE, "sans-serif-medium"),
                     ui.pos(472, 30, 24, 24));
             panel.addView(
-                    ui.text(ui.string(R.string.city_hint), 13, Theme.white(0xB3), "sans-serif"),
+                    ui.text(ui.string(R.string.city_hint), 13, Theme.textWhite(0xB3), "sans-serif"),
                     ui.pos(472, 20, 24, 60));
             field.setSingleLine(true);
             field.setHint(R.string.city_search_hint);
-            field.setHintTextColor(Theme.white(0x66));
+            field.setHintTextColor(Theme.textWhite(0x66));
             field.setTextColor(Color.WHITE);
-            field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(17));
+            ui.textSize(field, 17);
             field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(48)});
             field.setPadding(ui.px(16), 0, ui.px(16), 0);
             field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -210,7 +209,7 @@ final class CityPicker {
             for (Places.Place p : shown)
                 overlays.row(list, p.full(), p.same(pinned), () -> pick(p));
             if (status != null) {
-                TextView t = ui.text(status, 14, Theme.white(0x99), "sans-serif");
+                TextView t = ui.text(status, 14, Theme.textWhite(0x99), "sans-serif");
                 t.setGravity(Gravity.CENTER_VERTICAL);
                 t.setPadding(ui.px(18), 0, ui.px(18), 0);
                 t.setSingleLine(true);

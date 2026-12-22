@@ -94,17 +94,20 @@ final class Hero {
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(title, 10, light);
-        view.addView(title, ui.pos(onHome ? 392 : 860, 54, 0, 0));
+        // The boxes follow the text size: a 42-unit title is taller than 54 at Extra large.
+        float titleH = ui.rowHeight(54);
+        view.addView(title, ui.pos(onHome ? 392 : 860, titleH, 0, 0));
         description =
                 ui.text(
                         onHome ? today() : ui.string(R.string.hero_all_apps_description),
                         16,
-                        Theme.ink(light, 0xB3),
+                        Theme.text(light, 0xB3),
                         "sans-serif");
         description.setSingleLine(true);
         description.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(description, 8, light);
-        view.addView(description, ui.pos(onHome ? 392 : 860, 22, 1, 60));
+        view.addView(
+                description, ui.pos(onHome ? 392 : 860, ui.rowHeight(22), 1, titleH + 6));
         key = onHome ? GREETING : "";
         if (onHome) {
             if (!ui.oled()) {

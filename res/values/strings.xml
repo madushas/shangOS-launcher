@@ -642,6 +642,7 @@
     <string name="recent_recently_used">Recently used</string>
     <string name="weather_widget_description">Weather in %1$s: %2$s, %3$s</string>
     <string name="weather_error_description">Weather in %1$s: %2$s</string>
+    <string name="content_progress_description">%1$d percent watched</string>
     <string name="search_title">Search</string>
     <string name="search_loading">Loading…</string>
     <string name="search_no_apps_installed">Nothing to search yet.</string>

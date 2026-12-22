@@ -68,7 +68,7 @@ final class ProfileSwitch {
                 ui.line(
                         ui.string(R.string.profile_switch_subtitle),
                         13,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif"),
                 ui.pos(820, 20, 49, 76));
 
@@ -125,13 +125,13 @@ final class ProfileSwitch {
                 ui.text(
                         ui.string(R.string.profile_switch_body, ui.string(R.string.pin_help)),
                         12.5f,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif");
         body.setSingleLine(false);
         body.setLineSpacing(ui.px(3), 1);
         card.addView(body, ui.pos(300, 196, 20, 48));
         o.addView(
-                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.common_back_to_close, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
 
         final View target = focus;

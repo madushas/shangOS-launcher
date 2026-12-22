@@ -214,7 +214,7 @@ final class DisplaySettings {
         return activity.getString(R.string.display_contrast_about);
     }
 
-    void contrastMenu() {
+    void contrastMenu(String row) {
         overlays.menu(
                 activity.getString(R.string.settings_row_high_contrast_title),
                 labels(CONTRAST_LABELS),
@@ -222,8 +222,14 @@ final class DisplaySettings {
                 choice -> {
                     prefs.setFlag(Prefs.HIGH_CONTRAST, choice == 1);
                     Theme.contrast(choice == 1);
-                    activity.recreate(); // every surface repaints from the new palette
+                    reopen(row);
                 });
+    }
+
+    /** Recreates for a setting that changes every colour or size, back at the same row. */
+    private void reopen(String row) {
+        if (row != null) activity.getIntent().putExtra("reopen_settings_row", row);
+        activity.recreate();
     }
 
     private int textIndex() {
@@ -238,7 +244,7 @@ final class DisplaySettings {
         return activity.getString(R.string.display_text_about);
     }
 
-    void textMenu() {
+    void textMenu(String row) {
         overlays.menu(
                 activity.getString(R.string.settings_row_text_size_title),
                 labels(TEXT_LABELS),
@@ -246,7 +252,7 @@ final class DisplaySettings {
                 choice -> {
                     prefs.setTextSize(TEXT_KEYS[choice]);
                     Metrics.applyTextSize(TEXT_KEYS[choice]);
-                    activity.recreate(); // every label is laid out again at the new scale
+                    reopen(row); // every label is laid out again at the new scale
                 });
     }
 

@@ -56,6 +56,13 @@ final class Metrics {
 
     private static float textFactor = 1f;
 
+    /**
+     * The text scale of the screen being built (system Display size and Text size together; set by
+     * {@link Ui} from {@link #textScale}). Layout classes that are pure but need a text height read
+     * it here, exactly as they already read the tile metrics.
+     */
+    private static float screenScale = 1f;
+
     /** Applies the saved text size: a pure factor, read by {@link #textScale}. */
     static void applyTextSize(String size) {
         textFactor = TEXT_XLARGE.equals(size) ? TEXT_XLARGE_FACTOR
@@ -66,9 +73,23 @@ final class Metrics {
         return textFactor;
     }
 
+    /** Records the screen's full text scale (clamped like {@link #textScale}). */
+    static void screenTextScale(float scale) {
+        screenScale = Math.max(1, Math.min(MAX_TEXT_SCALE_USER, scale));
+    }
+
+    static float screenTextScale() {
+        return screenScale;
+    }
+
+    /** A text height of {@code units} at the screen's full text scale (boxes, not font sizes). */
+    static float textH(float units) {
+        return units * screenScale;
+    }
+
     /** The design-unit height that keeps a row or button readable at the chosen text size. */
     static float rowHeight(float base) {
-        return base * Math.min(textFactor, TEXT_XLARGE_FACTOR);
+        return base * screenScale;
     }
 
     static float tileW = 140, tileH = 79, gap = 40;

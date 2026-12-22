@@ -40,18 +40,18 @@ final class WeatherWidget extends Widget {
 
     WeatherWidget(Context context, WidgetBoard.Host host) {
         super(context, host, WidgetBoard.width("weather"));
-        Glyph pin = new Glyph(context).kind("pin").color(ink(0xB3));
+        Glyph pin = new Glyph(context).kind("pin").color(textInk(0xB3));
         addView(pin, pos(10, 10, PAD, 18));
         city = header(city(), PAD + 15, 15, 150);
-        temp = text("—", 44, ink(0xFF), "sans-serif-light");
+        temp = text("—", 44, textInk(0xFF), "sans-serif-light");
         temp.setLetterSpacing(-.03f);
         addView(temp, pos(140, 50, PAD - 3, 36));
-        glyph = new Glyph(context).kind("partly").color(ink(0xF2));
+        glyph = new Glyph(context).kind("partly").color(textInk(0xF2));
         addView(glyph, pos(34, 34, w - PAD - 34, 14));
-        condition = text("", 12.5f, ink(0xD9), "sans-serif-medium");
+        condition = text("", 12.5f, textInk(0xD9), "sans-serif-medium");
         condition.setGravity(Gravity.END);
         addView(condition, pos(140, 16, w - PAD - 140, 56));
-        range = text("", 12, ink(0x99), "sans-serif");
+        range = text("", 12, textInk(0x99), "sans-serif");
         range.setGravity(Gravity.END);
         addView(range, pos(140, 15, w - PAD - 140, 76));
         divider = new View(context);
@@ -59,7 +59,7 @@ final class WeatherWidget extends Widget {
         addView(divider, pos(w - PAD * 2, 1, PAD, 103));
         slots = new LinearLayout(context);
         addView(slots, pos(w - PAD * 2, 62, PAD, SLOTS_Y));
-        error = text("", 12.5f, ink(0x99), "sans-serif");
+        error = text("", 12.5f, textInk(0x99), "sans-serif");
         error.setGravity(Gravity.CENTER);
         error.setVisibility(GONE);
         addView(error, pos(w - PAD * 2, 16, PAD, 134));
@@ -283,7 +283,7 @@ final class WeatherWidget extends Widget {
                                                             ? ui.string(R.string.weather_today)
                                                             : dayName.format(in.parse(t)))
                                                     : (i == 0 ? ui.string(R.string.weather_now) : t.substring(11, 13));
-                            TextView l = text(label, 11, ink(0x99), "sans-serif-medium");
+                            TextView l = text(label, 11, textInk(0x99), "sans-serif-medium");
                             l.setGravity(Gravity.CENTER);
                             col.addView(
                                     l,
@@ -296,7 +296,7 @@ final class WeatherWidget extends Widget {
                             Glyph g =
                                     new Glyph(getContext())
                                             .kind(Glyph.weather(codes.optInt(i), isDay))
-                                            .color(ink(0xE6));
+                                            .color(textInk(0xE6));
                             LinearLayout.LayoutParams gp =
                                     new LinearLayout.LayoutParams(px(19), px(19));
                             gp.topMargin = px(5);
@@ -315,11 +315,11 @@ final class WeatherWidget extends Widget {
                                                                 .getDouble(i));
                                 SpannableString s = new SpannableString(hi + " " + lo);
                                 s.setSpan(
-                                        new ForegroundColorSpan(ink(0x80)),
+                                        new ForegroundColorSpan(textInk(0x80)),
                                         hi.length() + 1,
                                         s.length(),
                                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                                v = text("", 12, ink(0xF2), "sans-serif-medium");
+                                v = text("", 12, textInk(0xF2), "sans-serif-medium");
                                 v.setText(s);
                             } else
                                 v =
@@ -328,7 +328,7 @@ final class WeatherWidget extends Widget {
                                                         series.getJSONArray("temperature_2m")
                                                                 .getDouble(i)),
                                                 12.5f,
-                                                ink(0xF2),
+                                                textInk(0xF2),
                                                 "sans-serif-medium");
                             v.setGravity(Gravity.CENTER);
                             col.addView(

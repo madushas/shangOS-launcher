@@ -55,7 +55,7 @@ final class FolderPanel {
                 ui.text(
                         ui.plural(R.plurals.common_app_count, count, count),
                         Metrics.CAPTION,
-                        Theme.white(0x99),
+                        Theme.textWhite(0x99),
                         "sans-serif"),
                 ui.pos(600, 20, 49, 76));
         grid =

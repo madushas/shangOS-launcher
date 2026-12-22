@@ -30,6 +30,15 @@ final class A11y {
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
 
+    /**
+     * Hides every child (and its subtree): the parent is one labelled control and its text,
+     * picture and switch are not separate stops.
+     */
+    static void decorateChildren(android.view.ViewGroup group) {
+        if (group == null) return;
+        for (int i = 0; i < group.getChildCount(); i++) hideSubtree(group.getChildAt(i));
+    }
+
     /** A view that is only a drawing surface: not focusable by D-pad or by accessibility. */
     static void notFocusable(View view) {
         if (view == null) return;

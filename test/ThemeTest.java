@@ -1,6 +1,7 @@
 package dev.madusha.shangos;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -137,12 +138,22 @@ public class ThemeTest {
     }
 
     @Test
-    public void highContrastStrengthensFaintTextBordersAndPanels() {
-        int faint = Theme.ink(false, 0x40), edge = Theme.line(false);
+    public void highContrastStrengthensTextAndBordersButNotGraphics() {
+        int track = Theme.ink(false, 0x33), divider = Theme.ink(false, 0x1F);
+        int edge = Theme.line(false);
         try {
             Theme.contrast(true);
             assertTrue(Theme.highContrast());
-            assertTrue((Theme.ink(false, 0x40) >>> 24) >= Theme.CONTRAST_TEXT);
+            // Text and icons are raised to a legible alpha ...
+            assertEquals(0xE6FFFFFF, Theme.text(false, 0x33));
+            assertEquals(0xE6FFFFFF, Theme.textWhite(0x33));
+            assertEquals(0xE6FFFFFF, Theme.text(false, 0x80));
+            // ... but a switch track, progress track, divider or arc keeps its own alpha, so the
+            // white knob and the progress fill stay distinct from it.
+            assertEquals(track, Theme.ink(false, 0x33));
+            assertEquals(divider, Theme.ink(false, 0x1F));
+            assertTrue((Theme.KNOB >>> 24) > (Theme.ink(false, 0x33) >>> 24));
+            // Borders and panels do get stronger.
             assertTrue((Theme.line(false) >>> 24) > (edge >>> 24));
             assertEquals(0xFF, Theme.panel(false) >>> 24);
             assertEquals(0xFF, Theme.panel(true) >>> 24);
@@ -153,9 +164,9 @@ public class ThemeTest {
         } finally {
             Theme.contrast(false);
         }
-        assertEquals(faint, Theme.ink(false, 0x40)); // back to the usual tokens
+        assertEquals(track, Theme.ink(false, 0x33)); // back to the usual tokens
         assertEquals(edge, Theme.line(false));
-        assertTrue(!Theme.highContrast());
+        assertFalse(Theme.highContrast());
     }
 
     @Test

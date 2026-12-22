@@ -9,7 +9,6 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -180,17 +179,17 @@ final class SearchPanel {
                 ui.text(R.string.search_title, Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(300, 44, 48, 22));
-        status = ui.line("", Metrics.CAPTION, Theme.white(0x99), "sans-serif");
+        status = ui.line("", Metrics.CAPTION, Theme.textWhite(0x99), "sans-serif");
         status.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         o.addView(status, ui.pos(360, 24, 960 - 48 - 360, 32));
 
         field = new EditText(activity);
         field.setSingleLine(true);
         field.setHint(R.string.search_title);
-        field.setHintTextColor(Theme.white(0x66));
+        field.setHintTextColor(Theme.textWhite(0x66));
         field.setTextColor(Theme.WHITE);
         field.setContentDescription(ui.string(R.string.search_title));
-        field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(Metrics.HEADING));
+        ui.textSize(field, Metrics.HEADING);
         field.setPadding(ui.px(20), 0, ui.px(20), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -208,7 +207,7 @@ final class SearchPanel {
         });
         o.addView(field, ui.pos(864, 52, 48, 78));
 
-        empty = ui.text("", 16, Theme.white(0x99), "sans-serif");
+        empty = ui.text("", 16, Theme.textWhite(0x99), "sans-serif");
         empty.setVisibility(View.GONE);
         o.addView(empty, ui.pos(864, 28, 48, 160));
 

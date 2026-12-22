@@ -45,10 +45,29 @@ final class Theme {
     /** Pure black for the OLED / Midnight look's wallpaper and screen saver. */
     static final int BLACK = 0xFF000000;
 
-    /** Text and glyph colour with the given alpha: ink on a pale wallpaper, white elsewhere. */
+    /**
+     * A graphic's colour with the given alpha: ink on a pale wallpaper, white elsewhere. Text uses
+     * {@link #text}, which high contrast strengthens; a track, meter, divider or arc keeps its
+     * alpha here so it stays distinct from what it sits beside.
+     */
     static int ink(boolean light, int alpha) {
-        if (highContrast) alpha = Math.max(alpha, CONTRAST_TEXT);
         return (alpha << 24) | ((light ? INK : WHITE) & 0xFFFFFF);
+    }
+
+    /** Text or icon colour: {@link #ink}, raised to a legible alpha in high contrast. */
+    static int text(boolean light, int alpha) {
+        return highContrast ? atLeast(ink(light, alpha), CONTRAST_TEXT) : ink(light, alpha);
+    }
+
+    /** Text on an always-dark panel: {@link #white}, raised in high contrast. */
+    static int textWhite(int alpha) {
+        return highContrast ? atLeast(white(alpha), CONTRAST_TEXT) : white(alpha);
+    }
+
+    /** Secondary text on a focused (white or ink) row: dark ink, raised in high contrast. */
+    static int textOnFocus(boolean light, int alpha) {
+        int color = (alpha << 24) | (focusInk(light) & 0xFFFFFF);
+        return highContrast ? atLeast(color, CONTRAST_TEXT) : color;
     }
 
     /** White or black at alpha (0..255), for text and washes on the always-dark panels. */

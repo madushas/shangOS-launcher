@@ -232,7 +232,9 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
         if ("settings".equals(previous) && !"settings".equals(next)) settings.leave();
         settings.clear();
         page = next;
-        if (!previous.equals(next)) announcePage(next);
+        // A tab keeps focus while it switches pages: its own label (with "selected") is the one
+        // announcement, so don't say the page again. Every other way in announces the page.
+        if (!previous.equals(next) && (chrome == null || !chrome.tabFocused())) announcePage(next);
         hero.reset(page.equals("home"));
         light = daylightSync.pale();
         ui.frost.setEnabled(prefs.glass() && performance.tier() != Hardware.Tier.LIGHT);

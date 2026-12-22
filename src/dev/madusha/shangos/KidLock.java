@@ -268,7 +268,7 @@ final class KidLock {
                                         Profiles.displayName(prefs.currentProfile(), ui))
                                 : ui.string(R.string.kid_lock_time_body),
                         Metrics.BODY,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif");
         body.setGravity(Gravity.CENTER);
         body.setLineSpacing(ui.px(4), 1);

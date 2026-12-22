@@ -371,20 +371,20 @@ final class WatchRail {
                     title,
                     ui.pos(
                             w - 2 * ContentLayout.CARD_PAD,
-                            ContentLayout.CARD_TITLE_H,
+                            ContentLayout.cardTitleH(),
                             ContentLayout.CARD_PAD,
                             ContentLayout.cardTitleY()));
             TextView line =
                     ui.line(
                             item.caption(),
                             ContentLayout.CARD_CAPTION_TEXT,
-                            Theme.white(0xB8),
+                            Theme.textWhite(0xB8),
                             "sans-serif");
             face.addView(
                     line,
                     ui.pos(
                             w - 2 * ContentLayout.CARD_PAD,
-                            ContentLayout.CARD_CAPTION_H,
+                            ContentLayout.cardCaptionH(),
                             ContentLayout.CARD_PAD,
                             ContentLayout.cardCaptionY()));
             if (item.progress >= 0) {
@@ -417,7 +417,8 @@ final class WatchRail {
             cell.setTag(poster);
         }
         ui.focus(cell);
-        cell.setContentDescription(item.title);
+        cell.setContentDescription(describe(item));
+        A11y.decorateChildren(cell); // one card, one stop
         cell.setOnFocusChangeListener(
                 (v, focused) -> focusChanged(item, index, face, rim, cell, focused));
         cell.setOnClickListener(v -> host.open(item, face));
@@ -472,6 +473,20 @@ final class WatchRail {
         feedback.step(index);
         reveal(index);
         host.focused(this, item, index);
+    }
+
+    /** A card's one spoken line: what it is, plus its meta, time left or progress. */
+    private String describe(ContentItem item) {
+        StringBuilder out = new StringBuilder(item.title);
+        if (item.meta != null && !item.meta.isEmpty()) out.append(", ").append(item.meta);
+        if (item.left != null && !item.left.isEmpty()) out.append(", ").append(item.left);
+        if (item.progress >= 0)
+            out.append(", ")
+                    .append(
+                            ui.string(
+                                    R.string.content_progress_description,
+                                    Math.round(item.progress * 100)));
+        return out.toString();
     }
 
     /** Updates the live now-playing progress in place without rebuilding the row. */

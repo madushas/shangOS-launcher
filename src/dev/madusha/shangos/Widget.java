@@ -53,7 +53,7 @@ abstract class Widget extends FrameLayout {
 
     /** A card's title, the same size and weight on every widget. */
     final TextView header(String value, float x, float y, float width) {
-        TextView t = text(value, Metrics.CAPTION, ink(0xCC), "sans-serif-medium");
+        TextView t = text(value, Metrics.CAPTION, textInk(0xCC), "sans-serif-medium");
         addView(t, pos(width, 16, x, y));
         return t;
     }
@@ -126,6 +126,11 @@ abstract class Widget extends FrameLayout {
 
     int ink(int alpha) {
         return Theme.ink(light(), alpha);
+    }
+
+    /** Text colour: {@link #ink}, raised to a legible alpha in high contrast. */
+    int textInk(int alpha) {
+        return Theme.text(light(), alpha);
     }
 
     /**
@@ -221,9 +226,9 @@ abstract class Widget extends FrameLayout {
             addView(disc, pos(36, 36, 12, (tileH - 36) / 2));
             glyph = new Glyph(getContext()).kind(kind);
             addView(glyph, pos(20, 20, 20, (tileH - 20) / 2));
-            name = text(title, 13.5f, ink(0xF2), "sans-serif-medium");
+            name = text(title, 13.5f, textInk(0xF2), "sans-serif-medium");
             addView(name, pos(tileW - 62, 17, 58, tileH / 2 - 17));
-            state = text("", 11.5f, ink(0x99), "sans-serif");
+            state = text("", 11.5f, textInk(0x99), "sans-serif");
             addView(state, pos(tileW - 62, 15, 58, tileH / 2 + 3));
             setPivotX(px(tileW / 2));
             setPivotY(px(tileH / 2));
@@ -248,9 +253,9 @@ abstract class Widget extends FrameLayout {
                                     ? (light() ? Theme.white(0x33) : Theme.black(0x1A))
                                     : (light() ? Theme.black(0x14) : Theme.white(0x24));
             disc.setBackground(oval(discFill));
-            glyph.color(on ? Color.WHITE : focused ? focusInk() : ink(0xE6));
-            name.setTextColor(focused ? focusInk() : ink(0xF2));
-            state.setTextColor(focused ? (focusInk() & 0x00FFFFFF | Theme.black(0xA6)) : ink(0x99));
+            glyph.color(on ? Color.WHITE : focused ? focusInk() : textInk(0xE6));
+            name.setTextColor(focused ? focusInk() : textInk(0xF2));
+            state.setTextColor(focused ? Theme.textOnFocus(light(), 0xA6) : textInk(0x99));
         }
 
         void set(String status, String hero, boolean active) {

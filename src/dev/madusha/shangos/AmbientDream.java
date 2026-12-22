@@ -151,7 +151,7 @@ public class AmbientDream extends DreamService {
         block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
-        date = ui.text("", 24, Theme.white(0xCC), "sans-serif-medium");
+        date = ui.text("", 24, Theme.textWhite(0xCC), "sans-serif-medium");
         time = ui.text("", 112, Theme.white(0xF5), "sans-serif");
         time.setIncludeFontPadding(false);
         time.setFontFeatureSettings("tnum"); // digits of one width: the clock does not jitter

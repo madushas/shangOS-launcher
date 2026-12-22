@@ -251,7 +251,7 @@ final class Chrome {
                 ui.text(
                         titles[index],
                         ChromeLayout.TAB_TEXT,
-                        Theme.white(0xB3),
+                        Theme.textWhite(0xB3),
                         "sans-serif-medium");
         tab.setPadding(ui.px(ChromeLayout.TAB_PAD_X), 0, ui.px(ChromeLayout.TAB_PAD_X), 0);
         tab.setGravity(Gravity.CENTER);
@@ -328,9 +328,7 @@ final class Chrome {
     }
 
     /** Movie night hides the top bar; Menu and the quick button have a safe path back. */
-    boolean topBarHidden() {
-        return movieNight;
-    }
+    boolean topBarHidden() { return movieNight; }
 
     View tab(int index) {
         return tabs.get(index);
@@ -418,9 +416,7 @@ final class Chrome {
     }
 
     /** True while the top-bar profile button is shown (multiple profiles or the current is a Kid). */
-    private boolean profileVisible() {
-        return profile != null && profile.getVisibility() == View.VISIBLE;
-    }
+    boolean profileVisible() { return profile != null && profile.getVisibility() == View.VISIBLE; }
 
     /** The profile list or current name changed: refresh the profile button and chip room. */
     void refreshProfile() {
@@ -528,6 +524,9 @@ final class Chrome {
         for (int i = 0; i < tabs.size(); i++) if (tabs.get(i).hasFocus()) return i;
         return -1;
     }
+
+    /** True while a tab has focus: the tab's own label is the announcement, so don't repeat it. */
+    boolean tabFocused() { return focusedTab() >= 0; }
 
     private int pageTabIndex() {
         String page = host.page();

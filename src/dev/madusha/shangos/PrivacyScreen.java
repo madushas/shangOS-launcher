@@ -233,7 +233,7 @@ final class PrivacyScreen {
                                         ? R.string.privacy_subtitle_network
                                         : R.string.privacy_subtitle_offline_build),
                         13,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif"),
                 ui.pos(820, 20, 49, 80));
         LinearLayout list = column();
@@ -248,7 +248,7 @@ final class PrivacyScreen {
         o.addView(card, ui.pos(352, 360, 560, 122));
         infoTitle = ui.text("", 19, Color.WHITE, "sans-serif-medium");
         card.addView(infoTitle, ui.pos(316, 26, 18, 18));
-        infoBody = paragraph("", 13, Theme.white(0xC7));
+        infoBody = paragraph("", 13, Theme.textWhite(0xC7));
         card.addView(infoBody, ui.pos(316, 300, 18, 56));
 
         rows = new ArrayList<>();
@@ -372,7 +372,7 @@ final class PrivacyScreen {
                                                 R.string.privacy_info_this_build,
                                                 signerSha256()))));
         o.addView(
-                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.common_back_to_close, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
         host.post(() -> rows.get(Math.max(0, Math.min(rows.size() - 1, focusRow))).requestFocus());
     }
@@ -392,11 +392,11 @@ final class PrivacyScreen {
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 24));
         TextView intro =
-                paragraph(ui.string(R.string.privacy_activity_intro), 13, Theme.white(0xC7));
+                paragraph(ui.string(R.string.privacy_activity_intro), 13, Theme.textWhite(0xC7));
         o.addView(intro, ui.pos(864, 72, 48, 68));
         if (entries.isEmpty()) {
             o.addView(
-                    ui.text(R.string.privacy_activity_empty, 16, Theme.white(0xD9), "sans-serif"),
+                    ui.text(R.string.privacy_activity_empty, 16, Theme.textWhite(0xD9), "sans-serif"),
                     ui.pos(400, 24, 48, 180));
         } else {
             int firstColumn = Math.min(15, entries.size());
@@ -416,7 +416,7 @@ final class PrivacyScreen {
                                 + NetReceipt.kindLabel(ui, e.kind)
                                 + " · "
                                 + NetReceipt.outcomeLabel(ui, e.outcome);
-                TextView row = ui.line(label, 13, Theme.white(0xD9), "sans-serif");
+                TextView row = ui.line(label, 13, Theme.textWhite(0xD9), "sans-serif");
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 row.setContentDescription(label);
                 LinearLayout target = i < firstColumn ? left : right;
@@ -437,7 +437,7 @@ final class PrivacyScreen {
                             showNetworkActivity();
                         });
         TextView hint =
-                ui.text(R.string.privacy_back_to_privacy, 12, Theme.white(0x80), "sans-serif");
+                ui.text(R.string.privacy_back_to_privacy, 12, Theme.textWhite(0x80), "sans-serif");
         o.addView(hint, ui.pos(300, 16, 620, 482));
         host.post(
                 () -> {

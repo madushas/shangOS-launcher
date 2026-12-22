@@ -93,30 +93,30 @@ final class ContentHero {
                         ContentLayout.SOURCE_ICON_H,
                         0,
                         ContentLayout.SOURCE_Y));
-        source = ui.line("", Metrics.MICRO, Theme.ink(light, 0xB3), "sans-serif-medium");
+        source = ui.line("", Metrics.MICRO, Theme.text(light, 0xB3), "sans-serif-medium");
         source.setGravity(Gravity.CENTER_VERTICAL);
         ui.shadow(source, 6, light);
         texts.addView(
                 source,
                 ui.pos(
                         ContentLayout.HERO_W - ContentLayout.SOURCE_X,
-                        ContentLayout.SOURCE_H,
+                        ContentLayout.sourceH(),
                         ContentLayout.SOURCE_X,
                         ContentLayout.SOURCE_Y));
-        title = ui.line("", Metrics.DISPLAY, Theme.ink(light, 0xFF), "sans-serif-medium");
+        title = ui.line("", Metrics.DISPLAY, Theme.text(light, 0xFF), "sans-serif-medium");
         title.setLetterSpacing(-.035f);
         title.setTypeface(ui.faceBold());
         ui.shadow(title, 10, light);
         texts.addView(
                 title,
-                ui.pos(ContentLayout.HERO_W, ContentLayout.TITLE_H, 0, ContentLayout.TITLE_Y));
-        meta = ui.line("", Metrics.MICRO, Theme.ink(light, 0xCC), "sans-serif-medium");
+                ui.pos(ContentLayout.HERO_W, ContentLayout.titleH(), 0, ContentLayout.titleY()));
+        meta = ui.line("", Metrics.MICRO, Theme.text(light, 0xCC), "sans-serif-medium");
         ui.shadow(meta, 6, light);
         texts.addView(
                 meta,
-                ui.pos(ContentLayout.HERO_W, ContentLayout.META_H, 0, ContentLayout.META_Y));
+                ui.pos(ContentLayout.HERO_W, ContentLayout.metaH(), 0, ContentLayout.metaY()));
         if (ContentLayout.description()) {
-            description = ui.text("", Metrics.CAPTION, Theme.ink(light, 0xCC), "sans-serif");
+            description = ui.text("", Metrics.CAPTION, Theme.text(light, 0xCC), "sans-serif");
             description.setMaxLines(2);
             description.setEllipsize(android.text.TextUtils.TruncateAt.END);
             description.setLineSpacing(0, 1.15f);
@@ -125,9 +125,9 @@ final class ContentHero {
                     description,
                     ui.pos(
                             ContentLayout.DESC_W,
-                            ContentLayout.DESC_H,
+                            ContentLayout.descH(),
                             0,
-                            ContentLayout.DESC_Y));
+                            ContentLayout.descY()));
         }
         view.addView(texts, ui.pos(ContentLayout.HERO_W, ContentLayout.actionsY(), 0, 0));
         button = ui.line("", Metrics.CAPTION, Theme.primaryInk(light), "sans-serif-medium");
@@ -138,7 +138,7 @@ final class ContentHero {
                     paint(focused);
                     lift(button, focused, 1.07f);
                 });
-        view.addView(button, ui.pos(ContentLayout.BUTTON_W, ContentLayout.BUTTON_H, 0, 0));
+        view.addView(button, ui.pos(ContentLayout.BUTTON_W, ContentLayout.buttonH(), 0, 0));
         prev = transport("previous", R.string.now_playing_previous_track, true);
         next = transport("next", R.string.now_playing_next_track, false);
         view.addView(prev, ui.pos(ContentLayout.TRANSPORT, ContentLayout.TRANSPORT, 0, 0));
@@ -147,15 +147,15 @@ final class ContentHero {
         info.setClipChildren(false);
         track = new View(activity);
         track.setBackground(ui.shape(Theme.ink(light, 0x40), 1.5f));
-        info.addView(track, ui.pos(ContentLayout.TRACK_W, 3, 0, ContentLayout.BUTTON_H / 2f - 1.5f));
+        info.addView(track, ui.pos(ContentLayout.TRACK_W, 3, 0, ContentLayout.buttonH() / 2f - 1.5f));
         fill = new View(activity);
         fill.setBackground(ui.shape(Theme.ink(light, 0xF2), 1.5f));
-        info.addView(fill, ui.pos(ContentLayout.TRACK_W, 3, 0, ContentLayout.BUTTON_H / 2f - 1.5f));
-        left = ui.line("", Metrics.CAPTION, Theme.ink(light, 0xCC), "sans-serif-medium");
+        info.addView(fill, ui.pos(ContentLayout.TRACK_W, 3, 0, ContentLayout.buttonH() / 2f - 1.5f));
+        left = ui.line("", Metrics.CAPTION, Theme.text(light, 0xCC), "sans-serif-medium");
         left.setGravity(Gravity.CENTER_VERTICAL);
         ui.shadow(left, 6, light);
-        info.addView(left, ui.pos(150, ContentLayout.BUTTON_H, ContentLayout.TRACK_W + 12, 0));
-        view.addView(info, ui.pos(250, ContentLayout.BUTTON_H, ContentLayout.BUTTON_W + 16, 0));
+        info.addView(left, ui.pos(150, ContentLayout.buttonH(), ContentLayout.TRACK_W + 12, 0));
+        view.addView(info, ui.pos(250, ContentLayout.buttonH(), ContentLayout.BUTTON_W + 16, 0));
         paint(false);
         backdropBox = ui.oled() ? null : new FrameLayout(activity);
         if (backdropBox != null) {
@@ -182,7 +182,7 @@ final class ContentHero {
                 glyph,
                 ui.pos(gs, gs, (ContentLayout.TRANSPORT - gs) / 2, (ContentLayout.TRANSPORT - gs) / 2));
         disc.setBackground(ui.oval(Theme.restFill(light)));
-        glyph.color(Theme.ink(light, 0xF2));
+        glyph.color(Theme.text(light, 0xF2));
         ui.focus(b);
         b.setContentDescription(ui.string(description));
         b.setPivotX(ui.px(ContentLayout.TRANSPORT / 2f));
@@ -191,7 +191,7 @@ final class ContentHero {
                 (v, focused) -> {
                     disc.setBackground(
                             ui.oval(focused ? Theme.focusFill(light) : Theme.restFill(light)));
-                    glyph.color(focused ? Theme.focusInk(light) : Theme.ink(light, 0xF2));
+                    glyph.color(focused ? Theme.focusInk(light) : Theme.text(light, 0xF2));
                     lift(b, focused, 1.12f);
                 });
         b.setOnClickListener(
@@ -424,7 +424,7 @@ final class ContentHero {
         boolean showNext = ContentHeroState.showNext(expanded, nowPlaying, item.canNext);
         prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
-        float ty = y + (ContentLayout.BUTTON_H - ContentLayout.TRANSPORT) / 2f;
+        float ty = y + (ContentLayout.buttonH() - ContentLayout.TRANSPORT) / 2f;
         float px = ContentLayout.BUTTON_W + ContentLayout.TRANSPORT_GAP;
         move(prev, px, ty);
         if (showPrev) px += ContentLayout.TRANSPORT + ContentLayout.TRANSPORT_GAP;
@@ -458,7 +458,7 @@ final class ContentHero {
         button.setBackground(
                 ui.shape(
                         focused ? Theme.focusFill(light) : Theme.primaryFill(light),
-                        ContentLayout.BUTTON_H / 2f));
+                        ContentLayout.buttonH() / 2f));
         button.setTextColor(focused ? Theme.focusInk(light) : Theme.primaryInk(light));
     }
 

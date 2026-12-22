@@ -281,14 +281,17 @@ final class AppTile extends FrameLayout {
             if (!down) host.drop();
             return true;
         }
-        int step =
+        // In a mirrored grid the left key moves to the next item, so the step follows the layout.
+        int horizontal =
                 key == KeyEvent.KEYCODE_DPAD_LEFT
                         ? -1
-                        : key == KeyEvent.KEYCODE_DPAD_RIGHT
-                                ? 1
-                                : key == KeyEvent.KEYCODE_DPAD_UP
-                                        ? -spec.columns
-                                        : key == KeyEvent.KEYCODE_DPAD_DOWN ? spec.columns : 0;
+                        : key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
+        int step =
+                horizontal != 0
+                        ? Direction.logical(horizontal, ui.rtl())
+                        : key == KeyEvent.KEYCODE_DPAD_UP
+                                ? -spec.columns
+                                : key == KeyEvent.KEYCODE_DPAD_DOWN ? spec.columns : 0;
         if (step == 0) return false;
         if (down && (e.getRepeatCount() == 0 || e.getRepeatCount() % 3 == 0)) host.nudge(step);
         return true;
@@ -351,9 +354,15 @@ final class AppTile extends FrameLayout {
             host.above(l[0] + getWidth() / 2f);
             return true;
         }
+        // One logical step per horizontal key press (mirrored in RTL), then the grid's bounds.
+        int horizontalStep =
+                keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                        ? Direction.logical(
+                                keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, ui.rtl())
+                        : 0;
         int next = -1;
-        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && index % spec.columns > 0) next = index - 1;
-        if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+        if (horizontalStep < 0 && index % spec.columns > 0) next = index - 1;
+        if (horizontalStep > 0
                 && index % spec.columns < spec.columns - 1
                 && index + 1 < host.count()) next = index + 1;
         int rows = GridJump.rowsFor(e.getRepeatCount());

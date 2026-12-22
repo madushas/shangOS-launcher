@@ -101,11 +101,11 @@ final class WallpaperPicker {
         name.setShadowLayer(ui.px(10), 0, ui.px(1), Theme.black(0x66));
         o.addView(name, ui.pos(700, 44, 48, 318));
         TextView credit =
-                ui.text(Wallpaper.author(ui, saved), 14, Theme.white(0xCC), "sans-serif");
+                ui.text(Wallpaper.author(ui, saved), 14, Theme.textWhite(0xCC), "sans-serif");
         credit.setShadowLayer(ui.px(6), 0, ui.px(1), Theme.black(0x66));
         o.addView(credit, ui.pos(700, 22, 49, 362));
         TextView hint =
-                ui.text(R.string.wallpaper_picker_hint, 12, Theme.white(0x80), "sans-serif");
+                ui.text(R.string.wallpaper_picker_hint, 12, Theme.textWhite(0x80), "sans-serif");
         o.addView(hint, ui.pos(600, 18, 49, 392));
         android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(context);
         scroller.setHorizontalScrollBarEnabled(false);
@@ -177,13 +177,13 @@ final class WallpaperPicker {
         LinearLayout browseContent = new LinearLayout(context);
         browseContent.setOrientation(LinearLayout.VERTICAL);
         browseContent.setGravity(android.view.Gravity.CENTER);
-        TextView browseIcon = ui.text("＋", 16, Theme.white(0xEE), "sans-serif-medium");
+        TextView browseIcon = ui.text("＋", 16, Theme.textWhite(0xEE), "sans-serif-medium");
         browseIcon.setGravity(android.view.Gravity.CENTER);
         TextView browseLabel =
                 ui.text(
                         R.string.wallpaper_picker_browse,
                         11,
-                        Theme.white(0xCC),
+                        Theme.textWhite(0xCC),
                         "sans-serif-medium");
         browseLabel.setGravity(android.view.Gravity.CENTER);
         browseContent.addView(browseIcon);

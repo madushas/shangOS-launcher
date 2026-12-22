@@ -101,12 +101,19 @@ public class MetricsTest {
             float big = Metrics.textScale(2f, 4f);
             assertEquals(Metrics.MAX_TEXT_SCALE * Metrics.TEXT_XLARGE_FACTOR, big, 1e-4f);
             assertTrue(big <= Metrics.MAX_TEXT_SCALE_USER);
-            assertEquals(40 * Metrics.TEXT_XLARGE_FACTOR, Metrics.rowHeight(40), 1e-4f);
+            // Boxes follow the whole screen scale (system Display size and Text size), not just
+            // the user factor.
+            Metrics.screenTextScale(big);
+            assertEquals(40 * big, Metrics.rowHeight(40), 1e-4f);
+            assertEquals(40 * big, Metrics.textH(40), 1e-4f);
+            Metrics.screenTextScale(99f);
+            assertEquals(Metrics.MAX_TEXT_SCALE_USER, Metrics.screenTextScale(), 0f);
             assertEquals(1f, Metrics.textScale(0f, 2f), 0f);
             Metrics.applyTextSize("unknown");
             assertEquals(1f, Metrics.textFactor(), 0f);
         } finally {
             Metrics.applyTextSize(Metrics.TEXT_NORMAL);
+            Metrics.screenTextScale(1f);
         }
     }
 

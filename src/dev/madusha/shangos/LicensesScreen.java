@@ -47,7 +47,7 @@ final class LicensesScreen {
                 ui.line(
                         R.string.licences_subtitle,
                         13,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif"),
                 ui.pos(860, 20, 49, 80));
         LinearLayout list = new LinearLayout(activity);
@@ -59,7 +59,7 @@ final class LicensesScreen {
         o.addView(card, ui.pos(352, 360, 560, 122));
         infoTitle = ui.text("", 19, Color.WHITE, "sans-serif-medium");
         card.addView(infoTitle, ui.pos(316, 26, 18, 18));
-        infoBody = ui.text("", 13, Theme.white(0xC7), "sans-serif");
+        infoBody = ui.text("", 13, Theme.textWhite(0xC7), "sans-serif");
         infoBody.setSingleLine(false);
         infoBody.setLineSpacing(ui.px(4), 1);
         card.addView(infoBody, ui.pos(316, 290, 18, 56));
@@ -85,7 +85,7 @@ final class LicensesScreen {
                             });
         }
         o.addView(
-                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.common_back_to_close, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
         host.post(() -> rows[Math.max(0, Math.min(rows.length - 1, focusRow))].requestFocus());
     }
@@ -113,13 +113,13 @@ final class LicensesScreen {
         scroll.setClipToPadding(false);
         scroll.setContentDescription(
                 ui.string(R.string.licences_scroll_description, ui.string(credit.name)));
-        TextView text = ui.text(read(credit.text), 12, Theme.white(0xD9), "sans-serif");
+        TextView text = ui.text(read(credit.text), 12, Theme.textWhite(0xD9), "sans-serif");
         text.setSingleLine(false);
         text.setLineSpacing(ui.px(3), 1);
         scroll.addView(text);
         o.addView(scroll, ui.pos(864, 392, 48, 84));
         o.addView(
-                ui.text(R.string.licences_scroll_hint, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.licences_scroll_hint, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(500, 16, 49, 500));
         host.post(scroll::requestFocus);
     }

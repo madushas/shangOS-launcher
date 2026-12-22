@@ -47,6 +47,7 @@ final class ProfileButton extends FrameLayout {
         glyph.setGravity(Gravity.CENTER);
         glyph.setSingleLine(true);
         addView(glyph, new FrameLayout.LayoutParams(-1, -1));
+        A11y.decorative(glyph); // the button's description already names the profile
         update();
         setOnFocusChangeListener((v, focused) -> paint());
         setOnClickListener(

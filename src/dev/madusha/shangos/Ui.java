@@ -61,6 +61,8 @@ final class Ui implements Words {
         this.look = look == null ? LookPreset.ORIGINAL : look;
         this.textScale =
                 Metrics.textScale(unit, context.getResources().getDisplayMetrics().density);
+        // The pure layout classes (ContentLayout, Overlays heights, ...) read this one number.
+        Metrics.screenTextScale(textScale);
     }
 
     /** The look changed in Settings: glass colours follow on the next background/repaint. */
@@ -80,7 +82,11 @@ final class Ui implements Words {
         return Math.round(units * unit);
     }
 
-    /** Right-to-left layout (a debug pseudo-RTL locale; release ships LTR languages only). */
+    /**
+     * Right-to-left layout: follows the TV's own RTL locale in any build, or the debug-only
+     * pseudo-RTL check ({@code ar-XB}). No Arabic translation ships yet, so text falls back to
+     * English while the layout mirrors.
+     */
     boolean rtl() {
         return context.getResources().getConfiguration().getLayoutDirection()
                 == android.view.View.LAYOUT_DIRECTION_RTL;
@@ -282,12 +288,35 @@ final class Ui implements Words {
         };
     }
 
+    /** Pixels for text of {@code units}: the one type-scale conversion (never {@link #px}). */
+    int textPx(float units) {
+        return Metrics.textPx(units, unit, textScale);
+    }
+
+    /** Sets a view's text size from the one type scale (design units, not raw pixels). */
+    void textSize(TextView t, float units) {
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx(units));
+    }
+
+    /**
+     * How tall text of {@code units} really is, back in design units (it includes the minimum
+     * pixel floor). A box sized to this holds the line at any Text size without extra slack.
+     */
+    float textUnits(float units) {
+        return textPx(units) / unit;
+    }
+
+    /** A text box height that holds text at the screen's full scale without clipping. */
+    float rowHeight(float units) {
+        return Metrics.rowHeight(units);
+    }
+
     /** Text of {@code size} design units (see the type scale in {@link Metrics}). */
     TextView text(String value, float size, int color, String family) {
         TextView t = new TextView(context);
         t.setText(value);
         t.setTextColor(color);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Metrics.textPx(size, unit, textScale));
+        textSize(t, size);
         t.setTypeface(face(family));
         t.setIncludeFontPadding(false);
         return t;

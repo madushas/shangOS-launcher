@@ -643,6 +643,7 @@
     <string name="recent_recently_used">[Réçéñtlý üséd]</string>
     <string name="weather_widget_description">[Wéáthér îñ %1$s: %2$s, %3$s]</string>
     <string name="weather_error_description">[Wéáthér îñ %1$s: %2$s]</string>
+    <string name="content_progress_description">[%1$d pérçéñt wátçhéd]</string>
     <string name="search_title">[Séárçh]</string>
     <string name="search_loading">[Löádîñg…]</string>
     <string name="search_no_apps_installed">[Ñöthîñg tö séárçh ýét.]</string>

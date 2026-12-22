@@ -66,12 +66,12 @@ final class NowPlayingWidget extends Widget {
         artImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.addView(artImage, new LayoutParams(-1, -1));
         float tw = w - TX - PAD;
-        source = text("", 10.5f, ink(0x8C), "sans-serif-medium");
+        source = text("", 10.5f, textInk(0x8C), "sans-serif-medium");
         source.setLetterSpacing(.08f);
         addView(source, pos(tw, 14, TX, 22));
-        title = text("", 17, ink(0xFF), "sans-serif-medium");
+        title = text("", 17, textInk(0xFF), "sans-serif-medium");
         addView(title, pos(tw, 22, TX, 40));
-        artist = text("", 13, ink(0xB3), "sans-serif");
+        artist = text("", 13, textInk(0xB3), "sans-serif");
         addView(artist, pos(tw, 17, TX, 66));
         track = new View(context);
         track.setBackground(round(ink(0x26), 1.5f));
@@ -80,9 +80,9 @@ final class NowPlayingWidget extends Widget {
         fill.setBackground(round(ink(0xD9), 1.5f));
         fill.setPivotX(0);
         addView(fill, pos(tw, 3, TX, 96));
-        elapsed = text("", 10.5f, ink(0x80), "sans-serif");
+        elapsed = text("", 10.5f, textInk(0x80), "sans-serif");
         addView(elapsed, pos(60, 13, TX, 104));
-        remaining = text("", 10.5f, ink(0x80), "sans-serif");
+        remaining = text("", 10.5f, textInk(0x80), "sans-serif");
         remaining.setGravity(Gravity.END);
         addView(remaining, pos(60, 13, w - PAD - 60, 104));
         prev =
@@ -175,7 +175,7 @@ final class NowPlayingWidget extends Widget {
                 1.14f,
                 f -> {
                     disc.setBackground(oval(f ? focusFill() : restFill()));
-                    g.color(f ? focusInk() : ink(0xF2));
+                    g.color(f ? focusInk() : textInk(0xF2));
                 },
                 () -> hero(),
                 action);
@@ -189,7 +189,7 @@ final class NowPlayingWidget extends Widget {
 
     /** A rounded text button; hero overrides the Home title while it is focused (app shortcuts). */
     private TextView pill(String label, int index, String[] hero, Runnable action) {
-        TextView p = text(label, 12.5f, ink(0xF2), "sans-serif-medium");
+        TextView p = text(label, 12.5f, textInk(0xF2), "sans-serif-medium");
         p.setContentDescription(label);
         p.setGravity(Gravity.CENTER);
         p.setPadding(px(16), 0, px(16), 0);
@@ -199,7 +199,7 @@ final class NowPlayingWidget extends Widget {
                 1.08f,
                 f -> {
                     p.setBackground(round(f ? focusFill() : restFill(), 16));
-                    p.setTextColor(f ? focusInk() : ink(0xF2));
+                    p.setTextColor(f ? focusInk() : textInk(0xF2));
                 },
                 () -> hero != null ? hero : hero(),
                 action);

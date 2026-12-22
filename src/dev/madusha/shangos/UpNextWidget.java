@@ -44,7 +44,7 @@ final class UpNextWidget extends Widget {
                 text(
                         ui.string(R.string.content_heading_empty_rail),
                         13,
-                        ink(0x99),
+                        textInk(0x99),
                         "sans-serif");
         empty.setGravity(Gravity.CENTER);
         empty.setVisibility(GONE);
@@ -214,13 +214,13 @@ final class UpNextWidget extends Widget {
         face.setBackground(bg);
         cell.addView(face, pos(cardW, cardH, 0, 0));
         if (item.allow) {
-            Glyph g = new Glyph(c).kind("tv").color(ink(0xD9));
+            Glyph g = new Glyph(c).kind("tv").color(textInk(0xD9));
             face.addView(g, pos(30, 30, (cardW - 30) / 2, cardH / 2 - 24));
             TextView t =
                     text(
                             ui.string(R.string.content_watch_next_allow),
                             12,
-                            ink(0xD9),
+                            textInk(0xD9),
                             "sans-serif-medium");
             t.setGravity(Gravity.CENTER);
             face.addView(t, pos(cardW, 16, 0, cardH / 2 + 12));
@@ -256,14 +256,19 @@ final class UpNextWidget extends Widget {
         rim.setStroke(px(1.2f), Theme.white(0xF0));
         rim.setAlpha(0);
         face.setForeground(rim);
-        TextView title = text(item.title, 13, ink(0xF2), "sans-serif-medium");
+        TextView title = text(item.title, 13, textInk(0xF2), "sans-serif-medium");
         cell.addView(title, pos(cardW, 17, 1, cardH + 9));
-        TextView line = text(item.line == null ? "" : item.line, 11.5f, ink(0x99), "sans-serif");
+        TextView line = text(item.line == null ? "" : item.line, 11.5f, textInk(0x99), "sans-serif");
         cell.addView(line, pos(cardW, 15, 1, cardH + 28));
         face.setPivotX(px(cardW / 2));
         face.setPivotY(px(cardH / 2));
         ui.focus(cell);
-        cell.setContentDescription(item.title);
+        // The title and the line under it are part of the card's one description.
+        cell.setContentDescription(
+                item.line == null || item.line.isEmpty()
+                        ? item.title
+                        : item.title + ", " + item.line);
+        A11y.decorateChildren(cell);
         cell.setOnFocusChangeListener(
                 (v, f) -> {
                     face.animate().cancel();

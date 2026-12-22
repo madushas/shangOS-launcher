@@ -87,20 +87,27 @@ final class PinPad extends FrameLayout {
         heading.setLetterSpacing(-.02f);
         addView(heading, ui.pos(864, 42, 48, 22));
         addView(
-                ui.line(subtitle, 14, Theme.white(0xC7), "sans-serif"),
+                ui.line(subtitle, 14, Theme.textWhite(0xC7), "sans-serif"),
                 ui.pos(864, 22, 49, 70));
 
         dots = ui.text("", 24, Theme.WHITE, "sans-serif-medium");
         dots.setGravity(Gravity.CENTER);
-        addView(dots, ui.pos(600, 30, 180, 102));
-        length = ui.text("", 12, Theme.white(0x80), "sans-serif");
+        // The dots are the tallest line: size each box to its real text height (never below its
+        // old box) and stack them, so the grid below keeps its place at every Text size.
+        float dotsH = Math.max(30, ui.textUnits(24) + 2);
+        float lengthY = 102 + dotsH;
+        float lengthH = Math.max(16, ui.textUnits(12) + 2);
+        addView(dots, ui.pos(600, dotsH, 180, 102));
+        length = ui.text("", 12, Theme.textWhite(0x80), "sans-serif");
         length.setGravity(Gravity.CENTER);
-        addView(length, ui.pos(600, 16, 180, 134));
-        status = ui.text("", 14, Theme.white(0xC7), "sans-serif");
+        addView(length, ui.pos(600, lengthH, 180, lengthY));
+        status = ui.text("", 14, Theme.textWhite(0xC7), "sans-serif");
         status.setGravity(Gravity.CENTER);
         status.setSingleLine(true);
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        addView(status, ui.pos(760, 22, 100, 156));
+        float statusY = Math.max(156, lengthY + lengthH + 2);
+        float statusH = Math.max(22, ui.textUnits(14) + 2);
+        addView(status, ui.pos(760, statusH, 100, statusY));
 
         grid = new LinearLayout(context);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -149,7 +156,7 @@ final class PinPad extends FrameLayout {
         actions.addView(ok, new LinearLayout.LayoutParams(ui.px(160), -1));
         ok.setOnClickListener(v -> submit());
 
-        TextView help = ui.text(R.string.pin_help, 12, Theme.white(0x80), "sans-serif");
+        TextView help = ui.text(R.string.pin_help, 12, Theme.textWhite(0x80), "sans-serif");
         help.setSingleLine(false);
         help.setMaxLines(3);
         help.setLineSpacing(ui.px(3), 1);
@@ -301,7 +308,7 @@ final class PinPad extends FrameLayout {
 
     private void setMessage(String message, boolean error) {
         status.setText(message);
-        status.setTextColor(error ? Theme.WARNING : Theme.white(0xC7));
+        status.setTextColor(error ? Theme.WARNING : Theme.textWhite(0xC7));
         status.setContentDescription(message);
     }
 

@@ -277,7 +277,7 @@ final class SettingsPages {
                 SettingsRow.value(
                         HIGH_CONTRAST,
                         display::contrastLabel,
-                        display::contrastMenu,
+                        () -> display.contrastMenu(HIGH_CONTRAST),
                         () ->
                                 new SettingsRow.Preview(
                                         0,
@@ -287,7 +287,7 @@ final class SettingsPages {
                 SettingsRow.value(
                         TEXT_SIZE,
                         display::textLabel,
-                        display::textMenu,
+                        () -> display.textMenu(TEXT_SIZE),
                         () ->
                                 new SettingsRow.Preview(
                                         0,

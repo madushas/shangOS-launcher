@@ -83,7 +83,7 @@ final class QuickPanel {
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(500, 44, 48, 32));
         o.addView(
-                ui.line(ui.stringName(QuickActions.SUBTITLE), 13, Theme.white(0xC7), "sans-serif"),
+                ui.line(ui.stringName(QuickActions.SUBTITLE), 13, Theme.textWhite(0xC7), "sans-serif"),
                 ui.pos(820, 20, 49, 80));
 
         LinearLayout list = new LinearLayout(activity);
@@ -95,7 +95,7 @@ final class QuickPanel {
         o.addView(card, ui.pos(352, 360, 560, 122));
         infoTitle = ui.text("", 19, Theme.WHITE, "sans-serif-medium");
         card.addView(infoTitle, ui.pos(316, 26, 18, 18));
-        infoBody = ui.text("", 13, Theme.white(0xC7), "sans-serif");
+        infoBody = ui.text("", 13, Theme.textWhite(0xC7), "sans-serif");
         infoBody.setLineSpacing(ui.px(4), 1);
         infoBody.setSingleLine(false);
         card.addView(infoBody, ui.pos(316, 300, 18, 56));
@@ -117,7 +117,7 @@ final class QuickPanel {
             info(ui.stringName(actions.get(0).labelKey), ui.stringName(actions.get(0).detailKey));
         }
         o.addView(
-                ui.text(R.string.common_back_to_close, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.common_back_to_close, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(300, 16, 49, 500));
         final View target = first;
         final FrameLayout opened = o;

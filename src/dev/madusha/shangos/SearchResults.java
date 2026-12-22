@@ -294,7 +294,7 @@ final class SearchResults {
             label.setSingleLine(true);
             label.setEllipsize(TextUtils.TruncateAt.END);
             addView(label, ui.pos(-1, 22, 68, 7));
-            detail = ui.line("", 13, Theme.white(0xB3), "sans-serif");
+            detail = ui.line("", 13, Theme.textWhite(0xB3), "sans-serif");
             detail.setSingleLine(true);
             detail.setEllipsize(TextUtils.TruncateAt.END);
             addView(detail, ui.pos(-1, 18, 68, 29));
@@ -341,19 +341,20 @@ final class SearchResults {
                 setFocusable(false);
                 icon.setVisibility(GONE);
                 label.setText(next.header);
-                label.setTextColor(Theme.white(0x99));
-                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(Metrics.CAPTION));
+                label.setTextColor(Theme.textWhite(0x99));
+                ui.textSize(label, Metrics.CAPTION);
                 label.setTranslationY(ui.px(10));
                 detail.setVisibility(GONE);
                 setBackground(null);
                 label.setAccessibilityHeading(true);
                 setContentDescription(next.header);
+                A11y.decorateChildren(this);
                 return;
             }
             ui.focus(this);
             SearchIndex.Hit hit = next.hit;
             icon.setVisibility(VISIBLE);
-            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(17));
+            ui.textSize(label, 17);
             label.setText(hit.label);
             label.setTranslationY(0);
             detail.setText(hit.detail);
@@ -361,6 +362,7 @@ final class SearchResults {
             bindIcon(hit);
             paint(isFocused());
             setContentDescription(hit.detail.isEmpty() ? hit.label : hit.label + ", " + hit.detail);
+            A11y.decorateChildren(this);
         }
 
         private void bindIcon(SearchIndex.Hit hit) {
@@ -387,7 +389,7 @@ final class SearchResults {
             setBackground(focused ? ui.shape(Theme.focusFill(false), Metrics.CONTROL) : null);
             label.setTextColor(focused ? Theme.focusInk(false) : Theme.WHITE);
             detail.setTextColor(focused ? Theme.detail(true, false) : Theme.detail(false, false));
-            glyph.color(focused ? Theme.focusInk(false) : Theme.white(0xCC));
+            glyph.color(focused ? Theme.focusInk(false) : Theme.textWhite(0xCC));
         }
     }
 }

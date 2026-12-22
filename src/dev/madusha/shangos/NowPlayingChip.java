@@ -109,12 +109,14 @@ final class NowPlayingChip extends LinearLayout {
         title = ui.line("", ChromeLayout.CHIP_TEXT, Theme.ink(false, 0xF2), "sans-serif-medium");
         title.setGravity(Gravity.CENTER_VERTICAL);
         main.addView(title, new LinearLayout.LayoutParams(-2, -1));
+        A11y.decorative(title);
         play = new Glyph(context).kind("play");
         LinearLayout.LayoutParams playLp =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.CHIP_GLYPH), ui.px(ChromeLayout.CHIP_GLYPH));
         playLp.setMarginStart(ui.px(ChromeLayout.CHIP_GAP));
         main.addView(play, playLp);
+        A11y.decorative(play); // the chip's description says what OK does
         ui.focus(main);
         main.setOnClickListener(v -> {
             host.click();

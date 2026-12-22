@@ -29,6 +29,15 @@ final class ContentLayout {
 
     static final float CARD_TITLE_H = 16, CARD_CAPTION_H = 13, CARD_BAR_H = 3;
 
+    /** The overlay text heights at the screen's text scale (the bar itself stays a hairline). */
+    static float cardTitleH() {
+        return Metrics.textH(CARD_TITLE_H);
+    }
+
+    static float cardCaptionH() {
+        return Metrics.textH(CARD_CAPTION_H);
+    }
+
     /** Space above Home's tiles inside their window, and between the two rows. */
     static final float APPS_PAD = 8, ROW_GAP = 8;
 
@@ -45,10 +54,49 @@ final class ContentLayout {
     static final float SOURCE_Y = 0, SOURCE_H = 18, SOURCE_ICON_W = 32, SOURCE_ICON_H = 18;
 
     static final float SOURCE_X = 40;
+
+    /**
+     * The hero text lines, in design units at text scale 1: source row, title, meta, description.
+     * The methods below grow them with the screen's full text scale, so a Larger or Extra large
+     * label is never clipped and the action row moves down with them.
+     */
     static final float TITLE_Y = 18, TITLE_H = 38;
+
     static final float META_Y = 57, META_H = 14;
     static final float DESC_Y = 75, DESC_H = 32;
     static final float HERO_W = 480, DESC_W = 360, BUTTON_H = 32, BUTTON_W = 112;
+
+    static float sourceH() {
+        return Metrics.textH(SOURCE_H);
+    }
+
+    static float titleY() {
+        return sourceH();
+    }
+
+    static float titleH() {
+        return Metrics.textH(TITLE_H);
+    }
+
+    static float metaY() {
+        return titleY() + titleH() + 1;
+    }
+
+    static float metaH() {
+        return Metrics.textH(META_H);
+    }
+
+    static float descY() {
+        return metaY() + metaH() + 4;
+    }
+
+    static float descH() {
+        return Metrics.textH(DESC_H);
+    }
+
+    static float buttonH() {
+        return Metrics.textH(BUTTON_H);
+    }
 
     /** The source app badge's radius, transport buttons and the narrow progress bar. */
     static final float SOURCE_RADIUS = 4, TRACK_W = 84, TRANSPORT = 30, TRANSPORT_GAP = 6;
@@ -114,22 +162,25 @@ final class ContentLayout {
     }
 
     static float cardCaptionY() {
-        return cardBarY() - 3 - CARD_CAPTION_H;
+        return cardBarY() - 3 - cardCaptionH();
     }
 
     static float cardTitleY() {
-        return cardCaptionY() - 2 - CARD_TITLE_H;
+        return cardCaptionY() - 2 - cardTitleH();
     }
 
-    /** True when the layout is tall enough to show the programme's description. */
+    /**
+     * True when the layout is tall enough to show the programme's description. Enlarged text also
+     * leaves it out: with it the action row would climb into the chrome.
+     */
     static boolean description() {
-        return Metrics.tileH < 90;
+        return Metrics.tileH < 90 && Metrics.screenTextScale() <= 1.0001f;
     }
 
     /** Where the action row starts when there is a description line; compact when there is not. */
     static float actionsY(boolean withDescription) {
-        if (withDescription && description()) return DESC_Y + DESC_H + 4;
-        return META_Y + META_H + 6;
+        if (withDescription && description()) return descY() + descH() + 4;
+        return metaY() + metaH() + 6;
     }
 
     /** The tallest action row (keeps the page geometry fixed across items). */
@@ -141,12 +192,12 @@ final class ContentLayout {
      * Height of the title band alone: source row, title and meta, with no actions or description.
      */
     static float compactHeroH() {
-        return META_Y + META_H;
+        return metaY() + metaH();
     }
 
     /** The hero's full height in the expanded or compact title-band state. */
     static float heroH(boolean expanded) {
-        return expanded ? actionsY(true) + BUTTON_H : compactHeroH();
+        return expanded ? actionsY(true) + buttonH() : compactHeroH();
     }
 
     static float heroH() {
@@ -220,7 +271,8 @@ final class ContentLayout {
     }
 
     static float heroY(boolean allBelow) {
-        return appsLabelY(allBelow) - HERO_GAP - heroH();
+        // Never into the chrome: at a large text size the hero may lean into its gap instead.
+        return Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH());
     }
 
     /** Height of one card row inside its window (title, gap and cards). */

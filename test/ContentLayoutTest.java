@@ -13,6 +13,25 @@ public class ContentLayoutTest {
     @After
     public void restore() {
         Metrics.apply(Metrics.COMFORTABLE);
+        Metrics.screenTextScale(1f);
+    }
+
+    @Test
+    public void heroTextGrowsWithTheTextScaleAndStaysBelowTheChrome() {
+        Metrics.apply(Metrics.COMFORTABLE);
+        Metrics.screenTextScale(1f);
+        assertEquals(ContentLayout.META_Y, ContentLayout.metaY(), 0f);
+        assertEquals(ContentLayout.DESC_Y, ContentLayout.descY(), 0f);
+        assertEquals(ContentLayout.actionsY(), ContentLayout.descY() + ContentLayout.DESC_H + 4, 0f);
+        for (float scale : new float[] {1.12f, 1.25f, 1.4375f}) {
+            Metrics.screenTextScale(scale);
+            assertEquals(ContentLayout.TITLE_H * scale, ContentLayout.titleH(), 1e-3f);
+            assertEquals(ContentLayout.DESC_H * scale, ContentLayout.descH(), 1e-3f);
+            // Enlarged text leaves the description out instead of reaching into the chrome.
+            assertFalse("scale " + scale, ContentLayout.description());
+            for (boolean below : new boolean[] {false, true})
+                assertTrue("scale " + scale, ContentLayout.heroY(below) >= ContentLayout.HERO_TOP_MIN);
+        }
     }
 
     @Test

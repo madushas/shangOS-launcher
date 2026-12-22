@@ -1110,6 +1110,8 @@ final class StringTable {
                 return R.string.weather_widget_description;
             case "weather_error_description":
                 return R.string.weather_error_description;
+            case "content_progress_description":
+                return R.string.content_progress_description;
             case "search_title":
                 return R.string.search_title;
             case "search_loading":
