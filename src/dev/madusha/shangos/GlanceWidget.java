@@ -55,15 +55,15 @@ final class GlanceWidget extends Widget {
         int inner = Math.round(w) - 2 * PAD;
         header(ui.string(R.string.glance_title), PAD, 14, inner);
         addView(label(ui.string(R.string.glance_label_network)), pos(inner, 14, PAD, 42));
-        network = text("", Metrics.BODY, ink(0xFF), "sans-serif-medium");
+        network = text("", Metrics.BODY, textInk(0xFF), "sans-serif-medium");
         addView(network, pos(inner, 20, PAD, 56));
         addView(label(ui.string(R.string.glance_label_storage)), pos(inner, 14, PAD, 88));
-        storage = text("", Metrics.CAPTION, ink(0xD9), "sans-serif");
+        storage = text("", Metrics.CAPTION, textInk(0xD9), "sans-serif");
         addView(storage, pos(inner, 16, PAD, 102));
         storageBar = new Bar(context);
         addView(storageBar, pos(inner, 5, PAD, 122));
         addView(label(ui.string(R.string.glance_label_memory)), pos(inner, 14, PAD, 134));
-        memory = text("", Metrics.CAPTION, ink(0xD9), "sans-serif");
+        memory = text("", Metrics.CAPTION, textInk(0xD9), "sans-serif");
         addView(memory, pos(inner, 16, PAD, 148));
         memoryBar = new Bar(context);
         addView(memoryBar, pos(inner, 5, PAD, 168));
@@ -72,7 +72,7 @@ final class GlanceWidget extends Widget {
 
     private TextView label(String value) {
         TextView t =
-                text(value.toUpperCase(Locale.ROOT), Metrics.MICRO, ink(0x8C), "sans-serif-medium");
+                text(value.toUpperCase(Locale.ROOT), Metrics.MICRO, textInk(0x8C), "sans-serif-medium");
         t.setLetterSpacing(.06f);
         return t;
     }

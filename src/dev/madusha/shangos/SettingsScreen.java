@@ -330,7 +330,7 @@ final class SettingsScreen {
                                     ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL)
                                     : current ? ui.shape(mark, Metrics.CONTROL) : null);
                     name.setTextColor(
-                            f ? Theme.focusInk(pale) : ink(current ? 0xFF : 0xB3));
+                            f ? Theme.focusInk(pale) : Theme.text(pale, current ? 0xFF : 0xB3));
                 });
         // A focus change alone never switches sections: when a page is opened or rebuilt the
         // system may focus the first rail item before the wanted row is focused, and that must

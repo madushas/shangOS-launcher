@@ -40,16 +40,16 @@ final class SunMoonWidget extends Widget {
         header(ui.string(R.string.widget_title_sunmoon), PAD, 14, w - 2 * PAD);
         arc = new Arc(context);
         addView(arc, pos(w - 2 * PAD, 58, PAD, 36));
-        sunrise = text("", Metrics.CAPTION, ink(0xB3), "sans-serif");
+        sunrise = text("", Metrics.CAPTION, textInk(0xB3), "sans-serif");
         addView(sunrise, pos((w - 2 * PAD) / 2, 16, PAD, 100));
-        sunset = text("", Metrics.CAPTION, ink(0xB3), "sans-serif");
+        sunset = text("", Metrics.CAPTION, textInk(0xB3), "sans-serif");
         sunset.setGravity(android.view.Gravity.END);
         addView(sunset, pos((w - 2 * PAD) / 2, 16, w / 2, 100));
         moon = new MoonDisc(context);
         addView(moon, pos(40, 40, PAD, 124));
-        phase = text("", Metrics.BODY, ink(0xFF), "sans-serif-medium");
+        phase = text("", Metrics.BODY, textInk(0xFF), "sans-serif-medium");
         addView(phase, pos(w - 2 * PAD - 52, 20, PAD + 52, 126));
-        lit = text("", Metrics.CAPTION, ink(0x99), "sans-serif");
+        lit = text("", Metrics.CAPTION, textInk(0x99), "sans-serif");
         addView(lit, pos(w - 2 * PAD - 52, 16, PAD + 52, 146));
         update();
     }
