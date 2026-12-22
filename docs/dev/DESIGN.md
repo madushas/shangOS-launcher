@@ -30,6 +30,10 @@ The look of the app, in one page. Every colour is a token in `Theme`, every corn
 
 `safeInsets` reports the extra margin around the base in design units; the base keeps its own `Metrics.SAFE` and `Metrics.INSET` margins inside it. `isWide`/`isNarrow` say whether there is an actual band in pixels (a sub-pixel design band does not count). Density does not move the geometry (the unit comes from the display's pixels, not dp), it only feeds `Metrics.textScale`. A non-positive display size falls back by aspect, so the stage is always finite, centred and at least the base.
 
+`Ui` carries the stage (unit and base offset) and every screen keeps its 960 x 540 base coordinates: the page layer is placed at the base rect (`Ui.stageParams`), the tab bar and capsule margins take the base offset, and an overlay scrim covers the whole display while its contents are padded into the base. Fixed-540 consumers (`Metrics.SCREEN_H`, `SAFE`, `INSET`, `ALL_APPS_PEEK_Y`, `ContentLayout`, `WidgetBoard`, `AllApps`, `SettingsScreen`, setup and the dialogs) therefore need no per-class maths: on 16:9 the offset is zero and nothing moves, and on any other aspect they are translated, never clipped. The wallpaper, shade and movie veil stay full-bleed behind the base.
+
+The debug preview (Settings, Appearance, Preview size; debug builds only) offers Real screen, 1080p, 4K, 21:9 (2560 x 1080) and 4:3 (1440 x 1080). A resolution preview follows the real display's aspect; an aspect preview fixes both sides, so it is contained onto the real screen and shown with its bands (letterbox for 21:9, pillarbox for 4:3). `StageMath.fit` is that contained, centred placement (pure, `StageMathTest`).
+
 ## Tokens
 | Token | Value | Use |
 |---|---|---|

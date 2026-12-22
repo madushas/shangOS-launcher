@@ -72,7 +72,7 @@ public final class MainActivity extends Activity {
         Ui ui =
                 new Ui(
                         this,
-                        Screen.width(this) / 960f,
+                        Screen.stage(this),
                         new Frost(prefs::glassStrength),
                         LookPreset.from(prefs.look()));
         sonic = new SonicFeedback(this);
@@ -271,7 +271,7 @@ public final class MainActivity extends Activity {
                 repo,
                 powerMenu,
                 lifecycle);
-        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(content, ui.stageParams());
         chrome.addTo(root);
         chrome.paint();
         Screen.show(this, root);

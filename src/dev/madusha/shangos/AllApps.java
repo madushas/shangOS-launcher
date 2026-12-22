@@ -84,7 +84,9 @@ final class AllApps {
         this.level = level;
         this.openSearch = openSearch;
         stage = new FrameLayout(activity);
-        stage.setClipChildren(false);
+        // The second panel is 540 tall from PEEK_Y, so it reaches past the base; clip at the base
+        // edge (the screen edge on 16:9) so its closing fade never draws into a 4:3 letterbox.
+        stage.setClipChildren(true);
         home = new FrameLayout(activity);
         home.setClipChildren(false);
         panel = new FrameLayout(activity);

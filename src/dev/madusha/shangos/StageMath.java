@@ -169,6 +169,41 @@ final class StageMath {
         }
     }
 
+    /**
+     * Where a {@code contentW x contentH} picture is drawn inside a {@code displayW x displayH}
+     * one: contained (never cropped, the smaller axis decides) and centred. The debug preview uses
+     * it to show a 21:9 or 4:3 stage on a 16:9 screen; a non-positive content size falls back to
+     * 1:1 at the origin, so the result is always finite and non-negative.
+     */
+    static final class Fit {
+        final float scale;
+        final int left, top, width, height;
+
+        Fit(float scale, int left, int top, int width, int height) {
+            this.scale = scale;
+            this.left = left;
+            this.top = top;
+            this.width = width;
+            this.height = height;
+        }
+
+        @Override
+        public String toString() {
+            return "Fit(" + scale + ", " + left + ", " + top + ", " + width + "x" + height + ")";
+        }
+    }
+
+    /** See {@link Fit}: a contained, centred placement of one rect inside another. */
+    static Fit fit(int contentW, int contentH, int displayW, int displayH) {
+        if (contentW <= 0 || contentH <= 0)
+            return new Fit(1f, 0, 0, Math.max(0, contentW), Math.max(0, contentH));
+        float s = Math.min(displayW / (float) contentW, displayH / (float) contentH);
+        if (!(s > 0) || Float.isInfinite(s)) s = 1f;
+        int w = Math.max(0, Math.round(contentW * s));
+        int h = Math.max(0, Math.round(contentH * s));
+        return new Fit(s, Math.max(0, (displayW - w) / 2), Math.max(0, (displayH - h) / 2), w, h);
+    }
+
     /** The stage for a display, with no density information. */
     static Stage compute(int widthPx, int heightPx) {
         return compute(widthPx, heightPx, 1f);
@@ -200,22 +235,49 @@ final class StageMath {
         return new Stage(w, h, saneDensity(density), s, stageW, stageH, left, top);
     }
 
+    /** The debug preview widths (Settings, Appearance, Preview size): real, 1080p, 4K, 21:9, 4:3. */
+    static final int PREVIEW_REAL = 0, PREVIEW_1080 = 1920, PREVIEW_4K = 3840,
+            PREVIEW_21_9 = 2560, PREVIEW_4_3 = 1440;
+
+    /**
+     * The fixed height of a debug preview width: 1080 for the aspect previews (21:9, 4:3), 0 for
+     * the real screen and the resolution previews (1080p, 4K), which follow the real display's
+     * aspect. One rule, shared by {@link Screen}, the Settings menu and {@link #preview}.
+     */
+    static int previewHeight(int previewWidthPx) {
+        return previewWidthPx == PREVIEW_21_9 || previewWidthPx == PREVIEW_4_3 ? 1080 : 0;
+    }
+
+    /**
+     * The height a preview display has: its fixed aspect height, else the real display's aspect
+     * ({@code previewWidthPx / realWidthPx}); 0 when there is nothing to derive it from.
+     */
+    static int previewHeight(int previewWidthPx, int realWidthPx, int realHeightPx) {
+        if (previewWidthPx <= 0) return Math.max(0, realHeightPx);
+        int fixed = previewHeight(previewWidthPx);
+        if (fixed > 0) return fixed;
+        if (realWidthPx <= 0) return 0;
+        return Math.max(0, Math.round(realHeightPx * (previewWidthPx / (float) realWidthPx)));
+    }
+
     /** The stage for a debug preview: the real display pretending to be {@code previewWidthPx}. */
     static Stage preview(int previewWidthPx, int realWidthPx, int realHeightPx) {
         return preview(previewWidthPx, realWidthPx, realHeightPx, 1f);
     }
 
     /**
-     * As {@link #preview(int, int, int)} with a density. The pretend height follows the real
-     * display's aspect, exactly as {@link Screen#height} computes it; a preview or real width that
-     * is not positive falls back to the real display.
+     * As {@link #preview(int, int, int)} with a density: {@link #previewHeight(int, int, int)}
+     * gives the pretend height, the same rule {@link Screen#height} uses. A preview width that is
+     * not positive falls back to the real display.
      */
     static Stage preview(
             int previewWidthPx, int realWidthPx, int realHeightPx, float density) {
         if (previewWidthPx <= 0 || realWidthPx <= 0)
             return compute(realWidthPx, realHeightPx, density);
-        int h = Math.round(realHeightPx * (previewWidthPx / (float) realWidthPx));
-        return compute(previewWidthPx, h, density);
+        return compute(
+                previewWidthPx,
+                previewHeight(previewWidthPx, realWidthPx, realHeightPx),
+                density);
     }
 
     /** A density for stored use: non-positive, NaN and infinite all read as 1. */

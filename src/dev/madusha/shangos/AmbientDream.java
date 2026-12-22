@@ -102,7 +102,12 @@ public class AmbientDream extends DreamService {
         int width = getResources().getDisplayMetrics().widthPixels;
         Prefs prefs = Prefs.of(this, Ui.words(this));
         LookPreset look = LookPreset.from(prefs.look());
-        Ui ui = new Ui(this, width / 960f, look); // 960 design units across, as everywhere
+        Ui ui =
+                new Ui(
+                        this,
+                        StageMath.compute(
+                                width, getResources().getDisplayMetrics().heightPixels),
+                        look);
         root = new FrameLayout(this);
         root.setBackgroundColor(Theme.BLACK);
 
@@ -167,7 +172,9 @@ public class AmbientDream extends DreamService {
     private FrameLayout.LayoutParams cornerParams(int gravity, Ui ui) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, gravity);
         int side = ui.px(64), edge = ui.px(52);
-        lp.setMargins(side, edge, side, edge);
+        // Inside the centred base stage, so a 4:3 or ultra-wide display keeps the clock on screen.
+        int left = side + ui.baseLeftPx, top = edge + ui.baseTopPx;
+        lp.setMargins(left, top, left, top);
         return lp;
     }
 

@@ -23,9 +23,20 @@ final class DisplaySettings {
         R.string.display_names_on_focus, R.string.display_names_always
     };
     private static final int[] PREVIEW_LABELS = {
-        R.string.display_preview_real, R.string.display_preview_1080, R.string.display_preview_4k
+        R.string.display_preview_real,
+        R.string.display_preview_1080,
+        R.string.display_preview_4k,
+        R.string.display_preview_21_9,
+        R.string.display_preview_4_3
     };
-    private static final int[] PREVIEW_WIDTHS = {0, 1920, 3840};
+    // Prefs stores the width; StageMath.previewHeight is the one rule for the pretend height.
+    private static final int[] PREVIEW_WIDTHS = {
+        StageMath.PREVIEW_REAL,
+        StageMath.PREVIEW_1080,
+        StageMath.PREVIEW_4K,
+        StageMath.PREVIEW_21_9,
+        StageMath.PREVIEW_4_3
+    };
 
     private final Activity activity;
     private final Prefs prefs;
@@ -182,11 +193,14 @@ final class DisplaySettings {
                 });
     }
 
-    String previewLabel() {
+    private int previewIndex() {
         for (int i = 0; i < PREVIEW_WIDTHS.length; i++)
-            if (PREVIEW_WIDTHS[i] == prefs.previewWidth())
-                return activity.getString(PREVIEW_LABELS[i]);
-        return activity.getString(PREVIEW_LABELS[0]);
+            if (PREVIEW_WIDTHS[i] == prefs.previewWidth()) return i;
+        return 0;
+    }
+
+    String previewLabel() {
+        return activity.getString(PREVIEW_LABELS[previewIndex()]);
     }
 
     String previewAbout() {
@@ -197,7 +211,7 @@ final class DisplaySettings {
         overlays.menu(
                 activity.getString(R.string.display_preview_size_title),
                 labels(PREVIEW_LABELS),
-                java.util.Arrays.binarySearch(PREVIEW_WIDTHS, prefs.previewWidth()),
+                previewIndex(),
                 choice -> {
                     prefs.setPreviewWidth(PREVIEW_WIDTHS[choice]);
                     activity.recreate();

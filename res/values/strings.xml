@@ -518,6 +518,8 @@
     <string name="display_preview_real">Real screen</string>
     <string name="display_preview_1080">1080p</string>
     <string name="display_preview_4k">4K</string>
+    <string name="display_preview_21_9">21:9</string>
+    <string name="display_preview_4_3">4:3</string>
     <string name="display_style_about">%1$s Both keep your apps; the widgets belong to Widgets first.</string>
     <string name="home_style_widgets">Widgets first</string>
     <string name="home_style_content">Content first</string>
@@ -533,7 +535,7 @@
     <string name="display_home_about">What Home shows under the greeting: your widgets with one row of apps (the usual Home), or two rows of apps and no widgets. Every app is on the Apps tab (or below Home) either way. Not used while All apps is below Home.</string>
     <string name="display_names_about">Names under the app tiles. On focus shows the name of the selected app only; Always shows every name, softly, so you can read them from the couch.</string>
     <string name="display_preview_size_title">Preview size</string>
-    <string name="display_preview_about">Debug builds only: lays the launcher out at 1080p or 4K and scales it down to this screen, to see how a bigger TV would draw it.</string>
+    <string name="display_preview_about">Debug builds only: lays the launcher out at 1080p, 4K, 21:9 or 4:3 and fits it onto this screen, to see how another TV would draw it.</string>
     <string name="screensaver_name">shangOS Ambient</string>
     <string name="screensaver_value_not_set">Not set</string>
     <string name="screensaver_guidance">Your wallpaper, dimmed and drifting slowly, with a large clock that changes corner every few minutes. Many TVs only let you choose a screen saver from a computer: run ./shangos.sh ambient, or see %1$s (Screen saver).</string>

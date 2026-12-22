@@ -519,6 +519,8 @@
     <string name="display_preview_real">[Réál sçrééñ]</string>
     <string name="display_preview_1080">[1080p]</string>
     <string name="display_preview_4k">[4K]</string>
+    <string name="display_preview_21_9">[21:9]</string>
+    <string name="display_preview_4_3">[4:3]</string>
     <string name="display_style_about">[%1$s Böth kéép ýöür ápps; thé wîdgéts bélöñg tö Wîdgéts fîrst.]</string>
     <string name="home_style_widgets">[Wîdgéts fîrst]</string>
     <string name="home_style_content">[Çöñtéñt fîrst]</string>
@@ -534,7 +536,7 @@
     <string name="display_home_about">[Whát Hömé shöws üñdér thé gréétîñg: ýöür wîdgéts wîth öñé röw öf ápps (thé üsüál Hömé), ör twö röws öf ápps áñd ñö wîdgéts. Évérý ápp îs öñ thé Ápps táb (ör bélöw Hömé) éîthér wáý. Ñöt üséd whîlé Áll ápps îs bélöw Hömé.]</string>
     <string name="display_names_about">[Ñámés üñdér thé ápp tîlés. Öñ föçüs shöws thé ñámé öf thé séléçtéd ápp öñlý; Álwáýs shöws évérý ñámé, söftlý, sö ýöü çáñ réád thém fröm thé çöüçh.]</string>
     <string name="display_preview_size_title">[Prévîéw sîzé]</string>
-    <string name="display_preview_about">[Débüg büîlds öñlý: láýs thé láüñçhér öüt át 1080p ör 4K áñd sçálés ît döwñ tö thîs sçrééñ, tö séé höw á bîggér TV wöüld dráw ît.]</string>
+    <string name="display_preview_about">[Débüg büîlds öñlý: láýs thé láüñçhér öüt át 1080p, 4K, 21:9 ör 4:3 áñd fîts ît öñtö thîs sçrééñ, tö séé höw áñöthér TV wöüld dráw ît.]</string>
     <string name="screensaver_name">[sháñgÖS Ámbîéñt]</string>
     <string name="screensaver_value_not_set">[Ñöt sét]</string>
     <string name="screensaver_guidance">[Ýöür wállpápér, dîmméd áñd drîftîñg slöwlý, wîth á lárgé çlöçk thát çháñgés çörñér évérý féw mîñütés. Máñý TVs öñlý lét ýöü çhöösé á sçrééñ sávér fröm á çömpütér: rüñ ./sháñgös.sh ámbîéñt, ör séé %1$s (Sçrééñ sávér).]</string>
