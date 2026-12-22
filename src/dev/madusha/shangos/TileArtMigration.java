@@ -22,6 +22,26 @@ import java.nio.file.StandardCopyOption;
 final class TileArtMigration {
     private TileArtMigration() {}
 
+    /**
+     * Deletes one profile's art directory under the shared {@link AssetGate}, after any running
+     * restore. Canonical containment keeps it inside the tile-art root; a failure is ignored so a
+     * later create/reuse or prune can retry.
+     */
+    static void delete(Context app, String profile, long expectedEpoch) {
+        if (app == null || !Profiles.validId(profile)) return;
+        if (!AssetGate.enterShared(expectedEpoch)) AssetGate.enterSharedFresh();
+        try {
+            File root = new File(app.getFilesDir(), TileArtFiles.DIR);
+            File dir = TileArtFiles.profileDir(root, profile);
+            if (dir == null || !dir.isDirectory() || !TileArtFiles.isInside(root, dir)) return;
+            RestoreTxn.deleteTree(dir);
+        } catch (RuntimeException e) {
+            Dbg.d("tile_art", "profile delete failed: " + e.getClass().getSimpleName());
+        } finally {
+            AssetGate.exitShared();
+        }
+    }
+
     @WorkerThread
     static void migrate(Context app, String profile) {
         if (app == null) return;

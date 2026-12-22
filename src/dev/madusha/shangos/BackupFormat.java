@@ -614,16 +614,16 @@ final class BackupFormat {
 
     /**
      * The profile that owns tile art restored from a v1 archive: the backup's active profile when
-     * it is valid, else the profile that is active now (legacy backups without profiles). A
-     * backup's flat {@code tile_art/<hash>.img} entries are applied to this one profile only.
+     * it is valid, else {@code fallback} (the legacy-art owner, usually an adult). A backup's flat
+     * {@code tile_art/<hash>.img} entries are applied to this one profile only.
      */
-    static String tileOwner(Map<String, Object> settings, String currentActive) {
+    static String tileOwner(Map<String, Object> settings, String fallback) {
         if (settings != null) {
             Object active = settings.get(ProfileKeys.ACTIVE_PROFILE);
             if (active instanceof String && Profiles.validId((String) active))
                 return (String) active;
         }
-        return Profiles.validId(currentActive) ? currentActive : Profiles.DEFAULT_ID;
+        return Profiles.validId(fallback) ? fallback : Profiles.DEFAULT_ID;
     }
 
     // ---- archive IO lives in BackupArchive; these keep the format's package API ----

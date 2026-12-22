@@ -17,6 +17,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
@@ -343,12 +344,14 @@ final class BackupIo {
             }
             long rawBytes = photo == null ? 0 : photo.length;
             File tileRoot = new File(base, TileArtFiles.DIR);
+            String activeProfile = prefs.activeProfile();
+            String legacyOwner = Profiles.legacyArtOwner(prefs.profiles(), activeProfile);
             // The v1 archive keeps flat tile_art/<hash>.img entries. A backup carries the active
             // profile's pictures; switch profile and back up again for another profile's art.
             if (!expected.isEmpty() && tileRoot.isDirectory()
                     && TileArtFiles.isInside(base, tileRoot)) {
                 for (String name : expected) {
-                    File file = TileArtBackup.fileFor(tileRoot, prefs.activeProfile(), name);
+                    File file = TileArtBackup.fileFor(tileRoot, activeProfile, legacyOwner, name);
                     if (file == null || !file.isFile()) continue;
                     File parent = file.getParentFile();
                     if (parent == null || !TileArtFiles.isInside(parent, file))
@@ -438,7 +441,15 @@ final class BackupIo {
             if (!TileArtFiles.isInside(base, stage)) throw new IOException("unsafe stage");
             if (archive.photo != null)
                 writeStaged(new File(stage, BackupFormat.PHOTO), archive.photo);
-            String tileProfile = BackupFormat.tileOwner(settings, prefs.activeProfile());
+            String tileProfile =
+                    BackupFormat.tileOwner(
+                            settings,
+                            Profiles.legacyArtOwner(prefs.profiles(), prefs.activeProfile()));
+            Object registryText = settings.get(ProfileKeys.PROFILES);
+            if (registryText instanceof String)
+                tileProfile =
+                        Profiles.activeId(
+                                Profiles.parse(Ui.words(ui), (String) registryText), tileProfile);
             if (!archive.tileArt.isEmpty()) {
                 File stagedTiles = new File(stage, TileArtFiles.DIR);
                 if (!stagedTiles.mkdirs() && !stagedTiles.isDirectory())
@@ -543,8 +554,20 @@ final class BackupIo {
             AssetGate.bumpExclusive();
             invalidateArt();
             try {
+                HashSet<String> live = new HashSet<>();
+                Object savedRegistry = staged.settings.get(ProfileKeys.PROFILES);
+                List<Profiles.Profile> registry =
+                        savedRegistry instanceof String
+                                ? Profiles.parse(Ui.words(ui), (String) savedRegistry)
+                                : prefs.profiles();
+                for (Profiles.Profile p : registry) if (p != null) live.add(p.id);
+                // The restore target stays even if a malformed/legacy registry disagrees; every
+                // other directory must belong to a live profile or it is dropped.
+                live.add(staged.tileProfile);
+                String legacyOwner =
+                        Profiles.legacyArtOwner(registry, prefs.activeProfile());
                 TileArtBackup.mergeIntoStage(
-                        base, staged.dir, staged.tileProfile, prefs.activeProfile());
+                        base, staged.dir, staged.tileProfile, legacyOwner, live);
             } catch (IOException e) {
                 Dbg.d("backup", "tile merge failed: " + e.getClass().getSimpleName());
                 return ui.getString(R.string.backup_io_unchanged);

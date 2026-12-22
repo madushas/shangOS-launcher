@@ -79,7 +79,8 @@ final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host, Kid
         if (focus != null) focus.clearFocus();
         session.stop();
         prefs.setActiveProfile(profileId);
-        TileArtStore.activate(profileId);
+        TileArtStore.activate(
+                profileId, Profiles.legacyArtOwner(prefs.profiles(), profileId));
         activity.recreate();
     }
 

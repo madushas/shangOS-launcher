@@ -66,19 +66,21 @@ final class TileArtStore {
      */
     private static volatile String PROFILE = Profiles.DEFAULT_ID;
 
+    /**
+     * The profile that inherits 0.9.x shared tile art. Usually an adult even when a Kid is active,
+     * so upgrading in Kids mode does not hand an adult's pictures to the Kid.
+     */
+    private static volatile String LEGACY_OWNER = Profiles.DEFAULT_ID;
+
     private static final Set<String> PRESENT = new HashSet<>();
     private static final Set<String> ABSENT = new HashSet<>();
     private static final Set<String> BROKEN = new HashSet<>();
     private static final Map<String, Integer> VERSIONS = new HashMap<>();
     private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
 
-    private static String keyOf(String profile, String pkg) {
-        return profile + "/" + pkg;
-    }
+    private static String keyOf(String profile, String pkg) { return profile + "/" + pkg; }
 
-    private static String key(String pkg) {
-        return keyOf(PROFILE, pkg);
-    }
+    private static String key(String pkg) { return keyOf(PROFILE, pkg); }
 
     /**
      * Sets the profile whose art is shown. On a change every in-flight decode/import generation is
@@ -87,8 +89,22 @@ final class TileArtStore {
      * default "me" profile.
      */
     static void activate(String profileId) {
+        activate(profileId, profileId);
+    }
+
+    /**
+     * Sets the profile whose art is shown and the profile that inherits 0.9.x shared files (an
+     * adult, see {@link Profiles#legacyArtOwner}). On a profile change every in-flight
+     * decode/import generation is bumped and the presence index and bitmap cache are dropped, so
+     * no bitmap, presence answer or pending request from the previous profile can reach the new
+     * one. Null/invalid ids fall back to the default "me" profile.
+     */
+    static void activate(String profileId, String legacyOwnerId) {
         String id = Profiles.validId(profileId) ? profileId : Profiles.DEFAULT_ID;
+        String legacyOwner =
+                Profiles.validId(legacyOwnerId) ? legacyOwnerId : id;
         synchronized (LOCK) {
+            LEGACY_OWNER = legacyOwner;
             if (id.equals(PROFILE)) return;
             HashSet<String> keys = new HashSet<>();
             keys.addAll(VERSIONS.keySet());
@@ -148,20 +164,22 @@ final class TileArtStore {
         if (pkgs.isEmpty()) return;
         final Context app = context.getApplicationContext();
         final String profile = PROFILE;
+        final String legacyOwner = LEGACY_OWNER;
         final long expectedEpoch = AssetGate.snapshot();
         try {
-            IO.execute(() -> warmNow(app, profile, pkgs, expectedEpoch));
+            IO.execute(() -> warmNow(app, profile, legacyOwner, pkgs, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "warm failed: " + e.getClass().getSimpleName());
         }
     }
 
     @WorkerThread
-    private static void warmNow(Context app, String profile, List<String> pkgs, long expectedEpoch) {
+    private static void warmNow(
+            Context app, String profile, String legacyOwner, List<String> pkgs, long expectedEpoch) {
         // A restore ran first: wait for it and read the restored files (presence only).
         if (!AssetGate.enterShared(expectedEpoch)) AssetGate.enterSharedFresh();
         try {
-            TileArtMigration.migrate(app, profile);
+            TileArtMigration.migrate(app, legacyOwner);
             File dir = dirFor(app, profile);
             HashMap<String, Boolean> exists = new HashMap<>();
             for (String pkg : pkgs) {
@@ -325,6 +343,7 @@ final class TileArtStore {
         }
         final Context app = context.getApplicationContext();
         final String profile = PROFILE;
+        final String legacyOwner = LEGACY_OWNER;
         final String pkgKey = keyOf(profile, pkg);
         final long expectedEpoch = AssetGate.snapshot();
         final int expected;
@@ -336,7 +355,7 @@ final class TileArtStore {
         try {
             IO.execute(() -> {
                 boolean ok;
-                try { ok = importNow(app, profile, pkg, pkgKey, uri, expected, expectedEpoch); }
+                try { ok = importNow(app, profile, legacyOwner, pkg, pkgKey, uri, expected, expectedEpoch); }
                 catch (RuntimeException | OutOfMemoryError e) {
                     Dbg.d("tile_art", "import failed: " + e.getClass().getSimpleName());
                     ok = false;
@@ -353,6 +372,7 @@ final class TileArtStore {
     private static boolean importNow(
             Context app,
             String profile,
+            String legacyOwner,
             String pkg,
             String pkgKey,
             Uri uri,
@@ -360,7 +380,7 @@ final class TileArtStore {
             long expectedEpoch) {
         if (!AssetGate.enterShared(expectedEpoch)) return false;
         try {
-            TileArtMigration.migrate(app, profile);
+            TileArtMigration.migrate(app, legacyOwner);
             return importNowLocked(app, profile, pkg, pkgKey, uri, expected);
         } finally {
             AssetGate.exitShared();
@@ -516,6 +536,26 @@ final class TileArtStore {
     }
 
     /**
+     * Deletes one profile's stored tile art off the main thread, for a deleted profile or an id
+     * about to be reused. Memory entries for that profile are dropped first; the delete runs on the
+     * tile-art queue under {@link AssetGate} and is confined to {@code tile_art/<id>}, so other
+     * profiles are never touched. A failure leaves the directory for a later retry.
+     */
+    static void forgetProfile(Context context, String id) {
+        if (context == null || !Profiles.validId(id)) return;
+        final Context app = context.getApplicationContext();
+        final long expectedEpoch = AssetGate.snapshot();
+        // Drop every in-memory entry (and supersede in-flight work) before the directory goes, so
+        // a reused id can never read the old profile's cached bitmap.
+        invalidateAll();
+        try {
+            IO.execute(() -> TileArtMigration.delete(app, id, expectedEpoch));
+        } catch (RuntimeException e) {
+            Dbg.d("tile_art", "profile delete failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    /**
      * Deletes stored art and cache entries for packages that are not in {@code installed}. A null
      * or empty installed collection is treated as non-authoritative and changes nothing. Runs off
      * the main thread.
@@ -527,9 +567,10 @@ final class TileArtStore {
         if (keep.isEmpty()) return;
         final Context app = context.getApplicationContext();
         final String profile = PROFILE;
+        final String legacyOwner = LEGACY_OWNER;
         final long expectedEpoch = AssetGate.snapshot();
         try {
-            IO.execute(() -> pruneNow(app, profile, keep, expectedEpoch));
+            IO.execute(() -> pruneNow(app, profile, legacyOwner, keep, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "prune failed: " + e.getClass().getSimpleName());
         }
@@ -537,10 +578,10 @@ final class TileArtStore {
 
     @WorkerThread
     private static void pruneNow(
-            Context app, String profile, Set<String> keep, long expectedEpoch) {
+            Context app, String profile, String legacyOwner, Set<String> keep, long expectedEpoch) {
         if (!AssetGate.enterShared(expectedEpoch)) return;
         try {
-            TileArtMigration.migrate(app, profile);
+            TileArtMigration.migrate(app, legacyOwner);
             File root = new File(app.getFilesDir(), TileArtFiles.DIR);
             HashSet<String> keepNames = new HashSet<>();
             for (String pkg : keep) {
@@ -610,11 +651,6 @@ final class TileArtStore {
         } finally {
             AssetGate.exitShared();
         }
-    }
-
-    /** Frees custom art bitmaps under memory pressure, keeping the byte-bounded cache honest. */
-    static void trim(int level) {
-        TileArtImage.trim(level);
     }
 
     private static File dirFor(Context app, String profile) {

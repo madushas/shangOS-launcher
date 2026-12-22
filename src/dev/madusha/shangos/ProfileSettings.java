@@ -355,6 +355,8 @@ final class ProfileSettings {
                                         ui.string(R.string.profile_settings_add_error));
                                 return;
                             }
+                            // An id can be reused after a delete: never inherit its old tile art.
+                            TileArtStore.forgetProfile(activity, id);
                             boolean ok =
                                     prefs.createProfile(new Profiles.Profile(ui, id, clean, kind));
                             if (!ok) {
@@ -457,6 +459,7 @@ final class ProfileSettings {
                         return;
                     }
                     KidLock.forgetOverride(target.id);
+                    TileArtStore.forgetProfile(activity, target.id);
                     if (target.id.equals(activeBefore)) host.recreate();
                     else host.reloadSettingsRow();
                 });

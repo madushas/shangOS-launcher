@@ -242,6 +242,21 @@ final class Profiles {
         return DEFAULT_ID;
     }
 
+    /**
+     * The profile that inherits 0.9.x shared tile art on upgrade: the active profile when it is an
+     * adult, else the default "me" adult, else the first adult, else the active/default id. Shared
+     * art was made by whoever set it, so a Kid who happens to be active must not receive it.
+     */
+    static String legacyArtOwner(List<Profile> profiles, String active) {
+        Profile current = find(profiles, active);
+        if (current != null && current.kind == Kind.ADULT) return current.id;
+        Profile me = find(profiles, DEFAULT_ID);
+        if (me != null && me.kind == Kind.ADULT) return me.id;
+        if (profiles != null)
+            for (Profile p : profiles) if (p != null && p.kind == Kind.ADULT) return p.id;
+        return validId(active) ? active : DEFAULT_ID;
+    }
+
     /** The active profile id when valid and present, else {@link #activeFallback}. */
     static String activeId(List<Profile> list, String saved) {
         if (validId(saved) && find(list, saved) != null) return saved;
