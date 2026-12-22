@@ -277,14 +277,12 @@ final class Prefs {
         return TileShape.normalize(sp.getString(pkey("tile_shape"), TileShape.STANDARD.id));
     }
 
-    void setTileShape(String shape) {
-        sp.edit().putString(pkey("tile_shape"), TileShape.normalize(shape)).apply();
-    }
-
+    void setTileShape(String shape) { setProfileString("tile_shape", TileShape.normalize(shape)); }
     String iconPack() { return sp.getString(pkey("icon_pack"), ""); }
+    void setIconPack(String p) { setProfileString("icon_pack", Profiles.validPkg(p) ? p : ""); }
 
-    void setIconPack(String pkg) {
-        sp.edit().putString(pkey("icon_pack"), Profiles.validPkg(pkg) ? pkg : "").apply();
+    private void setProfileString(String key, String value) {
+        sp.edit().putString(pkey(key), value).apply();
     }
 
     /** UI language tag: "" system default, "en" English, or debug-only "en-XA" pseudo. */
@@ -644,10 +642,7 @@ final class Prefs {
 
     // ---- 1.0 Kid time limits (per profile; pure model in KidLimits) ----
     String kidLimits() { return sp.getString(pkey("kid_limits"), ""); }
-
-    void setKidLimits(String value) {
-        sp.edit().putString(pkey("kid_limits"), value == null ? "" : value).apply();
-    }
+    void setKidLimits(String v) { setProfileString("kid_limits", v == null ? "" : v); }
 
     // ---- Local backup/restore and What's new ----
     Map<String, Object> backupMap() {
