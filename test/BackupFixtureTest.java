@@ -31,6 +31,7 @@ public class BackupFixtureTest {
     private static final Words W = TestStrings.words();
     private static final String FIXTURE_091 = "backup-v1-0.9.1.zip";
     private static final String FIXTURE_094 = "backup-v1-0.9.4.zip";
+    private static final String FIXTURE_094_PHOTO = "backup-v1-0.9.4-photo.zip";
     private static final String TILE_094 =
             "tile_art/d170b2634c3f9c5d4db2a44dd4628148ecdd23dc2323598c96104e0de086e517.img";
 
@@ -434,6 +435,34 @@ public class BackupFixtureTest {
     }
 
     @Test
+    public void schema4BackupWithSavedPhotoRestoresTheNewPhotoIndex() throws Exception {
+        byte[] bytes = fixture(FIXTURE_094_PHOTO);
+        BackupFormat.Archive archive = read(bytes);
+        assertEquals(1, archive.manifest.format);
+        assertEquals("0.9.4", archive.manifest.app);
+        assertEquals(4, archive.manifest.schema);
+        assertEquals(11, archive.settings.get("p.me.wallpaper"));
+        assertNotNull(archive.photo);
+
+        // The current schema leaves the value alone; the backup's schema moves the old photo
+        // index 11 to 15 (four calm looks were added before "Your photo").
+        assertEquals(11, RestoreSettings.normalize(W, archive.settings).get("p.me.wallpaper"));
+        Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings, 4);
+        assertEquals(15, normalized.get("p.me.wallpaper"));
+
+        FakePrefs f = new FakePrefs();
+        Prefs prefs = new Prefs(W, f);
+        prefs.restoreSettings(normalized);
+        assertTrue(prefs.hasPhoto());
+        assertEquals(15, prefs.wallpaper());
+        assertEquals("me", prefs.activeProfile());
+        // The registry carried the old index too; hydration from the live key rewrites it.
+        assertEquals(15, prefs.currentProfile().wallpaper);
+        assertTrue(
+                Profiles.isCanonical(W, f.getString(ProfileKeys.PROFILES, "")));
+    }
+
+    @Test
     public void craftedMutationsOfTheFixturesAreRejectedOrFlaggedNewer() throws Exception {
         byte[] bytes094 = fixture(FIXTURE_094);
         LinkedHashMap<String, byte[]> base = entries(bytes094);
@@ -444,11 +473,11 @@ public class BackupFixtureTest {
         LinkedHashMap<String, byte[]> newerSchema = new LinkedHashMap<>(base);
         newerSchema.put(
                 BackupFormat.MANIFEST,
-                manifest.replace("schema=4\n", "schema=5\n").getBytes(StandardCharsets.UTF_8));
-        BackupFormat.Archive schema5 = read(zip(newerSchema));
+                manifest.replace("schema=4\n", "schema=6\n").getBytes(StandardCharsets.UTF_8));
+        BackupFormat.Archive schema6 = read(zip(newerSchema));
         try {
-            BackupFormat.checkSchema(schema5.manifest, Prefs.SCHEMA);
-            fail("schema 5 should be rejected as newer");
+            BackupFormat.checkSchema(schema6.manifest, Prefs.SCHEMA);
+            fail("schema 6 should be rejected as newer");
         } catch (BackupFormat.Invalid e) {
             assertTrue(e.newer);
             assertTrue(e.getMessage().contains("newer version"));
@@ -510,7 +539,7 @@ public class BackupFixtureTest {
         LinkedHashMap<String, byte[]> base091 = entries(bytes091);
         base091.put(
                 BackupFormat.MANIFEST,
-                "format=1\napp=0.9.1\nschema=5\n".getBytes(StandardCharsets.UTF_8));
+                "format=1\napp=0.9.1\nschema=6\n".getBytes(StandardCharsets.UTF_8));
         BackupFormat.Archive future091 = read(zip(base091));
         try {
             BackupFormat.checkSchema(future091.manifest, Prefs.SCHEMA);

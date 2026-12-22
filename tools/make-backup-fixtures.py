@@ -200,10 +200,28 @@ def make_094():
     write_zip(os.path.join(OUT, "backup-v1-0.9.4.zip"), entries)
 
 
+def make_094_photo():
+    """A schema-4 backup whose active profile had "Your photo" saved at the old index 11."""
+    profiles = "me|Me|adult||||widgets|comfortable|11|"
+    settings = {
+        "active_profile": "me",
+        "photo": True,
+        "p.me.wallpaper": 11,
+        "profiles": profiles,
+    }
+    entries = [
+        ("manifest", manifest_text("0.9.4", 4, ["photo.jpg"]).encode("utf-8")),
+        ("settings", encode_settings(settings).encode("utf-8")),
+        ("photo.jpg", PHOTO),
+    ]
+    write_zip(os.path.join(OUT, "backup-v1-0.9.4-photo.zip"), entries)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     make_091()
     make_094()
+    make_094_photo()
 
 
 if __name__ == "__main__":

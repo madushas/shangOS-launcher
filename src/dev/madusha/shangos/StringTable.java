@@ -1300,6 +1300,22 @@ final class StringTable {
                 return R.string.wallpaper_swiss_alps;
             case "wallpaper_swiss_alps_credit":
                 return R.string.wallpaper_swiss_alps_credit;
+            case "wallpaper_calm_hush":
+                return R.string.wallpaper_calm_hush;
+            case "wallpaper_calm_hush_credit":
+                return R.string.wallpaper_calm_hush_credit;
+            case "wallpaper_calm_slate":
+                return R.string.wallpaper_calm_slate;
+            case "wallpaper_calm_slate_credit":
+                return R.string.wallpaper_calm_slate_credit;
+            case "wallpaper_calm_dusk":
+                return R.string.wallpaper_calm_dusk;
+            case "wallpaper_calm_dusk_credit":
+                return R.string.wallpaper_calm_dusk_credit;
+            case "wallpaper_calm_moss":
+                return R.string.wallpaper_calm_moss;
+            case "wallpaper_calm_moss_credit":
+                return R.string.wallpaper_calm_moss_credit;
             case "wallpaper_your_photo":
                 return R.string.wallpaper_your_photo;
             case "wallpaper_your_photo_credit":

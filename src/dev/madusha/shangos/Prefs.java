@@ -14,14 +14,15 @@ import java.util.TreeMap;
 /**
  * All saved settings, typed, with defaults, {@link #SCHEMA} migrations and backup restore. Only
  * class with SharedPreferences and key names. Schema 4 keeps personalisation under {@code
- * p.<id>.<baseKey>} (see {@link ProfileKeys}); privacy, network, performance, setup, caches and the
- * shared photo stay global.
+ * p.<id>.<baseKey>} (see {@link ProfileKeys}); schema 5 moves the saved photo slot from 11 to 15
+ * (four calm looks were added before it, see {@link PrefsMigration}). Privacy, network,
+ * performance, setup, caches and the shared photo stay global.
  */
 final class Prefs {
     /** Bump when a key changes meaning, and add a step to {@link #migrate}. */
-    static final int SCHEMA = 4;
+    static final int SCHEMA = 5;
 
-    static final int DEFAULT_WALLPAPER = 0; // Aurora
+    static final int DEFAULT_WALLPAPER = 11; // Hush, the first calm look (see Wallpaper.LOOKS)
 
     static final int POSTERS_OFF = 0, POSTERS_UNMETERED = 1, POSTERS_ANY = 2;
 

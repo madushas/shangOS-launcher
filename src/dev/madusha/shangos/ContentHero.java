@@ -44,9 +44,8 @@ final class ContentHero {
     private ContentItem current;
     private String key = "", artLink;
     private boolean expanded = true;
-
+    private float nextAlpha = 1f; // art is opaque; the calm tint stays soft on a pale wallpaper
     private Runnable pending, fallback;
-
     /** The last few composed backdrops, so going back and forth makes none. */
     private final LinkedHashMap<String, Bitmap> composed =
             new LinkedHashMap<String, Bitmap>(4, .75f, true) {
@@ -554,6 +553,7 @@ final class ContentHero {
     private void composeInto(final String link, final Bitmap source) {
         if (fallback != null && backdropBox != null) backdropBox.removeCallbacks(fallback);
         fallback = null;
+        nextAlpha = 1f; // programme art is opaque, unlike the calm tint
         Bitmap done = composed.get(link);
         if (done != null) {
             applyBitmap(done);
@@ -563,7 +563,7 @@ final class ContentHero {
         final FrameLayout box = backdropBox;
         WidgetBoard.IO.execute(
                 () -> {
-                    Bitmap out = Backdrop.wide(source, w, h);
+                    Bitmap out = Backdrop.wide(source, w, h, light);
                     box.post(
                             () -> {
                                 if (backdropBox == null || ui.oled() || !link.equals(artLink))
@@ -607,6 +607,7 @@ final class ContentHero {
         if (link.equals(artLink)) return;
         artLink = link;
         cancelPending();
+        nextAlpha = light ? .6f : 1f;
         Bitmap done = composed.get(link);
         if (done != null) {
             applyBitmap(done);
@@ -645,7 +646,7 @@ final class ContentHero {
         next.setImageBitmap(bitmap);
         next.animate().cancel();
         next.setAlpha(0f);
-        float target = light ? .6f : 1f;
+        float target = nextAlpha;
         if (feedback.motion()) {
             next.animate()
                     .alpha(target)

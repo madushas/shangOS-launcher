@@ -12,16 +12,25 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Pure preference schema migration plan (1 -> 4) over a snapshot map. Prefs applies the returned
+ * Pure preference schema migration plan (1 -> 5) over a snapshot map. Prefs applies the returned
  * puts/removes in one editor. Schema 4 copies existing personalisation base keys to {@code
  * p.me.<base>} preserving exact typed values, seeds the default "Me" adult profile from those
- * values, sets active_profile and removes the old base keys; global keys are untouched.
+ * values, sets active_profile and removes the old base keys; global keys are untouched. Schema 5
+ * moves the saved photo slot from index 11 to 15 because four calm looks were added before
+ * "Your photo" (see {@link #migrateWallpaperIndex}); every other saved index keeps its meaning.
  */
 final class PrefsMigration {
     private PrefsMigration() {}
 
-    static final int SCHEMA = 4;
+    static final int SCHEMA = 5;
     private static final int DEFAULT_WALLPAPER = 0;
+
+    /**
+     * The old and new index of "Your photo" in Wallpaper.LOOKS: 11 was the last of eleven looks,
+     * and four calm looks now sit before it. Keep in step with Wallpaper.LOOKS and
+     * Prefs.DEFAULT_WALLPAPER.
+     */
+    static final int OLD_PHOTO_INDEX = 11, PHOTO_INDEX = 15;
 
     static final class Plan {
         final TreeMap<String, Object> puts = new TreeMap<>();
@@ -88,8 +97,26 @@ final class PrefsMigration {
             }
         }
         if (version < 4) migrateProfiles(words, p, snap);
+        if (version < 5) migrateWallpaperIndex(p, snap);
         p.put("v", SCHEMA);
         return p;
+    }
+
+    /**
+     * Schema 5: four calm looks were inserted before "Your photo", so a saved photo index 11 now
+     * means the first calm look. Move it to 15 in every profile namespace (and a legacy base key,
+     * should one survive). Other indices are unchanged, and a value that is not a photo choice is
+     * left alone for Wallpaper.clamp at display time.
+     */
+    private static void migrateWallpaperIndex(Plan p, Map<String, Object> snap) {
+        ArrayList<String> keys = new ArrayList<>(snap.keySet());
+        for (String key : keys) {
+            if (!"wallpaper".equals(key) && !"wallpaper".equals(ProfileKeys.baseOf(key))) continue;
+            Object value = snap.get(key);
+            if (!(value instanceof Integer) || (Integer) value != OLD_PHOTO_INDEX) continue;
+            p.put(key, PHOTO_INDEX);
+            snap.put(key, PHOTO_INDEX);
+        }
     }
 
     private static void migrateProfiles(

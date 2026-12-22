@@ -100,17 +100,41 @@ public class PrefsTest {
         withPhoto.data.put("v", 1);
         withPhoto.data.put("wallpaper", 8);
         withPhoto.data.put("photo", true);
-        assertEquals(11, new Prefs(W, withPhoto).wallpaper());
+        // The v1 photo slot 8 became 11 in schema 2, and schema 5 moved it to 15.
+        assertEquals(15, new Prefs(W, withPhoto).wallpaper());
 
         FakePrefs outOfRange = new FakePrefs();
         outOfRange.data.put("v", 1);
         outOfRange.data.put("wallpaper", 12);
-        assertEquals(Prefs.DEFAULT_WALLPAPER, new Prefs(W, outOfRange).wallpaper());
+        assertEquals("an out-of-range v1 choice falls back to Aurora", 0, new Prefs(W, outOfRange).wallpaper());
 
         FakePrefs ordinary = new FakePrefs();
         ordinary.data.put("v", 1);
         ordinary.data.put("wallpaper", 3);
         assertEquals("a normal choice is kept", 3, new Prefs(W, ordinary).wallpaper());
+    }
+
+    @Test
+    public void schemaFiveMovesTheSavedPhotoIndexAndKeepsOtherChoices() {
+        FakePrefs photo = new FakePrefs();
+        photo.data.put("v", 4);
+        photo.data.put("p.me.wallpaper", 11);
+        photo.data.put("photo", true);
+        assertEquals(15, new Prefs(W, photo).wallpaper());
+        assertEquals(15, photo.getInt("p.me.wallpaper", -1));
+
+        FakePrefs kidPhoto = new FakePrefs();
+        kidPhoto.data.put("v", 4);
+        kidPhoto.data.put("p.me.wallpaper", 11);
+        kidPhoto.data.put("p.kid.wallpaper", 11);
+        new Prefs(W, kidPhoto);
+        assertEquals("every profile namespace moves", 15, kidPhoto.getInt("p.kid.wallpaper", -1));
+
+        FakePrefs scenic = new FakePrefs();
+        scenic.data.put("v", 4);
+        scenic.data.put("p.me.wallpaper", 7);
+        assertEquals("other saved looks keep their meaning", 7, new Prefs(W, scenic).wallpaper());
+        assertEquals(7, scenic.getInt("p.me.wallpaper", -1));
     }
 
     @Test

@@ -53,7 +53,7 @@
     <string name="about_build_version_debug">Version %1$s · debug</string>
     <string name="about_build_version_offline_debug">Version %1$s · offline build · debug</string>
     <string name="about_description">A calm, private home screen for Android TV. No ads, no sponsored rows, no tracking: your settings stay on this TV. Hold OK on an app to organise your Home.</string>
-    <string name="about_licence">Open source under the MIT licence, and based on Luma TV by 0xProbability. Wallpapers are Pexels photographs. Licences shows everything it uses.</string>
+    <string name="about_licence">Open source under the MIT licence, and based on Luma TV by 0xProbability. Most wallpapers are Pexels photographs; the calm ones are made by shangOS. Licences shows everything it uses.</string>
     <string name="about_privacy">Privacy</string>
     <string name="about_licences">Licences</string>
 
@@ -152,7 +152,7 @@
 
     <string name="settings_site_label_privacy">Privacy</string>
     <string name="settings_site_label_about">System: About</string>
-    <string name="settings_site_wallpaper_text">A gallery of all eleven looks, with a full-screen preview, and your own photo once you add one (from 0.4.5).</string>
+    <string name="settings_site_wallpaper_text">A gallery of all fifteen looks, with a full-screen preview, and your own photo once you add one (from 0.4.5).</string>
     <string name="settings_site_name_text">The greeting on Home. Stored only on the TV.</string>
     <string name="settings_site_clock_text">Show or hide the clock.</string>
     <string name="settings_site_home_style_text">Widgets first (the greeting, your widgets and one row of apps) or Content first (what you were watching up front, with your apps and configurable Continue watching or Recently opened rows under it; the hero compacts while you browse the cards) (from 0.8.4; rows and compact hero from 0.9).</string>
@@ -187,7 +187,7 @@
 
     <!-- Settings row previews and help. -->
     <string name="settings_wallpaper_preview">%1$s\n\n%2$s</string>
-    <string name="settings_wallpaper_about">Eleven wallpapers from around the world — and your own photo. OK opens the full-screen picker.</string>
+    <string name="settings_wallpaper_about">Fifteen wallpapers, calm and scenic, and your own photo. OK opens the full-screen picker.</string>
     <string name="settings_name_about">Home greets this profile by name. It is saved only on this TV.</string>
     <string name="settings_clock_about">Shows the time in the top-right corner of every page.</string>
     <string name="settings_now_playing_chip_about">Shows the track or video playing on this TV in the top bar, with play, pause, previous and next controls. Needs notification access.</string>
@@ -756,6 +756,14 @@
     <string name="wallpaper_namibia_credit">Photo by Francesco Ungaro · Pexels</string>
     <string name="wallpaper_swiss_alps">Swiss Alps</string>
     <string name="wallpaper_swiss_alps_credit">Photo by Willian Justen de Vasconcellos · Pexels</string>
+    <string name="wallpaper_calm_hush">Hush</string>
+    <string name="wallpaper_calm_hush_credit">Made by shangOS</string>
+    <string name="wallpaper_calm_slate">Slate</string>
+    <string name="wallpaper_calm_slate_credit">Made by shangOS</string>
+    <string name="wallpaper_calm_dusk">Dusk</string>
+    <string name="wallpaper_calm_dusk_credit">Made by shangOS</string>
+    <string name="wallpaper_calm_moss">Moss</string>
+    <string name="wallpaper_calm_moss_credit">Made by shangOS</string>
     <string name="wallpaper_your_photo">Your photo</string>
     <string name="wallpaper_your_photo_credit">Your own photo</string>
 

@@ -11,13 +11,24 @@ import java.util.TreeMap;
  * be canonical, {@code active_profile} must be a valid id in that registry, and dynamic {@code
  * p.<id>.<key>} owners must exist in the restored registry. Legacy schema-3 base profile keys are
  * mapped into the restored registry's active adult (or default "Me") namespace; mixing legacy and
- * namespaced profile keys is rejected. Invalid input throws IllegalArgumentException before any
- * edit is made.
+ * namespaced profile keys is rejected. A backup written with an older schema keeps the meaning of
+ * its saved wallpaper indices: schema 4 and older stored "Your photo" at index 11, which schema 5
+ * moved to 15 when four calm looks were added before it. Invalid input throws
+ * IllegalArgumentException before any edit is made.
  */
 final class RestoreSettings {
     private RestoreSettings() {}
 
     static TreeMap<String, Object> normalize(Words words, Map<String, Object> values) {
+        return normalize(words, values, Prefs.SCHEMA);
+    }
+
+    /**
+     * {@code schema} is the manifest schema of the backup being restored (already checked against
+     * {@link Prefs#SCHEMA}).
+     */
+    static TreeMap<String, Object> normalize(
+            Words words, Map<String, Object> values, int schema) {
         if (values == null) throw new IllegalArgumentException("missing settings");
         for (Map.Entry<String, Object> e : values.entrySet()) {
             String key = e.getKey();
@@ -71,7 +82,18 @@ final class RestoreSettings {
                 normalized.put(key, entry.getValue());
             }
         }
+        if (schema < 5) migrateWallpaperIndex(normalized);
         return normalized;
+    }
+
+    /** The schema-4 photo index 11 now means the first calm look: restore it as the photo. */
+    private static void migrateWallpaperIndex(TreeMap<String, Object> normalized) {
+        for (String key : new java.util.ArrayList<>(normalized.keySet())) {
+            if (!"wallpaper".equals(key) && !"wallpaper".equals(ProfileKeys.baseOf(key))) continue;
+            Object value = normalized.get(key);
+            if (value instanceof Integer && (Integer) value == PrefsMigration.OLD_PHOTO_INDEX)
+                normalized.put(key, PrefsMigration.PHOTO_INDEX);
+        }
     }
 
     private static String legacyTarget(List<Profiles.Profile> registry, String active) {

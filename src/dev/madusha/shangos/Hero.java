@@ -256,8 +256,8 @@ final class Hero {
 
     private void showBackdrop(ImageView view, Bitmap poster) {
         if (ui.oled()) return;
-        view.setImageBitmap(Backdrop.make(poster, 240, 55));
-        fadePoster(view, paleOn.getAsBoolean() ? .3f : .6f);
+        view.setImageBitmap(Backdrop.make(poster, 240, 55, paleOn.getAsBoolean()));
+        fadePoster(view, 1f);
     }
 
     /** Fades the programme's picture in (loading it if need be), or out for {@code null}. */

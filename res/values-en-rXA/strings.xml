@@ -54,7 +54,7 @@
     <string name="about_build_version_debug">[Vérsîöñ %1$s · débüg]</string>
     <string name="about_build_version_offline_debug">[Vérsîöñ %1$s · öfflîñé büîld · débüg]</string>
     <string name="about_description">[Á çálm, prîváté hömé sçrééñ för Áñdröîd TV. Ñö áds, ñö spöñsöréd röws, ñö tráçkîñg: ýöür séttîñgs stáý öñ thîs TV. Höld ÖK öñ áñ ápp tö örgáñîsé ýöür Hömé.]</string>
-    <string name="about_licence">[Öpéñ söürçé üñdér thé MÎT lîçéñçé, áñd báséd öñ Lümá TV bý 0xPröbábîlîtý. Wállpápérs áré Péxéls phötögráphs. Lîçéñçés shöws évérýthîñg ît üsés.]</string>
+    <string name="about_licence">[Öpéñ söürçé üñdér thé MÎT lîçéñçé, áñd báséd öñ Lümá TV bý 0xPröbábîlîtý. Möst wállpápérs áré Péxéls phötögráphs; thé çálm öñés áré mádé bý sháñgÖS. Lîçéñçés shöws évérýthîñg ît üsés.]</string>
     <string name="about_privacy">[Prîváçý]</string>
     <string name="about_licences">[Lîçéñçés]</string>
 
@@ -153,7 +153,7 @@
 
     <string name="settings_site_label_privacy">[Prîváçý]</string>
     <string name="settings_site_label_about">[Sýstém: Áböüt]</string>
-    <string name="settings_site_wallpaper_text">[Á gállérý öf áll élévéñ lööks, wîth á füll-sçrééñ prévîéw, áñd ýöür öwñ phötö öñçé ýöü ádd öñé (fröm 0.4.5).]</string>
+    <string name="settings_site_wallpaper_text">[Á gállérý öf áll fîftééñ lööks, wîth á füll-sçrééñ prévîéw, áñd ýöür öwñ phötö öñçé ýöü ádd öñé (fröm 0.4.5).]</string>
     <string name="settings_site_name_text">[Thé gréétîñg öñ Hömé. Störéd öñlý öñ thé TV.]</string>
     <string name="settings_site_clock_text">[Shöw ör hîdé thé çlöçk.]</string>
     <string name="settings_site_home_style_text">[Wîdgéts fîrst (thé gréétîñg, ýöür wîdgéts áñd öñé röw öf ápps) ör Çöñtéñt fîrst (whát ýöü wéré wátçhîñg üp fröñt, wîth ýöür ápps áñd çöñfîgüráblé Çöñtîñüé wátçhîñg ör Réçéñtlý öpéñéd röws üñdér ît; thé hérö çömpáçts whîlé ýöü bröwsé thé çárds) (fröm 0.8.4; röws áñd çömpáçt hérö fröm 0.9).]</string>
@@ -188,7 +188,7 @@
 
     <!-- Settings row previews and help. -->
     <string name="settings_wallpaper_preview">[%1$s\n\n%2$s]</string>
-    <string name="settings_wallpaper_about">[Élévéñ wállpápérs fröm áröüñd thé wörld — áñd ýöür öwñ phötö. ÖK öpéñs thé füll-sçrééñ pîçkér.]</string>
+    <string name="settings_wallpaper_about">[Fîftééñ wállpápérs, çálm áñd sçéñîç, áñd ýöür öwñ phötö. ÖK öpéñs thé füll-sçrééñ pîçkér.]</string>
     <string name="settings_name_about">[Hömé grééts thîs pröfîlé bý ñámé. Ît îs sávéd öñlý öñ thîs TV.]</string>
     <string name="settings_clock_about">[Shöws thé tîmé îñ thé töp-rîght çörñér öf évérý págé.]</string>
     <string name="settings_now_playing_chip_about">[Shöws thé tráçk ör vîdéö pláýîñg öñ thîs TV îñ thé töp bár, wîth pláý, páüsé, prévîöüs áñd ñéxt çöñtröls. Ñééds ñötîfîçátîöñ áççéss.]</string>
@@ -757,6 +757,14 @@
     <string name="wallpaper_namibia_credit">[Phötö bý Fráñçésçö Üñgárö · Péxéls]</string>
     <string name="wallpaper_swiss_alps">[Swîss Álps]</string>
     <string name="wallpaper_swiss_alps_credit">[Phötö bý Wîllîáñ Jüstéñ dé Vásçöñçéllös · Péxéls]</string>
+    <string name="wallpaper_calm_hush">[Hüsh]</string>
+    <string name="wallpaper_calm_hush_credit">[Mádé bý sháñgÖS]</string>
+    <string name="wallpaper_calm_slate">[Sláté]</string>
+    <string name="wallpaper_calm_slate_credit">[Mádé bý sháñgÖS]</string>
+    <string name="wallpaper_calm_dusk">[Düsk]</string>
+    <string name="wallpaper_calm_dusk_credit">[Mádé bý sháñgÖS]</string>
+    <string name="wallpaper_calm_moss">[Möss]</string>
+    <string name="wallpaper_calm_moss_credit">[Mádé bý sháñgÖS]</string>
     <string name="wallpaper_your_photo">[Ýöür phötö]</string>
     <string name="wallpaper_your_photo_credit">[Ýöür öwñ phötö]</string>
 
