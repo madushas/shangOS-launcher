@@ -26,7 +26,7 @@ The look of the app, in one page. Every colour is a token in `Theme`, every corn
 - **Wider than 16:9** (21:9, 20:9, 19.5:9): the height sets the scale, so the stage is wider than 960 units and the base is centred with equal side bands. Nothing is cropped and the extra width is usable by layouts that want it.
 - **Narrower than 16:9** (4:3, 5:4, 16:10): the width sets the scale, so the stage is taller than 540 units and the base is centred with equal top and bottom letterbox; bottom rows, the all apps handle and overlays stay inside the visible screen.
 
-`safeInsets` reports the extra margin around the base in design units; the base keeps its own `Metrics.SAFE` and `Metrics.INSET` margins inside it. Density does not move the geometry (a design unit already follows the screen width), it only feeds `Metrics.textScale`. A non-positive display size falls back by aspect, so the stage is always finite, centred and at least the base.
+`safeInsets` reports the extra margin around the base in design units; the base keeps its own `Metrics.SAFE` and `Metrics.INSET` margins inside it. `isWide`/`isNarrow` say whether there is an actual band in pixels (a sub-pixel design band does not count). Density does not move the geometry (the unit comes from the display's pixels, not dp), it only feeds `Metrics.textScale`. A non-positive display size falls back by aspect, so the stage is always finite, centred and at least the base.
 
 ## Tokens
 | Token | Value | Use |

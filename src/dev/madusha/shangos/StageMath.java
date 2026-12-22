@@ -3,29 +3,28 @@ package dev.madusha.shangos;
 /**
  * The responsive design stage: where the launcher's 960 x 540 design sits on any display.
  *
- * <p>The app is drawn in design units, one unit being 1/960 of the screen width ({@link
- * Metrics#SCREEN_H} is the 540-unit design height). {@link #compute} keeps that convention but
- * <em>contains</em> the 16:9 base in the display instead of stretching it: {@code scale =
- * min(widthPx / 960, heightPx / 540)}.
+ * <p>The app is drawn in design units on a 960 x 540 base ({@link Metrics#SCREEN_H} is the
+ * 540-unit design height). {@link #compute} fits that base into the display by containing it:
+ * {@code scale = min(widthPx / 960, heightPx / 540)}, so the unit comes from the display's pixels.
  *
  * <ul>
  *   <li>On a 16:9 display this is exactly today's layout: the stage is 960 x 540 units and one unit
  *       is {@code widthPx / 960} pixels.
- *   <li>Wider than 16:9 (21:9, 20:9, 19.5:9): the height decides the scale, so the stage is wider
- *       than 960 units and the 960 base is centred with equal side bands. Nothing is cropped; the
- *       extra width is available to layouts that want it (a backdrop, a wider rail) while anything
- *       anchored to the base stays reachable.
- *   <li>Narrower than 16:9 (4:3, 5:4, 16:10): the width decides the scale, so the stage is taller
- *       than 540 units and the base is centred with equal top and bottom letterbox. Bottom rows,
- *       the all apps handle and overlays stay inside the visible screen.
+ *   <li>Wider than 16:9 (21:9, 20:9, 19.5:9): the height sets the unit ({@code heightPx / 540}), so
+ *       the stage is wider than 960 units and the 960 base is centred with equal side bands.
+ *       Nothing is cropped; the extra width is available to layouts that want it (a backdrop, a
+ *       wider rail) while anything anchored to the base stays reachable.
+ *   <li>Narrower than 16:9 (4:3, 5:4, 16:10): the width sets the unit ({@code widthPx / 960}), so
+ *       the stage is taller than 540 units and the base is centred with equal top and bottom
+ *       letterbox. Bottom rows, the all apps handle and overlays stay inside the visible screen.
  * </ul>
  *
  * <p>{@link Stage#safeInsets()} is the extra margin between the base and the display edge, in
  * design units; the base keeps its own {@link Metrics#SAFE} and {@link Metrics#INSET} margins
  * inside it. A non-positive display size falls back by aspect (both zero: the 960 x 540 base at
  * scale 1), so the result is always finite, centred and at least as large as the base. Density is
- * carried for text scaling ({@link Metrics#textScale}) and never changes the geometry, because a
- * design unit already follows the screen width. Pure Java (no Android classes), so it is unit
+ * carried for text scaling ({@link Metrics#textScale}) and never changes the geometry, which is
+ * derived from display pixels rather than dp. Pure Java (no Android classes), so it is unit
  * tested.
  */
 final class StageMath {
@@ -33,9 +32,6 @@ final class StageMath {
 
     /** The base design space, in design units; the same 540 height as {@link Metrics#SCREEN_H}. */
     static final float BASE_W = 960, BASE_H = 540;
-
-    /** How close to the base a stage must be to count as exactly 16:9 (float rounding). */
-    static final float EPS = .01f;
 
     /** Extra margins between the centred base stage and the display edge, in design units. */
     static final class Insets {
@@ -66,6 +62,7 @@ final class StageMath {
     static final class Stage {
         final int screenWidth, screenHeight;
         final float density, scale, width, height, baseLeft, baseTop;
+        final Insets insets;
 
         Stage(
                 int screenWidth,
@@ -84,6 +81,7 @@ final class StageMath {
             this.height = height;
             this.baseLeft = baseLeft;
             this.baseTop = baseTop;
+            this.insets = new Insets(baseLeft, baseTop, baseLeft, baseTop);
         }
 
         /** Design units to whole pixels, never negative and never overflowing an int. */
@@ -93,9 +91,13 @@ final class StageMath {
             return value >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.round(value);
         }
 
-        /** Pixels to design units, never negative. */
+        /**
+         * Pixels to design units, never negative. Non-finite or oversized pixels clamp to the
+         * largest int a {@link #px} result can be, so the pair is consistent at the extremes.
+         */
         float units(float pixels) {
-            return pixels > 0 ? pixels / scale : 0;
+            if (!(pixels > 0)) return 0;
+            return Math.min(pixels, Integer.MAX_VALUE) / scale;
         }
 
         /** The base safe area on screen, in pixels. */
@@ -132,19 +134,19 @@ final class StageMath {
             return screenHeight;
         }
 
-        /** True when the display is wider than 16:9, so there are side bands. */
+        /** True when the display is wider than 16:9, so there is a side band in pixels. */
         boolean isWide() {
-            return width > BASE_W + EPS;
+            return baseLeftPx() > 0;
         }
 
-        /** True when the display is narrower than 16:9, so there is top/bottom letterbox. */
+        /** True when the display is narrower than 16:9, so there is a top/bottom band in pixels. */
         boolean isNarrow() {
-            return height > BASE_H + EPS;
+            return baseTopPx() > 0;
         }
 
         /** The extra margins around the base, in design units (left = right, top = bottom). */
         Insets safeInsets() {
-            return new Insets(baseLeft, baseTop, baseLeft, baseTop);
+            return insets;
         }
 
         @Override

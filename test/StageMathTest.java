@@ -15,8 +15,10 @@ public class StageMathTest {
         {3440, 1440},
         {1024, 768},
         {1280, 960},
+        {1280, 1024},
         {1280, 800},
         {1920, 1200},
+        {2400, 1080},
         {1366, 768},
         {1919, 1079},
         {1001, 999},
@@ -31,6 +33,8 @@ public class StageMathTest {
 
     private static void assertSane(StageMath.Stage s, String label) {
         assertTrue(label, s.scale > 0 && !Float.isInfinite(s.scale) && !Float.isNaN(s.scale));
+        assertTrue(label, !Float.isInfinite(s.density) && !Float.isNaN(s.density));
+        assertTrue(label, s.density > 0);
         assertTrue(label, s.width >= StageMath.BASE_W - 1e-3f);
         assertTrue(label, s.height >= StageMath.BASE_H - 1e-3f);
         assertTrue(label, s.baseLeft >= 0 && !Float.isNaN(s.baseLeft));
@@ -128,6 +132,25 @@ public class StageMathTest {
     }
 
     @Test
+    public void fiveByFourAndTwentyByNineGetTheirBands() {
+        StageMath.Stage fiveFour = StageMath.compute(1280, 1024);
+        assertEquals(960f, fiveFour.width, 1e-3f);
+        assertEquals(768f, fiveFour.height, 1e-3f);
+        assertEquals(114f, fiveFour.baseTop, 1e-2f);
+        assertTrue(fiveFour.isNarrow());
+        assertFalse(fiveFour.isWide());
+        assertEquals(152, fiveFour.baseTopPx());
+
+        StageMath.Stage twentyNine = StageMath.compute(2400, 1080);
+        assertEquals(1200f, twentyNine.width, 1e-3f);
+        assertEquals(540f, twentyNine.height, 1e-3f);
+        assertEquals(120f, twentyNine.baseLeft, 1e-3f);
+        assertTrue(twentyNine.isWide());
+        assertFalse(twentyNine.isNarrow());
+        assertEquals(240, twentyNine.baseLeftPx());
+    }
+
+    @Test
     public void baseAlwaysStaysCentredAndInsideTheStage() {
         for (int[] size : COMMON) {
             int w = size[0], h = size[1];
@@ -139,18 +162,19 @@ public class StageMathTest {
             // Equal bands on opposite edges: the base is centred, not top-left anchored.
             assertEquals(label, s.baseLeft, s.width - StageMath.BASE_W - s.baseLeft, 1e-3f);
             assertEquals(label, s.baseTop, s.height - StageMath.BASE_H - s.baseTop, 1e-3f);
-            // The base's pixel rect is inside the display (one pixel of rounding allowed).
-            assertTrue(label, s.baseLeftPx() + s.baseWidthPx() <= s.screenWidth + 1);
-            assertTrue(label, s.baseTopPx() + s.baseHeightPx() <= s.screenHeight + 1);
+            // The base's pixel rect is inside the display.
+            assertTrue(label, s.baseLeftPx() + s.baseWidthPx() <= s.screenWidth);
+            assertTrue(label, s.baseTopPx() + s.baseHeightPx() <= s.screenHeight);
             // The stage covers exactly the display it was computed for.
-            assertEquals(label, s.screenWidth, s.px(s.width), 1);
-            assertEquals(label, s.screenHeight, s.px(s.height), 1);
+            assertEquals(label, s.screenWidth, s.px(s.width), 0);
+            assertEquals(label, s.screenHeight, s.px(s.height), 0);
         }
     }
 
     @Test
     public void oddSizesAreDeterministic() {
-        for (int[] size : new int[][] {{1366, 768}, {1919, 1079}, {2559, 1081}, {1001, 999}, {769, 433}}) {
+        for (int[] size :
+                new int[][] {{1366, 768}, {1919, 1079}, {2559, 1081}, {1001, 999}, {769, 433}}) {
             int w = size[0], h = size[1];
             StageMath.Stage a = StageMath.compute(w, h, 2f);
             StageMath.Stage b = StageMath.compute(w, h, 2f);
@@ -198,7 +222,8 @@ public class StageMathTest {
 
     @Test
     public void hugeDisplaysStayFiniteAndClampConversions() {
-        StageMath.Stage s = StageMath.compute(Integer.MAX_VALUE, Integer.MAX_VALUE, Float.MAX_VALUE);
+        StageMath.Stage s =
+                StageMath.compute(Integer.MAX_VALUE, Integer.MAX_VALUE, Float.MAX_VALUE);
         assertSane(s, "max");
         assertEquals(Float.MAX_VALUE, s.density, 0f);
         assertEquals(Integer.MAX_VALUE, s.px(Float.MAX_VALUE));
@@ -236,7 +261,8 @@ public class StageMathTest {
     @Test
     public void scaleGrowsWithTheDisplayAndFollowsTheTighterAxis() {
         float last = 0;
-        for (int[] size : new int[][] {{640, 360}, {1280, 720}, {1920, 1080}, {2560, 1080}, {3840, 2160}}) {
+        for (int[] size :
+                new int[][] {{640, 360}, {1280, 720}, {1920, 1080}, {2560, 1080}, {3840, 2160}}) {
             StageMath.Stage s = StageMath.compute(size[0], size[1]);
             String label = label(size[0], size[1]);
             assertTrue(label + " shrank", s.scale >= last);
@@ -281,6 +307,15 @@ public class StageMathTest {
         assertEquals(2560, ultrawide.screenWidth);
         assertEquals(1440, ultrawide.screenHeight);
         assertEquals(960f, ultrawide.width, 1e-3f);
+
+        // A non-16:9 real display keeps its aspect for the pretend size: 4:3-ish 1280 x 800
+        // becomes 1920 x 1200, a 16:10 stage.
+        StageMath.Stage ten = StageMath.preview(1920, 1280, 800);
+        assertEquals(1920, ten.screenWidth);
+        assertEquals(1200, ten.screenHeight);
+        assertEquals(600f, ten.height, 1e-3f);
+        assertEquals(30f, ten.baseTop, 1e-2f);
+        assertTrue(ten.isNarrow());
 
         StageMath.Stage real = StageMath.preview(0, 1920, 1080);
         assertEquals(1920, real.screenWidth);

@@ -1,7 +1,7 @@
 # Architecture
 
 Plain Java, no libraries in the app, one process, one Activity. Package `dev.madusha.shangos`, folder `src/dev/madusha/shangos`.
-Layout is in "design units" (1/960 of the screen width) so one design fits any TV.
+Layout is in "design units" on a 960 x 540 base; `StageMath` fits that base to the display (a 16:9 screen keeps 1/960 of its width per unit, a wider screen is scaled by height), so one design fits any TV.
 
 | Class | Responsibility | May depend on |
 |---|---|---|
