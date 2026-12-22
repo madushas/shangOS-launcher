@@ -33,21 +33,16 @@ final class Screen {
     /** Width in pixels of the screen to pretend to be; 0 for the real one. Debug builds only. */
     static int preview;
 
-    /**
-     * Height in pixels of the screen to pretend to be; 0 follows the real display's aspect (a
-     * resolution preview), a set value is an aspect preview such as 21:9 or 4:3. Debug builds only.
-     */
-    static int previewHeight;
-
     static int width(Context context) {
         return preview > 0 ? preview : context.getResources().getDisplayMetrics().widthPixels;
     }
 
     static int height(Context context) {
         android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        if (preview <= 0) return dm.heightPixels;
-        if (previewHeight > 0) return previewHeight;
-        return Math.round(dm.heightPixels * (preview / (float) dm.widthPixels));
+        // One rule with StageMath.preview: a fixed 21:9/4:3 height, else the real aspect.
+        return preview > 0
+                ? StageMath.previewHeight(preview, dm.widthPixels, dm.heightPixels)
+                : dm.heightPixels;
     }
 
     private static StageMath.Stage stage;

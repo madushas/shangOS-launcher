@@ -441,12 +441,15 @@ final class Chrome {
             }
             fixedPx += child.getWidth() + lp.leftMargin + lp.rightMargin;
         }
+        // Absolute stage coordinates throughout: the bar and capsule are both offset by the base,
+        // so the room between them is the same as on 16:9 (subtracting the offset from only one
+        // side would overstate it by the base band).
         float max =
                 ChromeLayout.chipMaxWidth(
-                        root.getWidth() / unit - ui.baseLeft,
-                        bar.getRight() / unit - ui.baseLeft,
+                        root.getWidth() / unit,
+                        bar.getRight() / unit,
                         fixedPx / unit,
-                        Metrics.INSET);
+                        ui.baseLeft + Metrics.INSET);
         int maxPx = ui.px(max);
         if (maxPx == chipMaxPx) return;
         chipMaxPx = maxPx;

@@ -29,10 +29,14 @@ final class DisplaySettings {
         R.string.display_preview_21_9,
         R.string.display_preview_4_3
     };
-    // Width only follows the real display's aspect (a resolution preview); a height makes it an
-    // aspect preview (21:9, 4:3). Prefs stores the width, the height is looked up here.
-    private static final int[] PREVIEW_WIDTHS = {0, 1920, 3840, 2560, 1440};
-    private static final int[] PREVIEW_HEIGHTS = {0, 0, 0, 1080, 1080};
+    // Prefs stores the width; StageMath.previewHeight is the one rule for the pretend height.
+    private static final int[] PREVIEW_WIDTHS = {
+        StageMath.PREVIEW_REAL,
+        StageMath.PREVIEW_1080,
+        StageMath.PREVIEW_4K,
+        StageMath.PREVIEW_21_9,
+        StageMath.PREVIEW_4_3
+    };
 
     private final Activity activity;
     private final Prefs prefs;
@@ -187,13 +191,6 @@ final class DisplaySettings {
                     prefs.setNamesMode(choice == 1 ? "always" : "focus");
                     reload.accept(row);
                 });
-    }
-
-    /** Height of a debug preview width: 0 follows the real display's aspect. */
-    static int previewHeight(int width) {
-        for (int i = 0; i < PREVIEW_WIDTHS.length; i++)
-            if (PREVIEW_WIDTHS[i] == width) return PREVIEW_HEIGHTS[i];
-        return 0;
     }
 
     private int previewIndex() {

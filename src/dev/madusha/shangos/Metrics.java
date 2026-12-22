@@ -64,7 +64,8 @@ final class Metrics {
      * smaller one, fewer dp fit across, a dp is wider than a unit, and text grows with it (to
      * {@link #MAX_TEXT_SCALE}) so it stays as easy to read as the user asked. It never shrinks.
      *
-     * @param unit pixels in one design unit (screen width / 960)
+     * @param unit pixels in one design unit (the {@link StageMath} stage scale, not the screen
+     *     width / 960 on a display that is not 16:9)
      * @param density pixels in one dp, as the system reports it
      */
     static float textScale(float unit, float density) {

@@ -66,7 +66,6 @@ public final class MainActivity extends Activity {
         if (destroyed || uiBuilt) return;
         uiBuilt = true;
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
-        Screen.previewHeight = Flavor.DEBUG ? DisplaySettings.previewHeight(prefs.previewWidth()) : 0;
         Metrics.apply(prefs.layoutSize());
         TileShape.apply(prefs.tileShape());
         IconPackLoader.configure(this, prefs.iconPack());

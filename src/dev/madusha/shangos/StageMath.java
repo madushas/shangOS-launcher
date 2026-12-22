@@ -235,22 +235,49 @@ final class StageMath {
         return new Stage(w, h, saneDensity(density), s, stageW, stageH, left, top);
     }
 
+    /** The debug preview widths (Settings, Appearance, Preview size): real, 1080p, 4K, 21:9, 4:3. */
+    static final int PREVIEW_REAL = 0, PREVIEW_1080 = 1920, PREVIEW_4K = 3840,
+            PREVIEW_21_9 = 2560, PREVIEW_4_3 = 1440;
+
+    /**
+     * The fixed height of a debug preview width: 1080 for the aspect previews (21:9, 4:3), 0 for
+     * the real screen and the resolution previews (1080p, 4K), which follow the real display's
+     * aspect. One rule, shared by {@link Screen}, the Settings menu and {@link #preview}.
+     */
+    static int previewHeight(int previewWidthPx) {
+        return previewWidthPx == PREVIEW_21_9 || previewWidthPx == PREVIEW_4_3 ? 1080 : 0;
+    }
+
+    /**
+     * The height a preview display has: its fixed aspect height, else the real display's aspect
+     * ({@code previewWidthPx / realWidthPx}); 0 when there is nothing to derive it from.
+     */
+    static int previewHeight(int previewWidthPx, int realWidthPx, int realHeightPx) {
+        if (previewWidthPx <= 0) return Math.max(0, realHeightPx);
+        int fixed = previewHeight(previewWidthPx);
+        if (fixed > 0) return fixed;
+        if (realWidthPx <= 0) return 0;
+        return Math.max(0, Math.round(realHeightPx * (previewWidthPx / (float) realWidthPx)));
+    }
+
     /** The stage for a debug preview: the real display pretending to be {@code previewWidthPx}. */
     static Stage preview(int previewWidthPx, int realWidthPx, int realHeightPx) {
         return preview(previewWidthPx, realWidthPx, realHeightPx, 1f);
     }
 
     /**
-     * As {@link #preview(int, int, int)} with a density. The pretend height follows the real
-     * display's aspect, exactly as {@link Screen#height} computes it; a preview or real width that
-     * is not positive falls back to the real display.
+     * As {@link #preview(int, int, int)} with a density: {@link #previewHeight(int, int, int)}
+     * gives the pretend height, the same rule {@link Screen#height} uses. A preview width that is
+     * not positive falls back to the real display.
      */
     static Stage preview(
             int previewWidthPx, int realWidthPx, int realHeightPx, float density) {
         if (previewWidthPx <= 0 || realWidthPx <= 0)
             return compute(realWidthPx, realHeightPx, density);
-        int h = Math.round(realHeightPx * (previewWidthPx / (float) realWidthPx));
-        return compute(previewWidthPx, h, density);
+        return compute(
+                previewWidthPx,
+                previewHeight(previewWidthPx, realWidthPx, realHeightPx),
+                density);
     }
 
     /** A density for stored use: non-positive, NaN and infinite all read as 1. */

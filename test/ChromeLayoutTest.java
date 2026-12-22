@@ -62,6 +62,34 @@ public class ChromeLayoutTest {
     }
 
     @Test
+    public void theChipRoomIsTheSameInBaseCoordinatesOnAWideStage() {
+        float barWidth = 250, capsuleFixed = 450;
+        // 16:9: stage and base are the same.
+        float sixteen =
+                ChromeLayout.chipMaxWidth(
+                        960, Metrics.INSET + barWidth, capsuleFixed, Metrics.INSET);
+        // 21:9: a 1280-unit stage with 160-unit side bands; the bar and capsule are both offset,
+        // so the room between them is unchanged.
+        float baseLeft = 160, ultrawide =
+                ChromeLayout.chipMaxWidth(
+                        1280,
+                        baseLeft + Metrics.INSET + barWidth,
+                        capsuleFixed,
+                        baseLeft + Metrics.INSET);
+        assertEquals(sixteen, ultrawide, 1e-4f);
+        assertEquals(144f, sixteen, 1e-3f); // under CHIP_MAX, so the cap does not mask it
+        // Subtracting the band from only two of the three inputs overstated the room.
+        float mixed =
+                ChromeLayout.chipMaxWidth(
+                        1280 - baseLeft,
+                        baseLeft + Metrics.INSET + barWidth - baseLeft,
+                        capsuleFixed,
+                        Metrics.INSET);
+        assertEquals(ChromeLayout.CHIP_MAX, mixed, 0f);
+        assertTrue(mixed > ultrawide);
+    }
+
+    @Test
     public void theChipNeedsAMinimumWidthForItsTitleAndTransports() {
         float bare = ChromeLayout.chipMinWidth(false, false);
         float previous = ChromeLayout.chipMinWidth(true, false);

@@ -296,21 +296,60 @@ public class StageMathTest {
     }
 
     @Test
-    public void previewUsesTheSimulatedDisplaySize() {
-        StageMath.Stage hd = StageMath.preview(1920, 1280, 720, 1.33125f);
+    public void previewHeightsAreOneRuleForAspectAndResolution() {
+        // 21:9 and 4:3 fix a 1080 height; the real screen and the resolution previews follow the
+        // real display's aspect.
+        assertEquals(0, StageMath.previewHeight(StageMath.PREVIEW_REAL));
+        assertEquals(0, StageMath.previewHeight(StageMath.PREVIEW_1080));
+        assertEquals(0, StageMath.previewHeight(StageMath.PREVIEW_4K));
+        assertEquals(1080, StageMath.previewHeight(StageMath.PREVIEW_21_9));
+        assertEquals(1080, StageMath.previewHeight(StageMath.PREVIEW_4_3));
+
+        assertEquals(1080, StageMath.previewHeight(StageMath.PREVIEW_1080, 1280, 720));
+        assertEquals(2160, StageMath.previewHeight(StageMath.PREVIEW_4K, 1280, 720));
+        assertEquals(1080, StageMath.previewHeight(StageMath.PREVIEW_21_9, 1280, 720));
+        assertEquals(1080, StageMath.previewHeight(StageMath.PREVIEW_4_3, 1280, 720));
+        // Fixed aspect wins over the real display's shape.
+        assertEquals(1080, StageMath.previewHeight(StageMath.PREVIEW_21_9, 1024, 768));
+        // A resolution preview keeps a non-16:9 real display's shape.
+        assertEquals(1440, StageMath.previewHeight(StageMath.PREVIEW_1080, 1024, 768));
+        assertEquals(768, StageMath.previewHeight(StageMath.PREVIEW_REAL, 1024, 768));
+    }
+
+    @Test
+    public void previewStagesAreContainedAndCentred() {
+        StageMath.Stage hd = StageMath.preview(StageMath.PREVIEW_1080, 1280, 720, 1.33125f);
         assertEquals(1920, hd.screenWidth);
         assertEquals(1080, hd.screenHeight);
         assertEquals(2f, hd.scale, 0f);
         assertEquals(960f, hd.width, 1e-3f);
 
-        StageMath.Stage ultrawide = StageMath.preview(2560, 1920, 1080);
+        // 21:9: the height sets the unit, the base is centred with side bands.
+        StageMath.Stage ultrawide = StageMath.preview(StageMath.PREVIEW_21_9, 1280, 720);
         assertEquals(2560, ultrawide.screenWidth);
-        assertEquals(1440, ultrawide.screenHeight);
-        assertEquals(960f, ultrawide.width, 1e-3f);
+        assertEquals(1080, ultrawide.screenHeight);
+        assertEquals(2f, ultrawide.scale, 0f);
+        assertEquals(1280f, ultrawide.width, 1e-3f);
+        assertEquals(160f, ultrawide.baseLeft, 1e-3f);
+        StageMath.Fit wideFit = StageMath.fit(2560, 1080, 1280, 720);
+        assertEquals(1280, wideFit.width);
+        assertEquals(540, wideFit.height);
+        assertEquals(90, wideFit.top);
 
-        // A non-16:9 real display keeps its aspect for the pretend size: 4:3-ish 1280 x 800
+        // 4:3: the width sets the unit, the base is centred with top/bottom bands.
+        StageMath.Stage fourThree = StageMath.preview(StageMath.PREVIEW_4_3, 1280, 720);
+        assertEquals(1440, fourThree.screenWidth);
+        assertEquals(1080, fourThree.screenHeight);
+        assertEquals(1.5f, fourThree.scale, 0f);
+        assertEquals(90f, fourThree.baseTop, 1e-3f);
+        StageMath.Fit narrowFit = StageMath.fit(1440, 1080, 1280, 720);
+        assertEquals(960, narrowFit.width);
+        assertEquals(720, narrowFit.height);
+        assertEquals(160, narrowFit.left);
+
+        // A non-16:9 real display keeps its aspect for a resolution preview: 4:3-ish 1280 x 800
         // becomes 1920 x 1200, a 16:10 stage.
-        StageMath.Stage ten = StageMath.preview(1920, 1280, 800);
+        StageMath.Stage ten = StageMath.preview(StageMath.PREVIEW_1080, 1280, 800);
         assertEquals(1920, ten.screenWidth);
         assertEquals(1200, ten.screenHeight);
         assertEquals(600f, ten.height, 1e-3f);
