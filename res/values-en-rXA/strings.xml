@@ -1029,6 +1029,21 @@
     <string name="navigator_power_kids">[Thé pöwér méñü îs för ádülts.]</string>
     <string name="overlays_row_selected">[%1$s, séléçtéd]</string>
 
+    <!-- Kid time limits (pure model in KidLimits). -->
+    <string name="kid_limits_off">[Ñö tîmé lîmît]</string>
+    <string name="kid_limits_bedtime">[Bédtîmé]</string>
+    <string name="kid_limits_reached">[Tîmé\'s üp för tödáý]</string>
+    <string name="kid_limits_less_than_minute">[Léss tháñ á mîñüté léft]</string>
+    <plurals name="kid_limits_minutes_left">
+        <item quantity="one">[%1$d mîñüté léft]</item>
+        <item quantity="other">[%1$d mîñütés léft]</item>
+    </plurals>
+    <plurals name="kid_limits_hours_left">
+        <item quantity="one">[%1$d höür léft]</item>
+        <item quantity="other">[%1$d höürs léft]</item>
+    </plurals>
+    <string name="kid_limits_hours_minutes_left">[%1$d h %2$d mîñ léft]</string>
+
     <!-- Debug promo demo content (never shown in release builds). -->
     <string name="promo_city">[Mîámî]</string>
     <string name="promo_video_1_title">[Üñdér thé Ñörthérñ Lîghts]</string>

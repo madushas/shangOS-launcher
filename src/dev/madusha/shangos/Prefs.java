@@ -319,9 +319,7 @@ final class Prefs {
     }
 
     /** True once the shared "Your photo" has been pushed from a computer (see PhotoStore). */
-    boolean hasPhoto() {
-        return sp.getBoolean("photo", false);
-    }
+    boolean hasPhoto() { return sp.getBoolean("photo", false); }
 
     void setHasPhoto(boolean value) { sp.edit().putBoolean("photo", value).apply(); }
 
@@ -636,6 +634,13 @@ final class Prefs {
         String key = ProfileKeys.key(id, ProfileKeys.PIN_HASH);
         if (hash == null || hash.isEmpty()) sp.edit().remove(key).apply();
         else sp.edit().putString(key, hash).apply();
+    }
+
+    // ---- 1.0 Kid time limits (per profile; pure model in KidLimits) ----
+    String kidLimits() { return sp.getString(pkey("kid_limits"), ""); }
+
+    void setKidLimits(String value) {
+        sp.edit().putString(pkey("kid_limits"), value == null ? "" : value).apply();
     }
 
     // ---- Local backup/restore and What's new ----

@@ -436,6 +436,7 @@ public class PrefsTest {
         assertEquals("Alex", seeded.greeting);
         assertEquals("a,b", seeded.order);
         for (String key : ProfileKeys.PERSONAL_KEYS) {
+            if (key.equals("kid_limits")) continue; // 1.0 additive key: no legacy base value
             assertTrue(key, f.contains("p.me." + key));
             assertFalse("base key removed: " + key, f.contains(key));
         }
@@ -912,5 +913,40 @@ public class PrefsTest {
         p.setUpdateCheck(false);
         p.restoreSettings(backup);
         assertTrue(p.updateCheck());
+    }
+
+    @Test
+    public void kidLimitsArePerProfileBackedUpAndCleaned() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(W, f);
+        assertEquals("no limits by default", "", p.kidLimits());
+        KidLimits.Config saved = new KidLimits.Config(60, 120, 1230, 420, 31);
+        String encoded = KidLimits.encode(saved);
+        p.setKidLimits(encoded);
+        assertEquals(encoded, p.kidLimits());
+        assertEquals(encoded, f.getString("p.me.kid_limits", ""));
+        assertEquals(saved, KidLimits.decode(p.kidLimits()));
+        assertTrue(p.createProfile(new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
+        p.setActiveProfile("kid");
+        assertEquals("a new profile starts with no limits", "", p.kidLimits());
+        p.setKidLimits(KidLimits.encode(KidLimits.Config.daily(30)));
+        assertEquals(30, KidLimits.decode(p.kidLimits()).weekdayMinutes);
+        p.setActiveProfile("me");
+        assertEquals(saved, KidLimits.decode(p.kidLimits()));
+        assertTrue(BackupFormat.allowedKey("p.me.kid_limits"));
+        assertEquals(BackupFormat.Kind.STRING, BackupFormat.kindOf("p.kid.kid_limits"));
+        Map<String, Object> backup = BackupFormat.collect(p.backupMap());
+        assertTrue(backup.containsKey("p.me.kid_limits"));
+        assertTrue(backup.containsKey("p.kid.kid_limits"));
+        p.setKidLimits("");
+        p.restoreSettings(backup);
+        assertEquals("limits survive a backup round trip", saved, KidLimits.decode(p.kidLimits()));
+        p.setKidLimits(null);
+        assertEquals("null clears", "", p.kidLimits());
+        p.setKidLimits(encoded);
+        assertTrue(p.deleteProfile("kid"));
+        assertFalse("deleting a profile removes its limits", f.contains("p.kid.kid_limits"));
+        f.data.put("p.me.kid_limits", "garbage");
+        assertEquals(KidLimits.Config.OFF, KidLimits.decode(p.kidLimits()));
     }
 }

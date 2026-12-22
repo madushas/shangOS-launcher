@@ -1730,6 +1730,16 @@ final class StringTable {
                 return R.string.navigator_power_kids;
             case "overlays_row_selected":
                 return R.string.overlays_row_selected;
+            case "kid_limits_off":
+                return R.string.kid_limits_off;
+            case "kid_limits_bedtime":
+                return R.string.kid_limits_bedtime;
+            case "kid_limits_reached":
+                return R.string.kid_limits_reached;
+            case "kid_limits_less_than_minute":
+                return R.string.kid_limits_less_than_minute;
+            case "kid_limits_hours_minutes_left":
+                return R.string.kid_limits_hours_minutes_left;
             case "promo_city":
                 return R.string.promo_city;
             case "promo_video_1_title":
@@ -1798,6 +1808,10 @@ final class StringTable {
                 return R.plurals.upnext_hour_ago;
             case "upnext_days_ago":
                 return R.plurals.upnext_days_ago;
+            case "kid_limits_minutes_left":
+                return R.plurals.kid_limits_minutes_left;
+            case "kid_limits_hours_left":
+                return R.plurals.kid_limits_hours_left;
             default:
                 return 0;
         }
