@@ -52,6 +52,9 @@ final class BackPolicy {
 
         boolean overlayOpen;
 
+        /** The Kids limits lock is up: Back can never close it (only a parent PIN can). */
+        boolean locked;
+
         /** Back is ignored for a second after returning from a system page opened from a dialog. */
         boolean guardActive;
 
@@ -66,6 +69,7 @@ final class BackPolicy {
     }
 
     static Action decide(State s) {
+        if (s.locked) return Action.IGNORE;
         if (s.grabActive) return Action.CANCEL_GRAB;
         boolean settings = s.page.equals("settings");
         if (settings && !s.overlayOpen && s.settingsRowFocused) return Action.SETTINGS_TO_SECTIONS;

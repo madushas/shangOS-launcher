@@ -139,8 +139,14 @@ public final class MainActivity extends Activity {
                         lifecycle::appsLoaded);
         ScreenSaverSettings screenSaver = new ScreenSaverSettings(this, overlays, privacy);
         navigator.bindQuickPanel(new QuickPanel(this, ui, overlays, screenSaver, navigator));
-        ProfileLink profileLink = new ProfileLink(this, ui, prefs, overlays, repo, navigator, session);
+        KidLimitSettings kidLimits =
+                new KidLimitSettings(
+                        this, ui, prefs, overlays, () -> navigator.reload(SettingsRows.KIDS_LIMITS));
+        ProfileLink profileLink =
+                new ProfileLink(this, ui, prefs, overlays, repo, navigator, session, kidLimits);
         navigator.bindProfiles(profileLink);
+        KidLock kidLock = new KidLock(this, ui, prefs, overlays, profileLink);
+        navigator.bindKidLock(kidLock);
         backup = new BackupSettings(this, ui, prefs, overlays, repo);
         SetupGuide setup =
                 new SetupGuide(
@@ -182,7 +188,8 @@ public final class MainActivity extends Activity {
                                 () -> AppOrder.order(repo, prefs),
                                 navigator::reload),
                         new DisplaySettings(this, prefs, overlays, navigator::reload),
-                        profileLink);
+                        profileLink,
+                        kidLimits);
         settings = new SettingsScreen(this, ui, prefs, overlayLink, settingsLink, settingsPages);
         Screen.edgeToEdge(this);
         launcher =
@@ -197,7 +204,8 @@ public final class MainActivity extends Activity {
                         navigator::changedKey,
                         navigator::openFolder,
                         () -> AppOrder.order(repo, prefs),
-                        profileLink);
+                        profileLink,
+                        kidLock);
         pages =
                 new Pages(
                         this,
@@ -215,7 +223,7 @@ public final class MainActivity extends Activity {
         createShell(prefs, ui, feedback, performance, chrome, overlays, hero, powerMenu, calm);
         lifecycle.wire(
                 navigator, repo, pages, chrome, hero, calm, wallpaper, overlays, privacy, setup,
-                daylightSync, whatsNew);
+                daylightSync, whatsNew, kidLock);
         navigator.showPage("home", false);
         String reopen = getIntent().getStringExtra("reopen_settings_row");
         getIntent().removeExtra("reopen_settings_row");

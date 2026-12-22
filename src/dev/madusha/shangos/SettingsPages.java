@@ -38,6 +38,7 @@ final class SettingsPages {
     private final LookSettings look;
     private final IconPackSettings iconPack;
     private final ProfileLink profiles;
+    private final KidLimitSettings kidLimits;
     private final LockedAppsSettings lockedApps;
     private final UpdateSettings updateCheck;
     private final HashMap<String, SettingsRow> byId = new HashMap<>();
@@ -60,7 +61,8 @@ final class SettingsPages {
             BackupSettings backup,
             AppsSettings apps,
             DisplaySettings display,
-            ProfileLink profiles) {
+            ProfileLink profiles,
+            KidLimitSettings kidLimits) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -79,6 +81,7 @@ final class SettingsPages {
         this.apps = apps;
         this.display = display;
         this.profiles = profiles;
+        this.kidLimits = kidLimits;
         lockedApps =
                 new LockedAppsSettings(
                         activity, ui, prefs, overlays, profiles.repo(), host::reload);
@@ -500,6 +503,15 @@ final class SettingsPages {
                                         0,
                                         ui.string(R.string.settings_row_locked_apps_title),
                                         lockedApps.about())));
+        add(
+                SettingsRow.value(
+                        KIDS_LIMITS,
+                        kidLimits::label,
+                        kidLimits::open,
+                        help(
+                                0,
+                                ui.string(R.string.settings_row_kids_limits_title),
+                                kidLimits.about())));
         add(
                 SettingsRow.value(
                         SETUP,

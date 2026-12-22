@@ -13,7 +13,7 @@ import android.view.View;
  * 0.9.2). Used by the Quick panel, the top-bar profile button, Settings and the PIN
  * gate without adding methods to MainActivity.
  */
-final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host {
+final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host, KidLock.Host {
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
@@ -31,7 +31,8 @@ final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host {
             Overlays overlays,
             AppRepo repo,
             Navigator navigator,
-            NowPlayingSession session) {
+            NowPlayingSession session,
+            KidLimitSettings kidLimits) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
@@ -40,7 +41,7 @@ final class ProfileLink implements ProfileSwitch.Host, ProfileSettings.Host {
         this.navigator = navigator;
         this.session = session;
         this.gate = new ProfileGate(activity, ui, prefs, overlays);
-        this.settings = new ProfileSettings(activity, ui, prefs, overlays, this);
+        this.settings = new ProfileSettings(activity, ui, prefs, overlays, this, kidLimits);
     }
 
     ProfileSettings settings() {

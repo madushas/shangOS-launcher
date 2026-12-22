@@ -202,21 +202,13 @@ final class Prefs {
     synchronized void clearNetReceipt() { sp.edit().remove("net_receipt").apply(); }
 
     // ---- Personal ----
-    String name() {
-        return sp.getString(pkey("name"), "").trim();
-    }
+    String name() { return sp.getString(pkey("name"), "").trim(); }
 
-    void setName(String value) {
-        sp.edit().putString(pkey("name"), value.trim()).apply();
-    }
+    void setName(String value) { sp.edit().putString(pkey("name"), value.trim()).apply(); }
 
-    int wallpaper() {
-        return sp.getInt(pkey("wallpaper"), DEFAULT_WALLPAPER);
-    }
+    int wallpaper() { return sp.getInt(pkey("wallpaper"), DEFAULT_WALLPAPER); }
 
-    void setWallpaper(int index) {
-        sp.edit().putInt(pkey("wallpaper"), index).apply();
-    }
+    void setWallpaper(int index) { sp.edit().putInt(pkey("wallpaper"), index).apply(); }
 
     /** Settings, Layout size: "compact", "comfortable" or "cozy" (see Metrics). */
     String layoutSize() {
@@ -227,13 +219,9 @@ final class Prefs {
         sp.edit().putString(pkey("layout_size"), size).apply();
     }
 
-    int previewWidth() {
-        return sp.getInt("preview_width", 0);
-    }
+    int previewWidth() { return sp.getInt("preview_width", 0); }
 
-    void setPreviewWidth(int width) {
-        sp.edit().putInt("preview_width", width).apply();
-    }
+    void setPreviewWidth(int width) { sp.edit().putInt("preview_width", width).apply(); }
 
     /**
      * How Home is arranged: {@link HomeStyle#WIDGETS} (the default) or {@link HomeStyle#CONTENT}.
@@ -640,9 +628,21 @@ final class Prefs {
         else sp.edit().putString(key, hash).apply();
     }
 
-    // ---- 1.0 Kid time limits (per profile; pure model in KidLimits) ----
-    String kidLimits() { return sp.getString(pkey("kid_limits"), ""); }
-    void setKidLimits(String v) { setProfileString("kid_limits", v == null ? "" : v); }
+    // ---- 1.0 Kid time limits (per profile; the string is decoded at the boundary by KidLimits) ----
+    String kidLimits() { return kidLimits(activeProfile()); }
+
+    String kidLimits(String id) {
+        return Profiles.validId(id)
+                ? sp.getString(ProfileKeys.key(id, "kid_limits"), "")
+                : "";
+    }
+
+    void setKidLimits(String v) { setKidLimits(activeProfile(), v); }
+
+    void setKidLimits(String id, String v) {
+        if (Profiles.validId(id))
+            sp.edit().putString(ProfileKeys.key(id, "kid_limits"), v == null ? "" : v).apply();
+    }
 
     // ---- Local backup/restore and What's new ----
     Map<String, Object> backupMap() {

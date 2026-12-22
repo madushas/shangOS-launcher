@@ -39,6 +39,7 @@ final class ProfileSettings {
     private final Prefs prefs;
     private final Overlays overlays;
     private final Host host;
+    private final KidLimitSettings kidLimits;
 
     private int pinGeneration;
     private boolean pinActive;
@@ -46,12 +47,18 @@ final class ProfileSettings {
     private PinPad pinPad;
 
     ProfileSettings(
-            Activity activity, Ui ui, Prefs prefs, Overlays overlays, Host host) {
+            Activity activity,
+            Ui ui,
+            Prefs prefs,
+            Overlays overlays,
+            Host host,
+            KidLimitSettings kidLimits) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
         this.overlays = overlays;
         this.host = host;
+        this.kidLimits = kidLimits;
     }
 
     String label() {
@@ -260,6 +267,7 @@ final class ProfileSettings {
                     ui.string(R.string.profile_settings_rename),
                     ui.string(R.string.profile_settings_delete),
                     ui.string(R.string.profile_settings_kids_allowed),
+                    ui.string(R.string.settings_row_kids_limits_title),
                     ui.string(R.string.common_back)
                 },
                 -1,
@@ -281,6 +289,9 @@ final class ProfileSettings {
                             kidsAllowedMenu();
                             break;
                         case 5:
+                            kidLimits.open();
+                            break;
+                        case 6:
                             open();
                             break;
                         default:

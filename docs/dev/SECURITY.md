@@ -3,8 +3,8 @@
 This document describes what shangOS stores, the trust boundaries it crosses and the controls that
 exist in the code today. It is written from the source, tests and tools in this repository, and is
 checked where practical by `tools/verify-claims.sh`, `tools/audit.sh`, `tools/privacy-scan.sh` and
-the unit tests. It covers 0.9.4 hardening; later 1.0 changes (per-profile tile art, Kids time limits,
-icon packs, translations) must update this file in the same change.
+the unit tests. It covers 0.9.4 hardening and the 1.0 Kids time-limit enforcement; later 1.0
+changes (per-profile tile art, icon packs, translations) must update this file in the same change.
 
 ## Assets and privacy-sensitive data
 
@@ -146,9 +146,15 @@ shangOS is a normal Android TV launcher app with no privileged permissions:
   another launcher or TV settings can bypass it. Kids mode filters what shangOS shows/opens (Home,
   folders, search, widgets, recents, Watch Next, Now Playing, quick panel, app menu, settings,
   profile switch) and fails closed on unknown/missing profile kind or empty allowlist, but it is not
-  a system restriction: another launcher or the TV's own controls remain outside it. Time limits
-  (`KidLimits`) are planned for 1.0 and are not present in 0.9. Custom tile art is shared across
-  profiles in 0.9; recents are TV-wide and visibility-filtered (see limits above).
+  a system restriction: another launcher or the TV's own controls remain outside it. Kids time
+  limits (`KidLimits`, `KidLimitGate`, `KidLock`) are launcher-level too: while a Kid profile is
+  over its daily allowance or inside bedtime, the launcher blocks launches and shows a lock screen,
+  and an adult PIN can grant a short override. They use the same optional `PACKAGE_USAGE_STATS`
+  grant to count today's foreground time; without that grant the limits stay off and nothing is
+  blocked. The launcher cannot close an app that is already in front (pressing Home returns to the
+  lock), the override is process memory only (force-stop or reboot drops it), and Android, other
+  launchers, TV settings or ADB can bypass the whole lock. Custom tile art is shared across
+  profiles; recents are TV-wide and visibility-filtered (see limits above).
 - Uninstall UI hides `FLAG_SYSTEM` apps (`removable()`), and all launches go through
   `AppLauncher.launch`/`launchIntent` with `ProfileRules`/`KidPolicy`.
 - `CrashGuard` hands Home back to the TV's own home after two crashes in five minutes; it does not
@@ -201,7 +207,8 @@ TV input services, Home/launcher intents and the theme intents installed icon pa
    recents. Per-profile recents are planned for 1.0.
 3. **PIN/Kids are launcher-level conveniences only**, not a system security boundary; ADB, another
    launcher or TV settings can bypass them, and the throttle is process-memory only (reset by
-   force-stop). Kids time limits/bedtime are not in 0.9.
+   force-stop). Kids time limits are launcher-level and depend on the optional usage-access grant;
+   they cannot close an already-open app and their parent override is process memory only.
 4. **Backups are unencrypted local files** chosen through SAF; anyone with access to the file can
    read non-PIN settings and pictures. PIN hashes, permission grants, caches, recent apps, crash
    records and the network receipt are excluded, but settings/profile names/tile art/photo are not.

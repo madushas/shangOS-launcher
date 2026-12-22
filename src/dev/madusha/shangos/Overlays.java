@@ -466,6 +466,14 @@ final class Overlays {
 
     /** A message with a Done button; the panel is as tall as the message needs. */
     void notice(String title, String message) {
+        notice(title, message, null);
+    }
+
+    /**
+     * A message with a Done button. {@code onClose} (optional) runs after it closes, whether by
+     * Done or Back, so a caller can bring its own screen back.
+     */
+    void notice(String title, String message, Runnable onClose) {
         FrameLayout o = open(Theme.SCRIM);
         FrameLayout panel = panel(o, 460, 0);
         LinearLayout column = new LinearLayout(o.getContext());
@@ -485,8 +493,12 @@ final class Overlays {
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(ui.px(140), -2);
         listLp.gravity = Gravity.RIGHT;
         column.addView(list, listLp);
-        TextView done = row(list, ui.string(R.string.common_done), false, () -> close(false));
+        TextView done = row(list, ui.string(R.string.common_done), false, () -> {
+            close(false);
+            if (onClose != null) onClose.run();
+        });
         done.setGravity(Gravity.CENTER);
+        if (onClose != null) onCancel(onClose);
         host.root().post(done::requestFocus);
     }
 }

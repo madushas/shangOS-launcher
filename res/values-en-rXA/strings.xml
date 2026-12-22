@@ -145,6 +145,7 @@
     <string name="settings_row_privacy_title">[Prîváçý áñd pérmîssîöñs]</string>
     <string name="settings_row_profile_title">[Pröfîlé]</string>
     <string name="settings_row_locked_apps_title">[Löçkéd ápps]</string>
+    <string name="settings_row_kids_limits_title">[Kîds lîmîts]</string>
     <string name="settings_row_setup_title">[Sétüp güîdé]</string>
     <string name="settings_row_screensaver_title">[Sçrééñ sávér]</string>
     <string name="settings_row_backup_title">[Báçküp &amp; réstöré]</string>
@@ -185,6 +186,7 @@
     <string name="settings_site_home_rows_text">[Çöñtéñt fîrst öñlý: whîçh çárd röws Hömé shöws áñd théîr ördér. Çöñtîñüé wátçhîñg hölds Ñöw Pláýîñg, Wátçh Ñéxt prögrámmés áñd thé áççéss çárd; Réçéñtlý öpéñéd ádds á sépáráté röw öf réçéñt ápps. Whéñ Réçéñtlý öpéñéd îs öff, réçéñt ápps föllöw prögrámmés îñ Çöñtîñüé wátçhîñg; wîth böth öñ, Üp áñd Döwñ págé bétwééñ thém. Ápps álwáýs shöw; rését rétürñs tö Çöñtîñüé + Ápps (fröm 0.9).]</string>
     <string name="settings_site_profile_text">[Máñágé ádült áñd kîd pröfîlés (üp tö 8), swîtçh pröfîlé áñd sét á PÎÑ för thé çürréñt pröfîlé. Éáçh pröfîlé kééps îts öwñ Hömé stýlé, ördér, hîddéñ ápps, földérs, wállpápér, löök, tîlé shápé, îçöñ páçk, ápp ñámés, wîdgéts, pöstérs, Ñöw Pláýîñg çhîp, Áll ápps mödé, sört, gláss, gréétîñg áñd çálm séttîñg. Kîds mödé îs láüñçhér-lévél öñlý: kîds séé állöwéd, ñöñ-hîddéñ ápps áñd çáññöt öpéñ Séttîñgs, séárçh, méñüs ör thé Qüîçk páñél; Áñdröîd, öthér láüñçhérs, TV séttîñgs ör ÁDB çáñ býpáss ît. Çüstöm tîlé pîçtürés áré sháréd áçröss pröfîlés îñ 0.9 áñd réçéñt ápps áré öñé TV-wîdé lîst fîltéréd bý vîsîbîlîtý (fröm 0.9).]</string>
     <string name="settings_site_locked_apps_text">[Çhöösé ápps thát ásk för thé çürréñt pröfîlé PÎÑ béföré öpéñîñg; îf ñö PÎÑ îs sét, sháñgÖS shöws whéré tö sét öñé fîrst. Löçks ápplý tö ádült pröfîlés öñlý; kîds áré lîmîtéd tö théîr állöwéd ápps. Thîs îs á láüñçhér-lévél çöñvéñîéñçé, ñöt á sýstém séçürîtý böüñdárý: Áñdröîd, öthér láüñçhérs, TV séttîñgs ör ÁDB çáñ býpáss ît (fröm 0.9).]</string>
+    <string name="settings_site_kids_limits_text">[Pér-kîd dáîlý tîmé állöwáñçés, bédtîmé áñd wéékdáýs. Whéñ á kîd rüñs öüt öf tîmé thé láüñçhér shöws á löçk sçrééñ, áñd á páréñt çáñ üñlöçk ît wîth áñ ádült PÎÑ för á féw möré mîñütés. Ñééds thé öptîöñál üságé áççéss tö çöüñt sçrééñ tîmé; ît îs láüñçhér-lévél, sö ît çáññöt çlösé áñ ápp thát îs álréádý öpéñ.]</string>
     <string name="settings_site_backup_text">[Sávé ýöür séttîñgs, pröfîlés, phötö áñd çüstöm tîlé pîçtürés tö öñé löçál ZÎP fîlé ýöü çhöösé thröügh thé sýstém fîlé pîçkér, ör réstöré thém fröm á báçküp. Ñö störágé pérmîssîöñ áñd ñö ñétwörk. PÎÑs, réçéñt ápps, wéáthér çáçhés, çrásh réçörds, pérmîssîöñ gráñts, Whát&amp;rsquo;s ñéw böökkéépîñg áñd thé ñétwörk áçtîvîtý réçéîpt áré éxçlüdéd; thé fîlé îs ñöt éñçrýptéd, sö kéép ît prîváté. Réstöré ásks fîrst áñd répláçés séttîñgs áñd pîçtürés átömîçállý; förmát v1 îs frözéñ för 1.0 (fröm 0.9).]</string>
     <string name="settings_site_update_check_text">[Öff bý défáült; çhöösîñg Çhéçk ñöw ásks ápî.gîthüb.çöm át öñé fîxéd látést-réléásé páth för thé réléásé tág öñlý, çömpárés îts vérsîöñ wîth thîs büîld áñd sáýs whéthér á ñéwér réléásé éxîsts. Ît ñévér döwñlöáds, îñstálls ör öpéñs á bröwsér; Türñ öff stöps ît ágáîñ. Üñáváîláblé îñ thé Öfflîñé büîld, îñ Öfflîñé mödé ör whéñ thé ñétwörk çáññöt bé réáçhéd (fröm 0.9.3).]</string>
 
@@ -1066,6 +1068,56 @@
         <item quantity="other">[%1$d höürs léft]</item>
     </plurals>
     <string name="kid_limits_hours_minutes_left">[%1$d h %2$d mîñ léft]</string>
+    <plurals name="kid_limits_override_minutes_left">
+        <item quantity="one">[%1$d mîñüté öf éxtrá tîmé léft]</item>
+        <item quantity="other">[%1$d mîñütés öf éxtrá tîmé léft]</item>
+    </plurals>
+    <plurals name="kid_limits_minutes">
+        <item quantity="one">[%1$d mîñ]</item>
+        <item quantity="other">[%1$d mîñ]</item>
+    </plurals>
+    <string name="kid_limits_no_kids">[Ñö kîd pröfîlés]</string>
+    <string name="kid_limits_no_kids_help">[Ádd á kîd pröfîlé fîrst: Séttîñgs, Sýstém, Pröfîlé, Máñágé pröfîlés, Ádd kîd pröfîlé.]</string>
+    <string name="kid_limits_needs_usage">[Ñééds üságé áççéss]</string>
+    <string name="kid_limits_summary">[%1$s · %2$s]</string>
+    <string name="kid_limits_summary_more">[%1$s · +%2$d]</string>
+    <string name="kid_limits_allowance_pair">[%1$s / %2$s]</string>
+    <string name="kid_limits_window">[%1$s–%2$s]</string>
+    <string name="kid_limits_clock">[%1$02d:%2$02d]</string>
+    <string name="kid_limits_row_value">[%1$s: %2$s]</string>
+    <string name="kid_limits_weekday_row">[Wéékdáý állöwáñçé]</string>
+    <string name="kid_limits_weekend_row">[Wéékéñd állöwáñçé]</string>
+    <string name="kid_limits_bedtime_row">[Bédtîmé]</string>
+    <string name="kid_limits_bedtime_title">[Bédtîmé]</string>
+    <string name="kid_limits_bedtime_on">[Öñ]</string>
+    <string name="kid_limits_bedtime_start_row">[Bédtîmé stárts]</string>
+    <string name="kid_limits_bedtime_end_row">[Bédtîmé éñds]</string>
+    <string name="kid_limits_days_row">[Wéékdáý dáýs]</string>
+    <string name="kid_limits_days_title">[Dáýs wîth thé wéékdáý állöwáñçé]</string>
+    <string name="kid_limits_no_weekdays">[Ñöñé]</string>
+    <string name="kid_limits_turn_off">[Türñ öff lîmîts]</string>
+    <string name="kid_limits_usage_row">[Üságé áççéss]</string>
+    <string name="kid_limits_not_granted">[Ñöt gráñtéd]</string>
+    <string name="kid_limits_usage_unavailable">[Thîs TV dîd ñöt öpéñ îts üságé áççéss séttîñgs. Fîñd thém îñ Séttîñgs, Spéçîál ápp áççéss.]</string>
+    <string name="kid_limits_editor_title">[Kîds lîmîts: %1$s]</string>
+    <string name="kid_limits_choose_kid">[Çhöösé kîd pröfîlé]</string>
+    <string name="kid_limits_about">[Tîmé lîmîts ápplý tö Kîd pröfîlés îñ thîs láüñçhér. Théý ñééd üságé áççéss (Séttîñgs, Spéçîál ápp áççéss) tö çöüñt tödáý\'s sçrééñ tîmé; wîthöüt ît lîmîts stáý öff. Thé láüñçhér çáññöt çlösé áñ ápp thát îs álréádý öpéñ: préss Hömé tö rétürñ tö thé löçk. Üságé îs thîs TV\'s förégröüñd tîmé tödáý, sháréd bý évérý pröfîlé. Á páréñt PÎÑ üñlöçks éxtrá tîmé.]</string>
+    <string name="kid_limits_day_1">[Möñ]</string>
+    <string name="kid_limits_day_2">[Tüé]</string>
+    <string name="kid_limits_day_3">[Wéd]</string>
+    <string name="kid_limits_day_4">[Thü]</string>
+    <string name="kid_limits_day_5">[Frî]</string>
+    <string name="kid_limits_day_6">[Sát]</string>
+    <string name="kid_limits_day_7">[Süñ]</string>
+    <string name="kid_lock_time_title">[Tîmé\'s üp]</string>
+    <string name="kid_lock_bedtime_title">[Bédtîmé]</string>
+    <string name="kid_lock_time_body">[%1$s hás üséd tödáý\'s sçrééñ tîmé. Ásk á gröwñ-üp tö üñlöçk, ör çömé báçk tömörröw.]</string>
+    <string name="kid_lock_bedtime_body">[Ît\'s bédtîmé för %1$s. Ásk á gröwñ-üp tö üñlöçk.]</string>
+    <string name="kid_lock_unlock">[Üñlöçk wîth á páréñt PÎÑ]</string>
+    <string name="kid_lock_no_pin_title">[Ñö páréñt PÎÑ sét]</string>
+    <string name="kid_lock_no_pin_body">[Ásk á gröwñ-üp tö sét á PÎÑ îñ Séttîñgs, Sýstém, Pröfîlé fîrst. Wîthöüt öñé, thé löçk çáññöt bé üñlöçkéd.]</string>
+    <string name="kid_lock_choose_adult">[Çhöösé á páréñt pröfîlé]</string>
+    <string name="kid_lock_verify_action">[Üñlöçk wîth %1$s\'s PÎÑ]</string>
 
     <!-- Debug promo demo content (never shown in release builds). -->
     <string name="promo_city">[Mîámî]</string>

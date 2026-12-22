@@ -156,6 +156,7 @@ final class SettingsRows {
     static final String PRIVACY = "privacy";
     static final String PROFILE = "profile";
     static final String LOCKED_APPS = "locked-apps";
+    static final String KIDS_LIMITS = "kids-limits";
     static final String SETUP = "setup";
     static final String SCREEN_SAVER = "screensaver";
     static final String BACKUP = "backup";
@@ -441,6 +442,14 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 "settings_site_locked_apps_text");
+        row(
+                Section.SYSTEM,
+                KIDS_LIMITS,
+                "settings_row_kids_limits_title",
+                Kind.VALUE,
+                Rule.ALWAYS,
+                null,
+                "settings_site_kids_limits_text");
         row(
                 Section.SYSTEM,
                 SETUP,

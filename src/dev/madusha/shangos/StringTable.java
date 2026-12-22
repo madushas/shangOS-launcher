@@ -244,6 +244,8 @@ final class StringTable {
                 return R.string.settings_row_profile_title;
             case "settings_row_locked_apps_title":
                 return R.string.settings_row_locked_apps_title;
+            case "settings_row_kids_limits_title":
+                return R.string.settings_row_kids_limits_title;
             case "settings_row_setup_title":
                 return R.string.settings_row_setup_title;
             case "settings_row_screensaver_title":
@@ -320,6 +322,8 @@ final class StringTable {
                 return R.string.settings_site_profile_text;
             case "settings_site_locked_apps_text":
                 return R.string.settings_site_locked_apps_text;
+            case "settings_site_kids_limits_text":
+                return R.string.settings_site_kids_limits_text;
             case "settings_site_backup_text":
                 return R.string.settings_site_backup_text;
             case "settings_site_update_check_text":
@@ -1778,6 +1782,90 @@ final class StringTable {
                 return R.string.kid_limits_less_than_minute;
             case "kid_limits_hours_minutes_left":
                 return R.string.kid_limits_hours_minutes_left;
+            case "kid_limits_no_kids":
+                return R.string.kid_limits_no_kids;
+            case "kid_limits_no_kids_help":
+                return R.string.kid_limits_no_kids_help;
+            case "kid_limits_needs_usage":
+                return R.string.kid_limits_needs_usage;
+            case "kid_limits_summary":
+                return R.string.kid_limits_summary;
+            case "kid_limits_summary_more":
+                return R.string.kid_limits_summary_more;
+            case "kid_limits_allowance_pair":
+                return R.string.kid_limits_allowance_pair;
+            case "kid_limits_window":
+                return R.string.kid_limits_window;
+            case "kid_limits_clock":
+                return R.string.kid_limits_clock;
+            case "kid_limits_row_value":
+                return R.string.kid_limits_row_value;
+            case "kid_limits_weekday_row":
+                return R.string.kid_limits_weekday_row;
+            case "kid_limits_weekend_row":
+                return R.string.kid_limits_weekend_row;
+            case "kid_limits_bedtime_row":
+                return R.string.kid_limits_bedtime_row;
+            case "kid_limits_bedtime_title":
+                return R.string.kid_limits_bedtime_title;
+            case "kid_limits_bedtime_on":
+                return R.string.kid_limits_bedtime_on;
+            case "kid_limits_bedtime_start_row":
+                return R.string.kid_limits_bedtime_start_row;
+            case "kid_limits_bedtime_end_row":
+                return R.string.kid_limits_bedtime_end_row;
+            case "kid_limits_days_row":
+                return R.string.kid_limits_days_row;
+            case "kid_limits_days_title":
+                return R.string.kid_limits_days_title;
+            case "kid_limits_no_weekdays":
+                return R.string.kid_limits_no_weekdays;
+            case "kid_limits_turn_off":
+                return R.string.kid_limits_turn_off;
+            case "kid_limits_usage_row":
+                return R.string.kid_limits_usage_row;
+            case "kid_limits_not_granted":
+                return R.string.kid_limits_not_granted;
+            case "kid_limits_usage_unavailable":
+                return R.string.kid_limits_usage_unavailable;
+            case "kid_limits_editor_title":
+                return R.string.kid_limits_editor_title;
+            case "kid_limits_choose_kid":
+                return R.string.kid_limits_choose_kid;
+            case "kid_limits_about":
+                return R.string.kid_limits_about;
+            case "kid_limits_day_1":
+                return R.string.kid_limits_day_1;
+            case "kid_limits_day_2":
+                return R.string.kid_limits_day_2;
+            case "kid_limits_day_3":
+                return R.string.kid_limits_day_3;
+            case "kid_limits_day_4":
+                return R.string.kid_limits_day_4;
+            case "kid_limits_day_5":
+                return R.string.kid_limits_day_5;
+            case "kid_limits_day_6":
+                return R.string.kid_limits_day_6;
+            case "kid_limits_day_7":
+                return R.string.kid_limits_day_7;
+            case "kid_lock_time_title":
+                return R.string.kid_lock_time_title;
+            case "kid_lock_bedtime_title":
+                return R.string.kid_lock_bedtime_title;
+            case "kid_lock_time_body":
+                return R.string.kid_lock_time_body;
+            case "kid_lock_bedtime_body":
+                return R.string.kid_lock_bedtime_body;
+            case "kid_lock_unlock":
+                return R.string.kid_lock_unlock;
+            case "kid_lock_no_pin_title":
+                return R.string.kid_lock_no_pin_title;
+            case "kid_lock_no_pin_body":
+                return R.string.kid_lock_no_pin_body;
+            case "kid_lock_choose_adult":
+                return R.string.kid_lock_choose_adult;
+            case "kid_lock_verify_action":
+                return R.string.kid_lock_verify_action;
             case "promo_city":
                 return R.string.promo_city;
             case "promo_video_1_title":
@@ -1852,6 +1940,10 @@ final class StringTable {
                 return R.plurals.kid_limits_minutes_left;
             case "kid_limits_hours_left":
                 return R.plurals.kid_limits_hours_left;
+            case "kid_limits_override_minutes_left":
+                return R.plurals.kid_limits_override_minutes_left;
+            case "kid_limits_minutes":
+                return R.plurals.kid_limits_minutes;
             default:
                 return 0;
         }

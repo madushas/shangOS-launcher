@@ -43,6 +43,7 @@ final class Lifecycle {
     private DaylightSync daylightSync;
     private WhatsNew whatsNew;
     private Net.Recorder receipt;
+    private KidLock kidLock;
 
     Lifecycle(
             Activity activity,
@@ -69,7 +70,8 @@ final class Lifecycle {
             PrivacyScreen privacy,
             SetupGuide setup,
             DaylightSync daylightSync,
-            WhatsNew whatsNew) {
+            WhatsNew whatsNew,
+            KidLock kidLock) {
         this.navigator = navigator;
         this.repo = repo;
         this.pages = pages;
@@ -82,6 +84,7 @@ final class Lifecycle {
         this.setup = setup;
         this.daylightSync = daylightSync;
         this.whatsNew = whatsNew;
+        this.kidLock = kidLock;
         receipt = prefs::recordNetReceipt;
         Net.setRecorder(receipt);
     }
@@ -209,9 +212,11 @@ final class Lifecycle {
         daylightSync.checkSoon(900);
         wallpaper.syncAmbient();
         pages.resume();
+        if (kidLock != null) kidLock.onResume();
     }
 
     void onPause() {
+        if (kidLock != null) kidLock.onPause();
         pausedWithOverlay = overlays.isOpen();
         repo.setActive(false);
         pages.pause();
