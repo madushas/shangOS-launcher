@@ -224,6 +224,7 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
         content.setAlpha(1);
         content.setTranslationX(0);
         content.removeAllViews();
+        if ("settings".equals(previous) && !"settings".equals(next)) settings.leave();
         settings.clear();
         page = next;
         hero.reset(page.equals("home"));

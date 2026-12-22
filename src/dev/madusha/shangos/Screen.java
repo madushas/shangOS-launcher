@@ -36,16 +36,6 @@ final class Screen {
         return preview > 0 ? preview : context.getResources().getDisplayMetrics().widthPixels;
     }
 
-    /**
-     * The design space width in dp (density-independent pixels). A standard Android TV is 960 dp
-     * across; a display with more dp (2K, a larger Display size, a tablet) gets proportionally
-     * more room, so the layout shows more content instead of just scaling up.
-     */
-    static float designWidth(Context context) {
-        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
-        return width(context) * 160f / dm.densityDpi;
-    }
-
     static int height(Context context) {
         int real = context.getResources().getDisplayMetrics().heightPixels;
         return preview > 0 ? Math.round(real * scale(context)) : real;

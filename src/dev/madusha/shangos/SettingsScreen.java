@@ -83,6 +83,9 @@ final class SettingsScreen {
     private ValueAnimator glide;
     private int lastRow;
 
+    /** Row id to focus once the rows exist (and after a rebuild, e.g. when apps finish loading). */
+    private String restoreRow;
+
     SettingsScreen(
             Activity activity,
             Ui ui,
@@ -113,16 +116,51 @@ final class SettingsScreen {
 
     /** Focus goes to the list of sections (from the tab bar's Down key). */
     void focusSections() {
+        restoreRow = null;
         if (group < rail.size()) rail.get(group).requestFocus();
     }
 
     /** Selects the row {@code id} of the section shown once the page is laid out. */
     void focusRow(String id) {
-        screens.post(
-                () -> {
-                    int at = rowIds.indexOf(id);
-                    if (at >= 0) rows.get(at).requestFocus();
-                    else focusSections();
+        restoreRow = id;
+        screens.post(this::focusRestore);
+    }
+
+    /** Focuses the pending row again after a rebuild; falls back to the section list. */
+    private void focusRestore() {
+        if (restoreRow == null) return;
+        int at = rowIds.indexOf(restoreRow);
+        if (at >= 0) {
+            View row = rows.get(at);
+            row.requestFocus();
+            revealWhenLaidOut(row);
+        } else focusSections();
+    }
+
+    /** The row was focused before the first layout: scroll it clear once the list has a height. */
+    private void revealWhenLaidOut(View row) {
+        ScrollView sv = scroll;
+        if (sv == null) return;
+        if (sv.getHeight() > 0) {
+            reveal(row);
+            return;
+        }
+        sv.addOnLayoutChangeListener(
+                new View.OnLayoutChangeListener() {
+                    @Override
+                    public void onLayoutChange(
+                            View v,
+                            int left,
+                            int top,
+                            int right,
+                            int bottom,
+                            int oldLeft,
+                            int oldTop,
+                            int oldRight,
+                            int oldBottom) {
+                        sv.removeOnLayoutChangeListener(this);
+                        if (row.getParent() != null) reveal(row);
+                    }
                 });
     }
 
@@ -208,7 +246,13 @@ final class SettingsScreen {
         panel.addView(help, ui.pos(560, 40, 24, 344));
         build();
         paintSections();
-        if (focus) screens.post(this::focusSections);
+        if (restoreRow != null) screens.post(this::focusRestore);
+        else if (focus) screens.post(this::focusSections);
+    }
+
+    /** The page is left for Home or Apps: a pending restored row must not follow it back. */
+    void leave() {
+        restoreRow = null;
     }
 
     /** Fills the panel with the rows of the section shown. */
@@ -269,21 +313,26 @@ final class SettingsScreen {
                                     : current ? ui.shape(mark, Metrics.CONTROL) : null);
                     name.setTextColor(
                             f ? Theme.focusInk(pale) : ink(current ? 0xFF : 0xB3));
-                    if (f && g != group) screens.step(g);
-                    if (f) select(g);
                 });
-        item.setOnClickListener(v -> rowToFocus().requestFocus());
+        // A focus change alone never switches sections: when a page is opened or rebuilt the
+        // system may focus the first rail item before the wanted row is focused, and that must
+        // not pull the page back to Appearance. Only a key or click on the rail changes section.
+        item.setOnClickListener(
+                v -> {
+                    if (g != group) switchSection(g);
+                    rowToFocus().requestFocus();
+                });
         item.setOnKeyListener(
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
                         if (g == 0) {
                             if (!host.topBarHidden()) host.settingsTab().requestFocus();
-                        } else rail.get(g - 1).requestFocus();
+                        } else switchSection(g - 1);
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (g < rail.size() - 1) rail.get(g + 1).requestFocus();
+                        if (g < rail.size() - 1) switchSection(g + 1);
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
@@ -293,6 +342,15 @@ final class SettingsScreen {
                     return key == KeyEvent.KEYCODE_DPAD_LEFT;
                 });
         return item;
+    }
+
+    /** Moves to another section from the rail (Up or Down) and keeps focus on that entry. */
+    private void switchSection(int target) {
+        if (target < 0 || target >= rail.size() || target == group) return;
+        restoreRow = null;
+        screens.step(target);
+        select(target);
+        rail.get(target).requestFocus();
     }
 
     /** The row to enter when going right from the list of sections. */
@@ -386,6 +444,7 @@ final class SettingsScreen {
         row.setOnKeyListener(
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+                    restoreRow = null;
                     int at = parent.indexOfChild(row);
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
                         if (at == 0) {

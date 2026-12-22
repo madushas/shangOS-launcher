@@ -161,6 +161,25 @@ three stay under the privacy controls in Settings, Privacy.
   first frame, 227 ms median return; Google TV Home 1.0.1041211748 - 129.7/133.6 MB, 0.2 %,
   992 ms, 132 ms; Luma TV 2.5 - 79.3/136.4 MB, 4.4 %, 622 ms, 132 ms. The website table is
   generated from this run.
+- **TV follow-up pass (2026-12-22) and fixes.** The remaining TV checklist items were exercised
+  on the same onn. Full HD Streaming Device (1280x720) on the installed 0.9.4/35 build (debug, so
+  the debug-only Preview size row was available); the release 0.9.4/35 build was installed and
+  checked on Home at the end: folder creation/moving/rename/delete and
+  Remove from folder, app rename and its restore, custom tile picker via MiXplorer (16:9 crop,
+  folder preview, persistence after restart, Reset), per-app locks and PIN gates from a tile,
+  folder panel, search, Up Next and Now Playing, no-PIN guide notice, PIN cooldown (5 wrong tries
+  -> "Too many tries. Wait 29s.", disabled input, doubling to 59 s, reopening during cooldown kept
+  the wait, force-stop reset it, and the right PIN after cooldown launched once), Quick panel
+  Screen saver notice with no Inputs row, Movie night from Quick panel/Menu and focus restore,
+  both Home styles at Compact/Comfortable/Cozy, and debug 1080p/4K preview sizes. Two bugs found on
+  the TV were fixed: at 1080p/4K the preview laid out at the TV's dp width (`Screen.designWidth`)
+  so it filled only part of the screen and shifted the top chrome; `Screen`, `Ui`, `MainActivity`
+  and `AmbientDream` now lay out at pixel width / 960 and scale down. Opening Settings directly
+  on a row via `reopen_settings_row` could snap back to Appearance and lose focus because a
+  focus-change event switched sections, and a pending last row could stay focused off-screen
+  before first layout; `SettingsScreen`/`Navigator` now switch sections only on explicit Up/Down
+  or click, restore the pending row after layout and reveal it. Details in
+  `docs/dev/TV-CHECKS-0.9.4.md`.
 - **Accessibility and responsive notes.** Every control stays reachable with the D-pad and OK; all
   new overlays (folder panel, search, Quick panel, profile switch, PIN pad, app checklists) trap
   focus, keep Back/cancel safe and restore focus to a live target. Copy is in string resources

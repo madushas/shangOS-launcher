@@ -1,6 +1,6 @@
 # Design: Glass (0.8.1)
 
-The look of the app, in one page. Every colour is a token in `Theme`, every corner in `Metrics`, every surface comes from `Ui`; a screen that needs a colour or a radius takes it from there. Earlier TV checks are in `docs/dev/TV-CHECKS-0.8.1.md` and `docs/dev/TV-CHECKS-0.8.4.md`; the 0.8.4 Now Playing, Chrome and Content first polish pass is covered by unit tests and build gates, not a TV run. 0.9 adds the OLED / Midnight look, tile-shape presets, profiles/Kids/PIN, the Quick panel and Movie night, network activity, backup/restore and Content first rows/compact hero; the 0.9.4 TV checks are in `docs/dev/TV-CHECKS-0.9.4.md` and have not been run yet.
+The look of the app, in one page. Every colour is a token in `Theme`, every corner in `Metrics`, every surface comes from `Ui`; a screen that needs a colour or a radius takes it from there. TV checks and results are in `docs/dev/TV-CHECKS-0.8.1.md`, `docs/dev/TV-CHECKS-0.8.4.md` and `docs/dev/TV-CHECKS-0.9.4.md` (run 2026-12-21 with the follow-up pass on 2026-12-22); they record what was and was not exercised on the TV. 0.9 adds the OLED / Midnight look, tile-shape presets, profiles/Kids/PIN, the Quick panel and Movie night, network activity, backup/restore and Content first rows/compact hero.
 
 **Theme statement:** clean, simple, modern, like tvOS: frosted glass over a wallpaper, big rounded corners, a white block for what has focus, and motion that is smooth because it is the same few curves everywhere.
 

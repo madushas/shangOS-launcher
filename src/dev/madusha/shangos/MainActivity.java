@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
         Ui ui =
                 new Ui(
                         this,
-                        Screen.designWidth(this),
+                        Screen.width(this) / 960f,
                         new Frost(prefs::glassStrength),
                         LookPreset.from(prefs.look()));
         sonic = new SonicFeedback(this);

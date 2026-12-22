@@ -28,21 +28,21 @@ final class Ui implements Words {
     /** The current look preset; screens read it through {@link #glass} and {@link #darkGlass}. */
     private LookPreset look;
 
-    Ui(Context context, float designWidth) {
-        this(context, designWidth, new Frost(), LookPreset.ORIGINAL);
+    Ui(Context context, float unit) {
+        this(context, unit, new Frost(), LookPreset.ORIGINAL);
     }
 
-    Ui(Context context, float designWidth, LookPreset look) {
-        this(context, designWidth, new Frost(), look);
+    Ui(Context context, float unit, LookPreset look) {
+        this(context, unit, new Frost(), look);
     }
 
-    Ui(Context context, float designWidth, Frost frost) {
-        this(context, designWidth, frost, LookPreset.ORIGINAL);
+    Ui(Context context, float unit, Frost frost) {
+        this(context, unit, frost, LookPreset.ORIGINAL);
     }
 
-    Ui(Context context, float designWidth, Frost frost, LookPreset look) {
+    Ui(Context context, float unit, Frost frost, LookPreset look) {
         this.context = context;
-        this.unit = Screen.width(context) / designWidth;
+        this.unit = unit;
         this.frost = frost;
         this.look = look == null ? LookPreset.ORIGINAL : look;
         this.textScale =
