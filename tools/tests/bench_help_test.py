@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """tools/bench.sh --help works without a TV, and the files its method refers to exist."""
 import os
+import pathlib
 import subprocess
 import unittest
 
@@ -19,12 +20,12 @@ class BenchHelpTest(unittest.TestCase):
     def test_the_method_files_bench_refers_to_exist(self):
         for rel in ("tools/baseline.sh", "tools/bench-json.py", "docs/MEASURING.md", "docs/data/bench.json"):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, rel)), rel)
-        bench = open(os.path.join(ROOT, "tools/bench.sh"), encoding="utf-8").read()
+        bench = (pathlib.Path(ROOT) / "tools/bench.sh").read_text(encoding="utf-8")
         for rel in ("tools/baseline.sh", "docs/MEASURING.md"):
             self.assertIn(rel, bench, "%s is named by tools/bench.sh" % rel)
 
     def test_the_setup_app_is_never_managed(self):
-        bench = open(os.path.join(ROOT, "tools/bench.sh"), encoding="utf-8").read()
+        bench = (pathlib.Path(ROOT) / "tools/bench.sh").read_text(encoding="utf-8")
         self.assertNotIn("setupwraith", bench)
 
 

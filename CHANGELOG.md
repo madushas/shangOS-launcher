@@ -3,8 +3,10 @@
 ## 1.0.0: Home for everyone (in progress)
 Work toward the 1.0 release; this is not a released version yet.
 - **Tooling you can check.** `tools/audit.sh`, `tools/baseline.sh` and `docs/MEASURING.md` are now
-  tracked (the docs and `build.sh` already pointed at them), the scripts run on macOS's bash 3.2 and
-  BSD tools, and `tools/format.sh --check` passes. The site's typeface is self-hosted (no third-party
+  tracked (the docs and `build.sh` already pointed at them), the scripts no longer use GNU-only shell
+  features (CI parses them with macOS's bash 3.2; it does not build there), and `tools/format.sh
+  --check` passes (it checks shell style always and Java style only with the formatter version the
+  tree was written for). The site's typeface is self-hosted (no third-party
   request, matching its privacy page), CI runs the tool tests, QR, formatting, privacy and built-APK
   audit steps, and `tools/check-translations.py` guards future locale folders.
 - **Icon packs.** Settings, Appearance, Icon pack lists installed ADW/Go/Nova-style packs with

@@ -111,17 +111,20 @@ def main(argv):
     body = "\n".join(lines)
     if "--write" in argv:
         for path, rx in targets():
-            text = io.open(path, encoding="utf-8", newline="").read()
+            with io.open(path, encoding="utf-8", newline="") as f:
+                text = f.read()
             if not rx.search(text):
                 sys.exit("qr-art: no QR block in " + path)
             text = rx.sub(lambda m: m.group(1) + body + m.group(3), text, count=1)
-            io.open(path, "w", encoding="utf-8", newline="").write(text)
+            with io.open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
             print("updated", os.path.relpath(path, ROOT))
         return 0
     if "--check" in argv:
         bad = False
         for path, rx in targets():
-            m = rx.search(io.open(path, encoding="utf-8", newline="").read())
+            with io.open(path, encoding="utf-8", newline="") as f:
+                m = rx.search(f.read())
             if not m or m.group(2) != body:
                 print("qr-art: " + os.path.relpath(path, ROOT) + " does not hold the current QR art; run tools/qr-art.py --write")
                 bad = True

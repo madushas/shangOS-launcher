@@ -44,7 +44,7 @@ third optional network feature: off by default, enabled only by choosing Check n
 and limited to the fixed GitHub Releases latest-release path.
 
 ## Build
-Needs JDK 17+, the Android SDK (`build-tools`, `platforms;android-34`), python3, zip. Linux, macOS, or Windows via WSL2.
+Needs JDK 17+, the Android SDK (`build-tools`, `platforms;android-34`), python3, zip. Linux is what CI builds and tests. The scripts avoid GNU-only shell features, so macOS's bash 3.2 and BSD tools parse them (CI checks that, but does not build there); Windows works via WSL2.
 The sources use `androidx.annotation` for documentation only: fetch the jar named in `libs/README.md` once. Release and offline builds run R8 (`proguard-rules.pro`); `SHRINK=0 ./build.sh release` skips it.
 ```
 export ANDROID_SDK_ROOT=$HOME/android-sdk
@@ -57,7 +57,7 @@ For repository checks, install `shellcheck`, `shfmt`, `xmllint`, and
 ./tools/lint.sh               # includes tools/verify-claims.sh and the string/UI checks
 python3 tools/check-ui-strings.py --strict
 python3 tools/build-site.py --check
-./tools/format.sh --check
+./tools/format.sh --check     # shell style always; Java style only with the formatter the tree was written for
 ./tools/format.sh --write
 ```
 `tools/verify-claims.sh` checks the manifest permissions and components, the single network and preferences owners, the fixed API host paths, backup PIN exclusions and the privacy claims in this README, the website sources and the app strings. The threat model and known limits are in `docs/dev/SECURITY.md`. Backup format v1 is frozen for 1.0 and pinned by committed fixtures in `test/fixtures/` (`test/BackupFixtureTest.java`).

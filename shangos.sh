@@ -19,10 +19,23 @@ PKG="dev.madusha.shangos"
 SHANGOS="$PKG/.MainActivity"
 AMBIENT="$PKG/$PKG.AmbientDream"
 REPO="madushas/shangos-launcher"
-# The signing certificate of official releases, as SHA-256 hex (with or without colons). Set it in the
-# environment (SHANGOS_CERT_SHA256) or fill it in here to pin it: a downloaded APK signed by another
-# key is then refused. Empty only prints the certificate. SHANGOS_ALLOW_ANY_CERT=1 skips the pin.
-CERT_SHA256="${SHANGOS_CERT_SHA256:-}"
+# >>> cert pin (the same block in docs/setup.sh; tested by tools/tests/cert_pin_test.py)
+# The SHA-256 of the signing certificate of official releases, as hex (colons and case do not
+# matter). A downloaded APK signed by another key is refused. SHANGOS_CERT_SHA256 overrides it,
+# SHANGOS_ALLOW_ANY_CERT=1 skips the check (a development build you trust).
+KNOWN_CERT_SHA256="e3016f29f53bc0f2dc90ab43a9096d8e47af1303398ca98615e69f2598baa1b7"
+CERT_SHA256="${SHANGOS_CERT_SHA256:-$KNOWN_CERT_SHA256}"
+cert_norm() { tr -d ': ' <<<"$1" | tr '[:upper:]' '[:lower:]'; }
+cert_check() { # cert_check PIN ACTUAL: 0 pin empty or match, 1 wrong signer, 2 cannot verify
+    local want actual
+    want="$(cert_norm "$1")"
+    [ -n "$want" ] || return 0
+    actual="$(cert_norm "$2")"
+    [ -n "$actual" ] || return 2
+    [ "$want" = "$actual" ] && return 0
+    return 1
+}
+# <<< cert pin
 # Earlier ids of this app, and the project it started from: cleanup can remove them, nothing else ever does.
 EARLIER_IDS="com.madushas.shangos app.vela.tv"
 LUMA_ID="dev.luma.tv"
@@ -542,20 +555,22 @@ download_release() {
         apksigner verify --print-certs "$dir/$name" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: /  SHA-256: /p'
         cert="$(apksigner verify --print-certs "$dir/$name" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
     fi
-    if [ -n "$CERT_SHA256" ]; then
-        if [ -z "$cert" ]; then
-            echo "The signing certificate could not be checked against the pinned fingerprint (install apksigner)." >&2
-        elif [ "$(tr -d ': ' <<<"$cert" | tr 'A-F' 'a-f')" != "$(tr -d ': ' <<<"$CERT_SHA256" | tr 'A-F' 'a-f')" ]; then
-            if [ "${SHANGOS_ALLOW_ANY_CERT:-0}" = 1 ]; then
-                echo "Signed by $cert, not the pinned $CERT_SHA256 (allowed by SHANGOS_ALLOW_ANY_CERT=1)." >&2
-            else
-                rm -f "$dir/$name"
-                echo "The APK is signed by $cert, not the expected $CERT_SHA256, so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1." >&2
-                return 1
-            fi
+    cert_rc=0
+    cert_check "$CERT_SHA256" "$cert" || cert_rc=$?
+    if [ "$cert_rc" = 1 ] || [ "$cert_rc" = 2 ]; then
+        if [ "${SHANGOS_ALLOW_ANY_CERT:-0}" = 1 ]; then
+            echo "The signing certificate ${cert:-is unknown}, not the pinned $CERT_SHA256 (allowed by SHANGOS_ALLOW_ANY_CERT=1)." >&2
         else
-            echo "Signing certificate matches the pinned fingerprint."
+            rm -f "$dir/$name"
+            if [ "$cert_rc" = 2 ]; then
+                echo "The APK's signing certificate could not be read (apksigner is needed to check it against $CERT_SHA256), so it was deleted. Install the Android SDK build-tools, or set SHANGOS_ALLOW_ANY_CERT=1 if you trust this file." >&2
+            else
+                echo "The APK is signed by $cert, not the expected $CERT_SHA256, so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1." >&2
+            fi
+            return 1
         fi
+    elif [ -n "$CERT_SHA256" ]; then
+        echo "Signing certificate matches the pinned fingerprint."
     fi
     APK_PATH="$dir/$name"
 }

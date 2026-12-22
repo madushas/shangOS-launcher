@@ -12,6 +12,7 @@ command -v xmllint >/dev/null || {
     exit 1
 }
 
+# Every tracked shell script. Checked with shellcheck 0.9 (Ubuntu 24.04 apt) and 0.12.
 SHELL_FILES=(build.sh shangos.sh test/run.sh docs/setup.sh tools/*.sh)
 shellcheck -x "${SHELL_FILES[@]}"
 

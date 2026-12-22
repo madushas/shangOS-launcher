@@ -90,7 +90,8 @@ def write(stem, text, grid):
         '    <path android:fillColor="#000000" android:pathData="%s"/>\n'
         "</vector>\n"
     ) % (text, (size - 17) // 4, size, size, size, size, "".join(runs))
-    io.open(path_of(stem), "w", encoding="utf-8", newline="\n").write(xml)
+    with io.open(path_of(stem), "w", encoding="utf-8", newline="\n") as f:
+        f.write(xml)
 
 
 def main():

@@ -168,7 +168,7 @@ def bench_section():
   <div class="wrap">
     <div class="section__head"><span class="kicker">Measured</span><h2 id="num-h">How light is it?</h2><p>{note}</p></div>
     {table(["Measure"] + [e(c) for c in cols], rows, caption="Lower is better in every row. The best in each row is highlighted, with anything within about 10% of it")}
-    <p class="fine" style="margin-top:var(--s-4)">{fine}</p>
+    <p class="fine">{fine}</p>
   </div>
 </section>"""
 
@@ -322,7 +322,7 @@ def doc_page(path, key, title, desc, kicker, h1, lead, sections, extra_head=""):
     body = f"""<div class="wrap">
   <header class="page-head">
     <span class="kicker">{e(kicker)}</span>
-    <h1 style="font-size:clamp(2rem,4vw + 0.5rem,3.25rem)">{h1}</h1>
+    <h1 class="page-title">{h1}</h1>
     <p class="lead">{lead}</p>
     <nav class="subnav" aria-label="Documentation">
       <a href="/setup/"{' aria-current="page"' if key == "/setup/" else ""}>Set up</a>
@@ -479,7 +479,8 @@ def page_setup():
     ("mac", "macOS", term([("p", "shasum -a 256 -c SHA256SUMS --ignore-missing"), ("p", "apksigner verify --print-certs shangos-v0.4.0-release.apk")], "Terminal")),
     ("linux", "Linux", term([("p", "sha256sum -c SHA256SUMS --ignore-missing"), ("p", "apksigner verify --print-certs shangos-v0.4.0-release.apk")], "Terminal")),
     ("windows", "Windows", term([("w", "(Get-FileHash .\\shangos-v0.4.0-release.apk -Algorithm SHA256).Hash"), ("c", "# compare with the line in SHA256SUMS"), ("w", "apksigner verify --print-certs shangos-v0.4.0-release.apk")], "PowerShell"))])}
-<p><code>apksigner</code> is part of Android&rsquo;s build-tools. The certificate SHA-256 it prints must match the release notes on GitHub, and the one shown on the TV under Settings, Privacy, This build.</p>"""))
+<p><code>apksigner</code> is part of Android&rsquo;s build-tools. The certificate SHA-256 it prints must match the release notes on GitHub, and the one shown on the TV under Settings, Privacy, This build.</p>
+<p>The release certificate SHA-256 is <code>e3016f29f53bc0f2dc90ab43a9096d8e47af1303398ca98615e69f2598baa1b7</code>. The install scripts check it themselves: a downloaded APK signed by another key is refused and deleted. <code>SHANGOS_ALLOW_ANY_CERT=1</code> skips that check for a development build you trust; <code>SHANGOS_CERT_SHA256</code> overrides the expected value.</p>"""))
     s.append(("troubleshooting", "If something goes wrong", table(["What you see", "What to do"], [
         ["<code>failed to connect</code>, or the TV is not listed", "The TV and computer must be on the same network, and debugging must be on. Wake the TV first. Try the address with <code>:5555</code>. On newer builds use Wireless debugging and <a href=\"#pairing\">pair</a>."],
         ["<code>unauthorized</code>", "Look at the TV. An <em>Allow USB debugging?</em> box is waiting: choose Always allow from this computer, then OK."],
@@ -640,7 +641,7 @@ def page_licenses():
         ["GeoNames", "GeoNames contributors, via the all-the-cities package (MIT)", "CC BY 4.0", "The built-in list of about 23,000 cities for Settings, City. Nothing is looked up online."],
         ["Roboto", "Google", "Apache 2.0", "Letters in the TV banner image."],
     ]) + """
-<p>shangOS contains no third-party Java libraries. The full texts are bundled in the app (Settings, About, Licences) and kept as <code>LICENSE</code> and <code>NOTICE.md</code> in the repository.</p>"""))
+<p>shangOS contains no third-party Java libraries. The full texts are bundled in the app (Settings, About, Licences) and kept as <code>LICENSE</code> and <code>NOTICE.md</code> in the repository. The website uses the same Inter fonts; their OFL text is served at <a href="/assets/fonts/OFL.txt">/assets/fonts/OFL.txt</a>.</p>"""))
     s.append(("wallpapers", "Wallpapers", """
 <p>%d wallpaper photographs are from <a href="https://www.pexels.com" rel="noopener">Pexels</a>, used under the Pexels License (free for personal and commercial use):</p>""" % len(pexels_wallpapers()) + table(["Wallpaper", "Credit"], [[name, credit] for name, credit in pexels_wallpapers()]) + """
 <p>&ldquo;Your photo&rdquo; is your own picture, stored only on the TV. The launcher icon and the TV banner were made for this project and are under the MIT licence.</p>"""))

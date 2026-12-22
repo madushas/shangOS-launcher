@@ -34,10 +34,23 @@ PKG="dev.madusha.shangos"
 SHANGOS="$PKG/.MainActivity"
 AMBIENT="$PKG/$PKG.AmbientDream"
 REPO="madushas/shangos-launcher"
-# The signing certificate of official releases, as SHA-256 hex (with or without colons). Set it in the
-# environment (SHANGOS_CERT_SHA256) or fill it in here to pin it: a downloaded APK signed by another
-# key is then refused. Empty only prints the certificate. SHANGOS_ALLOW_ANY_CERT=1 skips the pin.
-CERT_SHA256="${SHANGOS_CERT_SHA256:-}"
+# >>> cert pin (the same block in shangos.sh; tested by tools/tests/cert_pin_test.py)
+# The SHA-256 of the signing certificate of official releases, as hex (colons and case do not
+# matter). A downloaded APK signed by another key is refused. SHANGOS_CERT_SHA256 overrides it,
+# SHANGOS_ALLOW_ANY_CERT=1 skips the check (a development build you trust).
+KNOWN_CERT_SHA256="e3016f29f53bc0f2dc90ab43a9096d8e47af1303398ca98615e69f2598baa1b7"
+CERT_SHA256="${SHANGOS_CERT_SHA256:-$KNOWN_CERT_SHA256}"
+cert_norm() { tr -d ': ' <<<"$1" | tr '[:upper:]' '[:lower:]'; }
+cert_check() { # cert_check PIN ACTUAL: 0 pin empty or match, 1 wrong signer, 2 cannot verify
+    local want actual
+    want="$(cert_norm "$1")"
+    [ -n "$want" ] || return 0
+    actual="$(cert_norm "$2")"
+    [ -n "$actual" ] || return 2
+    [ "$want" = "$actual" ] && return 0
+    return 1
+}
+# <<< cert pin
 # System homes this script knows: restore switches them back on; it switches none off unless you pass --disable-stock.
 KNOWN="com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.google.android.tungsten.setupwraith"
 # Only these may be switched off, and only with --disable-stock. Never the setup app: some Google TVs cannot start without it.
@@ -1043,22 +1056,24 @@ download_release() {
         good "Signing certificate SHA-256 ${C_DIM}${cert}${C_RESET}"
         note "Compare with the release page and Settings, Privacy, This build (on the TV)."
     else
-        note "apksigner is not installed here, so the signing certificate is not shown. Compare it on the TV: Settings, Privacy, This build."
+        note "apksigner is not installed here, so the signing certificate cannot be checked. It is refused unless SHANGOS_ALLOW_ANY_CERT=1."
     fi
-    if [ -n "$CERT_SHA256" ]; then
-        if [ -z "$cert" ]; then
-            warn "The signing certificate could not be checked against the pinned fingerprint (install apksigner)."
-        elif [ "$(tr -d ': ' <<<"$cert" | tr 'A-F' 'a-f')" != "$(tr -d ': ' <<<"$CERT_SHA256" | tr 'A-F' 'a-f')" ]; then
-            if [ "${SHANGOS_ALLOW_ANY_CERT:-0}" = 1 ]; then
-                warn "Signed by $cert, not the pinned $CERT_SHA256 (allowed by SHANGOS_ALLOW_ANY_CERT=1)."
-            else
-                rm -f "$TMP/$APK_NAME"
-                bad "The APK is signed by $cert, not the expected $CERT_SHA256, so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1."
-                return 1
-            fi
+    cert_rc=0
+    cert_check "$CERT_SHA256" "$cert" || cert_rc=$?
+    if [ "$cert_rc" = 1 ] || [ "$cert_rc" = 2 ]; then
+        if [ "${SHANGOS_ALLOW_ANY_CERT:-0}" = 1 ]; then
+            warn "The signing certificate ${cert:-is unknown}, not the pinned $CERT_SHA256 (allowed by SHANGOS_ALLOW_ANY_CERT=1)."
         else
-            good "Signing certificate matches the pinned fingerprint"
+            rm -f "$TMP/$APK_NAME"
+            if [ "$cert_rc" = 2 ]; then
+                bad "The APK's signing certificate could not be read (apksigner is needed to check it against $CERT_SHA256), so it was deleted. Install the Android SDK build-tools, or set SHANGOS_ALLOW_ANY_CERT=1 if you trust this file."
+            else
+                bad "The APK is signed by $cert, not the expected $CERT_SHA256, so it was deleted. If you really trust it, set SHANGOS_ALLOW_ANY_CERT=1."
+            fi
+            return 1
         fi
+    elif [ -n "$CERT_SHA256" ]; then
+        good "Signing certificate matches the pinned fingerprint"
     fi
     APK="$TMP/$APK_NAME"
 }
@@ -1511,7 +1526,7 @@ home_menu() {
 
 # ---- Run ---------------------------------------------------------------------------------
 TMP="$(mktemp -d 2>/dev/null || mktemp -d -t shangos)" || die "cannot make a temporary folder"
-# shellcheck disable=SC2329 # runs from the EXIT trap
+# shellcheck disable=SC2317,SC2329 # runs from the EXIT trap
 cleanup() {
     rm -rf "$TMP"
     ui_cursor_show

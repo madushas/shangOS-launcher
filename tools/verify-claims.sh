@@ -377,6 +377,14 @@ local_fonts = re.findall(r"url\('(/assets/[^']+)'\)", css)
 check(bool(local_fonts) and all((root / "docs" / f.lstrip("/")).is_file() for f in local_fonts),
       "every @font-face points at a committed local font", ", ".join(local_fonts))
 
+# The CSP allows styles only from this origin: the generated pages must not use inline styles.
+headers = read("docs/_headers")
+check("style-src 'self'" in headers and "unsafe-inline" not in headers,
+      "the site CSP allows only same-origin styles (no unsafe-inline)", headers.splitlines()[1][:200])
+inline = [str(path.relative_to(root)) for path in sorted((root / "docs").rglob("*.html"))
+          if re.search(r'\sstyle="', path.read_text(encoding="utf-8")) or "<style" in path.read_text(encoding="utf-8")]
+check(not inline, "the generated site has no inline styles", ", ".join(inline))
+
 # The wallpaper licence page covers every Pexels wallpaper the app strings name, and no retired one.
 strings = read("res/values/strings.xml")
 labels = {k: v for k, v in re.findall(r'<string name="wallpaper_([a-z0-9_]+)">([^<]*)</string>', strings)
