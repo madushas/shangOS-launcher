@@ -2,9 +2,11 @@ package dev.madusha.shangos;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -16,65 +18,101 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * The All apps search overlay: a full-screen panel with a search field, an honest result count or
- * empty message, and the installed apps matching through {@link AppSearch} in the shared {@link
- * AppGrid} tile pool. Down from the field enters the grid, Up from the top result row returns to
- * the field, OK/Enter with a sole result launches it, and Back closes without launching and returns
- * focus to the opener. An open app menu replaces the overlay and Back lands on the opener, like the
- * folder panel. No voice input or permission.
+ * The unified search overlay: one field over grouped results (Apps, Programmes, Settings and
+ * actions) built by the pure {@link SearchIndex} and drawn by the recycling {@link SearchResults}.
+ * Installed apps keep {@link AppSearch}'s ordering and custom labels; Watch Next programmes are
+ * read off the main thread; Settings rows come from {@link SettingsRows} and quick actions from
+ * {@link QuickActions}, each carrying the id the panel acts on.
+ *
+ * <p>Down from the field enters the results, Up from the top result row returns to the field,
+ * OK/Enter with a sole result opens it, OK on a row launches the app, opens the programme intent
+ * through the host's central launch guard, or opens the Settings screen/action, and Menu opens an
+ * app's menu where applicable. Back closes without acting and returns focus to the opener. Kids
+ * cannot open search, and the app list is filtered for the current profile like every other
+ * surface. Typed only: no voice input or microphone permission.
  */
 final class SearchPanel {
+    /** What the overlay needs from the launcher around it. */
+    interface Host {
+        Wallpaper wallpaper();
+
+        void launch(App app, View origin);
+
+        void menu(GridItem item, Runnable move, String place, String folderId);
+
+        /** The central launch guard for programme intents (Kids allowlist, per-app PIN). */
+        void launchIntent(Intent intent, String pkgHint);
+
+        /** Opens the Settings page with {@code rowId} in focus. */
+        void openSetting(String rowId);
+
+        void openQuickPanel();
+
+        boolean switchProfileAvailable();
+
+        void switchProfile();
+    }
+
     /** The entry pill's width and height for the Apps tab, in design units. */
     static final float ENTRY_W = 112, ENTRY_H = 32;
+
+    private static final String ACTION_QUICK_PANEL = "quick_panel";
+    private static final String ACTION_SWITCH_PROFILE = "switch_profile";
 
     private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
     private final AppRepo repo;
+    private final Performance performance;
     private final Feedback feedback;
-    private final AppGrid.Host host;
+    private final Host host;
     private final Overlays overlays;
     private final Runnable fallbackFocus;
 
     private boolean active;
     private FrameLayout overlay;
     private EditText field;
-    private TextView status;
-    private AppGrid grid;
-    private SearchGridSource source;
-    private Selection selection;
+    private TextView status, empty;
+    private SearchResults results;
+    private ArrayList<SearchIndex.Group> groups = new ArrayList<>();
+    private ArrayList<SearchIndex.Programme> programmes = new ArrayList<>();
+    private Map<String, String> customLabels = new HashMap<>();
+    private String lastQuery = "";
+    private boolean programmesLoading;
+    private int programmeRequest;
 
     SearchPanel(
             Activity activity,
             Ui ui,
             Prefs prefs,
             AppRepo repo,
+            Performance performance,
             Feedback feedback,
-            AppGrid.Host host,
+            Host host,
             Overlays overlays,
             Runnable fallbackFocus) {
         this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
         this.repo = repo;
+        this.performance = performance;
         this.feedback = feedback;
         this.host = host;
         this.overlays = overlays;
         this.fallbackFocus = fallbackFocus;
     }
 
-    boolean isOpen() {
-        return active;
-    }
-
     /**
      * A focusable Search pill for the Apps tab and the all apps panel header: glass at rest, the
-     * white focused block on focus, with content description "Search apps".
+     * white focused block on focus, with content description "Search".
      */
     static TextView button(Ui ui, boolean light, float height, Feedback feedback, Runnable action) {
         TextView button =
@@ -129,16 +167,16 @@ final class SearchPanel {
         }
         if (overlays.isOpen()) return;
         active = true;
+        groups = new ArrayList<>();
+        programmes = new ArrayList<>();
+        programmesLoading = false;
+        lastQuery = "";
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         overlay = o;
         overlays.onCancel(() -> cleanup(true));
 
         TextView title =
-                ui.text(
-                        R.string.search_title,
-                        Metrics.DISPLAY,
-                        Theme.WHITE,
-                        "sans-serif-medium");
+                ui.text(R.string.search_title, Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(300, 44, 48, 22));
         status = ui.line("", Metrics.CAPTION, Theme.white(0x99), "sans-serif");
@@ -155,6 +193,7 @@ final class SearchPanel {
         field.setPadding(ui.px(20), 0, ui.px(20), 0);
         field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         field.setInputType(InputType.TYPE_CLASS_TEXT);
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(SearchIndex.MAX_QUERY)});
         Runnable ring =
                 () -> {
                     GradientDrawable bg = ui.shape(Theme.white(0x1F), Metrics.CONTROL);
@@ -168,23 +207,25 @@ final class SearchPanel {
         });
         o.addView(field, ui.pos(864, 52, 48, 78));
 
-        source = new SearchGridSource(prefs, repo, ui);
-        selection = new Selection(null);
-        grid =
-                new AppGrid(
+        empty = ui.text("", 16, Theme.white(0x99), "sans-serif");
+        empty.setVisibility(View.GONE);
+        o.addView(empty, ui.pos(864, 28, 48, 160));
+
+        results =
+                new SearchResults(
                         activity,
                         ui,
-                        prefs,
                         repo,
                         feedback,
-                        gridHost,
-                        selection,
-                        GridSpec.search(),
-                        source,
-                        page);
-        grid.build(o);
+                        resultsHost,
+                        o,
+                        48,
+                        144,
+                        864,
+                        Metrics.SCREEN_H - 144 - Metrics.SAFE);
         wireField();
-        updateStatus();
+        rebuild();
+        loadProgrammes();
         overlays.post(() -> {
             if (!active || field == null) return;
             field.requestFocus();
@@ -199,21 +240,27 @@ final class SearchPanel {
             detach();
             return;
         }
-        if (field == null || grid == null || source == null) return;
-        boolean tileFocused = grid.focusedIndex() >= 0;
-        String key = selection == null ? null : selection.key;
-        source.rebuild();
-        grid.update(false);
-        updateStatus();
-        if (tileFocused && key != null) {
-            if (!grid.focusKey(key)) focusField();
-        } else if (!field.hasFocus()) {
-            field.requestFocus();
+        if (field == null || results == null) return;
+        programmes = keptProgrammes();
+        rebuild();
+        loadProgrammes();
+    }
+
+    /** The held programmes that are still visible and still owned by an installed app. */
+    private ArrayList<SearchIndex.Programme> keptProgrammes() {
+        ArrayList<SearchIndex.Programme> out = new ArrayList<>();
+        Profiles.Profile profile = prefs.currentProfile();
+        for (SearchIndex.Programme p : programmes) {
+            if (p.pkg == null) continue;
+            if (!ProfileRules.packageVisible(profile, p.pkg, prefs.kidAllowed())) continue;
+            if (repo.app(p.pkg) == null) continue;
+            out.add(p);
         }
+        return out;
     }
 
     void pause() {
-        if (active && overlays.isCurrent(overlay) && grid != null) grid.pause();
+        // The results hold no motion of their own; nothing keeps running behind another app.
     }
 
     private InputMethodManager keyboard() {
@@ -237,6 +284,135 @@ final class SearchPanel {
         field.requestFocus();
     }
 
+    private String query() {
+        return field == null || field.getText() == null ? "" : field.getText().toString();
+    }
+
+    // ---- results ----
+
+    /** Re-reads apps, Settings and actions for the query and shows the grouped hits. */
+    private void rebuild() {
+        if (results == null || field == null) return;
+        String focused = results.focusedKey();
+        customLabels = AppNames.parse(prefs.appNames());
+        // An empty field lists what is installed (apps and Continue watching), as before; the
+        // launcher's own Settings rows and actions join once the user types, so the empty state
+        // still means "nothing to search yet" and stays calm.
+        boolean typed = !SearchIndex.query(query()).isEmpty();
+        ArrayList<SearchIndex.Setting> settings = new ArrayList<>();
+        ArrayList<SearchIndex.Action> actions = new ArrayList<>();
+        if (typed) {
+            SettingsRows.Context context =
+                    new SettingsRows.Context(
+                            prefs.appsBelow(),
+                            performance.tier().animates(),
+                            Flavor.DEBUG,
+                            HomeStyle.content(prefs.homeStyle()));
+            for (SettingsRows.Spec spec : SettingsRows.all()) {
+                if (!spec.visible(context)) continue;
+                settings.add(
+                        new SearchIndex.Setting(
+                                spec.id,
+                                ui.stringName(spec.titleKey),
+                                ui.stringName(spec.section.titleKey)));
+            }
+            actions.add(
+                    new SearchIndex.Action(
+                            ACTION_QUICK_PANEL,
+                            ui.stringName(QuickActions.TITLE),
+                            ui.stringName(QuickActions.SUBTITLE)));
+            if (host.switchProfileAvailable())
+                actions.add(
+                        new SearchIndex.Action(
+                                ACTION_SWITCH_PROFILE,
+                                ui.stringName("quick_switch_profile_label"),
+                                ui.stringName(QuickActions.SWITCH_PROFILE_DETAIL)));
+        }
+        groups =
+                SearchIndex.search(
+                        visibleApps(), this::customLabel, programmes, settings, actions, query());
+        boolean queryChanged = !query().equals(lastQuery);
+        lastQuery = query();
+        results.update(groups);
+        if (queryChanged) results.scrollToTop();
+        updateStatus();
+        if (focused != null && !results.focusKey(focused) && field != null) field.requestFocus();
+    }
+
+    /** Every installed app the current profile may see, hidden ones included for adults. */
+    private ArrayList<App> visibleApps() {
+        ArrayList<App> out = new ArrayList<>();
+        Profiles.Profile profile = prefs.currentProfile();
+        for (App app : repo.apps()) {
+            if (app == null) continue;
+            if (!KidPolicy.isAdult(profile)
+                    && !KidPolicy.canLaunch(profile, app.pkg, prefs.kidAllowed())) continue;
+            out.add(app);
+        }
+        return out;
+    }
+
+    private String customLabel(App app) {
+        String label = app.pkg == null ? null : customLabels.get(app.pkg);
+        if (label == null) label = app.label;
+        return label == null ? "" : label;
+    }
+
+    /** Reads Watch Next off the main thread; the results update when it arrives. */
+    private void loadProgrammes() {
+        final int token = ++programmeRequest;
+        final Context context = activity.getApplicationContext();
+        programmesLoading = true;
+        WidgetBoard.IO.execute(() -> {
+            final ArrayList<WatchNext.Program> read = WatchNext.query(context);
+            overlays.post(() -> {
+                if (token != programmeRequest || !active || field == null || results == null)
+                    return;
+                programmesLoading = false;
+                programmes = programmes(read);
+                rebuild();
+            });
+        });
+    }
+
+    private ArrayList<SearchIndex.Programme> programmes(ArrayList<WatchNext.Program> read) {
+        ArrayList<SearchIndex.Programme> out = new ArrayList<>();
+        if (read == null) return out;
+        Profiles.Profile profile = prefs.currentProfile();
+        for (WatchNext.Program p : read) {
+            if (p == null || p.pkg == null) continue;
+            if (!ProfileRules.packageVisible(profile, p.pkg, prefs.kidAllowed())) continue;
+            App app = repo.app(p.pkg);
+            if (app == null) continue;
+            out.add(
+                    new SearchIndex.Programme(
+                            String.valueOf(p.id),
+                            p.pkg,
+                            AppOrder.label(prefs, app),
+                            p.title,
+                            p.episodeTitle,
+                            p.intentUri));
+        }
+        return out;
+    }
+
+    private void updateStatus() {
+        if (status == null || empty == null) return;
+        int count = SearchIndex.count(groups);
+        String text = SearchState.status(ui, repo.loaded(), query(), count);
+        status.setText(text);
+        status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        boolean loaded = repo.loaded();
+        String message =
+                loaded && !programmesLoading && count == 0
+                        ? SearchState.emptyMessage(ui, query())
+                        : "";
+        empty.setText(message);
+        empty.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    // ---- keys ----
+
     private void wireField() {
         field.addTextChangedListener(
                 new TextWatcher() {
@@ -245,12 +421,10 @@ final class SearchPanel {
                     public void onTextChanged(CharSequence s, int a, int b, int c) {}
 
                     public void afterTextChanged(Editable s) {
-                        if (!active || source == null || grid == null || field == null) return;
-                        String next = s == null ? "" : s.toString();
-                        if (!source.query(next)) return;
-                        grid.update(true);
-                        updateStatus();
-                        if (!field.hasFocus() && source.count() == 0) field.requestFocus();
+                        if (!active || field == null || results == null) return;
+                        rebuild();
+                        if (!field.hasFocus() && SearchIndex.count(groups) == 0)
+                            field.requestFocus();
                     }
                 });
         field.setOnKeyListener((v, key, e) -> {
@@ -279,21 +453,21 @@ final class SearchPanel {
     }
 
     private void moveToResults() {
-        if (field == null) return;
-        if (grid == null || source == null || source.count() == 0) {
+        if (field == null || results == null) return;
+        if (SearchIndex.count(groups) == 0) {
             field.requestFocus();
             return;
         }
         hideKeyboard();
-        if (!grid.focusIndex(0)) field.requestFocus();
+        if (!results.focusFirst()) field.requestFocus();
     }
 
     private void submit() {
-        if (!active || source == null || field == null) return;
-        int action = SearchState.enterAction(source.count());
+        if (!active || field == null) return;
+        int action = SearchState.enterAction(SearchIndex.count(groups));
         if (action == SearchState.ENTER_LAUNCH) {
-            ArrayList<GridItem> items = source.items();
-            if (!items.isEmpty() && items.get(0).app != null) launch(items.get(0).app, null);
+            SearchIndex.Hit first = SearchIndex.first(groups);
+            if (first != null) open(first, null);
         } else if (action == SearchState.ENTER_FOCUS_FIRST) {
             moveToResults();
         } else {
@@ -301,26 +475,95 @@ final class SearchPanel {
         }
     }
 
-    private void updateStatus() {
-        if (status == null || source == null || field == null) return;
-        String text = SearchState.status(ui, source.loaded(), source.query(), source.count());
-        status.setText(text);
-        status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    // ---- opening a result ----
+
+    private void open(SearchIndex.Hit hit, View origin) {
+        if (!active || hit == null) return;
+        switch (hit.kind) {
+            case SearchIndex.KIND_APP:
+                if (hit.app == null) return;
+                cleanup(false);
+                overlays.close(false);
+                host.launch(hit.app, origin);
+                return;
+            case SearchIndex.KIND_PROGRAMME:
+                openProgramme(hit);
+                return;
+            case SearchIndex.KIND_SETTING:
+                openSetting(hit.rowId);
+                return;
+            case SearchIndex.KIND_ACTION:
+                runAction(hit.actionId);
+                return;
+            default:
+        }
     }
 
-    private void launch(App app, View origin) {
-        if (app == null || !active) return;
+    private void openProgramme(SearchIndex.Hit hit) {
+        Intent intent = null;
+        if (hit.intentUri != null) {
+            try {
+                intent = Intent.parseUri(hit.intentUri, Intent.URI_INTENT_SCHEME);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } catch (Exception ignored) {
+                intent = null; // the app's own link is unreadable: fall back to the app
+            }
+        }
+        if (intent != null) {
+            cleanup(false);
+            overlays.close(false);
+            host.launchIntent(intent, hit.pkg);
+            return;
+        }
+        App app = hit.pkg == null ? null : repo.app(hit.pkg);
+        if (app != null) {
+            cleanup(false);
+            overlays.close(false);
+            host.launch(app, null);
+        } else {
+            Toast.makeText(
+                            activity,
+                            ui.string(R.string.content_toast_not_installed),
+                            Toast.LENGTH_SHORT)
+                    .show();
+        }
+    }
+
+    private void openSetting(String rowId) {
+        if (rowId == null) return;
         cleanup(false);
         overlays.close(false);
-        host.launch(app, origin);
+        host.openSetting(rowId);
     }
 
-    /** Hides the keyboard, stops the grid and releases the wallpaper stage. */
+    private void runAction(String actionId) {
+        if (ACTION_QUICK_PANEL.equals(actionId)) {
+            cleanup(false);
+            overlays.close(false);
+            host.openQuickPanel();
+        } else if (ACTION_SWITCH_PROFILE.equals(actionId)) {
+            if (!host.switchProfileAvailable()) return;
+            cleanup(false);
+            overlays.close(false);
+            host.switchProfile();
+        }
+    }
+
+    /** Menu on an app result: the existing app menu replaces the overlay, like the folder panel. */
+    private void menu(SearchIndex.Hit hit) {
+        if (hit == null || hit.app == null) return;
+        cleanup(false);
+        overlays.close(false);
+        host.menu(GridItem.app(hit.app, hit.label), null, GridSource.APPS, null);
+    }
+
+    // ---- closing ----
+
+    /** Hides the keyboard, releases the results and the wallpaper stage. */
     private void cleanup(boolean cancelled) {
         if (!active) return;
         active = false;
         hideKeyboard();
-        if (grid != null) grid.clear();
         host.wallpaper().stageOff();
         if (cancelled && overlay != null) {
             final View closed = overlay;
@@ -340,9 +583,10 @@ final class SearchPanel {
         overlay = null;
         field = null;
         status = null;
-        grid = null;
-        source = null;
-        selection = null;
+        empty = null;
+        results = null;
+        lastQuery = "";
+        programmesLoading = false;
     }
 
     private static boolean inside(View view, View ancestor) {
@@ -352,44 +596,20 @@ final class SearchPanel {
         return false;
     }
 
-    private final AppGrid.Host gridHost =
-            new AppGrid.Host() {
-                // The full-screen overlay is always dark, whatever the wallpaper behind it.
-                public boolean light() {
-                    return false;
+    private final SearchResults.Host resultsHost =
+            new SearchResults.Host() {
+                public void open(SearchIndex.Hit hit, View origin) {
+                    SearchPanel.this.open(hit, origin);
                 }
 
-                public Wallpaper wallpaper() {
-                    return host.wallpaper();
+                public void menu(SearchIndex.Hit hit) {
+                    SearchPanel.this.menu(hit);
                 }
 
-                public void launch(App app, View origin) {
-                    SearchPanel.this.launch(app, origin);
-                }
-
-                public void menu(GridItem item, Runnable move, String place, String folderId) {
-                    if (!active) return;
-                    cleanup(false);
-                    host.menu(item, move, place, folderId);
-                }
-            };
-
-    private final AppGrid.Page page =
-            new AppGrid.Page() {
-                public void selected(GridItem item) {}
-
-                public void blurred() {}
-
-                public boolean below(int column, float x) {
-                    return false;
-                }
-
-                public void above(float x) {
+                public void above() {
                     if (!active) return;
                     focusField();
                     showKeyboard();
                 }
-
-                public void openFolder(Folders.Folder folder) {}
             };
 }

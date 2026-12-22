@@ -1,9 +1,9 @@
 package dev.madusha.shangos;
 
 /**
- * The words and Enter/OK decision of the All apps search overlay. Pure, so empty-query, count,
- * empty-message and very long/punctuation/unicode queries are unit tested; the words come from
- * string resources through {@link Words}.
+ * The words and Enter/OK decision of the unified search overlay. Pure, so empty-query, count,
+ * empty-message, group titles and very long/punctuation/unicode queries are unit tested; the words
+ * come from string resources through {@link Words}.
  */
 final class SearchState {
     /** What OK/Enter in the search field does with {@code count} results. */
@@ -14,12 +14,12 @@ final class SearchState {
 
     private SearchState() {}
 
-    /** "1 app" or "N apps". */
+    /** "1 result" or "N results". */
     static String countLabel(Words words, int count) {
-        return words.pluralName("common_app_count", count, count);
+        return words.pluralName("search_result_count", count, count);
     }
 
-    /** The honest message when there are no results: all apps missing, or no match for a query. */
+    /** The honest message when there are no results: nothing installed, or no match for a query. */
     static String emptyMessage(Words words, String query) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return words.stringName("search_no_apps_installed");
@@ -29,14 +29,22 @@ final class SearchState {
     }
 
     /**
-     * The header status line: "Loading apps..." while the installed list is read, the result count
-     * when there are results (or when the query is empty, including zero apps), and blank when a
-     * query has no matches (the grid shows {@link #emptyMessage}).
+     * The header status line: "Loading…" while the installed list is read, the result count when
+     * there are results (or when the query is empty, including zero results), and blank when a
+     * query has no matches (the list shows {@link #emptyMessage}).
      */
     static String status(Words words, boolean loaded, String query, int count) {
         if (!loaded) return words.stringName("search_loading");
         if (count > 0) return countLabel(words, count);
-        return AppSearch.normalize(query).isEmpty() ? countLabel(words, 0) : "";
+        // The bounded query is what is matched, so a huge paste cannot turn into "all results".
+        return SearchIndex.query(query).isEmpty() ? countLabel(words, 0) : "";
+    }
+
+    /** The resource name of the title above a result group (see {@link SearchIndex.Group#id}). */
+    static String groupTitleKey(String groupId) {
+        if (SearchIndex.GROUP_PROGRAMMES.equals(groupId)) return "search_group_programmes";
+        if (SearchIndex.GROUP_SETTINGS.equals(groupId)) return "search_group_settings";
+        return "search_group_apps";
     }
 
     /**

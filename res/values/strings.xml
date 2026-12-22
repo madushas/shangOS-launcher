@@ -620,10 +620,17 @@
     </plurals>
     <string name="recency_over_month">Opened over a month ago</string>
     <string name="recent_recently_used">Recently used</string>
-    <string name="search_title">Search apps</string>
-    <string name="search_loading">Loading apps…</string>
-    <string name="search_no_apps_installed">No apps installed.</string>
-    <string name="search_no_match">No apps match \"%1$s\"</string>
+    <string name="search_title">Search</string>
+    <string name="search_loading">Loading…</string>
+    <string name="search_no_apps_installed">Nothing to search yet.</string>
+    <string name="search_no_match">No results match \"%1$s\"</string>
+    <plurals name="search_result_count">
+        <item quantity="one">1 result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <string name="search_group_apps">Apps</string>
+    <string name="search_group_programmes">Programmes</string>
+    <string name="search_group_settings">Settings and actions</string>
 
     <!-- Now Playing copy. -->
     <string name="now_playing_idle_nothing">Nothing playing</string>

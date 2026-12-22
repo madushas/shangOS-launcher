@@ -204,6 +204,7 @@ public final class MainActivity extends Activity {
                         ui,
                         prefs,
                         repo,
+                        performance,
                         hero,
                         feedback,
                         overlays,

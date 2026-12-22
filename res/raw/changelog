@@ -9,6 +9,13 @@ Work toward the 1.0 release; this is not a released version yet.
   `res/xml` (compiled XML), `res/raw` or `assets`; no code is loaded, no file is written and no
   storage or network permission is used. The choice is per profile and included in backups (a
   restore on a TV without the pack falls back safely).
+- **Unified search (1.0).** The search overlay (the Search pill on the Apps page and the All apps
+  panel, or the remote's Search key) now searches in one place: installed apps with their custom
+  names, Continue watching programmes from Watch Next, and the launcher's Settings rows plus quick
+  actions such as Quick panel and Switch profile. Results are grouped, ranked, de-duplicated and
+  recycled as you type; OK launches the app, resumes the programme through the same Kids/lock
+  launch guard, or opens the Settings screen/action, Menu opens an app's menu, and Back returns
+  focus where you were. Typed only: no microphone permission.
 
 ## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
 0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in

@@ -19,6 +19,9 @@ Target: Android 12+ (API 31), landscape, leanback. Developed on a 1.4 GB, 32-bit
 A screen saver (your wallpaper drifting slowly under a large clock), tiles tinted from each app's own icon, and a hero line that is real information are shangOS's own.
 A hardware check picks how much the wallpaper animates (Light, Balanced or Quality); Settings, Performance overrides it. On Light, the wallpaper stays still and Settings hides the switches for living wallpaper, room lighting and frosted glass, which Light turns off anyway.
 
+## Unreleased (1.0)
+- **Unified search.** One search field finds installed apps (with custom names), Continue watching programmes from Watch Next, and the launcher's Settings rows and quick actions such as Quick panel and Switch profile. Results are grouped and recycled; OK opens the app, resumes the programme through the same Kids/lock launch guard, or opens the Settings screen/action. Programmes appear only when the TV grants the Watch Next listings permission. Typed only: no microphone permission.
+
 ## Privacy, in one table
 | | Full build (`release`) | `offline` build |
 |---|---|---|

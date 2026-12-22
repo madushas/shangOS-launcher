@@ -61,4 +61,24 @@ final class PagesLink implements Pages.Host {
     public void launchIntent(Intent intent, String pkgHint) {
         launcher.launchIntent(intent, pkgHint);
     }
+
+    @Override
+    public void openSetting(String rowId) {
+        navigator.reload(rowId);
+    }
+
+    @Override
+    public void openQuickPanel() {
+        navigator.quickPanel();
+    }
+
+    @Override
+    public boolean switchProfileAvailable() {
+        return navigator.switchProfileAvailable();
+    }
+
+    @Override
+    public void switchProfile() {
+        navigator.switchProfile();
+    }
 }
