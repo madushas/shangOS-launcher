@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Locale;
 
 public class TileArtFilesTest {
     @Test
@@ -186,6 +187,44 @@ public class TileArtFilesTest {
                 TileArtFiles.cropAndTarget(320, 180, 640));
         assertNull(TileArtFiles.cropAndTarget(0, 100, 640));
         assertNull(TileArtFiles.cropAndTarget(100, 100, 0));
+    }
+
+    @Test
+    public void profileDirectoriesAreCanonicalAndRejectTraversal() throws Exception {
+        File root = Files.createTempDirectory("shangos-tile-art").toFile();
+        try {
+            File me = TileArtFiles.profileDir(root, "me");
+            assertNotNull(me);
+            assertEquals(new File(root, "me").getCanonicalFile(), me);
+            assertEquals(
+                    new File(me, TileArtFiles.fileName("com.example.app")).getCanonicalFile(),
+                    TileArtFiles.child(me, "com.example.app").getCanonicalFile());
+            File kid = TileArtFiles.profileDir(root, "kid_1-a");
+            assertNotNull(kid);
+            assertNotEquals(me, kid);
+            for (String bad :
+                    new String[] {null, "", ".", "..", "../me", "me/../kid", "ME", "a.b", "me "}) {
+                assertNull(String.valueOf(bad), TileArtFiles.profileDir(root, bad));
+            }
+            // A symlinked profile directory that resolves outside the root is refused.
+            File outside = Files.createTempDirectory("shangos-outside").toFile();
+            File link = new File(root, "kid");
+            assertTrue(Files.createSymbolicLink(link.toPath(), outside.toPath()) != null);
+            assertNull(TileArtFiles.profileDir(root, "kid"));
+        } finally {
+            RestoreTxn.deleteTree(root);
+        }
+    }
+
+    @Test
+    public void storedFileNamesAreStrictLowercaseHashPlusExtension() {
+        assertTrue(TileArtFiles.validFileName(TileArtFiles.fileName("com.example.app")));
+        String name = TileArtFiles.fileName("com.example.app");
+        assertFalse(TileArtFiles.validFileName(name.toUpperCase(Locale.ROOT)));
+        assertFalse(TileArtFiles.validFileName(name.substring(1)));
+        assertFalse(TileArtFiles.validFileName("x".repeat(64) + TileArtFiles.EXT));
+        assertFalse(TileArtFiles.validFileName("../" + name));
+        assertFalse(TileArtFiles.validFileName(null));
     }
 
     private static String repeat(String s, int n) {

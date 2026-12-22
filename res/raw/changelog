@@ -42,6 +42,12 @@ Work toward the 1.0 release; this is not a released version yet.
   recycled as you type; OK launches the app, resumes the programme through the same Kids/lock
   launch guard, or opens the Settings screen/action, Menu opens an app's menu, and Back returns
   focus where you were. Typed only: no microphone permission.
+- **Tile pictures stay with their profile.** Custom app tile pictures are stored per profile, so a
+  Kid profile sees the built-in icon for an app a parent decorated instead of the adult's picture,
+  and the in-memory art cache is dropped when you switch. Existing shared pictures are moved into
+  an adult profile once (the active one when it is an adult), safely. A backup still uses format v1's flat tile entries and carries
+  the active profile's pictures (switch profile and back up again for another one); restoring
+  applies them to the backup's active profile and leaves other profiles' pictures alone.
 
 ## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
 0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in

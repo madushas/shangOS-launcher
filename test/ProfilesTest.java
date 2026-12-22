@@ -308,6 +308,17 @@ public class ProfilesTest {
         assertEquals("alex", Profiles.activeId(secondAdult, "alex"));
         assertEquals("me", Profiles.activeId(secondAdult, "ghost"));
         assertEquals("me", Profiles.activeId(added, null));
+        // 0.9.x shared tile art goes to an adult, never to a Kid who happens to be active.
+        assertEquals("me", Profiles.legacyArtOwner(added, "kid"));
+        assertEquals("me", Profiles.legacyArtOwner(added, "me"));
+        ArrayList<Profiles.Profile> noMe = new ArrayList<>();
+        noMe.add(profile("kid", "Kid", Profiles.Kind.KID));
+        noMe.add(profile("alex", "Alex", Profiles.Kind.ADULT));
+        assertEquals("alex", Profiles.legacyArtOwner(noMe, "kid"));
+        ArrayList<Profiles.Profile> kidOnly = new ArrayList<>();
+        kidOnly.add(profile("kid", "Kid", Profiles.Kind.KID));
+        assertEquals("kid", Profiles.legacyArtOwner(kidOnly, "kid"));
+        assertEquals("me", Profiles.legacyArtOwner(null, null));
         // Package cleaning keeps valid unique-ish packages and drops malformed ones.
         assertEquals(
                 new HashSet<>(Arrays.asList("com.a", "com.b")),

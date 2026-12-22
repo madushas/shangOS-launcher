@@ -998,4 +998,52 @@ public class PrefsTest {
         f.data.put("p.me.kid_limits", "garbage");
         assertEquals(KidLimits.Config.OFF, KidLimits.decode(p.kidLimits()));
     }
+
+    @Test
+    public void personalisationFoldersWallpaperAndLocksAreIsolatedPerProfile() {
+        FakePrefs f = new FakePrefs();
+        Prefs p = new Prefs(W, f);
+        assertTrue(p.createProfile(new Profiles.Profile(W, "kid", "Kid", Profiles.Kind.KID)));
+
+        p.setFolders("fun|Fun|com.a,com.b");
+        p.setWallpaper(3);
+        p.setName("Adult");
+        p.setOrderAndHidden("com.a,com.b", new HashSet<>(Arrays.asList("com.b")));
+        p.setAppNames("com.a|Alpha");
+        p.setKidAllowed(Collections.singleton("com.a"));
+        p.setPinHash("adult-hash");
+
+        p.setActiveProfile("kid");
+        assertEquals("a kid profile never inherits an adult's folders", "", p.folders());
+        assertEquals(Prefs.DEFAULT_WALLPAPER, p.wallpaper());
+        assertEquals("", p.name());
+        assertEquals("", p.order());
+        assertTrue(p.hidden().isEmpty());
+        assertEquals("", p.appNames());
+        assertTrue(p.kidAllowed().isEmpty());
+        assertEquals("", p.pinHash());
+
+        p.setFolders("kid|Kid|com.c");
+        p.setWallpaper(1);
+        assertEquals("kid|Kid|com.c", p.folders());
+        assertEquals(1, p.wallpaper());
+        assertEquals("fun|Fun|com.a,com.b", f.getString("p.me.folders", ""));
+        assertEquals(3, f.getInt("p.me.wallpaper", 0));
+        assertFalse(f.getString("p.kid.folders", "").contains("com.a"));
+
+        p.setActiveProfile("me");
+        assertEquals("fun|Fun|com.a,com.b", p.folders());
+        assertEquals(3, p.wallpaper());
+        assertEquals("Adult", p.name());
+        assertEquals("com.a,com.b", p.order());
+        assertEquals(new HashSet<>(Arrays.asList("com.b")), p.hidden());
+        assertEquals("com.a|Alpha", p.appNames());
+        assertEquals(Collections.singleton("com.a"), p.kidAllowed());
+        assertEquals("adult-hash", p.pinHash());
+
+        // Recents stay one TV-wide list (visibility-filtered), unlike the per-profile keys above.
+        p.setRecent("com.a:1");
+        p.setActiveProfile("kid");
+        assertEquals("com.a:1", p.recent());
+    }
 }

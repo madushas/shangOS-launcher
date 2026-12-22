@@ -1355,4 +1355,21 @@ public class BackupFormatTest {
         prefs.setActiveProfile("kid1");
         assertEquals("an old backup leaves no limits behind", "", prefs.kidLimits());
     }
+
+    @Test
+    public void tileArtOwnerIsTheBackupsActiveProfileOrTheCurrentOne() {
+        Map<String, Object> withActive = new HashMap<>();
+        withActive.put("active_profile", "kid1");
+        assertEquals("kid1", BackupFormat.tileOwner(withActive, "me"));
+        assertEquals("me", BackupFormat.tileOwner(new HashMap<>(), "me"));
+        assertEquals("me", BackupFormat.tileOwner(null, "me"));
+        Map<String, Object> badActive = new HashMap<>();
+        badActive.put("active_profile", "../evil");
+        assertEquals("kid1", BackupFormat.tileOwner(badActive, "kid1"));
+        Map<String, Object> wrongType = new HashMap<>();
+        wrongType.put("active_profile", 3);
+        assertEquals("kid1", BackupFormat.tileOwner(wrongType, "kid1"));
+        assertEquals("me", BackupFormat.tileOwner(new HashMap<>(), "BAD ID"));
+        assertEquals("me", BackupFormat.tileOwner(new HashMap<>(), null));
+    }
 }
