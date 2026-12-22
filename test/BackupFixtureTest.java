@@ -209,7 +209,8 @@ public class BackupFixtureTest {
         assertEquals(settings, BackupFormat.encodeSettings(archive.settings));
         assertEquals(archive.settings, BackupFormat.decodeSettings(settings));
 
-        Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings);
+        Map<String, Object> normalized =
+                RestoreSettings.normalize(W, archive.settings, archive.manifest.schema);
         assertEquals("f:fun\na:com.example.solo", normalized.get("p.me.home_layout"));
         assertEquals(set("com.example.hidden"), normalized.get("p.me.hidden"));
         assertEquals("oled", normalized.get("p.me.look"));
@@ -349,7 +350,8 @@ public class BackupFixtureTest {
                             || key.equals("v"));
         }
 
-        Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings);
+        Map<String, Object> normalized =
+                RestoreSettings.normalize(W, archive.settings, archive.manifest.schema);
         assertEquals(archive.settings, normalized);
 
         FakePrefs f = new FakePrefs();
@@ -444,22 +446,32 @@ public class BackupFixtureTest {
         assertEquals(11, archive.settings.get("p.me.wallpaper"));
         assertNotNull(archive.photo);
 
-        // The current schema leaves the value alone; the backup's schema moves the old photo
-        // index 11 to 15 (four calm looks were added before "Your photo").
-        assertEquals(11, RestoreSettings.normalize(W, archive.settings).get("p.me.wallpaper"));
+        // The backup's schema moves the old photo index 11 to 16 (five calm looks were added
+        // before "Your photo"), in the live key and in the registry copy of it.
         Map<String, Object> normalized = RestoreSettings.normalize(W, archive.settings, 4);
-        assertEquals(15, normalized.get("p.me.wallpaper"));
+        assertEquals(16, normalized.get("p.me.wallpaper"));
+        assertEquals(
+                16,
+                Profiles.find(Profiles.parse(W, (String) normalized.get("profiles")), "me")
+                        .wallpaper);
 
         FakePrefs f = new FakePrefs();
         Prefs prefs = new Prefs(W, f);
         prefs.restoreSettings(normalized);
         assertTrue(prefs.hasPhoto());
-        assertEquals(15, prefs.wallpaper());
+        assertEquals(16, prefs.wallpaper());
         assertEquals("me", prefs.activeProfile());
-        // The registry carried the old index too; hydration from the live key rewrites it.
-        assertEquals(15, prefs.currentProfile().wallpaper);
-        assertTrue(
-                Profiles.isCanonical(W, f.getString(ProfileKeys.PROFILES, "")));
+        assertEquals(16, prefs.currentProfile().wallpaper);
+        assertTrue(Profiles.isCanonical(W, f.getString(ProfileKeys.PROFILES, "")));
+
+        // The production apply path commits the archive map with the manifest schema: a raw
+        // schema-4 map must come out as the photo, not as calm look 11.
+        FakePrefs raw = new FakePrefs();
+        Prefs committed = new Prefs(W, raw);
+        assertTrue(committed.commitRestore(archive.settings, "txn-photo", 4));
+        assertTrue(committed.hasPhoto());
+        assertEquals(16, committed.wallpaper());
+        assertEquals(16, committed.currentProfile().wallpaper);
     }
 
     @Test
@@ -550,7 +562,7 @@ public class BackupFixtureTest {
     }
 
     @Test
-    public void legacy084PrefsMapUpgradesThroughPrefsMigrationToSchema4() {
+    public void legacy084PrefsMapUpgradesThroughPrefsMigrationToSchema5() {
         FakePrefs f = new FakePrefs();
         f.data.put("v", 2);
         f.data.put("wallpaper", 3);
@@ -682,7 +694,7 @@ public class BackupFixtureTest {
         assertTrue(f.contains("silver_default"));
         HashMap<String, Object> after = new HashMap<>(f.data);
         Prefs again = new Prefs(W, f);
-        assertEquals("schema 4 migration is idempotent", after, f.data);
+        assertEquals("current schema migration is idempotent", after, f.data);
         assertEquals("Niluka", again.name());
     }
 }

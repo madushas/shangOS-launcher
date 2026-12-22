@@ -63,6 +63,7 @@ python3 tools/strings-table.py --check || exit 1
 python3 tools/pseudo-strings.py --check || exit 1
 python3 tools/check-ui-strings.py --strict || exit 1
 ./tools/verify-claims.sh || exit 1
+python3 artwork/calm_wallpapers.py --check || exit 1
 # Long-lived crash-handler lookups must not retain an Activity: Ui.words uses an application-safe
 # configured Context, CrashGuard uses application storage, and MainActivity passes Ui.words(this).
 if ! grep -qF 'appSafeContext(context)' "$SRC/Ui.java" \

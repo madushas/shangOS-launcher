@@ -367,15 +367,15 @@ final class ContentHero {
                             ? View.VISIBLE
                             : View.GONE);
         button.setVisibility(ContentHeroState.buttonVisible(expanded) ? View.VISIBLE : View.GONE);
-        focusable(button, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(button, ContentHeroState.controlFocusable(expanded));
         boolean nowPlaying = item.kind == ContentItem.NOW_PLAYING;
         boolean showPrev =
                 ContentHeroState.showPrevious(expanded, nowPlaying, item.canPrevious);
         boolean showNext = ContentHeroState.showNext(expanded, nowPlaying, item.canNext);
         prev.setVisibility(showPrev ? View.VISIBLE : View.GONE);
         next.setVisibility(showNext ? View.VISIBLE : View.GONE);
-        focusable(prev, ContentHeroState.controlFocusable(expanded));
-        focusable(next, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(prev, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(next, ContentHeroState.controlFocusable(expanded));
         info.setVisibility(ContentHeroState.infoVisible(expanded) ? View.VISIBLE : View.GONE);
         boolean bar = ContentHeroState.progressVisible(expanded, item.progress >= 0);
         track.setVisibility(bar ? View.VISIBLE : View.GONE);
@@ -394,11 +394,11 @@ final class ContentHero {
     private void applyEmptyChrome() {
         if (description != null) description.setVisibility(View.GONE);
         button.setVisibility(ContentHeroState.buttonVisible(expanded) ? View.VISIBLE : View.GONE);
-        focusable(button, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(button, ContentHeroState.controlFocusable(expanded));
         prev.setVisibility(View.GONE);
         next.setVisibility(View.GONE);
-        focusable(prev, ContentHeroState.controlFocusable(expanded));
-        focusable(next, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(prev, ContentHeroState.controlFocusable(expanded));
+        Ui.focusable(next, ContentHeroState.controlFocusable(expanded));
         info.setVisibility(ContentHeroState.infoVisible(expanded) ? View.VISIBLE : View.GONE);
         track.setVisibility(View.GONE);
         fill.setVisibility(View.GONE);
@@ -408,11 +408,6 @@ final class ContentHero {
             tp.height = ui.px(ContentLayout.compactHeroH());
             texts.setLayoutParams(tp);
         }
-    }
-
-    private static void focusable(View v, boolean on) {
-        v.setFocusable(on);
-        v.setFocusableInTouchMode(on);
     }
 
     /** Places the action row at the current vertical position and shifts the progress info. */

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0 in progress
+- **Calm wallpapers and a cleaner programme backdrop.** Home offers five calm shangOS-made
+  wallpapers (Hush, Slate, Dusk, Moss, Drift) beside the eleven photographs and your photo, and a
+  new install starts on Hush. Programme artwork in the Content first hero (and the Widgets first
+  resume strip) is drawn on one opaque surface that fades only at the far edges, instead of a
+  second semi-transparent photograph over the wallpaper. Settings schema 5 moves a saved photo
+  index from 11 to 16, and older backups restore their photo to the same picture.
+
 ## 0.9.4: Personal Home, Keep & Shine, Quiet Control, Open & Accountable
 0.9.4 closes the 0.9 series. No new permission or library was added; the opt-in update check in
 0.9.3 adds `api.github.com` as one optional network host beside weather and remote posters, and all

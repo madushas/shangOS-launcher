@@ -10,6 +10,11 @@ of Wallpaper.LOOKS (before "Your photo"), so their thumbnails are thumb_11..thum
 Everything is deterministic: fixed grids, fixed maths and one seeded generator for the
 grain, so a rerun reproduces the committed files. --check compares the written bytes with
 what is committed and fails on drift. Needs Pillow and numpy.
+
+The committed files are canonical for Pillow 13.0.0 and its bundled libjpeg-turbo. A
+different encoder may re-encode the same picture to different bytes; --check then compares
+the decoded pixels with a small tolerance and says so instead of failing on a cosmetic
+difference. A missing committed file is always an error.
 """
 
 import io
@@ -107,12 +112,24 @@ def moss(x, y, rng):
     return finish(field, rng, 0.0018)
 
 
+def drift(x, y, rng):
+    """The lighter duotone of the family: warm sand above, cool slate below."""
+    top = rgb("#2A2622")
+    bottom = rgb("#161A1F")
+    field = top + (bottom - top) * np.clip(y, 0.0, 1.0)[..., None]
+    field += radial(x, y, 0.55, 0.28, 0.95)[..., None] * rgb("#3B3831") * 1.25
+    field += radial(x, y, 0.84, 0.80, 0.55)[..., None] * rgb("#212730") * 0.9
+    field *= vignette(x, y, 0.20)[..., None]
+    return finish(field, rng, 0.002)
+
+
 # (look name, thumbnail index, generator)
 LOOKS = [
     ("hush", 11, hush),
     ("slate", 12, slate),
     ("dusk", 13, dusk),
     ("moss", 14, moss),
+    ("drift", 15, drift),
 ]
 
 
@@ -133,16 +150,34 @@ def render():
     return files
 
 
+def same_picture(committed, generated):
+    """True when two JPEGs decode to the same pixels within encoder noise."""
+    a = np.asarray(Image.open(io.BytesIO(committed)).convert("RGB"), dtype=np.int16)
+    b = np.asarray(Image.open(io.BytesIO(generated)).convert("RGB"), dtype=np.int16)
+    if a.shape != b.shape:
+        return False
+    diff = np.abs(a - b)
+    return diff.mean() <= 0.75 and diff.max() <= 8
+
+
 def main():
     check = "--check" in sys.argv[1:]
     drift = []
+    soft = []
     total = 0
     for name, data in render():
         path = os.path.join(OUT, name)
         total += len(data)
         if check:
+            if not os.path.exists(path):
+                drift.append(name + " (missing)")
+                continue
             with open(path, "rb") as f:
-                if f.read() != data:
+                committed = f.read()
+            if committed != data:
+                if same_picture(committed, data):
+                    soft.append(name)
+                else:
                     drift.append(name)
         else:
             with open(path, "wb") as f:
@@ -150,8 +185,18 @@ def main():
             print("%-22s %7d bytes" % (name, len(data)))
     if check:
         if drift:
-            print("calm wallpapers differ: " + ", ".join(drift), file=sys.stderr)
+            print(
+                "calm wallpapers differ: "
+                + ", ".join(drift)
+                + " (run python3 artwork/calm_wallpapers.py)",
+                file=sys.stderr,
+            )
             return 1
+        if soft:
+            print(
+                "calm wallpapers match visually but were re-encoded by this JPEG encoder: "
+                + ", ".join(soft)
+            )
         print("calm wallpapers are up to date")
         return 0
     print("%-22s %7d bytes" % ("total", total))

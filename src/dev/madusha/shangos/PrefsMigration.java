@@ -16,8 +16,8 @@ import java.util.TreeMap;
  * puts/removes in one editor. Schema 4 copies existing personalisation base keys to {@code
  * p.me.<base>} preserving exact typed values, seeds the default "Me" adult profile from those
  * values, sets active_profile and removes the old base keys; global keys are untouched. Schema 5
- * moves the saved photo slot from index 11 to 15 because four calm looks were added before
- * "Your photo" (see {@link #migrateWallpaperIndex}); every other saved index keeps its meaning.
+ * moves the saved photo slot from index 11 to 16 because five calm looks were added before
+ * "Your photo" (see {@link #normalizeWallpaper}); every other saved index keeps its meaning.
  */
 final class PrefsMigration {
     private PrefsMigration() {}
@@ -27,10 +27,10 @@ final class PrefsMigration {
 
     /**
      * The old and new index of "Your photo" in Wallpaper.LOOKS: 11 was the last of eleven looks,
-     * and four calm looks now sit before it. Keep in step with Wallpaper.LOOKS and
+     * and five calm looks now sit before it. Keep in step with Wallpaper.LOOKS and
      * Prefs.DEFAULT_WALLPAPER.
      */
-    static final int OLD_PHOTO_INDEX = 11, PHOTO_INDEX = 15;
+    static final int OLD_PHOTO_INDEX = 11, PHOTO_INDEX = 16;
 
     static final class Plan {
         final TreeMap<String, Object> puts = new TreeMap<>();
@@ -96,27 +96,58 @@ final class PrefsMigration {
                 snap.put("home_layout", layout);
             }
         }
+        // Before schema 4 seeds a profile: a seeded default (the first calm look) is not the old
+        // photo slot, while a real old base wallpaper 11 is moved first and then seeded.
+        for (String key : normalizeWallpaper(words, snap, version < 5)) p.put(key, snap.get(key));
         if (version < 4) migrateProfiles(words, p, snap);
-        if (version < 5) migrateWallpaperIndex(p, snap);
         p.put("v", SCHEMA);
         return p;
     }
 
     /**
-     * Schema 5: four calm looks were inserted before "Your photo", so a saved photo index 11 now
-     * means the first calm look. Move it to 15 in every profile namespace (and a legacy base key,
-     * should one survive). Other indices are unchanged, and a value that is not a photo choice is
-     * left alone for Wallpaper.clamp at display time.
+     * Keeps the wallpapers coherent in a settings map. With {@code remapPhoto} (schema below 5)
+     * the old photo index 11 becomes {@link #PHOTO_INDEX} in every wallpaper setting and in the
+     * canonical profiles registry, since calm looks were inserted before "Your photo"; other
+     * indices are unchanged. Then a profile with no live wallpaper key inherits its registry value,
+     * so a later rename cannot write a stale registry default over the shown wallpaper. Mutates
+     * {@code values} and returns the keys it changed. Shared with {@link RestoreSettings}.
      */
-    private static void migrateWallpaperIndex(Plan p, Map<String, Object> snap) {
-        ArrayList<String> keys = new ArrayList<>(snap.keySet());
-        for (String key : keys) {
-            if (!"wallpaper".equals(key) && !"wallpaper".equals(ProfileKeys.baseOf(key))) continue;
-            Object value = snap.get(key);
-            if (!(value instanceof Integer) || (Integer) value != OLD_PHOTO_INDEX) continue;
-            p.put(key, PHOTO_INDEX);
-            snap.put(key, PHOTO_INDEX);
+    static Set<String> normalizeWallpaper(
+            Words words, Map<String, Object> values, boolean remapPhoto) {
+        LinkedHashSet<String> changed = new LinkedHashSet<>();
+        if (remapPhoto) {
+            for (String key : new ArrayList<>(values.keySet())) {
+                if (!"wallpaper".equals(key) && !"wallpaper".equals(ProfileKeys.baseOf(key)))
+                    continue;
+                Object value = values.get(key);
+                if (value instanceof Integer && (Integer) value == OLD_PHOTO_INDEX) {
+                    values.put(key, PHOTO_INDEX);
+                    changed.add(key);
+                }
+            }
+            Object saved = values.get(ProfileKeys.PROFILES);
+            if (saved instanceof String && Profiles.isCanonical(words, (String) saved)) {
+                ArrayList<Profiles.Profile> next = new ArrayList<>();
+                boolean remapped = false;
+                for (Profiles.Profile profile : Profiles.parse(words, (String) saved)) {
+                    if (profile != null && profile.wallpaper == OLD_PHOTO_INDEX) {
+                        next.add(profile.withWallpaper(PHOTO_INDEX));
+                        remapped = true;
+                    } else next.add(profile);
+                }
+                if (remapped) values.put(ProfileKeys.PROFILES, Profiles.encode(words, next));
+            }
         }
+        Object registry = values.get(ProfileKeys.PROFILES);
+        if (registry instanceof String && Profiles.isCanonical(words, (String) registry)) {
+            for (Profiles.Profile profile : Profiles.parse(words, (String) registry)) {
+                String key = profile == null ? null : ProfileKeys.key(profile.id, "wallpaper");
+                if (key == null || values.containsKey(key)) continue;
+                values.put(key, profile.wallpaper);
+                changed.add(key);
+            }
+        }
+        return changed;
     }
 
     private static void migrateProfiles(
@@ -147,11 +178,16 @@ final class PrefsMigration {
                             strVal(base.get("folders"), ""),
                             strVal(base.get("home_style"), null),
                             strVal(base.get("layout_size"), null),
-                            intVal(base.get("wallpaper"), DEFAULT_WALLPAPER),
+                            intVal(base.get("wallpaper"), Profiles.DEFAULT_WALLPAPER),
                             strVal(base.get("name"), ""));
             String encoded = Profiles.encode(words, Collections.singletonList(me));
             p.put(ProfileKeys.PROFILES, encoded);
             snap.put(ProfileKeys.PROFILES, encoded);
+        }
+        String meWallpaper = ProfileKeys.key(Profiles.DEFAULT_ID, "wallpaper");
+        if (meWallpaper != null && !snap.containsKey(meWallpaper)) {
+            p.put(meWallpaper, Profiles.DEFAULT_WALLPAPER);
+            snap.put(meWallpaper, Profiles.DEFAULT_WALLPAPER);
         }
         Object active = snap.get(ProfileKeys.ACTIVE_PROFILE);
         if (!(active instanceof String) || !Profiles.validId((String) active)) {

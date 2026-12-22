@@ -60,7 +60,7 @@ Not adopting: web-tech UI, a required computer bridge, AI control of the TV, oth
 ## 0.5 Polish (done in this build)
 - Frosted glass: the wallpaper blurred once into a 96-pixel picture; bars, cards and menus draw their part of it. Setting: Frosted glass;
   off on Light.
-- Hero backdrop: the resume programme's artwork, faded into the wallpaper behind the hero.
+- Hero backdrop: the resume programme's artwork on its own opaque surface (never a second photo over the wallpaper) behind the hero.
 - Calm mode: after 20 seconds the tab bar and clock fade back; any key brings them back. Setting: Calm mode.
 - Skeleton shimmer instead of "Finding your apps...".
 - Rise-in: greeting, widgets and tiles rise into place on start.

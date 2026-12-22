@@ -149,6 +149,12 @@ final class Ui implements Words {
         return face("sans-serif-semibold");
     }
 
+    /** Turns focusability of an already-built view on or off (D-pad and touch mode). */
+    static void focusable(android.view.View v, boolean on) {
+        v.setFocusable(on);
+        v.setFocusableInTouchMode(on);
+    }
+
     /** Makes {@code v} a focusable, silent D-pad target (the launcher plays its own sounds). */
     <T extends android.view.View> T focus(T v) {
         v.setFocusable(true);

@@ -244,6 +244,15 @@ final class Wallpaper extends FrameLayout {
                 false,
                 false),
         new Look(
+                "wallpaper_calm_drift",
+                "wallpaper_calm_drift_credit",
+                R.drawable.wp_calm_drift,
+                0,
+                R.drawable.thumb_15,
+                0xFFB0A090,
+                false,
+                false),
+        new Look(
                 "wallpaper_your_photo",
                 "wallpaper_your_photo_credit",
                 PHOTO_PICTURE,

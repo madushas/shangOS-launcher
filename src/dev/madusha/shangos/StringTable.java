@@ -1316,6 +1316,10 @@ final class StringTable {
                 return R.string.wallpaper_calm_moss;
             case "wallpaper_calm_moss_credit":
                 return R.string.wallpaper_calm_moss_credit;
+            case "wallpaper_calm_drift":
+                return R.string.wallpaper_calm_drift;
+            case "wallpaper_calm_drift_credit":
+                return R.string.wallpaper_calm_drift_credit;
             case "wallpaper_your_photo":
                 return R.string.wallpaper_your_photo;
             case "wallpaper_your_photo_credit":

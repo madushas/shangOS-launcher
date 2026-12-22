@@ -254,10 +254,19 @@ final class Hero {
                 });
     }
 
-    private void showBackdrop(ImageView view, Bitmap poster) {
+    private void showBackdrop(final ImageView view, final Bitmap poster) {
         if (ui.oled()) return;
-        view.setImageBitmap(Backdrop.make(poster, 240, 55, paleOn.getAsBoolean()));
-        fadePoster(view, 1f);
+        final boolean light = paleOn.getAsBoolean();
+        WidgetBoard.IO.execute(
+                () -> {
+                    final Bitmap band = Backdrop.make(poster, 240, 55, light);
+                    view.post(
+                            () -> {
+                                if (backdrop != view || ui.oled()) return;
+                                view.setImageBitmap(band);
+                                fadePoster(view, 1f);
+                            });
+                });
     }
 
     /** Fades the programme's picture in (loading it if need be), or out for {@code null}. */

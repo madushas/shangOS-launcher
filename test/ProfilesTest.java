@@ -25,7 +25,7 @@ public class ProfilesTest {
         assertEquals("", me.folders);
         assertEquals(HomeStyle.WIDGETS, me.homeStyle);
         assertEquals("comfortable", me.layoutSize);
-        assertEquals(0, me.wallpaper);
+        assertEquals(Profiles.DEFAULT_WALLPAPER, me.wallpaper);
         assertEquals("", me.greeting);
         assertEquals(list, Profiles.parse(W, ""));
         assertEquals(list, Profiles.parse(W, null));
