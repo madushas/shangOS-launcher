@@ -84,6 +84,31 @@ final class Backdrop {
                         null,
                         Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, surface);
+        // The surface itself fades at the far edges so the band meets the wallpaper softly.
+        mask.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        width,
+                        0,
+                        new int[] {
+                            Theme.black(0x00), Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)
+                        },
+                        new float[] {0, .10f, .90f, 1},
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, mask);
+        mask.setShader(
+                new LinearGradient(
+                        0,
+                        0,
+                        0,
+                        height,
+                        new int[] {
+                            Theme.black(0x00), Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)
+                        },
+                        new float[] {0, .18f, .62f, 1},
+                        Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, mask);
         return out;
     }
 

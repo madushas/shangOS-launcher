@@ -475,6 +475,27 @@ public class BackupFixtureTest {
     }
 
     @Test
+    public void legacySchema3BackupRestoresThroughThePrepareThenCommitSequence() throws Exception {
+        BackupFormat.Archive archive = read(fixture(FIXTURE_091));
+        assertEquals(3, archive.manifest.schema);
+        // prepare validates and stages the normalized map...
+        RestoreSettings.Normalized staged =
+                RestoreSettings.normalize(W, archive.settings, archive.manifest.schema);
+        FakePrefs f = new FakePrefs();
+        Prefs prefs = new Prefs(W, f);
+        // ...and apply commits it without normalizing a second time (which used to reject the
+        // namespaced keys it had just produced as undeclared).
+        assertTrue(prefs.commitRestore(staged, "txn-091", archive.manifest.schema));
+        assertEquals("Ada ✓ 100%", prefs.name());
+        assertEquals(
+                "com.example.one,com.example.two,com.example.hidden,com.example.solo",
+                prefs.order());
+        assertEquals("fun|Fun % 100|com.example.one,com.example.two", prefs.folders());
+        assertEquals(3, prefs.wallpaper());
+        assertEquals("me", prefs.activeProfile());
+    }
+
+    @Test
     public void craftedMutationsOfTheFixturesAreRejectedOrFlaggedNewer() throws Exception {
         byte[] bytes094 = fixture(FIXTURE_094);
         LinkedHashMap<String, byte[]> base = entries(bytes094);

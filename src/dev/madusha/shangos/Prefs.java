@@ -9,7 +9,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * All saved settings, typed, with defaults, {@link #SCHEMA} migrations and backup restore. Only
@@ -654,7 +653,11 @@ final class Prefs {
     }
 
     private SharedPreferences.Editor restoreEditor(Map<String, Object> values, int schema) {
-        TreeMap<String, Object> normalized = RestoreSettings.normalize(words, values, schema);
+        // Already normalized once (the staged map): a second pass would reject its own output.
+        Map<String, Object> normalized =
+                values instanceof RestoreSettings.Normalized
+                        ? values
+                        : RestoreSettings.normalize(words, values, schema);
         SharedPreferences.Editor e = sp.edit();
         Map<String, ?> all = sp.getAll();
         if (all != null)

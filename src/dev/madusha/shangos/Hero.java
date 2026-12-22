@@ -256,13 +256,17 @@ final class Hero {
 
     private void showBackdrop(final ImageView view, final Bitmap poster) {
         if (ui.oled()) return;
+        final String link = posterLink;
+        if (link == null) return;
         final boolean light = paleOn.getAsBoolean();
         WidgetBoard.IO.execute(
                 () -> {
                     final Bitmap band = Backdrop.make(poster, 240, 55, light);
                     view.post(
                             () -> {
-                                if (backdrop != view || ui.oled()) return;
+                                // A newer poster (or none) won while this one was composing.
+                                if (backdrop != view || ui.oled() || !link.equals(posterLink))
+                                    return;
                                 view.setImageBitmap(band);
                                 fadePoster(view, 1f);
                             });

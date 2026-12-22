@@ -20,11 +20,19 @@ final class RestoreSettings {
     private RestoreSettings() {}
 
     /**
+     * A map this class has already validated and normalized for one schema. Committing it again
+     * (the prepare-then-apply path) must not normalize it a second time, so {@link Prefs} checks
+     * for this type instead of re-running the legacy-key mapping.
+     */
+    static final class Normalized extends TreeMap<String, Object> {
+        private Normalized() {}
+    }
+
+    /**
      * {@code schema} is the manifest schema of the backup being restored (already checked against
      * {@link Prefs#SCHEMA}).
      */
-    static TreeMap<String, Object> normalize(
-            Words words, Map<String, Object> values, int schema) {
+    static Normalized normalize(Words words, Map<String, Object> values, int schema) {
         if (values == null) throw new IllegalArgumentException("missing settings");
         for (Map.Entry<String, Object> e : values.entrySet()) {
             String key = e.getKey();
@@ -66,7 +74,7 @@ final class RestoreSettings {
             throw new IllegalArgumentException("mixed legacy and profile settings");
         String legacyTarget = Profiles.DEFAULT_ID;
         if (legacy && registry != null) legacyTarget = legacyTarget(registry, active);
-        TreeMap<String, Object> normalized = new TreeMap<>();
+        Normalized normalized = new Normalized();
         for (Map.Entry<String, Object> entry : values.entrySet()) {
             String key = entry.getKey();
             if (legacy && ProfileKeys.isPersonalKey(key)) {
