@@ -55,6 +55,8 @@ final class BackupIo {
         final int schema;
         final boolean hasPhoto;
         final int tileArtCount;
+        /** Profile that owns the restored tile art (the backup's active profile). */
+        final String tileProfile;
 
         Staged(
                 String txn,
@@ -62,13 +64,15 @@ final class BackupIo {
                 Map<String, Object> settings,
                 int schema,
                 boolean hasPhoto,
-                int tileArtCount) {
+                int tileArtCount,
+                String tileProfile) {
             this.txn = txn;
             this.dir = dir;
             this.settings = settings;
             this.schema = schema;
             this.hasPhoto = hasPhoto;
             this.tileArtCount = tileArtCount;
+            this.tileProfile = tileProfile;
         }
     }
 
@@ -242,7 +246,7 @@ final class BackupIo {
                     // Recover any unfinished earlier transaction before creating a new
                     // stage (no new stage exists yet, so orphan sweep cannot touch it).
                     if (RestoreTxn.markerFile(app.getFilesDir()).exists()) recoverNow(app, prefs);
-                    staged = prepareNow(app, ui, uri);
+                    staged = prepareNow(app, ui, uri, prefs);
                 } catch (BackupFormat.Invalid e) {
                     error = localize(ui, e.getMessage());
                 } catch (IOException e) {
@@ -338,12 +342,16 @@ final class BackupIo {
                 if (name != null && BackupFormat.validTileArtFileName(name)) expected.add(name);
             }
             long rawBytes = photo == null ? 0 : photo.length;
-            File tileDir = new File(base, TileArtFiles.DIR);
-            if (!expected.isEmpty() && tileDir.isDirectory() && TileArtFiles.isInside(base, tileDir)) {
+            File tileRoot = new File(base, TileArtFiles.DIR);
+            // The v1 archive keeps flat tile_art/<hash>.img entries. A backup carries the active
+            // profile's pictures; switch profile and back up again for another profile's art.
+            if (!expected.isEmpty() && tileRoot.isDirectory()
+                    && TileArtFiles.isInside(base, tileRoot)) {
                 for (String name : expected) {
-                    File file = new File(tileDir, name);
-                    if (!file.isFile()) continue;
-                    if (!TileArtFiles.isInside(tileDir, file))
+                    File file = TileArtBackup.fileFor(tileRoot, prefs.activeProfile(), name);
+                    if (file == null || !file.isFile()) continue;
+                    File parent = file.getParentFile();
+                    if (parent == null || !TileArtFiles.isInside(parent, file))
                         return ui.getString(R.string.backup_io_tiles_failed);
                     long length = file.length();
                     if (length <= 0 || length > BackupFormat.MAX_TILE_ART_BYTES)
@@ -393,7 +401,7 @@ final class BackupIo {
 
     // ---- restore validate and stage ----
 
-    private static Staged prepareNow(Context app, Context ui, Uri uri)
+    private static Staged prepareNow(Context app, Context ui, Uri uri, Prefs prefs)
             throws IOException, BackupFormat.Invalid {
         File base = app.getFilesDir();
         String txn = RestoreTxn.newTxn();
@@ -430,19 +438,26 @@ final class BackupIo {
             if (!TileArtFiles.isInside(base, stage)) throw new IOException("unsafe stage");
             if (archive.photo != null)
                 writeStaged(new File(stage, BackupFormat.PHOTO), archive.photo);
+            String tileProfile = BackupFormat.tileOwner(settings, prefs.activeProfile());
             if (!archive.tileArt.isEmpty()) {
                 File stagedTiles = new File(stage, TileArtFiles.DIR);
                 if (!stagedTiles.mkdirs() && !stagedTiles.isDirectory())
                     throw new IOException("stage tiles failed");
                 if (!TileArtFiles.isInside(stage, stagedTiles))
                     throw new IOException("unsafe stage");
+                File stagedProfile = TileArtFiles.profileDir(stagedTiles, tileProfile);
+                if (stagedProfile == null
+                        || (!stagedProfile.mkdirs() && !stagedProfile.isDirectory()))
+                    throw new IOException("stage tiles failed");
+                if (!TileArtFiles.isInside(stagedTiles, stagedProfile))
+                    throw new IOException("unsafe stage");
                 for (Map.Entry<String, byte[]> e : archive.tileArt.entrySet()) {
                     String fileName =
                             e.getKey().substring(BackupFormat.TILE_ENTRY_PREFIX.length());
                     if (!BackupFormat.validTileArtFileName(fileName))
                         throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
-                    File target = new File(stagedTiles, fileName);
-                    if (!TileArtFiles.isInside(stagedTiles, target))
+                    File target = new File(stagedProfile, fileName);
+                    if (!TileArtFiles.isInside(stagedProfile, target))
                         throw new BackupFormat.Invalid(BackupFormat.ERROR_UNSAFE);
                     writeStaged(target, e.getValue());
                 }
@@ -454,7 +469,8 @@ final class BackupIo {
                             settings,
                             archive.manifest.schema,
                             archive.photo != null,
-                            archive.tileArt.size());
+                            archive.tileArt.size(),
+                            tileProfile);
             ok = true;
             return staged;
         } finally {
@@ -526,6 +542,13 @@ final class BackupIo {
             invalidateArt();
             AssetGate.bumpExclusive();
             invalidateArt();
+            try {
+                TileArtBackup.mergeIntoStage(
+                        base, staged.dir, staged.tileProfile, prefs.activeProfile());
+            } catch (IOException e) {
+                Dbg.d("backup", "tile merge failed: " + e.getClass().getSimpleName());
+                return ui.getString(R.string.backup_io_unchanged);
+            }
             RestoreTxn.Hooks hooks =
                     new RestoreTxn.Hooks() {
                         @Override

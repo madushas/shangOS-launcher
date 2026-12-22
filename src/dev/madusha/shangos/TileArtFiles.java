@@ -72,6 +72,27 @@ final class TileArtFiles {
         return hash == null ? null : hash + EXT;
     }
 
+    /** True for a stored art file name: 64 lowercase hex digits plus {@link #EXT}. */
+    static boolean validFileName(String fileName) {
+        if (fileName == null || fileName.length() != 64 + EXT.length() || !fileName.endsWith(EXT))
+            return false;
+        for (int i = 0; i < 64; i++) {
+            char c = fileName.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The canonical art directory of one profile under the tile-art root ({@code
+     * tile_art/<profileId>}), or null when the id or path is unsafe. Profile ids are the strict
+     * {@link Profiles#validId} set, so a directory name can never traverse or escape the root.
+     */
+    static File profileDir(File root, String profileId) {
+        if (root == null || !Profiles.validId(profileId)) return null;
+        return canonicalChild(root, profileId);
+    }
+
     private static String hash(String pkg) {
         if (!validPackage(pkg)) return null;
         try {

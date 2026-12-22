@@ -23,8 +23,9 @@ import java.util.Set;
  * apps, crashes, schema/version flags, restore transaction and the shared photo file/marker) stays
  * global. Recent apps stay global and are visibility-filtered only (not per-profile isolated):
  * kid-opened apps are recorded in the same TV-wide list and appear in adult recents, while kids see
- * only allowed, non-hidden entries. Custom tile art files/cache are also shared across profiles in
- * 0.9.2; per-profile art isolation is planned for 1.0.
+ * only allowed, non-hidden entries. Custom tile art is stored per profile in {@code
+ * filesDir/tile_art/<profileId>/} (not in the preference store); a v1 backup carries the active
+ * profile's art as flat entries and restores it into the backup's active profile.
  */
 final class ProfileKeys {
     private ProfileKeys() {}

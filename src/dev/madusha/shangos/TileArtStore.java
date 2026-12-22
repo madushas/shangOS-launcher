@@ -1,29 +1,18 @@
 package dev.madusha.shangos;
 
-import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.LruCache;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
-import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -57,9 +46,6 @@ final class TileArtStore {
         void done(boolean ok);
     }
 
-    /** Holds a full visible grid of custom tiles (~17 bitmaps); only custom-art apps use it. */
-    private static final int CACHE_BYTES = 16 * 1024 * 1024;
-
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private static final ExecutorService IO =
@@ -73,33 +59,67 @@ final class TileArtStore {
     /** Guards presence/generations/waiting and cache transitions, and serializes import commits. */
     private static final Object LOCK = new Object();
 
-    private static final LruCache<String, Bitmap> CACHE = new BytesCache(CACHE_BYTES);
+    /**
+     * The profile whose art this process shows. Set at UI start and on every profile switch;
+     * {@link #activate} clears all memory state when it changes, and every cache/index key carries
+     * the profile id so a stale decode can never surface another profile's picture.
+     */
+    private static volatile String PROFILE = Profiles.DEFAULT_ID;
+
     private static final Set<String> PRESENT = new HashSet<>();
     private static final Set<String> ABSENT = new HashSet<>();
     private static final Set<String> BROKEN = new HashSet<>();
     private static final Map<String, Integer> VERSIONS = new HashMap<>();
     private static final Map<String, List<Runnable>> WAITING = new HashMap<>();
 
-    private static final class BytesCache extends LruCache<String, Bitmap> {
-        BytesCache(int bytes) {
-            super(bytes);
-        }
+    private static String keyOf(String profile, String pkg) {
+        return profile + "/" + pkg;
+    }
 
-        @Override
-        protected int sizeOf(String key, Bitmap value) {
-            return value.getAllocationByteCount();
+    private static String key(String pkg) {
+        return keyOf(PROFILE, pkg);
+    }
+
+    /**
+     * Sets the profile whose art is shown. On a change every in-flight decode/import generation is
+     * bumped and the presence index and bitmap cache are dropped, so no bitmap, presence answer or
+     * pending request from the previous profile can reach the new one. A null/invalid id means the
+     * default "me" profile.
+     */
+    static void activate(String profileId) {
+        String id = Profiles.validId(profileId) ? profileId : Profiles.DEFAULT_ID;
+        synchronized (LOCK) {
+            if (id.equals(PROFILE)) return;
+            HashSet<String> keys = new HashSet<>();
+            keys.addAll(VERSIONS.keySet());
+            keys.addAll(PRESENT);
+            keys.addAll(ABSENT);
+            keys.addAll(BROKEN);
+            Map<String, Bitmap> cached = TileArtImage.CACHE.snapshot();
+            if (cached != null) keys.addAll(cached.keySet());
+            for (String waitingKey : new ArrayList<>(WAITING.keySet())) {
+                int at = waitingKey.indexOf('@');
+                if (at > 0) keys.add(waitingKey.substring(0, at));
+            }
+            for (String k : keys) bumpLocked(k);
+            TileArtImage.CACHE.evictAll();
+            PRESENT.clear();
+            ABSENT.clear();
+            BROKEN.clear();
+            PROFILE = id;
         }
     }
 
     /**
-     * True when custom art is known to exist for {@code pkg}. Reads only the in-memory index warmed
-     * off-main for installed packages and kept by imports, removes and pruning; never touches disk
-     * on the calling thread.
+     * True when custom art is known to exist for {@code pkg} in the active profile. Reads only the
+     * in-memory index warmed off-main for installed packages and kept by imports, removes and
+     * pruning; never touches disk on the calling thread.
      */
     static boolean has(Context context, String pkg) {
         if (context == null || !TileArtFiles.validPackage(pkg)) return false;
         synchronized (LOCK) {
-            return CACHE.get(pkg) != null || PRESENT.contains(pkg);
+            String key = key(pkg);
+            return TileArtImage.CACHE.get(key) != null || PRESENT.contains(key);
         }
     }
 
@@ -108,7 +128,7 @@ final class TileArtStore {
     static Bitmap cached(String pkg) {
         if (!TileArtFiles.validPackage(pkg)) return null;
         synchronized (LOCK) {
-            return CACHE.get(pkg);
+            return TileArtImage.CACHE.get(key(pkg));
         }
     }
 
@@ -127,20 +147,22 @@ final class TileArtStore {
         }
         if (pkgs.isEmpty()) return;
         final Context app = context.getApplicationContext();
+        final String profile = PROFILE;
         final long expectedEpoch = AssetGate.snapshot();
         try {
-            IO.execute(() -> warmNow(app, pkgs, expectedEpoch));
+            IO.execute(() -> warmNow(app, profile, pkgs, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "warm failed: " + e.getClass().getSimpleName());
         }
     }
 
     @WorkerThread
-    private static void warmNow(Context app, List<String> pkgs, long expectedEpoch) {
+    private static void warmNow(Context app, String profile, List<String> pkgs, long expectedEpoch) {
         // A restore ran first: wait for it and read the restored files (presence only).
         if (!AssetGate.enterShared(expectedEpoch)) AssetGate.enterSharedFresh();
         try {
-            File dir = dirFor(app);
+            TileArtMigration.migrate(app, profile);
+            File dir = dirFor(app, profile);
             HashMap<String, Boolean> exists = new HashMap<>();
             for (String pkg : pkgs) {
                 File target = TileArtFiles.child(dir, pkg);
@@ -148,15 +170,16 @@ final class TileArtStore {
             }
             synchronized (LOCK) {
                 for (String pkg : pkgs) {
+                    String key = keyOf(profile, pkg);
                     if (Boolean.TRUE.equals(exists.get(pkg))) {
-                        PRESENT.add(pkg);
-                        ABSENT.remove(pkg);
+                        PRESENT.add(key);
+                        ABSENT.remove(key);
                     } else {
-                        boolean had = PRESENT.remove(pkg);
-                        if (CACHE.remove(pkg) != null) had = true;
-                        ABSENT.add(pkg);
-                        BROKEN.remove(pkg);
-                        if (had) bumpLocked(pkg);
+                        boolean had = PRESENT.remove(key);
+                        if (TileArtImage.CACHE.remove(key) != null) had = true;
+                        ABSENT.add(key);
+                        BROKEN.remove(key);
+                        if (had) bumpLocked(key);
                     }
                 }
             }
@@ -176,6 +199,8 @@ final class TileArtStore {
     static void request(Context context, String pkg, int targetWidth, Runnable onLoaded) {
         if (context == null || !TileArtFiles.validPackage(pkg)) return;
         final Context app = context.getApplicationContext();
+        final String profile = PROFILE;
+        final String pkgKey = keyOf(profile, pkg);
         final int width =
                 Math.max(1, Math.min(TileArtFiles.MAX_WIDTH, Math.max(1, targetWidth)));
         final boolean cachedHit;
@@ -199,16 +224,16 @@ final class TileArtStore {
             return;
         }
         synchronized (LOCK) {
-            if (CACHE.get(pkg) != null) {
+            if (TileArtImage.CACHE.get(pkgKey) != null) {
                 cachedHit = true;
                 version = 0;
                 key = null;
-            } else if (ABSENT.contains(pkg) || BROKEN.contains(pkg)) {
+            } else if (ABSENT.contains(pkgKey) || BROKEN.contains(pkgKey)) {
                 return;
             } else {
                 cachedHit = false;
-                version = versionLocked(pkg);
-                key = pkg + "@" + version;
+                version = versionLocked(pkgKey);
+                key = pkgKey + "@" + version;
                 List<Runnable> list = WAITING.get(key);
                 if (list != null) {
                     if (onLoaded != null) list.add(onLoaded);
@@ -224,7 +249,7 @@ final class TileArtStore {
             return;
         }
         try {
-            IO.execute(() -> load(app, pkg, width, version, key, expectedEpoch));
+            IO.execute(() -> load(app, profile, pkg, pkgKey, width, version, key, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "request failed: " + e.getClass().getSimpleName());
             List<Runnable> done;
@@ -237,7 +262,9 @@ final class TileArtStore {
 
     private static void load(
             Context app,
+            String profile,
             String pkg,
+            String pkgKey,
             int targetWidth,
             int version,
             String key,
@@ -254,26 +281,26 @@ final class TileArtStore {
             Bitmap bitmap = null;
             boolean exists = false;
             try {
-                File dir = dirFor(app);
+                File dir = dirFor(app, profile);
                 File file = TileArtFiles.child(dir, pkg);
                 exists = file != null && file.isFile() && TileArtFiles.isInside(dir, file);
-                if (exists && withinImportCap(file.length())) bitmap = decodeStored(file, targetWidth);
+                if (exists && TileArtImage.withinImportCap(file.length())) bitmap = TileArtImage.decodeStored(file, targetWidth);
             } catch (RuntimeException | OutOfMemoryError e) {
                 Dbg.d("tile_art", "load failed: " + e.getClass().getSimpleName());
                 if (bitmap != null) { bitmap.recycle(); bitmap = null; }
             }
             List<Runnable> done;
             synchronized (LOCK) {
-                if (versionLocked(pkg) == version) {
+                if (versionLocked(pkgKey) == version) {
                     if (!exists) {
-                        PRESENT.remove(pkg); ABSENT.add(pkg); BROKEN.remove(pkg); CACHE.remove(pkg);
+                        PRESENT.remove(pkgKey); ABSENT.add(pkgKey); BROKEN.remove(pkgKey); TileArtImage.CACHE.remove(pkgKey);
                     } else {
-                        PRESENT.add(pkg); ABSENT.remove(pkg);
-                        if (bitmap != null) { BROKEN.remove(pkg); CACHE.put(pkg, bitmap); }
-                        else { BROKEN.add(pkg); CACHE.remove(pkg); }
+                        PRESENT.add(pkgKey); ABSENT.remove(pkgKey);
+                        if (bitmap != null) { BROKEN.remove(pkgKey); TileArtImage.CACHE.put(pkgKey, bitmap); }
+                        else { BROKEN.add(pkgKey); TileArtImage.CACHE.remove(pkgKey); }
                     }
                 } else if (bitmap != null) {
-                    // A remove/invalidate/import superseded this decode: drop it, never repopulate.
+                    // A remove/invalidate/import/profile switch superseded this decode: drop it.
                     bitmap.recycle();
                 }
                 done = WAITING.remove(key);
@@ -297,17 +324,19 @@ final class TileArtStore {
             return;
         }
         final Context app = context.getApplicationContext();
+        final String profile = PROFILE;
+        final String pkgKey = keyOf(profile, pkg);
         final long expectedEpoch = AssetGate.snapshot();
         final int expected;
         synchronized (LOCK) {
             // Register in VERSIONS (a bump also supersedes older loads/imports), so invalidateAll
             // always bumps this in-flight import's generation.
-            expected = bumpLocked(pkg);
+            expected = bumpLocked(pkgKey);
         }
         try {
             IO.execute(() -> {
                 boolean ok;
-                try { ok = importNow(app, pkg, uri, expected, expectedEpoch); }
+                try { ok = importNow(app, profile, pkg, pkgKey, uri, expected, expectedEpoch); }
                 catch (RuntimeException | OutOfMemoryError e) {
                     Dbg.d("tile_art", "import failed: " + e.getClass().getSimpleName());
                     ok = false;
@@ -322,23 +351,32 @@ final class TileArtStore {
 
     @WorkerThread
     private static boolean importNow(
-            Context app, String pkg, Uri uri, int expected, long expectedEpoch) {
+            Context app,
+            String profile,
+            String pkg,
+            String pkgKey,
+            Uri uri,
+            int expected,
+            long expectedEpoch) {
         if (!AssetGate.enterShared(expectedEpoch)) return false;
         try {
-            return importNowLocked(app, pkg, uri, expected);
+            TileArtMigration.migrate(app, profile);
+            return importNowLocked(app, profile, pkg, pkgKey, uri, expected);
         } finally {
             AssetGate.exitShared();
         }
     }
 
     @WorkerThread
-    private static boolean importNowLocked(Context app, String pkg, Uri uri, int expected) {
+    private static boolean importNowLocked(
+            Context app, String profile, String pkg, String pkgKey, Uri uri, int expected) {
         File dir = null;
         File temp = null;
         Bitmap tile = null;
         boolean moved = false;
         try {
-            dir = dirFor(app);
+            dir = dirFor(app, profile);
+            if (dir == null) return false;
             if (!dir.isDirectory() && !dir.mkdirs()) return false;
             File target = TileArtFiles.child(dir, pkg);
             temp = TileArtFiles.tempChild(dir, pkg);
@@ -355,25 +393,25 @@ final class TileArtStore {
             BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
             if (!TileArtFiles.validBounds(bounds.outWidth, bounds.outHeight)) return false;
             if ((long) bounds.outWidth * bounds.outHeight > Images.MAX_PIXELS) return false;
-            tile = renderTile(data, bounds.outWidth, bounds.outHeight);
+            tile = TileArtImage.render(data, bounds.outWidth, bounds.outHeight);
             if (tile == null) return false;
-            if (!writeTile(tile, temp)) return false;
+            if (!TileArtImage.write(tile, temp)) return false;
             if (!TileArtFiles.isInside(dir, temp) || !TileArtFiles.isInside(dir, target))
                 return false;
             synchronized (LOCK) {
-                if (versionLocked(pkg) != expected) return false;
+                if (versionLocked(pkgKey) != expected) return false;
                 try {
-                    moveOver(temp, target);
+                    TileArtImage.moveOver(temp, target);
                 } catch (IOException e) {
                     Dbg.d("tile_art", "move failed: " + e.getClass().getSimpleName());
                     return false;
                 }
                 moved = true;
-                bumpLocked(pkg);
-                CACHE.remove(pkg);
-                PRESENT.add(pkg);
-                ABSENT.remove(pkg);
-                BROKEN.remove(pkg);
+                bumpLocked(pkgKey);
+                TileArtImage.CACHE.remove(pkgKey);
+                PRESENT.add(pkgKey);
+                ABSENT.remove(pkgKey);
+                BROKEN.remove(pkgKey);
             }
             return true;
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
@@ -385,84 +423,6 @@ final class TileArtStore {
         }
     }
 
-    /** Decodes the imported picture with a memory-bounded sample and centre-crops it to 16:9. */
-    @WorkerThread
-    @Nullable
-    private static Bitmap renderTile(byte[] data, int srcW, int srcH) {
-        int[] frame = TileArtFiles.cropAndTarget(srcW, srcH, TileArtFiles.MAX_WIDTH);
-        if (frame == null) return null;
-        int cropW = frame[0], cropH = frame[1], outW = frame[4], outH = frame[5];
-        int sample = 1;
-        while (true) {
-            int next = sample << 1;
-            if (next <= 0) break;
-            if (cropW / next < outW || cropH / next < outH) break;
-            sample = next;
-        }
-        while (estimatedPixels(srcW, srcH, sample) > TileArtFiles.MAX_DECODE_PIXELS
-                && sample < (1 << 20)) {
-            sample <<= 1;
-        }
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inSampleSize = sample;
-        o.inPreferredConfig = Bitmap.Config.ARGB_8888;
-        o.inScaled = false;
-        Bitmap decoded = null;
-        Bitmap out = null;
-        try {
-            decoded = BitmapFactory.decodeByteArray(data, 0, data.length, o);
-            if (decoded == null) return null;
-            int dw = decoded.getWidth(), dh = decoded.getHeight();
-            if (dw <= 0 || dh <= 0) return null;
-            float ratio = Math.min(dw / (float) outW, dh / (float) outH);
-            int cw = Math.max(1, Math.min(dw, Math.round(outW * ratio)));
-            int ch = Math.max(1, Math.min(dh, Math.round(outH * ratio)));
-            int cx = (dw - cw) / 2, cy = (dh - ch) / 2;
-            out = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(out);
-            Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-            canvas.drawBitmap(
-                    decoded, new Rect(cx, cy, cx + cw, cy + ch), new Rect(0, 0, outW, outH), paint);
-            return out;
-        } catch (RuntimeException | OutOfMemoryError e) {
-            if (out != null) out.recycle();
-            return null;
-        } finally {
-            if (decoded != null) decoded.recycle();
-        }
-    }
-
-    private static long estimatedPixels(int w, int h, int sample) {
-        long dw = Math.max(1L, ((long) w + sample - 1) / sample);
-        long dh = Math.max(1L, ((long) h + sample - 1) / sample);
-        return dw * dh;
-    }
-
-    @WorkerThread
-    private static boolean writeTile(Bitmap tile, File temp) {
-        boolean ok = false;
-        try (FileOutputStream raw = new FileOutputStream(temp);
-                BufferedOutputStream out = new BufferedOutputStream(raw)) {
-            ok = tile.compress(Bitmap.CompressFormat.JPEG, 90, out);
-        } catch (IOException | RuntimeException e) {
-            return false;
-        }
-        if (!ok) return false;
-        long length = temp.length();
-        return length > 0 && length <= TileArtFiles.MAX_IMPORT_BYTES;
-    }
-
-    /** Atomically replaces the target only after a complete temporary file is written. */
-    @WorkerThread
-    private static void moveOver(File temp, File target) throws IOException {
-        try {
-            Files.move(temp.toPath(), target.toPath(),
-                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
     /**
      * Removes {@code pkg}'s stored art (and its memory cache) off the main thread. The cache is
      * cleared synchronously so a rebuild immediately shows the default art; presence changes only
@@ -471,31 +431,34 @@ final class TileArtStore {
     static void remove(Context context, String pkg) {
         if (context == null || !TileArtFiles.validPackage(pkg)) return;
         final Context app = context.getApplicationContext();
+        final String profile = PROFILE;
+        final String pkgKey = keyOf(profile, pkg);
         final long expectedEpoch = AssetGate.snapshot();
         final int version;
         synchronized (LOCK) {
-            version = bumpLocked(pkg);
-            CACHE.remove(pkg);
+            version = bumpLocked(pkgKey);
+            TileArtImage.CACHE.remove(pkgKey);
         }
         try {
-            IO.execute(() -> deleteFor(app, pkg, version, expectedEpoch));
+            IO.execute(() -> deleteFor(app, profile, pkg, pkgKey, version, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "remove failed: " + e.getClass().getSimpleName());
         }
     }
 
-    private static void deleteFor(Context app, String pkg, int version, long expectedEpoch) {
+    private static void deleteFor(
+            Context app, String profile, String pkg, String pkgKey, int version, long expectedEpoch) {
         if (!AssetGate.enterShared(expectedEpoch)) return;
         try {
-            File dir = dirFor(app);
+            File dir = dirFor(app, profile);
             File target = TileArtFiles.child(dir, pkg);
             deleteQuietly(dir, target);
             deleteQuietly(dir, TileArtFiles.tempChild(dir, pkg));
             boolean exists = target != null && target.isFile() && TileArtFiles.isInside(dir, target);
             synchronized (LOCK) {
-                if (versionLocked(pkg) != version) return;
-                if (exists) { PRESENT.add(pkg); ABSENT.remove(pkg); }
-                else { PRESENT.remove(pkg); ABSENT.add(pkg); BROKEN.remove(pkg); CACHE.remove(pkg); }
+                if (versionLocked(pkgKey) != version) return;
+                if (exists) { PRESENT.add(pkgKey); ABSENT.remove(pkgKey); }
+                else { PRESENT.remove(pkgKey); ABSENT.add(pkgKey); BROKEN.remove(pkgKey); TileArtImage.CACHE.remove(pkgKey); }
             }
         } catch (RuntimeException | OutOfMemoryError e) {
             Dbg.d("tile_art", "remove failed: " + e.getClass().getSimpleName());
@@ -508,8 +471,9 @@ final class TileArtStore {
     static void clearCache(String pkg) {
         if (!TileArtFiles.validPackage(pkg)) return;
         synchronized (LOCK) {
-            bumpLocked(pkg);
-            CACHE.remove(pkg);
+            String key = key(pkg);
+            bumpLocked(key);
+            TileArtImage.CACHE.remove(key);
         }
     }
 
@@ -524,14 +488,14 @@ final class TileArtStore {
             keys.addAll(PRESENT);
             keys.addAll(ABSENT);
             keys.addAll(BROKEN);
-            Map<String, Bitmap> cached = CACHE.snapshot();
+            Map<String, Bitmap> cached = TileArtImage.CACHE.snapshot();
             if (cached != null) keys.addAll(cached.keySet());
             for (String waitingKey : new ArrayList<>(WAITING.keySet())) {
                 int at = waitingKey.indexOf('@');
                 if (at > 0) keys.add(waitingKey.substring(0, at));
             }
             for (String pkg : keys) bumpLocked(pkg);
-            CACHE.evictAll();
+            TileArtImage.CACHE.evictAll();
             PRESENT.clear();
             ABSENT.clear();
             BROKEN.clear();
@@ -542,11 +506,12 @@ final class TileArtStore {
     static void invalidate(String pkg) {
         if (!TileArtFiles.validPackage(pkg)) return;
         synchronized (LOCK) {
-            bumpLocked(pkg);
-            CACHE.remove(pkg);
-            PRESENT.remove(pkg);
-            ABSENT.remove(pkg);
-            BROKEN.remove(pkg);
+            String key = key(pkg);
+            bumpLocked(key);
+            TileArtImage.CACHE.remove(key);
+            PRESENT.remove(key);
+            ABSENT.remove(key);
+            BROKEN.remove(key);
         }
     }
 
@@ -561,57 +526,83 @@ final class TileArtStore {
         for (String pkg : installed) if (TileArtFiles.validPackage(pkg)) keep.add(pkg);
         if (keep.isEmpty()) return;
         final Context app = context.getApplicationContext();
+        final String profile = PROFILE;
         final long expectedEpoch = AssetGate.snapshot();
         try {
-            IO.execute(() -> pruneNow(app, keep, expectedEpoch));
+            IO.execute(() -> pruneNow(app, profile, keep, expectedEpoch));
         } catch (RuntimeException e) {
             Dbg.d("tile_art", "prune failed: " + e.getClass().getSimpleName());
         }
     }
 
     @WorkerThread
-    private static void pruneNow(Context app, Set<String> keep, long expectedEpoch) {
+    private static void pruneNow(
+            Context app, String profile, Set<String> keep, long expectedEpoch) {
         if (!AssetGate.enterShared(expectedEpoch)) return;
         try {
-            File dir = dirFor(app);
+            TileArtMigration.migrate(app, profile);
+            File root = new File(app.getFilesDir(), TileArtFiles.DIR);
             HashSet<String> keepNames = new HashSet<>();
             for (String pkg : keep) {
                 String name = TileArtFiles.fileName(pkg);
                 if (name != null) keepNames.add(name);
             }
-            if (dir.isDirectory()) {
-                File[] files = dir.listFiles();
-                if (files != null) for (File f : files) {
-                    if (f.isFile() && TileArtFiles.isInside(dir, f) && !keepNames.contains(f.getName()))
-                        //noinspection ResultOfMethodCallIgnored
-                        f.delete();
-                }
+            // Uninstalled packages are pruned in every profile directory; profile directories
+            // themselves are never removed, and a path outside the root is never touched.
+            if (root.isDirectory()) {
+                File[] entries = root.listFiles();
+                if (entries != null)
+                    for (File entry : entries) {
+                        if (entry.isFile()) {
+                            if (TileArtFiles.validFileName(entry.getName())
+                                    && TileArtFiles.isInside(root, entry)
+                                    && !keepNames.contains(entry.getName()))
+                                //noinspection ResultOfMethodCallIgnored
+                                entry.delete();
+                        } else if (entry.isDirectory()
+                                && Profiles.validId(entry.getName())
+                                && TileArtFiles.isInside(root, entry)) {
+                            File[] files = entry.listFiles();
+                            if (files == null) continue;
+                            for (File file : files) {
+                                if (file.isFile()
+                                        && TileArtFiles.isInside(entry, file)
+                                        && !keepNames.contains(file.getName()))
+                                    //noinspection ResultOfMethodCallIgnored
+                                    file.delete();
+                            }
+                        }
+                    }
             }
+            File dir = dirFor(app, profile);
             HashMap<String, Boolean> exists = new HashMap<>();
             for (String pkg : keep) {
                 File target = TileArtFiles.child(dir, pkg);
                 exists.put(pkg, target != null && target.isFile() && TileArtFiles.isInside(dir, target));
             }
+            HashSet<String> keepKeys = new HashSet<>();
+            for (String pkg : keep) keepKeys.add(keyOf(profile, pkg));
             synchronized (LOCK) {
                 for (String pkg : keep) {
-                    if (Boolean.TRUE.equals(exists.get(pkg))) { PRESENT.add(pkg); ABSENT.remove(pkg); }
+                    String key = keyOf(profile, pkg);
+                    if (Boolean.TRUE.equals(exists.get(pkg))) { PRESENT.add(key); ABSENT.remove(key); }
                     else {
-                        boolean had = PRESENT.remove(pkg);
-                        if (CACHE.remove(pkg) != null) had = true;
-                        ABSENT.add(pkg); BROKEN.remove(pkg);
-                        if (had) bumpLocked(pkg);
+                        boolean had = PRESENT.remove(key);
+                        if (TileArtImage.CACHE.remove(key) != null) had = true;
+                        ABSENT.add(key); BROKEN.remove(key);
+                        if (had) bumpLocked(key);
                     }
                 }
-                for (String pkg : new ArrayList<>(PRESENT)) {
-                    if (keep.contains(pkg)) continue;
-                    bumpLocked(pkg); CACHE.remove(pkg);
-                    PRESENT.remove(pkg); ABSENT.remove(pkg); BROKEN.remove(pkg);
+                for (String key : new ArrayList<>(PRESENT)) {
+                    if (keepKeys.contains(key)) continue;
+                    bumpLocked(key); TileArtImage.CACHE.remove(key);
+                    PRESENT.remove(key); ABSENT.remove(key); BROKEN.remove(key);
                 }
-                for (String pkg : new ArrayList<>(ABSENT)) if (!keep.contains(pkg)) ABSENT.remove(pkg);
-                for (String pkg : new ArrayList<>(BROKEN)) if (!keep.contains(pkg)) BROKEN.remove(pkg);
-                Map<String, Bitmap> cached = CACHE.snapshot();
-                if (cached != null) for (String pkg : new ArrayList<>(cached.keySet())) {
-                    if (!keep.contains(pkg)) { bumpLocked(pkg); CACHE.remove(pkg); }
+                for (String key : new ArrayList<>(ABSENT)) if (!keepKeys.contains(key)) ABSENT.remove(key);
+                for (String key : new ArrayList<>(BROKEN)) if (!keepKeys.contains(key)) BROKEN.remove(key);
+                Map<String, Bitmap> cached = TileArtImage.CACHE.snapshot();
+                if (cached != null) for (String key : new ArrayList<>(cached.keySet())) {
+                    if (!keepKeys.contains(key)) { bumpLocked(key); TileArtImage.CACHE.remove(key); }
                 }
             }
         } catch (RuntimeException | OutOfMemoryError e) {
@@ -623,32 +614,12 @@ final class TileArtStore {
 
     /** Frees custom art bitmaps under memory pressure, keeping the byte-bounded cache honest. */
     static void trim(int level) {
-        synchronized (LOCK) {
-            if (level >= AppRepo.TRIM_BACKGROUND) CACHE.evictAll();
-            else if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
-                CACHE.trimToSize(CACHE.maxSize() / 3);
-        }
+        TileArtImage.trim(level);
     }
 
-    @Nullable
-    @WorkerThread
-    private static Bitmap decodeStored(File file, int targetWidth) {
-        try (FileInputStream in = new FileInputStream(file)) {
-            byte[] data = TileArtFiles.readCapped(in, TileArtFiles.MAX_IMPORT_BYTES);
-            if (data == null || data.length == 0) return null;
-            return Images.decode(data, targetWidth, Bitmap.Config.ARGB_8888);
-        } catch (IOException | RuntimeException e) {
-            Dbg.d("tile_art", "decode failed: " + e.getClass().getSimpleName());
-            return null;
-        }
-    }
-
-    private static boolean withinImportCap(long bytes) {
-        return bytes > 0 && bytes <= TileArtFiles.MAX_IMPORT_BYTES;
-    }
-
-    private static File dirFor(Context app) {
-        return new File(app.getFilesDir(), TileArtFiles.DIR);
+    private static File dirFor(Context app, String profile) {
+        File root = new File(app.getFilesDir(), TileArtFiles.DIR);
+        return TileArtFiles.profileDir(root, profile);
     }
 
     private static void deleteQuietly(File dir, @Nullable File file) {

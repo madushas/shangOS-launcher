@@ -599,14 +599,7 @@ final class BackupFormat {
     }
 
     static boolean validTileArtFileName(String fileName) {
-        String ext = TileArtFiles.EXT;
-        if (fileName == null || fileName.length() != 64 + ext.length() || !fileName.endsWith(ext))
-            return false;
-        for (int i = 0; i < 64; i++) {
-            char c = fileName.charAt(i);
-            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
-        }
-        return true;
+        return TileArtFiles.validFileName(fileName);
     }
 
     static boolean validTileArtEntry(String name) {
@@ -617,6 +610,20 @@ final class BackupFormat {
 
     static boolean validAssetName(String name) {
         return PHOTO.equals(name) || validTileArtEntry(name);
+    }
+
+    /**
+     * The profile that owns tile art restored from a v1 archive: the backup's active profile when
+     * it is valid, else the profile that is active now (legacy backups without profiles). A
+     * backup's flat {@code tile_art/<hash>.img} entries are applied to this one profile only.
+     */
+    static String tileOwner(Map<String, Object> settings, String currentActive) {
+        if (settings != null) {
+            Object active = settings.get(ProfileKeys.ACTIVE_PROFILE);
+            if (active instanceof String && Profiles.validId((String) active))
+                return (String) active;
+        }
+        return Profiles.validId(currentActive) ? currentActive : Profiles.DEFAULT_ID;
     }
 
     // ---- archive IO lives in BackupArchive; these keep the format's package API ----
