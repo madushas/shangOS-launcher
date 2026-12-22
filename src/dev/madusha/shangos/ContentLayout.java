@@ -24,10 +24,24 @@ final class ContentLayout {
      */
     static final float CARD_MAX_W = 168, CARD_GAP = 12, LABEL_H = 18;
 
+    /** A row heading's height at the screen's text scale (the base is 18). */
+    static float labelH() {
+        return Metrics.textH(LABEL_H);
+    }
+
     /** Card overlay metrics, so title, caption and the progress bar never collide. */
     static final float CARD_PAD = 10, CARD_TITLE_TEXT = 12.5f, CARD_CAPTION_TEXT = 10.5f;
 
     static final float CARD_TITLE_H = 16, CARD_CAPTION_H = 13, CARD_BAR_H = 3;
+
+    /** The overlay text heights at the screen's text scale (the bar itself stays a hairline). */
+    static float cardTitleH() {
+        return Metrics.textH(CARD_TITLE_H);
+    }
+
+    static float cardCaptionH() {
+        return Metrics.textH(CARD_CAPTION_H);
+    }
 
     /** Space above Home's tiles inside their window, and between the two rows. */
     static final float APPS_PAD = 8, ROW_GAP = 8;
@@ -45,10 +59,49 @@ final class ContentLayout {
     static final float SOURCE_Y = 0, SOURCE_H = 18, SOURCE_ICON_W = 32, SOURCE_ICON_H = 18;
 
     static final float SOURCE_X = 40;
+
+    /**
+     * The hero text lines, in design units at text scale 1: source row, title, meta, description.
+     * The methods below grow them with the screen's full text scale, so a Larger or Extra large
+     * label is never clipped and the action row moves down with them.
+     */
     static final float TITLE_Y = 18, TITLE_H = 38;
+
     static final float META_Y = 57, META_H = 14;
     static final float DESC_Y = 75, DESC_H = 32;
     static final float HERO_W = 480, DESC_W = 360, BUTTON_H = 32, BUTTON_W = 112;
+
+    static float sourceH() {
+        return Metrics.textH(SOURCE_H);
+    }
+
+    static float titleY() {
+        return sourceH();
+    }
+
+    static float titleH() {
+        return Metrics.textH(TITLE_H);
+    }
+
+    static float metaY() {
+        return titleY() + titleH() + 1;
+    }
+
+    static float metaH() {
+        return Metrics.textH(META_H);
+    }
+
+    static float descY() {
+        return metaY() + metaH() + 4;
+    }
+
+    static float descH() {
+        return Metrics.textH(DESC_H);
+    }
+
+    static float buttonH() {
+        return Metrics.textH(BUTTON_H);
+    }
 
     /** The source app badge's radius, transport buttons and the narrow progress bar. */
     static final float SOURCE_RADIUS = 4, TRACK_W = 84, TRANSPORT = 30, TRANSPORT_GAP = 6;
@@ -114,22 +167,25 @@ final class ContentLayout {
     }
 
     static float cardCaptionY() {
-        return cardBarY() - 3 - CARD_CAPTION_H;
+        return cardBarY() - 3 - cardCaptionH();
     }
 
     static float cardTitleY() {
-        return cardCaptionY() - 2 - CARD_TITLE_H;
+        return cardCaptionY() - 2 - cardTitleH();
     }
 
-    /** True when the layout is tall enough to show the programme's description. */
+    /**
+     * True when the layout is tall enough to show the programme's description. Enlarged text also
+     * leaves it out: with it the action row would climb into the chrome.
+     */
     static boolean description() {
-        return Metrics.tileH < 90;
+        return Metrics.tileH < 90 && Metrics.screenTextScale() <= 1.0001f;
     }
 
     /** Where the action row starts when there is a description line; compact when there is not. */
     static float actionsY(boolean withDescription) {
-        if (withDescription && description()) return DESC_Y + DESC_H + 4;
-        return META_Y + META_H + 6;
+        if (withDescription && description()) return descY() + descH() + 4;
+        return metaY() + metaH() + 6;
     }
 
     /** The tallest action row (keeps the page geometry fixed across items). */
@@ -141,16 +197,29 @@ final class ContentLayout {
      * Height of the title band alone: source row, title and meta, with no actions or description.
      */
     static float compactHeroH() {
-        return META_Y + META_H;
+        return metaY() + metaH();
     }
 
     /** The hero's full height in the expanded or compact title-band state. */
     static float heroH(boolean expanded) {
-        return expanded ? actionsY(true) + BUTTON_H : compactHeroH();
+        return expanded ? actionsY(true) + buttonH() : compactHeroH();
     }
 
     static float heroH() {
         return heroH(true);
+    }
+
+    /** True when the full hero (title, meta, action) fits between the chrome and the rows. */
+    static boolean fullHeroFits(boolean allBelow) {
+        return appsLabelY(allBelow) - HERO_GAP - HERO_TOP_MIN >= heroH(true);
+    }
+
+    /**
+     * The height actually shown: the full hero only when it fits, else the compact title band, so
+     * it is never squeezed into the rows below.
+     */
+    static float heroH(boolean allBelow, boolean expanded) {
+        return expanded && fullHeroFits(allBelow) ? heroH(true) : compactHeroH();
     }
 
     /** How far the rows move up when the hero is in its compact title-band state. */
@@ -186,7 +255,7 @@ final class ContentLayout {
     }
 
     static float cardsLabelY(boolean allBelow) {
-        return cardsY(allBelow) - cardFocusOverflow() - SECTION_GAP - LABEL_H;
+        return cardsY(allBelow) - cardFocusOverflow() - SECTION_GAP - labelH();
     }
 
     /** Height of the window of Home's one row of apps: the tile, its name and the space above. */
@@ -208,7 +277,7 @@ final class ContentLayout {
     }
 
     static float appsLabelY(boolean allBelow) {
-        return appsY(allBelow) + APPS_PAD - appFocusOverflow() - SECTION_GAP - LABEL_H;
+        return appsY(allBelow) + APPS_PAD - appFocusOverflow() - SECTION_GAP - labelH();
     }
 
     /**
@@ -216,21 +285,25 @@ final class ContentLayout {
      * band keeps the same top, and the rows below move up instead).
      */
     static float heroY(boolean allBelow, boolean expanded) {
-        return heroY(allBelow);
+        // Compact keeps its fixed top (the rows move up instead). Expanded is placed above the
+        // rows with the height it really shows, so it can never overlap them.
+        return expanded
+                ? Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH(allBelow, expanded))
+                : Math.max(HERO_TOP_MIN, heroY(allBelow));
     }
 
     static float heroY(boolean allBelow) {
-        return appsLabelY(allBelow) - HERO_GAP - heroH();
+        return Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH());
     }
 
     /** Height of one card row inside its window (title, gap and cards). */
     static float railH() {
-        return LABEL_H + cardFocusOverflow() + SECTION_GAP + cardH() + 24;
+        return labelH() + cardFocusOverflow() + SECTION_GAP + cardH() + 24;
     }
 
     /** Where the card track starts inside the card-row window. */
     static float railTrackY() {
-        return LABEL_H + cardFocusOverflow() + SECTION_GAP;
+        return labelH() + cardFocusOverflow() + SECTION_GAP;
     }
 
     /** The width of a row of {@code cards} cards with the gaps between them. */

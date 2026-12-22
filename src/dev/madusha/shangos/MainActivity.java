@@ -67,10 +67,11 @@ public final class MainActivity extends Activity {
         uiBuilt = true;
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
         Metrics.apply(prefs.layoutSize());
+        Metrics.applyTextSize(prefs.textSize());
+        Theme.contrast(prefs.flag(Prefs.HIGH_CONTRAST, false));
         TileShape.apply(prefs.tileShape());
         TileArtStore.activate(
-                prefs.activeProfile(),
-                Profiles.legacyArtOwner(prefs.profiles(), prefs.activeProfile()));
+                prefs.activeProfile(), Profiles.legacyArtOwner(prefs.profiles(), prefs.activeProfile()));
         IconPackLoader.configure(this, prefs.iconPack());
         Ui ui =
                 new Ui(
@@ -81,8 +82,7 @@ public final class MainActivity extends Activity {
         sonic = new SonicFeedback(this);
         Performance performance = new Performance(this, prefs);
         Feedback feedback = new Feedback(prefs, sonic, performance);
-        root = new FrameLayout(this);
-        content = new FrameLayout(this);
+        root = new FrameLayout(this); content = new FrameLayout(this);
         // Navigator and Lifecycle come first because the hosts below point back at them; they get
         // their parts in createShell (see their class comments).
         navigator = new Navigator(prefs, ui, feedback, performance, root, content);

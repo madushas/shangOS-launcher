@@ -101,11 +101,11 @@ final class WallpaperPicker {
         name.setShadowLayer(ui.px(10), 0, ui.px(1), Theme.black(0x66));
         o.addView(name, ui.pos(700, 44, 48, 318));
         TextView credit =
-                ui.text(Wallpaper.author(ui, saved), 14, Theme.white(0xCC), "sans-serif");
+                ui.text(Wallpaper.author(ui, saved), 14, Theme.textWhite(0xCC), "sans-serif");
         credit.setShadowLayer(ui.px(6), 0, ui.px(1), Theme.black(0x66));
         o.addView(credit, ui.pos(700, 22, 49, 362));
         TextView hint =
-                ui.text(R.string.wallpaper_picker_hint, 12, Theme.white(0x80), "sans-serif");
+                ui.text(R.string.wallpaper_picker_hint, 12, Theme.textWhite(0x80), "sans-serif");
         o.addView(hint, ui.pos(600, 18, 49, 392));
         android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(context);
         scroller.setHorizontalScrollBarEnabled(false);
@@ -125,6 +125,7 @@ final class WallpaperPicker {
             final int index = i;
             FrameLayout cell = new FrameLayout(context);
             ui.focus(cell);
+            cell.setContentDescription(Wallpaper.name(ui, i));
             cell.setClipToOutline(true);
             cell.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CONTROL));
             ImageView img = new ImageView(context);
@@ -160,8 +161,9 @@ final class WallpaperPicker {
                         fadeBackIn();
                         host.reload(settingsRow);
                     });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
-            if (i > 0) lp.leftMargin = ui.px(9);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
+            if (i > 0) lp.setMarginStart(ui.px(9));
             row.addView(cell, lp);
             cells.add(cell);
         }
@@ -169,23 +171,25 @@ final class WallpaperPicker {
         // "Browse…" tile — opens the system image picker for a custom picture
         FrameLayout browseCell = new FrameLayout(context);
         ui.focus(browseCell);
+        browseCell.setContentDescription(ui.string(R.string.wallpaper_picker_browse));
         browseCell.setClipToOutline(true);
         browseCell.setBackground(ui.shape(Theme.white(0x26), Metrics.CONTROL));
         LinearLayout browseContent = new LinearLayout(context);
         browseContent.setOrientation(LinearLayout.VERTICAL);
         browseContent.setGravity(android.view.Gravity.CENTER);
-        TextView browseIcon = ui.text("＋", 16, Theme.white(0xEE), "sans-serif-medium");
+        TextView browseIcon = ui.text("＋", 16, Theme.textWhite(0xEE), "sans-serif-medium");
         browseIcon.setGravity(android.view.Gravity.CENTER);
         TextView browseLabel =
                 ui.text(
                         R.string.wallpaper_picker_browse,
                         11,
-                        Theme.white(0xCC),
+                        Theme.textWhite(0xCC),
                         "sans-serif-medium");
         browseLabel.setGravity(android.view.Gravity.CENTER);
         browseContent.addView(browseIcon);
         browseContent.addView(browseLabel);
         browseCell.addView(browseContent, new FrameLayout.LayoutParams(-1, -1));
+        A11y.decorateChildren(browseCell); // the cell's description is "Browse"
         GradientDrawable browseRing = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
         browseRing.setStroke(ui.px(1.5f), Theme.white(0x33));
         browseCell.setForeground(browseRing);
@@ -208,7 +212,7 @@ final class WallpaperPicker {
         });
         LinearLayout.LayoutParams browseLp =
                 new LinearLayout.LayoutParams(ui.px(cellWidth), ui.px(cellHeight));
-        browseLp.leftMargin = ui.px(9);
+        browseLp.setMarginStart(ui.px(9));
         row.addView(browseCell, browseLp);
 
         screens.post(() -> cells.get(saved).requestFocus());

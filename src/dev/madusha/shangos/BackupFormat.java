@@ -38,7 +38,8 @@ import java.util.TreeSet;
  *
  * <p><b>Included settings</b> (an explicit whitelist; keys not in the list are never written or
  * read): appearance (wallpaper, look, photo marker, glass strength, name, layout size, tile shape,
- * status icons, names on tiles, home style, All apps place, Home layout rows, Home layout, folders,
+ * high contrast, text size, status icons, names on tiles, home style, All apps place, Home layout
+ * rows, Home layout, folders,
  * app names, Home rows, widgets order/off), all-apps order/hidden, motion/sound/performance (flags,
  * performance, clock, Now Playing chip, calm), weather/city/temperature preferences and network
  * preferences (weather, posters, offline, update check, temperature unit), setup progress
@@ -138,6 +139,8 @@ final class BackupFormat {
         ALLOWED.put("glass", Kind.BOOLEAN);
         ALLOWED.put("glass_strength", Kind.INTEGER);
         ALLOWED.put("hidden", Kind.STRING_SET);
+        // 1.0 display comfort: global (not per profile), additive keys with their defaults.
+        ALLOWED.put("high_contrast", Kind.BOOLEAN);
         ALLOWED.put("home_layout", Kind.STRING);
         ALLOWED.put("home_layout_rows", Kind.INTEGER);
         ALLOWED.put("home_rows", Kind.STRING);
@@ -164,6 +167,7 @@ final class BackupFormat {
         ALLOWED.put("stage", Kind.BOOLEAN);
         ALLOWED.put("status_mode", Kind.STRING);
         ALLOWED.put("temp_unit", Kind.STRING);
+        ALLOWED.put("text_size", Kind.STRING);
         ALLOWED.put("tile_shape", Kind.STRING);
         ALLOWED.put("update_check", Kind.BOOLEAN);
         ALLOWED.put("wallpaper", Kind.INTEGER);

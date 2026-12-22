@@ -47,13 +47,15 @@ final class FolderPanel {
         FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
         TextView title = ui.line(folder.name, Metrics.DISPLAY, Theme.WHITE, "sans-serif-medium");
         title.setLetterSpacing(-.02f);
+        title.setAccessibilityHeading(true);
         o.addView(title, ui.pos(760, 44, 48, 28));
+        overlays.announce(folder.name);
         int count = HomeData.visibleMembers(folder, prefs, repo).size();
         o.addView(
                 ui.text(
                         ui.plural(R.plurals.common_app_count, count, count),
                         Metrics.CAPTION,
-                        Theme.white(0x99),
+                        Theme.textWhite(0x99),
                         "sans-serif"),
                 ui.pos(600, 20, 49, 76));
         grid =

@@ -62,6 +62,8 @@ final class StringTable {
                 return R.string.language_english;
             case "language_pseudo":
                 return R.string.language_pseudo;
+            case "language_pseudo_rtl":
+                return R.string.language_pseudo_rtl;
             case "about_build_version":
                 return R.string.about_build_version;
             case "about_build_version_offline":
@@ -206,6 +208,12 @@ final class StringTable {
                 return R.string.settings_row_home_layout_title;
             case "settings_row_names_title":
                 return R.string.settings_row_names_title;
+            case "settings_row_high_contrast_title":
+                return R.string.settings_row_high_contrast_title;
+            case "settings_row_text_size_title":
+                return R.string.settings_row_text_size_title;
+            case "settings_row_state_description":
+                return R.string.settings_row_state_description;
             case "settings_row_preview_size_title":
                 return R.string.settings_row_preview_size_title;
             case "settings_row_motion_title":
@@ -226,6 +234,8 @@ final class StringTable {
                 return R.string.settings_row_sound_title;
             case "settings_row_widgets_title":
                 return R.string.settings_row_widgets_title;
+            case "widget_editor_row_description":
+                return R.string.widget_editor_row_description;
             case "settings_row_home_rows_title":
                 return R.string.settings_row_home_rows_title;
             case "settings_row_city_title":
@@ -280,6 +290,10 @@ final class StringTable {
                 return R.string.settings_site_home_layout_text;
             case "settings_site_names_text":
                 return R.string.settings_site_names_text;
+            case "settings_site_high_contrast_text":
+                return R.string.settings_site_high_contrast_text;
+            case "settings_site_text_size_text":
+                return R.string.settings_site_text_size_text;
             case "settings_site_lighting_text":
                 return R.string.settings_site_lighting_text;
             case "settings_site_glass_text":
@@ -938,6 +952,16 @@ final class StringTable {
                 return R.string.display_names_on_focus;
             case "display_names_always":
                 return R.string.display_names_always;
+            case "display_contrast_normal":
+                return R.string.display_contrast_normal;
+            case "display_contrast_high":
+                return R.string.display_contrast_high;
+            case "display_text_normal":
+                return R.string.display_text_normal;
+            case "display_text_large":
+                return R.string.display_text_large;
+            case "display_text_xlarge":
+                return R.string.display_text_xlarge;
             case "display_preview_real":
                 return R.string.display_preview_real;
             case "display_preview_1080":
@@ -976,6 +1000,10 @@ final class StringTable {
                 return R.string.display_home_about;
             case "display_names_about":
                 return R.string.display_names_about;
+            case "display_contrast_about":
+                return R.string.display_contrast_about;
+            case "display_text_about":
+                return R.string.display_text_about;
             case "display_preview_size_title":
                 return R.string.display_preview_size_title;
             case "display_preview_about":
@@ -1032,6 +1060,10 @@ final class StringTable {
                 return R.string.quick_screen_saver_detail;
             case "quick_movie_night_label":
                 return R.string.quick_movie_night_label;
+            case "announce_movie_night_on":
+                return R.string.announce_movie_night_on;
+            case "announce_movie_night_off":
+                return R.string.announce_movie_night_off;
             case "quick_movie_night_end_label":
                 return R.string.quick_movie_night_end_label;
             case "quick_movie_night_detail":
@@ -1076,6 +1108,12 @@ final class StringTable {
                 return R.string.recency_over_month;
             case "recent_recently_used":
                 return R.string.recent_recently_used;
+            case "weather_widget_description":
+                return R.string.weather_widget_description;
+            case "weather_error_description":
+                return R.string.weather_error_description;
+            case "content_progress_description":
+                return R.string.content_progress_description;
             case "search_title":
                 return R.string.search_title;
             case "search_loading":
@@ -1202,6 +1240,8 @@ final class StringTable {
                 return R.string.app_tile_move_ok;
             case "app_tile_folder_description":
                 return R.string.app_tile_folder_description;
+            case "app_tile_move_description":
+                return R.string.app_tile_move_description;
             case "home_screen_title":
                 return R.string.home_screen_title;
             case "home_screen_notice_body":
@@ -1710,6 +1750,10 @@ final class StringTable {
                 return R.string.now_playing_previous_track;
             case "now_playing_next_track":
                 return R.string.now_playing_next_track;
+            case "now_playing_play":
+                return R.string.now_playing_play;
+            case "now_playing_pause":
+                return R.string.now_playing_pause;
             case "now_playing_chip_description":
                 return R.string.now_playing_chip_description;
             case "now_playing_action_pause":
@@ -1756,6 +1800,8 @@ final class StringTable {
                 return R.string.weather_next_days;
             case "weather_error_retry":
                 return R.string.weather_error_retry;
+            case "tab_selected_description":
+                return R.string.tab_selected_description;
             case "tab_home":
                 return R.string.tab_home;
             case "tab_apps":

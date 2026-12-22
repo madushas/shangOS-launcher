@@ -99,7 +99,7 @@ final class WatchRail {
                 ContentHeading.make(
                         ui, light, ui.string(R.string.content_heading_continue_watching));
         heading.setVisibility(View.GONE);
-        window.addView(heading, ui.pos(400, ContentLayout.LABEL_H, Metrics.INSET, 0));
+        window.addView(heading, ui.pos(400, ContentLayout.labelH(), Metrics.INSET, 0));
         track = new FrameLayout(activity);
         track.setClipChildren(false);
         window.addView(
@@ -108,7 +108,7 @@ final class WatchRail {
                 ui.text(
                         R.string.content_heading_empty_rail,
                         Metrics.BODY,
-                        Theme.ink(light, 0x99),
+                        Theme.text(light, 0x99),
                         "sans-serif");
         empty.setVisibility(View.GONE);
         window.addView(
@@ -305,13 +305,13 @@ final class WatchRail {
         cell.addView(face, ui.pos(w, h, 0, 0));
         ImageView poster = null;
         if (item.kind == ContentItem.ALLOW) {
-            Glyph g = new Glyph(activity).kind("tv").color(Theme.ink(light, 0xD9));
+            Glyph g = new Glyph(activity).kind("tv").color(Theme.text(light, 0xD9));
             face.addView(g, ui.pos(26, 26, (w - 26) / 2, h / 2 - 26));
             TextView t =
                     ui.line(
                             R.string.content_watch_next_allow,
                             Metrics.CAPTION,
-                            Theme.ink(light, 0xD9),
+                            Theme.text(light, 0xD9),
                             "sans-serif-medium");
             t.setGravity(Gravity.CENTER);
             face.addView(t, ui.pos(w, 16, 0, h / 2 + 4));
@@ -319,7 +319,7 @@ final class WatchRail {
                     ui.line(
                             R.string.content_watch_next_read,
                             Metrics.MICRO,
-                            Theme.ink(light, 0x99),
+                            Theme.text(light, 0x99),
                             "sans-serif");
             hint.setGravity(Gravity.CENTER);
             face.addView(hint, ui.pos(w, 14, 0, h / 2 + 20));
@@ -371,20 +371,20 @@ final class WatchRail {
                     title,
                     ui.pos(
                             w - 2 * ContentLayout.CARD_PAD,
-                            ContentLayout.CARD_TITLE_H,
+                            ContentLayout.cardTitleH(),
                             ContentLayout.CARD_PAD,
                             ContentLayout.cardTitleY()));
             TextView line =
                     ui.line(
                             item.caption(),
                             ContentLayout.CARD_CAPTION_TEXT,
-                            Theme.white(0xB8),
+                            Theme.textWhite(0xB8),
                             "sans-serif");
             face.addView(
                     line,
                     ui.pos(
                             w - 2 * ContentLayout.CARD_PAD,
-                            ContentLayout.CARD_CAPTION_H,
+                            ContentLayout.cardCaptionH(),
                             ContentLayout.CARD_PAD,
                             ContentLayout.cardCaptionY()));
             if (item.progress >= 0) {
@@ -417,7 +417,8 @@ final class WatchRail {
             cell.setTag(poster);
         }
         ui.focus(cell);
-        cell.setContentDescription(item.title);
+        cell.setContentDescription(describe(item));
+        A11y.decorateChildren(cell); // one card, one stop
         cell.setOnFocusChangeListener(
                 (v, focused) -> focusChanged(item, index, face, rim, cell, focused));
         cell.setOnClickListener(v -> host.open(item, face));
@@ -474,6 +475,20 @@ final class WatchRail {
         host.focused(this, item, index);
     }
 
+    /** A card's one spoken line: what it is, plus its meta, time left or progress. */
+    private String describe(ContentItem item) {
+        StringBuilder out = new StringBuilder(item.title);
+        if (item.meta != null && !item.meta.isEmpty()) out.append(", ").append(item.meta);
+        if (item.left != null && !item.left.isEmpty()) out.append(", ").append(item.left);
+        if (item.progress >= 0)
+            out.append(", ")
+                    .append(
+                            ui.string(
+                                    R.string.content_progress_description,
+                                    Math.round(item.progress * 100)));
+        return out.toString();
+    }
+
     /** Updates the live now-playing progress in place without rebuilding the row. */
     void updateNowPlayingProgress(float progress) {
         if (nowPlayingFill == null) return;
@@ -489,10 +504,12 @@ final class WatchRail {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (index > 0) cells.get(index - 1).requestFocus();
-                return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (index < cells.size() - 1) cells.get(index + 1).requestFocus();
+                // The rail is laid out in the reading direction: in RTL, left is the next card.
+                int step =
+                        Direction.logical(code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, ui.rtl());
+                int to = index + step;
+                if (to >= 0 && to < cells.size()) cells.get(to).requestFocus();
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 int[] at = new int[2];

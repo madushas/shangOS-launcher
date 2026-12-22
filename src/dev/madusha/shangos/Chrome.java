@@ -93,7 +93,11 @@ final class Chrome {
             new Runnable() {
                 public void run() {
                     if (!clockRunning) return;
-                    clock.setText(Formats.time(context, System.currentTimeMillis()));
+                    String now = Formats.time(context, System.currentTimeMillis());
+                    clock.setText(now);
+                    // Readable when TalkBack reaches it, but never a live region: no announcement
+                    // every fifteen seconds, and no focus stolen from the page.
+                    clock.setContentDescription(now);
                     status.refresh();
                     handler.postDelayed(this, 15000);
                 }
@@ -129,9 +133,11 @@ final class Chrome {
         shade = new View(context);
         shade.setBackgroundColor(Theme.SHADE);
         shade.setAlpha(0);
+        A11y.decorative(shade);
         movieVeil = new View(context);
         movieVeil.setBackgroundColor(Theme.MOVIE_VEIL);
         movieVeil.setVisibility(View.GONE);
+        A11y.decorative(movieVeil);
         LinearLayout navigation = new LinearLayout(context);
         navigation.setGravity(Gravity.CENTER);
         for (int i = 0; i < pages.length; i++) {
@@ -145,6 +151,7 @@ final class Chrome {
         indicatorShape = ui.shape(Theme.white(0x24), ChromeLayout.tabRadius());
         indicator = new View(context);
         indicator.setBackground(indicatorShape);
+        A11y.decorative(indicator);
         bar.addView(
                 indicator,
                 new FrameLayout.LayoutParams(0, ui.px(ChromeLayout.TAB_H), Gravity.CENTER_VERTICAL));
@@ -156,7 +163,7 @@ final class Chrome {
         capsule = new LinearLayout(context);
         capsule.setOrientation(LinearLayout.HORIZONTAL);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(
+        capsule.setPaddingRelative(
                 ui.px(ChromeLayout.CAPSULE_PAD_L),
                 0,
                 ui.px(ChromeLayout.CAPSULE_PAD_R),
@@ -244,7 +251,7 @@ final class Chrome {
                 ui.text(
                         titles[index],
                         ChromeLayout.TAB_TEXT,
-                        Theme.white(0xB3),
+                        Theme.textWhite(0xB3),
                         "sans-serif-medium");
         tab.setPadding(ui.px(ChromeLayout.TAB_PAD_X), 0, ui.px(ChromeLayout.TAB_PAD_X), 0);
         tab.setGravity(Gravity.CENTER);
@@ -271,15 +278,19 @@ final class Chrome {
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     // Like tabs: Left and Right show the neighbouring page at once, the focus stays
-                    // on the bar; Down goes into the page.
-                    if (key == KeyEvent.KEYCODE_DPAD_RIGHT && index == pages.length - 1) {
+                    // on the bar; Down goes into the page. In RTL the row is mirrored, so the keys
+                    // swap (Left moves to the next tab).
+                    boolean rtl = ui.rtl();
+                    boolean forward = (key == KeyEvent.KEYCODE_DPAD_RIGHT) != rtl;
+                    int edge = rtl ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
+                    if (key == edge && index == pages.length - 1) {
                         if (chip != null && chip.visible()) chip.focusFirst();
                         else if (profileVisible()) profile.requestFocus();
                         else if (quick != null) quick.requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                        int to = index + (key == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                        int to = index + (forward ? 1 : -1);
                         if (to >= 0 && to < pages.length && e.getRepeatCount() == 0) {
                             tabs.get(to).requestFocus();
                             host.showPage(pages[to], false);
@@ -317,9 +328,7 @@ final class Chrome {
     }
 
     /** Movie night hides the top bar; Menu and the quick button have a safe path back. */
-    boolean topBarHidden() {
-        return movieNight;
-    }
+    boolean topBarHidden() { return movieNight; }
 
     View tab(int index) {
         return tabs.get(index);
@@ -335,7 +344,7 @@ final class Chrome {
         this.root = root;
         FrameLayout.LayoutParams bp =
                 new FrameLayout.LayoutParams(-2, ui.px(ChromeLayout.BAR_H), Gravity.TOP | Gravity.START);
-        bp.leftMargin = ui.px(ui.baseLeft + Metrics.INSET);
+        bp.setMarginStart(ui.px(ui.baseLeft + Metrics.INSET));
         bp.topMargin = ui.px(ui.baseTop + ChromeLayout.TOP);
         root.addView(bar, bp);
         bar.post(
@@ -347,7 +356,7 @@ final class Chrome {
         // The status icons, clock and power share one compact capsule, matching the tab bar.
         LinearLayout.LayoutParams chipLp =
                 new LinearLayout.LayoutParams(-2, ui.px(ChromeLayout.CHIP_H));
-        chipLp.rightMargin = ui.px(ChromeLayout.ICON_GAP);
+        chipLp.setMarginEnd(ui.px(ChromeLayout.ICON_GAP));
         capsule.addView(chip, chipLp);
         chip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> constrainChip());
         capsule.addOnLayoutChangeListener(
@@ -357,28 +366,28 @@ final class Chrome {
         LinearLayout.LayoutParams prl =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.PROFILE), ui.px(ChromeLayout.PROFILE));
-        prl.rightMargin = ui.px(ChromeLayout.ICON_GAP);
+        prl.setMarginEnd(ui.px(ChromeLayout.ICON_GAP));
         capsule.addView(profile, prl);
         capsule.addView(status, new LinearLayout.LayoutParams(-2, -1));
         clock.setSingleLine(true);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -1);
-        cl.leftMargin = ui.px(ChromeLayout.ICON_GAP);
+        cl.setMarginStart(ui.px(ChromeLayout.ICON_GAP));
         capsule.addView(clock, cl);
         LinearLayout.LayoutParams ql =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.QUICK_PANEL), ui.px(ChromeLayout.QUICK_PANEL));
-        ql.leftMargin = ui.px(ChromeLayout.ICON_GAP);
+        ql.setMarginStart(ui.px(ChromeLayout.ICON_GAP));
         capsule.addView(quick, ql);
         power = new PowerButton(context);
         LinearLayout.LayoutParams pl =
                 new LinearLayout.LayoutParams(
                         ui.px(ChromeLayout.POWER), ui.px(ChromeLayout.POWER));
-        pl.leftMargin = ui.px(ChromeLayout.ICON_GAP + 4);
+        pl.setMarginStart(ui.px(ChromeLayout.ICON_GAP + 4));
         capsule.addView(power, pl);
         FrameLayout.LayoutParams fp =
                 new FrameLayout.LayoutParams(
                         -2, ui.px(ChromeLayout.CAPSULE_H), Gravity.TOP | Gravity.END);
-        fp.rightMargin = ui.px(ui.baseLeft + Metrics.INSET);
+        fp.setMarginEnd(ui.px(ui.baseLeft + Metrics.INSET));
         fp.topMargin = ui.px(ui.baseTop + ChromeLayout.TOP);
         root.addView(capsule, fp);
         root.addView(movieVeil, new FrameLayout.LayoutParams(-1, -1));
@@ -397,12 +406,17 @@ final class Chrome {
         if (quick != null) quick.paint();
         if (profile != null) profile.paint();
         if (chip != null) chip.paint(light);
+        // The current tab says so; the others are just their name.
+        int current = pageTabIndex();
+        for (int i = 0; i < tabs.size(); i++)
+            tabs.get(i)
+                    .setContentDescription(
+                            i == current ? ui.string(R.string.tab_selected_description, titles[i])
+                                    : titles[i]);
     }
 
     /** True while the top-bar profile button is shown (multiple profiles or the current is a Kid). */
-    private boolean profileVisible() {
-        return profile != null && profile.getVisibility() == View.VISIBLE;
-    }
+    boolean profileVisible() { return profile != null && profile.getVisibility() == View.VISIBLE; }
 
     /** The profile list or current name changed: refresh the profile button and chip room. */
     void refreshProfile() {
@@ -511,6 +525,9 @@ final class Chrome {
         return -1;
     }
 
+    /** True while a tab has focus: the tab's own label is the announcement, so don't repeat it. */
+    boolean tabFocused() { return focusedTab() >= 0; }
+
     private int pageTabIndex() {
         String page = host.page();
         return page.equals("settings") ? pages.length - 1 : page.equals("apps") ? 1 : 0;
@@ -545,7 +562,7 @@ final class Chrome {
             toText[i] =
                     i == focused
                             ? Theme.focusInk(light)
-                            : Theme.ink(light, i == current ? 0xFF : 0xA6);
+                            : Theme.text(light, i == current ? 0xFF : 0xA6);
         }
         if (indicatorMove != null) indicatorMove.cancel();
         ArgbEvaluator argb = new ArgbEvaluator();
@@ -591,11 +608,15 @@ final class Chrome {
             setOnKeyListener(
                     (v, key, e) -> {
                         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                        if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+                        boolean rtl = ui.rtl();
+                        int towardQuick =
+                                rtl ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+                        int away = rtl ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
+                        if (key == towardQuick) {
                             if (quick != null) quick.requestFocus();
                             return true;
                         }
-                        return key == KeyEvent.KEYCODE_DPAD_RIGHT;
+                        return key == away;
                     });
         }
 
@@ -642,13 +663,18 @@ final class Chrome {
             setOnKeyListener(
                     (v, key, e) -> {
                         if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
-                        if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+                        boolean rtl = ui.rtl();
+                        int towardPrevious =
+                                rtl ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+                        int towardNext =
+                                rtl ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
+                        if (key == towardPrevious) {
                             if (profileVisible()) profile.requestFocus();
                             else if (chip != null && chip.visible()) chip.focusLast();
                             else tabs.get(pages.length - 1).requestFocus();
                             return true;
                         }
-                        if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        if (key == towardNext) {
                             if (power != null) power.requestFocus();
                             return true;
                         }

@@ -12,6 +12,31 @@ package dev.madusha.shangos;
 final class Theme {
     private Theme() {}
 
+    /**
+     * High contrast (Settings, Appearance): set once at start from the saved choice, like {@link
+     * Metrics#apply}. It changes no layout and draws no new work: text keeps at least a strong
+     * alpha, glass and panels turn near-opaque, and borders get brighter. The tokens below read it,
+     * so every screen follows without knowing it exists.
+     */
+    private static boolean highContrast;
+
+    static void contrast(boolean on) {
+        highContrast = on;
+    }
+
+    static boolean highContrast() {
+        return highContrast;
+    }
+
+    /** The lowest text/icon alpha high contrast allows: faint text is unreadable across a room. */
+    static final int CONTRAST_TEXT = 0xE6;
+
+    /** {@code color} with its alpha raised to at least {@code min} (a pure helper). */
+    static int atLeast(int color, int min) {
+        int alpha = color >>> 24;
+        return alpha >= min ? color : (min << 24) | (color & 0xFFFFFF);
+    }
+
     /** The dark ink: text on a pale wallpaper and on a white (focused) fill. A neutral near-black. */
     static final int INK = 0xFF1D1D1F;
 
@@ -20,9 +45,29 @@ final class Theme {
     /** Pure black for the OLED / Midnight look's wallpaper and screen saver. */
     static final int BLACK = 0xFF000000;
 
-    /** Text and glyph colour with the given alpha: ink on a pale wallpaper, white elsewhere. */
+    /**
+     * A graphic's colour with the given alpha: ink on a pale wallpaper, white elsewhere. Text uses
+     * {@link #text}, which high contrast strengthens; a track, meter, divider or arc keeps its
+     * alpha here so it stays distinct from what it sits beside.
+     */
     static int ink(boolean light, int alpha) {
         return (alpha << 24) | ((light ? INK : WHITE) & 0xFFFFFF);
+    }
+
+    /** Text or icon colour: {@link #ink}, raised to a legible alpha in high contrast. */
+    static int text(boolean light, int alpha) {
+        return highContrast ? atLeast(ink(light, alpha), CONTRAST_TEXT) : ink(light, alpha);
+    }
+
+    /** Text on an always-dark panel: {@link #white}, raised in high contrast. */
+    static int textWhite(int alpha) {
+        return highContrast ? atLeast(white(alpha), CONTRAST_TEXT) : white(alpha);
+    }
+
+    /** Secondary text on a focused (white or ink) row: dark ink, raised in high contrast. */
+    static int textOnFocus(boolean light, int alpha) {
+        int color = (alpha << 24) | (focusInk(light) & 0xFFFFFF);
+        return highContrast ? atLeast(color, CONTRAST_TEXT) : color;
     }
 
     /** White or black at alpha (0..255), for text and washes on the always-dark panels. */
@@ -44,6 +89,7 @@ final class Theme {
 
     /** {@code oled}: the dim near-black glass of the OLED / Midnight look. */
     static int glass(boolean light, boolean oled) {
+        if (highContrast) return light ? 0xF7FFFFFF : oled ? 0xF2000000 : 0xF21C1C1E;
         if (oled) return 0x12FFFFFF;
         return light ? 0x8CFFFFFF : 0x1FFFFFFF;
     }
@@ -53,6 +99,7 @@ final class Theme {
     }
 
     static int veil(boolean light, boolean oled) {
+        if (highContrast) return light ? 0x1AFFFFFF : 0x0AFFFFFF;
         if (oled) return 0x1AFFFFFF;
         return light ? 0x70FFFFFF : 0x30FFFFFF;
     }
@@ -63,6 +110,7 @@ final class Theme {
     }
 
     static int line(boolean light, boolean oled) {
+        if (highContrast) return light ? 0x59000000 : 0x66FFFFFF;
         if (oled) return 0x14FFFFFF;
         return light ? 0x14000000 : 0x1FFFFFFF;
     }
@@ -78,6 +126,7 @@ final class Theme {
 
     /** A control at rest on glass. */
     static int restFill(boolean light) {
+        if (highContrast) return light ? 0xFFFFFFFF : 0x3DFFFFFF;
         return light ? 0xE6FFFFFF : 0x24FFFFFF;
     }
 
@@ -107,14 +156,17 @@ final class Theme {
     static final int OLED_FULL_PANEL = 0xFA000000, OLED_SURFACE = 0xFF0C0C0C;
 
     static int panel(boolean oled) {
+        if (highContrast) return oled ? BLACK : 0xFF1C1C1E;
         return oled ? OLED_PANEL : PANEL;
     }
 
     static int panelVeil(boolean oled) {
+        if (highContrast) return oled ? BLACK : 0xFF1C1C1E;
         return oled ? OLED_PANEL_VEIL : PANEL_VEIL;
     }
 
     static int panelLine(boolean oled) {
+        if (highContrast) return 0x66FFFFFF;
         return oled ? OLED_PANEL_LINE : PANEL_LINE;
     }
 
@@ -152,6 +204,7 @@ final class Theme {
     }
 
     static int widgetFill(boolean light, boolean oled) {
+        if (highContrast) return light ? 0xFFFFFFFF : oled ? 0xF2000000 : 0xF21C1C1E;
         if (oled) return 0x1FFFFFFF;
         return light ? 0xF2FFFFFF : 0x38FFFFFF;
     }
@@ -161,6 +214,7 @@ final class Theme {
     }
 
     static int widgetLine(boolean light, boolean oled) {
+        if (highContrast) return light ? 0x66000000 : 0xE6FFFFFF;
         if (oled) return 0x99FFFFFF;
         return light ? 0x33000000 : 0xB3FFFFFF;
     }
@@ -178,6 +232,15 @@ final class Theme {
     /** The second line of text on a row, on a dark panel and on a focused (white) one. */
     static final int DETAIL = 0xB3FFFFFF, DETAIL_ON_FOCUS = 0xFF5E5E63;
 
+    /**
+     * A row's second line: the usual dim white (dark grey on the focused white row), but in high
+     * contrast fully legible on both.
+     */
+    static int detail(boolean onFocus, boolean light) {
+        if (highContrast) return onFocus ? focusInk(light) : ink(light, 0xFF);
+        return onFocus ? DETAIL_ON_FOCUS : DETAIL;
+    }
+
     /** The main button of a guide step: brighter glass than the others (which are {@link #PANEL_ROW}). */
     static final int BUTTON_MAIN = 0x3DFFFFFF;
 
@@ -186,4 +249,9 @@ final class Theme {
 
     /** The knob of a switch, and the blue of an input widget's toggle. */
     static final int KNOB = WHITE, BLUE = 0xFF0A84FF;
+
+    /** A switch that is off on the focused (white) row: faint as usual, clear in high contrast. */
+    static int offOnFocus() {
+        return highContrast ? 0x661D1D1F : OFF_ON_FOCUS;
+    }
 }

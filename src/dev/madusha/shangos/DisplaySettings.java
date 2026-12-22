@@ -22,6 +22,15 @@ final class DisplaySettings {
     private static final int[] NAMES_LABELS = {
         R.string.display_names_on_focus, R.string.display_names_always
     };
+    private static final int[] CONTRAST_LABELS = {
+        R.string.display_contrast_normal, R.string.display_contrast_high
+    };
+    private static final int[] TEXT_LABELS = {
+        R.string.display_text_normal, R.string.display_text_large, R.string.display_text_xlarge
+    };
+    private static final String[] TEXT_KEYS = {
+        Metrics.TEXT_NORMAL, Metrics.TEXT_LARGE, Metrics.TEXT_XLARGE
+    };
     private static final int[] PREVIEW_LABELS = {
         R.string.display_preview_real,
         R.string.display_preview_1080,
@@ -190,6 +199,60 @@ final class DisplaySettings {
                 choice -> {
                     prefs.setNamesMode(choice == 1 ? "always" : "focus");
                     reload.accept(row);
+                });
+    }
+
+    boolean highContrast() {
+        return prefs.flag(Prefs.HIGH_CONTRAST, false);
+    }
+
+    String contrastLabel() {
+        return activity.getString(CONTRAST_LABELS[highContrast() ? 1 : 0]);
+    }
+
+    String contrastAbout() {
+        return activity.getString(R.string.display_contrast_about);
+    }
+
+    void contrastMenu(String row) {
+        overlays.menu(
+                activity.getString(R.string.settings_row_high_contrast_title),
+                labels(CONTRAST_LABELS),
+                highContrast() ? 1 : 0,
+                choice -> {
+                    prefs.setFlag(Prefs.HIGH_CONTRAST, choice == 1);
+                    Theme.contrast(choice == 1);
+                    reopen(row);
+                });
+    }
+
+    /** Recreates for a setting that changes every colour or size, back at the same row. */
+    private void reopen(String row) {
+        if (row != null) activity.getIntent().putExtra("reopen_settings_row", row);
+        activity.recreate();
+    }
+
+    private int textIndex() {
+        return Math.max(0, java.util.Arrays.asList(TEXT_KEYS).indexOf(prefs.textSize()));
+    }
+
+    String textLabel() {
+        return activity.getString(TEXT_LABELS[textIndex()]);
+    }
+
+    String textAbout() {
+        return activity.getString(R.string.display_text_about);
+    }
+
+    void textMenu(String row) {
+        overlays.menu(
+                activity.getString(R.string.settings_row_text_size_title),
+                labels(TEXT_LABELS),
+                textIndex(),
+                choice -> {
+                    prefs.setTextSize(TEXT_KEYS[choice]);
+                    Metrics.applyTextSize(TEXT_KEYS[choice]);
+                    reopen(row); // every label is laid out again at the new scale
                 });
     }
 

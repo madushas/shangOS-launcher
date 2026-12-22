@@ -46,6 +46,7 @@
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
     <string name="language_pseudo">Pseudo (test)</string>
+    <string name="language_pseudo_rtl">Pseudo RTL (test)</string>
 
     <!-- About screen. -->
     <string name="about_build_version">Version %1$s</string>
@@ -125,6 +126,10 @@
     <string name="settings_row_all_apps_title">All apps</string>
     <string name="settings_row_home_layout_title">Home layout</string>
     <string name="settings_row_names_title">Names on tiles</string>
+    <string name="settings_row_high_contrast_title">High contrast</string>
+    <string name="settings_row_text_size_title">Text size</string>
+    <!-- A row read by TalkBack: its name and its current value or switch state. -->
+    <string name="settings_row_state_description">%1$s, %2$s</string>
     <string name="settings_row_preview_size_title">Preview size (debug)</string>
     <string name="settings_row_motion_title">Fluid motion</string>
     <string name="settings_row_living_title">Living wallpaper</string>
@@ -135,6 +140,7 @@
     <string name="settings_row_performance_title">Performance</string>
     <string name="settings_row_sound_title">Navigation sounds</string>
     <string name="settings_row_widgets_title">Home widgets</string>
+    <string name="widget_editor_row_description">%1$s. %2$s. %3$s</string>
     <string name="settings_row_home_rows_title">Home rows</string>
     <string name="settings_row_city_title">City</string>
     <string name="settings_row_temperature_title">Temperature</string>
@@ -163,6 +169,8 @@
     <string name="settings_site_all_apps_text">Every app on an Apps tab, or on a second panel below Home that Down slides to (from 0.7.0).</string>
     <string name="settings_site_home_layout_text">Widgets and one row of apps (the usual Home), or two rows of apps without widgets (from 0.7.0).</string>
     <string name="settings_site_names_text">The name under each app tile: only the focused one (On focus), or every one, softly (Always) (from 0.7.0).</string>
+    <string name="settings_site_high_contrast_text">Solid panels, brighter text and clearer edges for easier reading from the sofa.</string>
+    <string name="settings_site_text_size_text">Normal, Large or Extra large text for every screen.</string>
     <string name="settings_site_lighting_text">The coloured light behind the app row (from 0.4.3).</string>
     <string name="settings_site_glass_text">Bars, cards and menus show a blurred copy of the wallpaper behind them. Off with the Light performance level (from 0.5.0).</string>
     <string name="settings_site_glass_strength_text">How much of the wallpaper shows through the glass: Soft, Medium or Deep (from 0.6.9).</string>
@@ -517,6 +525,11 @@
     <string name="display_all_below_home">Below Home</string>
     <string name="display_names_on_focus">On focus</string>
     <string name="display_names_always">Always</string>
+    <string name="display_contrast_normal">Normal</string>
+    <string name="display_contrast_high">High contrast</string>
+    <string name="display_text_normal">Normal</string>
+    <string name="display_text_large">Large</string>
+    <string name="display_text_xlarge">Extra large</string>
     <string name="display_preview_real">Real screen</string>
     <string name="display_preview_1080">1080p</string>
     <string name="display_preview_4k">4K</string>
@@ -536,6 +549,8 @@
     <string name="display_all_about">Where every app lives. Below Home (the default) puts them under Home: press Down on the last row to slide down to them, Up or Back to return, and the Apps tab is gone. Apps tab keeps them on a page of their own.</string>
     <string name="display_home_about">What Home shows under the greeting: your widgets with one row of apps (the usual Home), or two rows of apps and no widgets. Every app is on the Apps tab (or below Home) either way. Not used while All apps is below Home.</string>
     <string name="display_names_about">Names under the app tiles. On focus shows the name of the selected app only; Always shows every name, softly, so you can read them from the couch.</string>
+    <string name="display_contrast_about">Solid panels, brighter text and clearer edges, for easier reading from the sofa. Every screen follows it, and the OLED look keeps its black.</string>
+    <string name="display_text_about">Makes every label, row, dialog and widget text larger: Normal, Large or Extra large. Very long lines still end in an ellipsis so nothing overlaps.</string>
     <string name="display_preview_size_title">Preview size</string>
     <string name="display_preview_about">Debug builds only: lays the launcher out at 1080p, 4K, 21:9 or 4:3 and fits it onto this screen, to see how another TV would draw it.</string>
     <string name="screensaver_name">shangOS Ambient</string>
@@ -574,6 +589,8 @@
     <string name="quick_screen_saver_label">Screen saver</string>
     <string name="quick_screen_saver_detail">Open the TV\'s screen saver settings, where you can choose shangOS Ambient or the TV\'s own screen saver.</string>
     <string name="quick_movie_night_label">Movie night</string>
+    <string name="announce_movie_night_on">Movie night on</string>
+    <string name="announce_movie_night_off">Movie night off</string>
     <string name="quick_movie_night_end_label">End movie night</string>
     <string name="quick_movie_night_detail">Dim the launcher and hide the top bar. Press Menu to open Quick panel and end it.</string>
     <string name="quick_movie_night_end_detail">Restore the top bar and wallpaper effects.</string>
@@ -624,6 +641,9 @@
     </plurals>
     <string name="recency_over_month">Opened over a month ago</string>
     <string name="recent_recently_used">Recently used</string>
+    <string name="weather_widget_description">Weather in %1$s: %2$s, %3$s</string>
+    <string name="weather_error_description">Weather in %1$s: %2$s</string>
+    <string name="content_progress_description">%1$d percent watched</string>
     <string name="search_title">Search</string>
     <string name="search_loading">Loading…</string>
     <string name="search_no_apps_installed">Nothing to search yet.</string>
@@ -701,6 +721,7 @@
     <string name="app_tile_open_description">%1$s. OK: open. Hold OK: organize app.</string>
     <string name="app_tile_move_ok">Move · OK to place</string>
     <string name="app_tile_folder_description">%1$s, folder, %2$d apps. OK: open. Menu: folder options.</string>
+    <string name="app_tile_move_description">%1$s, moving. D-pad: move. OK: place.</string>
 
     <!-- Home screen settings. -->
     <string name="home_screen_title">Home screen</string>
@@ -1013,6 +1034,8 @@
     <string name="now_playing_shortcut_hero">Open %1$s and start something. It will show up here, with play, pause and skip.</string>
     <string name="now_playing_previous_track">Previous track</string>
     <string name="now_playing_next_track">Next track</string>
+    <string name="now_playing_play">Play</string>
+    <string name="now_playing_pause">Pause</string>
     <string name="now_playing_chip_description">Now playing: %1$s. OK: %2$s</string>
     <string name="now_playing_action_pause">pause</string>
     <string name="now_playing_action_play">play</string>
@@ -1042,6 +1065,7 @@
     <string name="weather_error_retry">%1$s. OK tries again.</string>
 
     <!-- Chrome tabs and buttons. -->
+    <string name="tab_selected_description">%1$s, selected</string>
     <string name="tab_home">Home</string>
     <string name="tab_apps">Apps</string>
     <string name="tab_settings">Settings</string>

@@ -45,22 +45,23 @@ final class AppChecklist {
                     if (onDone != null) onDone.run();
                 });
 
-        o.addView(
+        TextView heading =
                 ui.line(
                         kidAllowed
                                 ? ui.string(R.string.checklist_allowed_title, name)
                                 : ui.string(R.string.checklist_locked_title),
                         32,
                         Theme.WHITE,
-                        "sans-serif-medium"),
-                ui.pos(780, 44, 48, 26));
+                        "sans-serif-medium");
+        o.addView(heading, ui.pos(780, 44, 48, 26));
+        overlays.announce(heading.getText());
         o.addView(
                 ui.line(
                         kidAllowed
                                 ? ui.string(R.string.checklist_allowed_subtitle, name)
                                 : ui.string(R.string.checklist_locked_subtitle, name),
                         13,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif"),
                 ui.pos(864, 20, 49, 72));
 
@@ -147,7 +148,7 @@ final class AppChecklist {
                     ui.text(
                             R.string.checklist_empty,
                             Metrics.BODY,
-                            Theme.white(0xC7),
+                            Theme.textWhite(0xC7),
                             "sans-serif"));
         }
 
@@ -171,13 +172,13 @@ final class AppChecklist {
                                         R.string.checklist_locked_about,
                                         ui.string(R.string.pin_help)),
                         12.5f,
-                        Theme.white(0xC7),
+                        Theme.textWhite(0xC7),
                         "sans-serif");
         body.setSingleLine(false);
         body.setLineSpacing(ui.px(3), 1);
         card.addView(body, ui.pos(260, 204, 20, 46));
         o.addView(
-                ui.text(R.string.checklist_hint, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.checklist_hint, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(400, 16, 49, 484));
 
         TextView save =

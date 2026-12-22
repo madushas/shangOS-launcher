@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -61,7 +60,7 @@ final class TextPrompt {
         panel.addView(
                 ui.text(title, Metrics.TITLE, Theme.WHITE, "sans-serif-medium"),
                 ui.pos(392, 30, 24, 20));
-        TextView body = ui.line(message, Metrics.CAPTION, Theme.white(0xB3), "sans-serif");
+        TextView body = ui.line(message, Metrics.CAPTION, Theme.textWhite(0xB3), "sans-serif");
         body.setSingleLine(false);
         body.setMaxLines(2);
         panel.addView(body, ui.pos(392, 32, 24, 56));
@@ -70,9 +69,9 @@ final class TextPrompt {
         field.setText(initial == null ? "" : initial);
         field.setSelection(field.getText().length());
         field.setHint(hint);
-        field.setHintTextColor(Theme.white(0x66));
+        field.setHintTextColor(Theme.textWhite(0x66));
         field.setTextColor(Theme.WHITE);
-        field.setTextSize(TypedValue.COMPLEX_UNIT_PX, ui.px(Metrics.HEADING));
+        ui.textSize(field, Metrics.HEADING);
         field.setFilters(
                 new InputFilter[] {
                     (source, start, end, dest, dstart, dend) ->
@@ -125,7 +124,7 @@ final class TextPrompt {
         b.setOrientation(LinearLayout.VERTICAL);
         buttons.addView(a, new LinearLayout.LayoutParams(ui.px(120), -1));
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ui.px(120), -1);
-        gap.leftMargin = ui.px(10);
+        gap.setMarginStart(ui.px(10));
         buttons.addView(b, gap);
         TextView saveRow = overlays.row(a, saveLabel, false, save);
         saveRow.setGravity(Gravity.CENTER);

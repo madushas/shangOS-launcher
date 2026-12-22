@@ -50,7 +50,7 @@ final class SearchResults {
     private final ArrayList<Row> pool = new ArrayList<>();
     private TileSlots slots = new TileSlots(0, 1, 1, 1);
     private int[] slotRow = new int[0];
-    private int focusRow = -1, shownFirst = -1, shownLast = -1;
+    private int focusRow = -1, shownFirst = -1, shownLast = -1, lastCount = -1;
 
     SearchResults(
             Activity activity,
@@ -83,6 +83,7 @@ final class SearchResults {
     void update(List<SearchIndex.Group> groups) {
         for (Row row : pool) if (row.hasFocus()) row.clearFocus();
         gather(groups);
+        announceCount();
         int keep = TileSlots.reusablePool(entries.size(), 1, rowH, viewportH, pool.size());
         if (keep == 0) {
             build();
@@ -126,6 +127,19 @@ final class SearchResults {
             if (!entry.header() && key.equals(entry.hit.key)) return focusIndex(i);
         }
         return false;
+    }
+
+    /**
+     * Says how many hits there are, once per change (not once per keystroke that keeps the same
+     * count). The list itself is never a live region, so it cannot talk over the user's typing.
+     */
+    private void announceCount() {
+        int hits = 0;
+        for (Entry entry : entries) if (!entry.header()) hits++;
+        if (hits == lastCount) return;
+        lastCount = hits;
+        A11y.announce(
+                content, ui.plural(R.plurals.search_result_count, hits, hits));
     }
 
     private void gather(List<SearchIndex.Group> groups) {
@@ -279,11 +293,14 @@ final class SearchResults {
             label = ui.text("", 17, Theme.WHITE, "sans-serif-medium");
             label.setSingleLine(true);
             label.setEllipsize(TextUtils.TruncateAt.END);
-            addView(label, ui.pos(-1, 22, 68, 7));
-            detail = ui.line("", 13, Theme.white(0xB3), "sans-serif");
+            // One row is 56 high: size each line to its real text and stack the second under it.
+            float labelH = Math.max(22, ui.textUnits(17) + 2);
+            float detailH = Math.max(18, ui.textUnits(13) + 2);
+            addView(label, ui.pos(-1, labelH, 68, 7));
+            detail = ui.line("", 13, Theme.textWhite(0xB3), "sans-serif");
             detail.setSingleLine(true);
             detail.setEllipsize(TextUtils.TruncateAt.END);
-            addView(detail, ui.pos(-1, 18, 68, 29));
+            addView(detail, ui.pos(-1, detailH, 68, 7 + labelH));
             setOnFocusChangeListener((v, focused) -> {
                 paint(focused);
                 if (focused) {
@@ -327,18 +344,20 @@ final class SearchResults {
                 setFocusable(false);
                 icon.setVisibility(GONE);
                 label.setText(next.header);
-                label.setTextColor(Theme.white(0x99));
-                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(Metrics.CAPTION));
+                label.setTextColor(Theme.textWhite(0x99));
+                ui.textSize(label, Metrics.CAPTION);
                 label.setTranslationY(ui.px(10));
                 detail.setVisibility(GONE);
                 setBackground(null);
+                label.setAccessibilityHeading(true);
                 setContentDescription(next.header);
+                A11y.decorateChildren(this);
                 return;
             }
             ui.focus(this);
             SearchIndex.Hit hit = next.hit;
             icon.setVisibility(VISIBLE);
-            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ui.px(17));
+            ui.textSize(label, 17);
             label.setText(hit.label);
             label.setTranslationY(0);
             detail.setText(hit.detail);
@@ -346,6 +365,7 @@ final class SearchResults {
             bindIcon(hit);
             paint(isFocused());
             setContentDescription(hit.detail.isEmpty() ? hit.label : hit.label + ", " + hit.detail);
+            A11y.decorateChildren(this);
         }
 
         private void bindIcon(SearchIndex.Hit hit) {
@@ -371,8 +391,8 @@ final class SearchResults {
         private void paint(boolean focused) {
             setBackground(focused ? ui.shape(Theme.focusFill(false), Metrics.CONTROL) : null);
             label.setTextColor(focused ? Theme.focusInk(false) : Theme.WHITE);
-            detail.setTextColor(focused ? Theme.DETAIL_ON_FOCUS : Theme.white(0xB3));
-            glyph.color(focused ? Theme.focusInk(false) : Theme.white(0xCC));
+            detail.setTextColor(focused ? Theme.detail(true, false) : Theme.detail(false, false));
+            glyph.color(focused ? Theme.focusInk(false) : Theme.textWhite(0xCC));
         }
     }
 }

@@ -49,9 +49,6 @@ final class Overlays {
     /** A value row (Settings, Privacy, Setup lists). */
     static final float VALUE_H = 44, VALUE_GAP = 6;
 
-    /** The right-hand text of a value row; bright enough to read from the sofa. */
-    private static final int DETAIL = Theme.DETAIL;
-
     /** A pill button: width and height in design units. */
     static final float BUTTON_W = 150, BUTTON_H = 44;
 
@@ -208,9 +205,20 @@ final class Overlays {
 
     private void trapFocus(boolean on) {
         int mode = on ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_BEFORE_DESCENDANTS;
-        host.content().setDescendantFocusability(mode);
-        host.nav().setDescendantFocusability(mode);
-        host.capsule().setDescendantFocusability(mode);
+        // Accessibility focus is trapped too: TalkBack must not reach the page behind the dialog.
+        int a11y =
+                on
+                        ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                        : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;
+        for (ViewGroup group : new ViewGroup[] {host.content(), host.nav(), host.capsule()}) {
+            group.setDescendantFocusability(mode);
+            group.setImportantForAccessibility(a11y);
+        }
+    }
+
+    /** Says a state change once (a page, a mode, an opened panel) through the launcher's root. */
+    void announce(CharSequence text) {
+        A11y.announce(host.root(), text);
     }
 
     /** Opens an empty overlay with the given scrim colour and returns it to fill. */
@@ -338,7 +346,7 @@ final class Overlays {
                 });
         LinearLayout.LayoutParams lp =
                 new LinearLayout.LayoutParams(ui.px(BUTTON_W), ui.px(BUTTON_H));
-        lp.rightMargin = ui.px(10);
+        lp.setMarginEnd(ui.px(10));
         row.addView(button, lp);
         return button;
     }
@@ -358,8 +366,8 @@ final class Overlays {
         ui.focus(row);
         TextView name = ui.line(title, Metrics.BODY, Color.WHITE, "sans-serif-medium");
         row.addView(name, ui.pos(240, 20, 18, 12));
-        TextView detail = ui.line(value.get(), 14, DETAIL, "sans-serif");
-        detail.setGravity(Gravity.RIGHT);
+        TextView detail = ui.line(value.get(), 14, Theme.detail(false, false), "sans-serif");
+        detail.setGravity(Gravity.END);
         row.addView(detail, ui.pos(210, 20, 268, 12));
         Runnable paint =
                 () -> {
@@ -369,7 +377,7 @@ final class Overlays {
                                     focused ? Theme.PANEL_FOCUS : Theme.PANEL_ROW,
                                     Metrics.CONTROL));
                     name.setTextColor(focused ? Theme.PANEL_FOCUS_INK : Color.WHITE);
-                    detail.setTextColor(focused ? Theme.DETAIL_ON_FOCUS : DETAIL);
+                    detail.setTextColor(Theme.detail(focused, false));
                     detail.setText(value.get());
                     row.setContentDescription(title + ", " + value.get());
                 };
@@ -393,6 +401,7 @@ final class Overlays {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(VALUE_H));
         lp.bottomMargin = ui.px(VALUE_GAP);
         list.addView(row, lp);
+        A11y.decorateChildren(row); // one stop: title and value are in the description
         return row;
     }
 
@@ -421,8 +430,10 @@ final class Overlays {
         int rows = Math.min(items.length, 7);
         float h = 74 + rows * CHOICE_STRIDE + 18;
         FrameLayout panel = panel(o, 400, h);
-        panel.addView(
-                ui.line(title, 20, Color.WHITE, "sans-serif-medium"), ui.pos(352, 28, 24, 24));
+        announce(title);
+        TextView heading = ui.line(title, 20, Color.WHITE, "sans-serif-medium");
+        heading.setAccessibilityHeading(true);
+        panel.addView(heading, ui.pos(352, Metrics.rowHeight(28), 24, 24));
         ScrollView sv = new ScrollView(o.getContext());
         sv.setVerticalScrollBarEnabled(false);
         sv.setClipToPadding(false);
@@ -478,12 +489,13 @@ final class Overlays {
     void notice(String title, String message, Runnable onClose) {
         FrameLayout o = open(Theme.SCRIM);
         FrameLayout panel = panel(o, 460, 0);
+        announce(title);
         LinearLayout column = new LinearLayout(o.getContext());
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(ui.px(28), ui.px(26), ui.px(28), ui.px(18));
         panel.addView(column, new FrameLayout.LayoutParams(-1, -2));
         column.addView(ui.text(title, Metrics.TITLE, Color.WHITE, "sans-serif-medium"));
-        TextView body = ui.text(message, Metrics.BODY, Theme.white(0xD9), "sans-serif");
+        TextView body = ui.text(message, Metrics.BODY, Theme.textWhite(0xD9), "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(-1, -2);
         bodyLp.topMargin = ui.px(12);
@@ -493,7 +505,7 @@ final class Overlays {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setClipChildren(false);
         LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(ui.px(140), -2);
-        listLp.gravity = Gravity.RIGHT;
+        listLp.gravity = Gravity.END;
         column.addView(list, listLp);
         TextView done = row(list, ui.string(R.string.common_done), false, () -> {
             close(false);

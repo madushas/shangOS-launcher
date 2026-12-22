@@ -51,6 +51,7 @@ final class WidgetEditor {
         pages = new FrameLayout(activity);
         for (String id : WidgetBoard.IDS) if (!WidgetBoard.on(prefs, id)) off.add(id);
         FrameLayout o = overlays.open(Theme.SCRIM_DEEP);
+        overlays.announce(ui.string(R.string.settings_row_widgets_title));
         overlays.onCancel(() -> host.backToSettings(settingsRow));
         FrameLayout panel = new FrameLayout(activity);
         panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
@@ -63,7 +64,7 @@ final class WidgetEditor {
         panel.addView(
                 ui.text(R.string.settings_row_widgets_title, 24, Color.WHITE, "sans-serif-medium"),
                 ui.pos(420, 32, 28, 26));
-        hint = ui.text("", 13, Theme.white(0xB3), "sans-serif");
+        hint = ui.text("", 13, Theme.textWhite(0xB3), "sans-serif");
         hint.setSingleLine(true);
         panel.addView(hint, ui.pos(420, 18, 29, 64));
         setHint();
@@ -121,7 +122,6 @@ final class WidgetEditor {
         FrameLayout row = new FrameLayout(activity);
         ui.focus(row);
         row.setClipChildren(false);
-        row.setContentDescription(WidgetBoard.title(ui, id));
         View disc = new View(activity);
         row.addView(disc, ui.pos(32, 32, 12, 11));
         Glyph glyph = new Glyph(activity).kind(WidgetBoard.glyph(id));
@@ -132,7 +132,7 @@ final class WidgetEditor {
                 ui.text(
                         available(id) ? WidgetBoard.about(ui, id) : unavailable(id),
                         11.5f,
-                        Theme.white(0x99),
+                        Theme.textWhite(0x99),
                         "sans-serif");
         about.setSingleLine(true);
         about.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -151,13 +151,20 @@ final class WidgetEditor {
                             on = !off.contains(id) && available(id);
                     row.setBackground(ui.shape(lit ? Theme.PANEL_FOCUS : Theme.PANEL_ROW, Metrics.CONTROL));
                     name.setTextColor(lit ? Theme.INK : Color.WHITE);
-                    about.setTextColor(lit ? Theme.DETAIL_ON_FOCUS : Theme.white(0x99));
+                    about.setTextColor(lit ? Theme.DETAIL_ON_FOCUS : Theme.textWhite(0x99));
                     disc.setBackground(ui.oval(on ? Theme.BLUE : lit ? Theme.black(0x1A) : Theme.white(0x26)));
-                    glyph.color(on ? Color.WHITE : lit ? Theme.INK : Theme.white(0xCC));
+                    glyph.color(on ? Color.WHITE : lit ? Theme.INK : Theme.textWhite(0xCC));
                     sw.paint(on, lit, false, host.motion());
                     sw.setAlpha(m ? 0 : 1);
                     grip.setAlpha(m ? 1 : 0);
                     row.setAlpha(available(id) ? 1 : .5f);
+                    // The row is one stop: what the widget is and whether it is shown.
+                    row.setContentDescription(
+                            ui.string(
+                                    R.string.widget_editor_row_description,
+                                    WidgetBoard.title(ui, id),
+                                    available(id) ? WidgetBoard.about(ui, id) : unavailable(id),
+                                    ui.string(on ? R.string.common_on : R.string.common_off)));
                 };
         paints.put(id, paint);
         paint.run();
@@ -220,6 +227,7 @@ final class WidgetEditor {
             }
             return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
         });
+        A11y.decorateChildren(row); // the row's description is the widget name
         return row;
     }
 
@@ -286,7 +294,7 @@ final class WidgetEditor {
                 ui.text(
                         R.string.widget_editor_preview_title,
                         13,
-                        Theme.white(0x99),
+                        Theme.textWhite(0x99),
                         "sans-serif-medium"),
                 ui.pos(240, 16, 2, 0));
         ArrayList<ArrayList<String>> layout = WidgetBoard.pages(prefs, inputs);
@@ -295,7 +303,7 @@ final class WidgetEditor {
                     ui.text(
                             R.string.widget_editor_preview_empty,
                             12.5f,
-                            Theme.white(0x80),
+                            Theme.textWhite(0x80),
                             "sans-serif");
             pages.addView(t, ui.pos(250, 18, 2, 30));
             return;
@@ -321,7 +329,7 @@ final class WidgetEditor {
                 View b = new View(activity);
                 b.setBackground(ui.shape(Theme.white(0x33), 3));
                 mini.addView(b, ui.pos(bw, 24, bx, 24));
-                Glyph g = new Glyph(activity).kind(WidgetBoard.glyph(id)).color(Theme.white(0xD9));
+                Glyph g = new Glyph(activity).kind(WidgetBoard.glyph(id)).color(Theme.textWhite(0xD9));
                 mini.addView(g, ui.pos(12, 12, bx + bw / 2 - 6, 30));
                 bx += bw + WidgetBoard.GAP * k;
             }
@@ -333,7 +341,7 @@ final class WidgetEditor {
             }
             ArrayList<String> names = new ArrayList<>();
             for (String id : ids) names.add(WidgetBoard.title(ui, id));
-            TextView label = ui.text(String.join(" · ", names), 11, Theme.white(0xA6), "sans-serif");
+            TextView label = ui.text(String.join(" · ", names), 11, Theme.textWhite(0xA6), "sans-serif");
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             pages.addView(label, ui.pos(mw, 15, x + 1, y + mh + 6));

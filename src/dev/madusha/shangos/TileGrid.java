@@ -87,7 +87,7 @@ final class TileGrid extends FrameLayout {
                 LinearLayout.LayoutParams tp =
                         new LinearLayout.LayoutParams(
                                 ui.px(spec.tileW), ui.px(spec.tileH + 32));
-                if (c > 0) tp.leftMargin = ui.px(spec.gap);
+                if (c > 0) tp.setMarginStart(ui.px(spec.gap));
                 row.addView(tile, tp);
                 slotTiles.add(tile);
             }

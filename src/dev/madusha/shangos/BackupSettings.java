@@ -185,7 +185,7 @@ final class BackupSettings {
                 ui.text(
                         ui.string(R.string.backup_confirm_body),
                         Metrics.BODY,
-                        Theme.white(0xD9),
+                        Theme.textWhite(0xD9),
                         "sans-serif");
         body.setLineSpacing(ui.px(5), 1);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(-1, -2);
@@ -196,7 +196,7 @@ final class BackupSettings {
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setClipChildren(false);
         LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(-1, -2);
-        buttonsLp.gravity = Gravity.RIGHT;
+        buttonsLp.gravity = Gravity.END;
         column.addView(buttons, buttonsLp);
         TextView cancel =
                 overlays.button(

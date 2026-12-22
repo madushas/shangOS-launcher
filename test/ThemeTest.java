@@ -1,6 +1,7 @@
 package dev.madusha.shangos;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -134,6 +135,45 @@ public class ThemeTest {
     public void aTileAndAGlassSurfaceShareOneRadiusAndAControlIsSquarer() {
         assertEquals(Metrics.RADIUS, Metrics.CARD, 0f);
         assertTrue(Metrics.CONTROL < Metrics.CARD);
+    }
+
+    @Test
+    public void highContrastStrengthensTextAndBordersButNotGraphics() {
+        int track = Theme.ink(false, 0x33), divider = Theme.ink(false, 0x1F);
+        int edge = Theme.line(false);
+        try {
+            Theme.contrast(true);
+            assertTrue(Theme.highContrast());
+            // Text and icons are raised to a legible alpha ...
+            assertEquals(0xE6FFFFFF, Theme.text(false, 0x33));
+            assertEquals(0xE6FFFFFF, Theme.textWhite(0x33));
+            assertEquals(0xE6FFFFFF, Theme.text(false, 0x80));
+            // ... but a switch track, progress track, divider or arc keeps its own alpha, so the
+            // white knob and the progress fill stay distinct from it.
+            assertEquals(track, Theme.ink(false, 0x33));
+            assertEquals(divider, Theme.ink(false, 0x1F));
+            assertTrue((Theme.KNOB >>> 24) > (Theme.ink(false, 0x33) >>> 24));
+            // Borders and panels do get stronger.
+            assertTrue((Theme.line(false) >>> 24) > (edge >>> 24));
+            assertEquals(0xFF, Theme.panel(false) >>> 24);
+            assertEquals(0xFF, Theme.panel(true) >>> 24);
+            assertTrue((Theme.glass(false) >>> 24) >= 0xF0);
+            assertTrue((Theme.widgetLine(false) >>> 24) >= 0xE0);
+            assertTrue(Theme.detail(false, false) != Theme.DETAIL);
+            assertTrue(Theme.offOnFocus() != 0x2E1D1D1F);
+        } finally {
+            Theme.contrast(false);
+        }
+        assertEquals(track, Theme.ink(false, 0x33)); // back to the usual tokens
+        assertEquals(edge, Theme.line(false));
+        assertFalse(Theme.highContrast());
+    }
+
+    @Test
+    public void atLeastOnlyRaisesAlpha() {
+        assertEquals(0xE6FFFFFF, Theme.atLeast(0xE6FFFFFF, 0xE6));
+        assertEquals(0xE6FFFFFF, Theme.atLeast(0x40FFFFFF, 0xE6));
+        assertEquals(0xFF1D1D1F, Theme.atLeast(Theme.INK, 0xE6));
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Handler;
 import android.text.TextUtils;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -76,6 +77,14 @@ final class Hero {
 
     /** The views for Home ({@code onHome}) or the Apps tab; the caller places them. */
     FrameLayout build(boolean onHome) {
+        return build(onHome, true);
+    }
+
+    /**
+     * {@code withDate}: false when the widget row leaves no room for Home's date line at this text
+     * size (the title is kept; the line is created but not shown, so later updates still work).
+     */
+    FrameLayout build(boolean onHome, boolean withDate) {
         FrameLayout view =
                 new FrameLayout(context) {
                     @Override
@@ -94,17 +103,22 @@ final class Hero {
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(title, 10, light);
-        view.addView(title, ui.pos(onHome ? 392 : 860, 54, 0, 0));
+        // The boxes follow the text size: a 42-unit title is taller than 54 at Extra large.
+        float titleH = ui.rowHeight(54);
+        view.addView(title, ui.pos(onHome ? 392 : 860, titleH, 0, 0));
         description =
                 ui.text(
                         onHome ? today() : ui.string(R.string.hero_all_apps_description),
                         16,
-                        Theme.ink(light, 0xB3),
+                        Theme.text(light, 0xB3),
                         "sans-serif");
         description.setSingleLine(true);
         description.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(description, 8, light);
-        view.addView(description, ui.pos(onHome ? 392 : 860, 22, 1, 60));
+        if (withDate)
+            view.addView(
+                    description, ui.pos(onHome ? 392 : 860, ui.rowHeight(22), 1, titleH + 6));
+        else description.setVisibility(View.GONE);
         key = onHome ? GREETING : "";
         if (onHome) {
             if (!ui.oled()) {

@@ -232,6 +232,9 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
         if ("settings".equals(previous) && !"settings".equals(next)) settings.leave();
         settings.clear();
         page = next;
+        // A tab keeps focus while it switches pages: its own label (with "selected") is the one
+        // announcement, so don't say the page again. Every other way in announces the page.
+        if (!previous.equals(next) && (chrome == null || !chrome.tabFocused())) announcePage(next);
         hero.reset(page.equals("home"));
         light = daylightSync.pale();
         ui.frost.setEnabled(prefs.glass() && performance.tier() != Hardware.Tier.LIGHT);
@@ -273,6 +276,15 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     private static int tabIndex(String page) {
         return page.equals("home") ? 0 : page.equals("apps") ? 1 : 2;
+    }
+
+    /** Says the page once when it changes, so a tab switch is heard even though focus stays put. */
+    private void announcePage(String shown) {
+        int id =
+                shown.equals("settings")
+                        ? R.string.tab_settings
+                        : shown.equals("apps") ? R.string.tab_apps : R.string.tab_home;
+        A11y.announce(content, ui.string(id));
     }
 
     /** Settings again, with the row {@code id} (see {@link SettingsRows}) selected. */
@@ -392,6 +404,11 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
     @Override
     public boolean toggleMovieNight() {
         boolean on = movieNight.toggle();
+        A11y.announce(
+                root,
+                ui.string(
+                        on ? R.string.announce_movie_night_on
+                                : R.string.announce_movie_night_off));
         if (chrome != null) chrome.setMovieNight(on);
         if (wallpaper != null) {
             if (on) wallpaper.stageOff();

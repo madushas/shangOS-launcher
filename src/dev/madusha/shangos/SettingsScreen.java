@@ -193,7 +193,7 @@ final class SettingsScreen {
         } else helpImage.setVisibility(View.GONE);
         help.setText(body);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) help.getLayoutParams();
-        lp.leftMargin = ui.px(thumb != 0 ? 104 : 24);
+        lp.setMarginStart(ui.px(thumb != 0 ? 104 : 24));
         lp.width = ui.px(thumb != 0 ? 480 : 560);
         help.setLayoutParams(lp);
     }
@@ -205,15 +205,23 @@ final class SettingsScreen {
         for (int g = 0; g < SECTIONS.length; g++) {
             View item = sectionItem(g);
             rail.add(item);
-            content.addView(item, ui.pos(RAIL_W, ITEM_H, RAIL_X, TOP + g * (ITEM_H + ITEM_GAP)));
+            content.addView(
+                    item,
+                    ui.pos(
+                            RAIL_W,
+                            Metrics.rowHeight(ITEM_H),
+                            RAIL_X,
+                            TOP + g * (Metrics.rowHeight(ITEM_H) + ITEM_GAP)));
         }
         FrameLayout panel = new FrameLayout(activity);
         panel.setBackground(ui.glass(panel, host.light(), Metrics.CARD));
         content.addView(panel, ui.pos(PANEL_W, PANEL_H, PANEL_X, TOP));
-        title = ui.text("", 32, ink(0xFF), "sans-serif-medium");
-        panel.addView(title, ui.pos(540, 40, 24, 20));
-        about = ui.text("", 16, ink(0xB3), "sans-serif");
-        panel.addView(about, ui.pos(540, 24, 24, 62));
+        // Heights follow the text size so a Larger or Extra large label never clips its box.
+        float titleH = Metrics.rowHeight(40), aboutH = Metrics.rowHeight(24);
+        title = ui.text("", 32, Theme.text(host.light(), 0xFF), "sans-serif-medium");
+        panel.addView(title, ui.pos(540, titleH, 24, 20));
+        about = ui.text("", 16, Theme.text(host.light(), 0xB3), "sans-serif");
+        panel.addView(about, ui.pos(540, aboutH, 24, 22 + titleH));
         // The list scrolls itself (reveal) so a focused row is never cut at the edge.
         scroll =
                 new ScrollView(activity) {
@@ -230,20 +238,25 @@ final class SettingsScreen {
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
         // A slim bar beside the rows says where the visible part sits in the list, so nobody
-        // thinks it ends early.
-        panel.addView(scroll, ui.pos(PANEL_W - 32, 240, 8, 96));
+        // thinks it ends early. The list gives up height as the title and the help line grow, so
+        // the help never runs past the panel's bottom edge.
+        float helpH = Metrics.rowHeight(40), helpY = PANEL_H - 8 - helpH;
+        float listY = 24 + titleH + aboutH + 8, listH = helpY - 8 - listY;
+        panel.addView(scroll, ui.pos(PANEL_W - 32, listH, 8, listY));
         indicator = new Indicator(activity);
-        panel.addView(indicator, ui.pos(4, 224, PANEL_W - 16, 104));
+        panel.addView(indicator, ui.pos(4, listH - 16, PANEL_W - 16, listY + 8));
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> indicator.update(scroll, list));
         helpImage = new ImageView(activity);
         helpImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         helpImage.setBackground(ui.shape(Theme.white(0x1F), 6));
         helpImage.setClipToOutline(true);
         helpImage.setVisibility(View.GONE);
-        panel.addView(helpImage, ui.pos(64, 36, 24, 348));
-        help = ui.text("", 15, ink(0xD9), "sans-serif");
+        A11y.decorative(helpImage); // the help text describes it
+        panel.addView(helpImage, ui.pos(64, Metrics.rowHeight(36), 24, helpY + 4));
+        help = ui.text("", 15, Theme.text(host.light(), 0xD9), "sans-serif");
         help.setMaxLines(2);
-        panel.addView(help, ui.pos(560, 40, 24, 344));
+        help.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        panel.addView(help, ui.pos(560, helpH, 24, helpY));
         build();
         paintSections();
         if (restoreRow != null) screens.post(this::focusRestore);
@@ -300,19 +313,24 @@ final class SettingsScreen {
         ui.focus(item);
         String sectionTitle = ui.stringName(SECTIONS[g].titleKey);
         item.setContentDescription(sectionTitle);
-        TextView name = ui.text(sectionTitle, 18, ink(0xFF), "sans-serif-medium");
+        TextView name = ui.text(sectionTitle, 18, Theme.text(host.light(), 0xFF), "sans-serif-medium");
         item.addView(name, ui.pos(RAIL_W - 40, 24, 20, 12));
+        A11y.decorateChildren(item); // the item's description is the label
         item.setOnFocusChangeListener(
                 (v, f) -> {
                     boolean current = g == group;
                     boolean pale = host.light();
+                    item.setContentDescription(
+                            current
+                                    ? ui.string(R.string.tab_selected_description, sectionTitle)
+                                    : sectionTitle);
                     int mark = pale ? Theme.black(0x33) : Theme.white(0x29);
                     item.setBackground(
                             f
                                     ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL)
                                     : current ? ui.shape(mark, Metrics.CONTROL) : null);
                     name.setTextColor(
-                            f ? Theme.focusInk(pale) : ink(current ? 0xFF : 0xB3));
+                            f ? Theme.focusInk(pale) : Theme.text(pale, current ? 0xFF : 0xB3));
                 });
         // A focus change alone never switches sections: when a page is opened or rebuilt the
         // system may focus the first rail item before the wanted row is focused, and that must
@@ -335,11 +353,15 @@ final class SettingsScreen {
                         if (g < rail.size() - 1) switchSection(g + 1);
                         return true;
                     }
-                    if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    // Right enters the rows in a left-to-right layout; the mirrored layout swaps it.
+                    if (key == (ui.rtl() ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT)) {
                         rowToFocus().requestFocus();
                         return true;
                     }
-                    return key == KeyEvent.KEYCODE_DPAD_LEFT;
+                    return key
+                            == (ui.rtl()
+                                    ? KeyEvent.KEYCODE_DPAD_RIGHT
+                                    : KeyEvent.KEYCODE_DPAD_LEFT);
                 });
         return item;
     }
@@ -393,14 +415,19 @@ final class SettingsScreen {
         String toggle = def.toggle;
         FrameLayout row = new FrameLayout(activity);
         ui.focus(row);
-        TextView name = ui.text(label, 18, Color.WHITE, "sans-serif-medium");
-        row.addView(name, ui.pos(320, 24, 24, 16));
+        TextView name = ui.line(label, 18, Color.WHITE, "sans-serif-medium");
+        row.addView(name, ui.pos(320, ui.rowHeight(24), 24, 16));
         TextView detail = null;
         if (value != null) {
             String text = value.get();
-            detail = ui.text(text + (text.isEmpty() ? "›" : "   ›"), 16, Theme.white(0xB3), "sans-serif");
-            detail.setGravity(Gravity.RIGHT);
-            row.addView(detail, ui.pos(240, 24, 312, 16));
+            detail =
+                    ui.line(
+                            text + (text.isEmpty() ? ui.chevron() : "   " + ui.chevron()),
+                            16,
+                            Theme.detail(false, host.light()),
+                            "sans-serif");
+            detail.setGravity(Gravity.END);
+            row.addView(detail, ui.pos(240, ui.rowHeight(24), 312, 16));
         }
         final Switch toggleView = toggle != null ? new Switch(activity, ui) : null;
         if (toggleView != null) row.addView(toggleView, ui.pos(44, 26, 524, 15));
@@ -410,12 +437,23 @@ final class SettingsScreen {
                     boolean f = row.hasFocus(), pale = host.light();
                     row.setBackground(f ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL) : null);
                     int on = Theme.focusInk(pale);
-                    name.setTextColor(f ? on : ink(0xFF));
+                    name.setTextColor(f ? on : Theme.text(pale, 0xFF));
                     if (valueView != null)
                         valueView.setTextColor(
-                                f ? (pale ? Theme.DETAIL : Theme.DETAIL_ON_FOCUS) : ink(0xA6));
+                                f ? Theme.detail(true, pale) : Theme.detail(false, pale));
                     if (toggleView != null)
                         toggleView.paint(isOn(toggle), f, pale, screens.motion());
+                    // The row says its value or switch state, not just its name.
+                    String state =
+                            toggle != null
+                                    ? ui.string(
+                                            isOn(toggle) ? R.string.common_on : R.string.common_off)
+                                    : value != null ? value.get() : "";
+                    row.setContentDescription(
+                            state.isEmpty()
+                                    ? label
+                                    : ui.string(
+                                            R.string.settings_row_state_description, label, state));
                 };
         paint.run();
         row.setOnFocusChangeListener(
@@ -440,7 +478,6 @@ final class SettingsScreen {
                     }
                     def.action.run();
                 });
-        row.setContentDescription(label);
         row.setOnKeyListener(
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
@@ -457,15 +494,23 @@ final class SettingsScreen {
                             parent.getChildAt(at + 1).requestFocus();
                         return true;
                     }
-                    if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    if (key
+                            == (ui.rtl()
+                                    ? KeyEvent.KEYCODE_DPAD_RIGHT
+                                    : KeyEvent.KEYCODE_DPAD_LEFT)) {
                         focusSections();
                         return true;
                     }
-                    return key == KeyEvent.KEYCODE_DPAD_RIGHT;
+                    return key
+                            == (ui.rtl()
+                                    ? KeyEvent.KEYCODE_DPAD_LEFT
+                                    : KeyEvent.KEYCODE_DPAD_RIGHT);
                 });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(ROW_H));
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(-1, ui.px(Metrics.rowHeight(ROW_H)));
         lp.bottomMargin = ui.px(ROW_GAP);
         parent.addView(row, lp);
+        A11y.decorateChildren(row); // one stop per row, with its value or switch state
         return row;
     }
 

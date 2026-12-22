@@ -44,6 +44,54 @@ final class Metrics {
     /** The most text is enlarged for a screen that asks for bigger things (see textScale). */
     static final float MAX_TEXT_SCALE = 1.15f;
 
+    /**
+     * Text size (Settings, Appearance): Normal, Large or Extra large, applied to the whole type
+     * scale on top of the screen's own scale. The ceiling keeps a row, tab or label from outgrowing
+     * its box even when a big Display size and Extra large are combined.
+     */
+    static final String TEXT_NORMAL = "normal", TEXT_LARGE = "large", TEXT_XLARGE = "xlarge";
+
+    static final float TEXT_LARGE_FACTOR = 1.12f, TEXT_XLARGE_FACTOR = 1.25f;
+    static final float MAX_TEXT_SCALE_USER = 1.6f;
+
+    private static float textFactor = 1f;
+
+    /**
+     * The text scale of the screen being built (system Display size and Text size together; set by
+     * {@link Ui} from {@link #textScale}). Layout classes that are pure but need a text height read
+     * it here, exactly as they already read the tile metrics.
+     */
+    private static float screenScale = 1f;
+
+    /** Applies the saved text size: a pure factor, read by {@link #textScale}. */
+    static void applyTextSize(String size) {
+        textFactor = TEXT_XLARGE.equals(size) ? TEXT_XLARGE_FACTOR
+                : TEXT_LARGE.equals(size) ? TEXT_LARGE_FACTOR : 1f;
+    }
+
+    static float textFactor() {
+        return textFactor;
+    }
+
+    /** Records the screen's full text scale (clamped like {@link #textScale}). */
+    static void screenTextScale(float scale) {
+        screenScale = Math.max(1, Math.min(MAX_TEXT_SCALE_USER, scale));
+    }
+
+    static float screenTextScale() {
+        return screenScale;
+    }
+
+    /** A text height of {@code units} at the screen's full text scale (boxes, not font sizes). */
+    static float textH(float units) {
+        return units * screenScale;
+    }
+
+    /** The design-unit height that keeps a row or button readable at the chosen text size. */
+    static float rowHeight(float base) {
+        return base * screenScale;
+    }
+
     static float tileW = 140, tileH = 79, gap = 40;
 
     /** Height of a tile row: the tile and the name under it. */
@@ -70,7 +118,8 @@ final class Metrics {
      */
     static float textScale(float unit, float density) {
         if (unit <= 0 || density <= 0) return 1;
-        return Math.max(1, Math.min(MAX_TEXT_SCALE, density / unit));
+        float screen = Math.max(1, Math.min(MAX_TEXT_SCALE, density / unit));
+        return Math.max(1, Math.min(MAX_TEXT_SCALE_USER, screen * textFactor));
     }
 
     /** Text of {@code units} design units, in pixels: scaled, but never below the floor. */
@@ -132,6 +181,47 @@ final class Metrics {
     /** Where the greeting sits: at the top with widgets, else just above the tiles. */
     static float homeHeroY(int rows, boolean widgets) {
         return widgets ? 96 : homeTilesY(rows) - 116;
+    }
+
+    /**
+     * The greeting's height at the screen text scale (title box, gap and date line) and the slot
+     * that holds it: the old 88 when the text fits, exactly the text height when it does not.
+     */
+    static float heroH() {
+        return textH(54) + 6 + textH(22);
+    }
+
+    static float heroSlotH() {
+        return Math.max(88, heroH());
+    }
+
+    /** Where Home's widget row starts (WidgetBoard reads this, so it is one source of truth). */
+    static final float WIDGET_ROW_Y = 190;
+
+    /**
+     * Home's greeting height: the full title and date, or the title alone when the widget row
+     * leaves no room for the date at this text scale.
+     */
+    static float homeHeroH(boolean widgets) {
+        if (!widgets) return heroSlotH();
+        return heroSlotH() <= WIDGET_ROW_Y - homeHeroY(1, true) ? heroSlotH() : textH(54);
+    }
+
+    /**
+     * Home's greeting slot: its usual place, moved up only if the scaled text would reach the
+     * widget row (when widgets are shown) or the tiles.
+     */
+    static float homeHeroY(int rows, boolean widgets, float heroH) {
+        float y = Math.min(homeHeroY(rows, widgets), homeTilesY(rows) - heroH);
+        return widgets ? Math.min(y, WIDGET_ROW_Y - heroH) : y;
+    }
+
+    /**
+     * The Apps tab's greeting slot: its usual 100, moved up only if the scaled text would reach the
+     * apps grid, never under the top bar.
+     */
+    static float appsHeroY(float heroH) {
+        return Math.max(ChromeLayout.bottom() + 2, Math.min(100, APPS_TILES_Y - 8 - heroH));
     }
 
     /** The Apps tab's scrolling area ends at the safe margin, so focus scrolls clear of it. */

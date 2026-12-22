@@ -91,7 +91,7 @@ final class AllApps {
         home.setClipChildren(false);
         panel = new FrameLayout(activity);
         panel.setClipChildren(false);
-        chevron = new Chevron(activity, Theme.ink(light, 0xDD), ui.px(2));
+        chevron = new Chevron(activity, Theme.text(light, 0xDD), ui.px(2));
     }
 
     /** The small title above Home's row of apps. */
@@ -100,7 +100,7 @@ final class AllApps {
                 ui.text(
                         ui.string(R.string.all_apps_shelf_title),
                         Metrics.CAPTION,
-                        Theme.ink(light, 0x99),
+                        Theme.text(light, 0x99),
                         "sans-serif-medium");
         title.setLetterSpacing(.06f);
         return title;
@@ -137,7 +137,7 @@ final class AllApps {
         stack = shown > 0 ? new IconStack(activity, ui, repo, all.subList(0, shown)) : null;
         capsule = new LinearLayout(activity);
         capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(ui.px(6), 0, ui.px(14), 0);
+        capsule.setPaddingRelative(ui.px(6), 0, ui.px(14), 0);
         capsule.setBackground(ui.glass(capsule, light, 11));
         if (stack != null)
             capsule.addView(
@@ -145,10 +145,10 @@ final class AllApps {
                     new LinearLayout.LayoutParams(
                             ui.px(IconStack.width(shown)), ui.px(IconStack.SIZE)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-        lp.leftMargin = ui.px(shown > 0 ? 10 : 8);
+        lp.setMarginStart(ui.px(shown > 0 ? 10 : 8));
         capsule.addView(label, lp);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ui.px(14), ui.px(9));
-        cp.leftMargin = ui.px(10);
+        cp.setMarginStart(ui.px(10));
         capsule.addView(chevron, cp);
         // Cozy's tall tiles leave 14 units under their names: only the chevron shows on Home.
         FrameLayout.LayoutParams where =

@@ -88,6 +88,74 @@ public class MetricsTest {
     }
 
     @Test
+    public void textSizePresetsMultiplyTheScreenScaleAndStayClamped() {
+        try {
+            Metrics.applyTextSize(Metrics.TEXT_NORMAL);
+            assertEquals(1f, Metrics.textFactor(), 0f);
+            assertEquals(1.1f, Metrics.textScale(2f, 2.2f), 1e-4f);
+            Metrics.applyTextSize(Metrics.TEXT_LARGE);
+            assertEquals(Metrics.TEXT_LARGE_FACTOR, Metrics.textFactor(), 0f);
+            assertEquals(1.1f * Metrics.TEXT_LARGE_FACTOR, Metrics.textScale(2f, 2.2f), 1e-4f);
+            Metrics.applyTextSize(Metrics.TEXT_XLARGE);
+            // A big Display size and Extra large multiply, but never past the safe ceiling.
+            float big = Metrics.textScale(2f, 4f);
+            assertEquals(Metrics.MAX_TEXT_SCALE * Metrics.TEXT_XLARGE_FACTOR, big, 1e-4f);
+            assertTrue(big <= Metrics.MAX_TEXT_SCALE_USER);
+            // Boxes follow the whole screen scale (system Display size and Text size), not just
+            // the user factor.
+            Metrics.screenTextScale(big);
+            assertEquals(40 * big, Metrics.rowHeight(40), 1e-4f);
+            assertEquals(40 * big, Metrics.textH(40), 1e-4f);
+            Metrics.screenTextScale(99f);
+            assertEquals(Metrics.MAX_TEXT_SCALE_USER, Metrics.screenTextScale(), 0f);
+            assertEquals(1f, Metrics.textScale(0f, 2f), 0f);
+            Metrics.applyTextSize("unknown");
+            assertEquals(1f, Metrics.textFactor(), 0f);
+        } finally {
+            Metrics.applyTextSize(Metrics.TEXT_NORMAL);
+            Metrics.screenTextScale(1f);
+        }
+    }
+
+    @Test
+    public void theGreetingSlotGrowsWithTextAndNeverReachesTheTiles() {
+        try {
+            for (float scale : new float[] {1f, 1.12f, 1.25f, 1.4375f}) {
+                Metrics.screenTextScale(scale);
+                float h = Metrics.heroSlotH();
+                assertTrue("slot keeps the old floor", h >= 88f);
+                assertEquals(
+                        Math.max(88f, Metrics.heroH()), h, 1e-4f);
+                for (String size :
+                        new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+                    Metrics.apply(size);
+                    for (int rows : new int[] {1, 2})
+                        for (boolean widgets : new boolean[] {false, true}) {
+                            String at =
+                                    size + " scale=" + scale + " rows=" + rows + " widgets=" + widgets;
+                            float slot = Metrics.homeHeroH(widgets);
+                            // The date is dropped (the title kept) rather than clipped.
+                            assertTrue(
+                                    at,
+                                    slot == Metrics.heroSlotH() || slot == Metrics.textH(54));
+                            float y = Metrics.homeHeroY(rows, widgets, slot);
+                            assertTrue(at, y + slot <= Metrics.homeTilesY(rows) + 1e-3f);
+                            if (widgets)
+                                assertTrue(at, y + slot <= Metrics.WIDGET_ROW_Y + 1e-3f);
+                        }
+                    float appsY = Metrics.appsHeroY(h);
+                    assertTrue(size + " " + scale, appsY >= ChromeLayout.bottom() + 2);
+                    assertTrue(
+                            size + " " + scale, appsY + h <= Metrics.APPS_TILES_Y - 8 + 1e-3f);
+                }
+            }
+        } finally {
+            Metrics.screenTextScale(1f);
+            Metrics.apply(Metrics.COMFORTABLE);
+        }
+    }
+
+    @Test
     public void theTypeScaleOnlyGoesDown() {
         float[] scale = {
             Metrics.DISPLAY,

@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -60,6 +61,8 @@ final class Ui implements Words {
         this.look = look == null ? LookPreset.ORIGINAL : look;
         this.textScale =
                 Metrics.textScale(unit, context.getResources().getDisplayMetrics().density);
+        // The pure layout classes (ContentLayout, Overlays heights, ...) read this one number.
+        Metrics.screenTextScale(textScale);
     }
 
     /** The look changed in Settings: glass colours follow on the next background/repaint. */
@@ -80,13 +83,31 @@ final class Ui implements Words {
     }
 
     /**
+     * Right-to-left layout: follows the TV's own RTL locale in any build, or the debug-only
+     * pseudo-RTL check ({@code ar-XB}). No Arabic translation ships yet, so text falls back to
+     * English while the layout mirrors.
+     */
+    boolean rtl() {
+        return context.getResources().getConfiguration().getLayoutDirection()
+                == android.view.View.LAYOUT_DIRECTION_RTL;
+    }
+
+    /** The chevron that points "into" a row: it follows the reading direction. */
+    String chevron() {
+        return rtl() ? "‹" : "›";
+    }
+
+    /**
      * Frame layout params in design units; a negative size is passed through (MATCH_PARENT /
-     * WRAP_CONTENT).
+     * WRAP_CONTENT). Positions are start-relative: in RTL the same x is measured from the right
+     * edge, so a mirrored layout needs no per-screen maths.
      */
     FrameLayout.LayoutParams pos(float w, float h, float x, float y) {
         FrameLayout.LayoutParams lp =
                 new FrameLayout.LayoutParams(w < 0 ? (int) w : px(w), h < 0 ? (int) h : px(h));
-        lp.leftMargin = px(x);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        if (rtl()) lp.setMarginStart(px(x));
+        else lp.leftMargin = px(x);
         lp.topMargin = px(y);
         return lp;
     }
@@ -267,12 +288,35 @@ final class Ui implements Words {
         };
     }
 
+    /** Pixels for text of {@code units}: the one type-scale conversion (never {@link #px}). */
+    int textPx(float units) {
+        return Metrics.textPx(units, unit, textScale);
+    }
+
+    /** Sets a view's text size from the one type scale (design units, not raw pixels). */
+    void textSize(TextView t, float units) {
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, textPx(units));
+    }
+
+    /**
+     * How tall text of {@code units} really is, back in design units (it includes the minimum
+     * pixel floor). A box sized to this holds the line at any Text size without extra slack.
+     */
+    float textUnits(float units) {
+        return textPx(units) / unit;
+    }
+
+    /** A text box height that holds text at the screen's full scale without clipping. */
+    float rowHeight(float units) {
+        return Metrics.rowHeight(units);
+    }
+
     /** Text of {@code size} design units (see the type scale in {@link Metrics}). */
     TextView text(String value, float size, int color, String family) {
         TextView t = new TextView(context);
         t.setText(value);
         t.setTextColor(color);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Metrics.textPx(size, unit, textScale));
+        textSize(t, size);
         t.setTypeface(face(family));
         t.setIncludeFontPadding(false);
         return t;

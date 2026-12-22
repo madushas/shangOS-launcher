@@ -35,6 +35,25 @@ Work toward the 1.0 release; this is not a released version yet.
   `res/xml` (compiled XML), `res/raw` or `assets`; no code is loaded, no file is written and no
   storage or network permission is used. The choice is per profile and included in backups (a
   restore on a TV without the pack falls back safely).
+- **Accessibility and display comfort (1.0).** Focusable controls across the launcher's screens now
+  say what they do to TalkBack: tabs name themselves (the current one says "selected"), Settings
+  rows read their value or switch state, app tiles read their name and what OK and hold OK do
+  (folders read their count, and a picked-up tile says it is moving), and the transport buttons,
+  wallpaper cells, widgets, dialogs, PIN pad and search rows are labelled while their pictures and
+  backdrops are hidden as decoration. A page change is announced once: a focused tab already
+  reads its own new label, so the page name is not repeated, and every other way in (Back,
+  overlays, Settings reload) announces it. Opened panels, the Kids lock, Movie night and a changed
+  search result count are announced once too, never as a live region, so ticking clocks and
+  weather do not talk over you. While a dialog is open its focus trap now also stops accessibility
+  focus from reaching the page behind it, and closing it returns focus where it was. Appearance
+  adds **High contrast** (solid panels, brighter text and edges, while tracks, meters and
+  dividers keep their own alpha) and **Text size** (Normal, Large, Extra large), both global
+  display-comfort settings that are backed up with their defaults and change colours and type
+  only, with no extra blur or per-frame work; every text size goes through the one type-scale
+  helper and the boxes that hold it grow with it. Layouts are start/end based for
+  right-to-left (chevrons, switches, margins, text alignment, the D-pad order of the top bar and
+  of grids and rails mirror), and a debug-only "Pseudo RTL (test)" language lets you check it
+  without shipping an Arabic translation.
 - **Unified search (1.0).** The search overlay (the Search pill on the Apps page and the All apps
   panel, or the remote's Search key) now searches in one place: installed apps with their custom
   names, Continue watching programmes from Watch Next, and the launcher's Settings rows plus quick

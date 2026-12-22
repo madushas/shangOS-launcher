@@ -101,10 +101,14 @@ final class HomePage implements AppGrid.Page, HomePageView {
                 rows == 1
                         ? WidgetBoard.pages(prefs, !InputsWidget.list(activity).isEmpty())
                         : new ArrayList<>();
-        heroView = hero.build(true);
+        boolean widgets = !layout.isEmpty();
+        float heroH = Metrics.homeHeroH(widgets);
+        // With widgets and a large text size the date line makes the greeting reach the widget
+        // row; the title alone stays clear of it.
+        heroView = hero.build(true, heroH >= Metrics.heroSlotH() - .01f);
         if (!ui.oled() && hero.backdrop() != null)
             page.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
-        page.addView(heroView, ui.pos(864, 88, 48, Metrics.homeHeroY(rows, !layout.isEmpty())));
+        page.addView(heroView, ui.pos(864, heroH, 48, Metrics.homeHeroY(rows, widgets, heroH)));
         if (!layout.isEmpty()) {
             board = new WidgetBoard(activity, boardHost, layout, widgetPage);
             widgetPage = board.index;

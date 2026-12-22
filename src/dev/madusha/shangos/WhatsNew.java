@@ -117,6 +117,7 @@ final class WhatsNew {
             overlays.onCancel(markSeen);
         }
         TextView title = ui.text(R.string.whats_new_title, 34, Theme.WHITE, "sans-serif-medium");
+        overlays.announce(title.getText());
         title.setLetterSpacing(-.02f);
         o.addView(title, ui.pos(700, 44, 48, 30));
         o.addView(
@@ -125,7 +126,7 @@ final class WhatsNew {
                                 ? ui.string(R.string.whats_new_release_notes)
                                 : ui.string(R.string.whats_new_version_label, version),
                         14,
-                        Theme.white(0xB3),
+                        Theme.textWhite(0xB3),
                         "sans-serif"),
                 ui.pos(860, 20, 49, 78));
         ScrollView scroll = new ScrollView(activity);
@@ -138,7 +139,7 @@ final class WhatsNew {
         scroll.setClipChildren(true);
         scroll.setClipToOutline(true);
         scroll.setContentDescription(ui.string(R.string.whats_new_scroll_description));
-        TextView text = ui.text(body, 14, Theme.white(0xD9), "sans-serif");
+        TextView text = ui.text(body, 14, Theme.textWhite(0xD9), "sans-serif");
         text.setSingleLine(false);
         text.setLineSpacing(ui.px(4), 1);
         scroll.addView(text);
@@ -161,7 +162,7 @@ final class WhatsNew {
                 });
         o.addView(scroll, ui.pos(864, 370, 48, 110));
         o.addView(
-                ui.text(R.string.whats_new_hint, 12, Theme.white(0x80), "sans-serif"),
+                ui.text(R.string.whats_new_hint, 12, Theme.textWhite(0x80), "sans-serif"),
                 ui.pos(500, 16, 49, 496));
         host.post(scroll::requestFocus);
     }
