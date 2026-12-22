@@ -15,7 +15,7 @@ import java.util.List;
  */
 final class Pages {
     /** What the pages need from the launcher. */
-    interface Host extends AppGrid.Host {
+    interface Host extends AppGrid.Host, SearchPanel.Host {
         /** True while the launcher is in front. */
         boolean started();
 
@@ -48,6 +48,7 @@ final class Pages {
             Ui ui,
             Prefs prefs,
             AppRepo repo,
+            Performance performance,
             Hero hero,
             Feedback feedback,
             Overlays overlays,
@@ -61,6 +62,7 @@ final class Pages {
                         ui,
                         prefs,
                         repo,
+                        performance,
                         feedback,
                         host,
                         overlays,

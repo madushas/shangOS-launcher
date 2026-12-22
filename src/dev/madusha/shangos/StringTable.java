@@ -1064,6 +1064,12 @@ final class StringTable {
                 return R.string.search_no_apps_installed;
             case "search_no_match":
                 return R.string.search_no_match;
+            case "search_group_apps":
+                return R.string.search_group_apps;
+            case "search_group_programmes":
+                return R.string.search_group_programmes;
+            case "search_group_settings":
+                return R.string.search_group_settings;
             case "now_playing_idle_nothing":
                 return R.string.now_playing_idle_nothing;
             case "now_playing_idle_see":
@@ -1788,6 +1794,8 @@ final class StringTable {
                 return R.plurals.recency_hours;
             case "recency_days":
                 return R.plurals.recency_days;
+            case "search_result_count":
+                return R.plurals.search_result_count;
             case "net_receipt_entry_count":
                 return R.plurals.net_receipt_entry_count;
             case "folder_delete_return":

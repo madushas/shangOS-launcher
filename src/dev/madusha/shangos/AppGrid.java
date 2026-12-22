@@ -171,40 +171,25 @@ final class AppGrid implements GrabController.Grid {
 
     /** (Re)reads the items and shows them, or the message in their place, in the rows. */
     void refresh() {
-        showSource(true, false);
+        showSource();
     }
 
-    /** Re-reads the items and updates the tiles in place (search); {@code resetScroll} starts at the top. */
-    void update(boolean resetScroll) {
-        showSource(false, resetScroll);
-    }
-
-    private void showSource(boolean rebuild, boolean resetScroll) {
+    private void showSource() {
         boolean light = host.light();
         ArrayList<GridItem> list = source.items();
-        if (rebuild) rows.removeAllViews();
+        rows.removeAllViews();
         int count = 0;
         if (!source.loaded()) {
-            if (rows.getChildCount() == 0)
-                rows.addView(
-                        AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
-                        new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
+            rows.addView(
+                    AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
+                    new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
         } else if (list.isEmpty()) {
-            if (rows.getChildCount() == 1 && rows.getChildAt(0) instanceof TextView)
-                ((TextView) rows.getChildAt(0)).setText(source.emptyMessage());
-            else {
-                rows.removeAllViews();
-                rows.addView(ui.text(source.emptyMessage(), 15, Theme.ink(light, 0xBB), "sans-serif"));
-            }
+            rows.addView(ui.text(source.emptyMessage(), 15, Theme.ink(light, 0xBB), "sans-serif"));
         } else {
             count = spec.maxRows == Integer.MAX_VALUE ? list.size() : Math.min(spec.maxRows * spec.columns, list.size());
-            if (rows.getChildCount() == 0 || rows.getChildAt(0) != tiles) {
-                rows.removeAllViews();
-                rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
-            }
+            rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));
         }
-        if (rebuild) tiles.show(list, count);
-        else tiles.update(list, count, resetScroll);
+        tiles.show(list, count);
     }
 
     // ---- what the page reads ----

@@ -97,38 +97,6 @@ final class TileGrid extends FrameLayout {
         sync();
     }
 
-    /**
-     * Replaces the items in place, keeping the tile views alive; grows the pool with {@link #show}
-     * only if the new count needs more rows than were built. Any tile holding focus is cleared
-     * before rows are hidden and rebound so a tile never reports focus for a different item.
-     * {@code resetScroll} puts the grid at its top first (a new search query).
-     */
-    void update(List<GridItem> list, int count, boolean resetScroll) {
-        for (AppTile tile : slotTiles) if (tile.hasFocus()) tile.clearFocus();
-        int keep =
-                TileSlots.reusablePool(
-                        count, spec.columns, ui.px(spec.rowH()), viewportH, slotRows.size());
-        if (keep == 0) {
-            if (resetScroll) {
-                glide.stop();
-                scroll.scrollTo(0, 0);
-            }
-            show(list, count);
-            return;
-        }
-        items = list;
-        slots = new TileSlots(count, spec.columns, ui.px(spec.rowH()), viewportH, keep);
-        focusRow = -1;
-        shownFirst = shownLast = -1;
-        for (int s = 0; s < slotRow.length; s++) slotRow[s] = -1;
-        for (LinearLayout row : slotRows) row.setVisibility(GONE);
-        if (resetScroll) {
-            glide.stop();
-            scroll.scrollTo(0, 0);
-        }
-        sync();
-    }
-
     int count() {
         return slots.count;
     }

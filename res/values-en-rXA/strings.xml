@@ -615,10 +615,17 @@
     </plurals>
     <string name="recency_over_month">[Öpéñéd övér á möñth ágö]</string>
     <string name="recent_recently_used">[Réçéñtlý üséd]</string>
-    <string name="search_title">[Séárçh ápps]</string>
-    <string name="search_loading">[Löádîñg ápps…]</string>
-    <string name="search_no_apps_installed">[Ñö ápps îñstálléd.]</string>
-    <string name="search_no_match">[Ñö ápps mátçh \"%1$s\"]</string>
+    <string name="search_title">[Séárçh]</string>
+    <string name="search_loading">[Löádîñg…]</string>
+    <string name="search_no_apps_installed">[Ñöthîñg tö séárçh ýét.]</string>
+    <string name="search_no_match">[Ñö résülts mátçh \"%1$s\"]</string>
+    <plurals name="search_result_count">
+        <item quantity="one">[1 résült]</item>
+        <item quantity="other">[%1$d résülts]</item>
+    </plurals>
+    <string name="search_group_apps">[Ápps]</string>
+    <string name="search_group_programmes">[Prögrámmés]</string>
+    <string name="search_group_settings">[Séttîñgs áñd áçtîöñs]</string>
 
     <!-- Now Playing copy. -->
     <string name="now_playing_idle_nothing">[Ñöthîñg pláýîñg]</string>
