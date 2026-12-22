@@ -184,7 +184,8 @@ final class AppGrid implements GrabController.Grid {
                     AppSkeleton.row(activity, ui, light, feedback.motion(), spec),
                     new LinearLayout.LayoutParams(-1, ui.px(spec.rowH())));
         } else if (list.isEmpty()) {
-            rows.addView(ui.text(source.emptyMessage(), 15, Theme.ink(light, 0xBB), "sans-serif"));
+            rows.addView(
+                    ui.text(source.emptyMessage(), 15, Theme.text(light, 0xBB), "sans-serif"));
         } else {
             count = spec.maxRows == Integer.MAX_VALUE ? list.size() : Math.min(spec.maxRows * spec.columns, list.size());
             rows.addView(tiles, new LinearLayout.LayoutParams(-1, -2));

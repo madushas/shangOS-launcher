@@ -91,7 +91,7 @@ final class AllApps {
         home.setClipChildren(false);
         panel = new FrameLayout(activity);
         panel.setClipChildren(false);
-        chevron = new Chevron(activity, Theme.ink(light, 0xDD), ui.px(2));
+        chevron = new Chevron(activity, Theme.text(light, 0xDD), ui.px(2));
     }
 
     /** The small title above Home's row of apps. */

@@ -562,7 +562,7 @@ final class Chrome {
             toText[i] =
                     i == focused
                             ? Theme.focusInk(light)
-                            : Theme.ink(light, i == current ? 0xFF : 0xA6);
+                            : Theme.text(light, i == current ? 0xFF : 0xA6);
         }
         if (indicatorMove != null) indicatorMove.cancel();
         ArgbEvaluator argb = new ArgbEvaluator();
