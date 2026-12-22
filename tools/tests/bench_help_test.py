@@ -18,7 +18,7 @@ class BenchHelpTest(unittest.TestCase):
         self.assertIn("--out", run.stdout)
 
     def test_the_method_files_bench_refers_to_exist(self):
-        for rel in ("tools/baseline.sh", "tools/bench-json.py", "docs/MEASURING.md", "docs/data/bench.json"):
+        for rel in ("tools/baseline.sh", "tools/compare.py", "tools/bench-json.py", "docs/MEASURING.md", "docs/data/bench.json"):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, rel)), rel)
         bench = (pathlib.Path(ROOT) / "tools/bench.sh").read_text(encoding="utf-8")
         for rel in ("tools/baseline.sh", "docs/MEASURING.md"):
