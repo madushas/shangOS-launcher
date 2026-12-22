@@ -235,6 +235,8 @@ final class Overlays {
         overlay = new FrameLayout(host.root().getContext());
         overlay.setBackgroundColor(fallbackCancel != null ? Theme.backdrop(ui.oled()) : scrim);
         overlay.setClipChildren(false);
+        // The scrim covers the whole display; its contents sit in the centred base stage.
+        overlay.setPadding(ui.baseLeftPx, ui.baseTopPx, ui.baseLeftPx, ui.baseTopPx);
         overlay.setTranslationZ(ui.px(120));
         host.root().addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         lastFocus = null;

@@ -4,8 +4,9 @@ import android.content.Context;
 
 /**
  * The size of the screen the layout is built for. Normally the real one; in a debug build the
- * preview setting pretends to be a larger one (1080p or 4K): the page is laid out and drawn at that
- * size and scaled down onto the real screen, so a 720p TV shows what a 4K TV would render.
+ * preview setting pretends to be another one (1080p, 4K, 21:9 or 4:3): the page is laid out and
+ * drawn at that size and contained onto the real screen, so a 720p TV shows what another TV would
+ * render. {@link #stage} turns that size into the design stage {@link Ui} lays out in.
  */
 final class Screen {
     private Screen() {}
@@ -32,23 +33,47 @@ final class Screen {
     /** Width in pixels of the screen to pretend to be; 0 for the real one. Debug builds only. */
     static int preview;
 
+    /**
+     * Height in pixels of the screen to pretend to be; 0 follows the real display's aspect (a
+     * resolution preview), a set value is an aspect preview such as 21:9 or 4:3. Debug builds only.
+     */
+    static int previewHeight;
+
     static int width(Context context) {
         return preview > 0 ? preview : context.getResources().getDisplayMetrics().widthPixels;
     }
 
     static int height(Context context) {
-        int real = context.getResources().getDisplayMetrics().heightPixels;
-        return preview > 0 ? Math.round(real * scale(context)) : real;
+        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
+        if (preview <= 0) return dm.heightPixels;
+        if (previewHeight > 0) return previewHeight;
+        return Math.round(dm.heightPixels * (preview / (float) dm.widthPixels));
     }
 
-    /** Virtual pixels per real pixel (1 when not previewing). */
-    static float scale(Context context) {
-        return width(context) / (float) context.getResources().getDisplayMetrics().widthPixels;
+    private static StageMath.Stage stage;
+    private static int stageWidth = -1, stageHeight = -1;
+    private static float stageDensity = -1;
+
+    /**
+     * The design stage for the current display or preview, cached so laying out never allocates
+     * one per call. {@link Ui} and the layout derive their unit, base offset and bounds from it.
+     */
+    static StageMath.Stage stage(Context context) {
+        int w = width(context), h = height(context);
+        float density = context.getResources().getDisplayMetrics().density;
+        if (stage == null || stageWidth != w || stageHeight != h || stageDensity != density) {
+            stage = StageMath.compute(w, h, density);
+            stageWidth = w;
+            stageHeight = h;
+            stageDensity = density;
+        }
+        return stage;
     }
 
     /**
-     * Puts {@code root} on screen. When previewing, it is laid out at the pretend size and scaled
-     * down to fit the real screen.
+     * Puts {@code root} on screen. When previewing, it is laid out at the pretend size and
+     * contained (never cropped) onto the real screen, centred: a resolution preview fills it, a
+     * 21:9 or 4:3 preview shows its bands around it.
      */
     static void show(android.app.Activity activity, android.view.View root) {
         Layers.atStart(activity, root); // debug builds only: QA switches given on a cold start
@@ -56,11 +81,17 @@ final class Screen {
             activity.setContentView(root);
             return;
         }
+        android.util.DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        int w = width(activity), h = height(activity);
+        StageMath.Fit fit = StageMath.fit(w, h, dm.widthPixels, dm.heightPixels);
         root.setPivotX(0);
         root.setPivotY(0);
-        root.setScaleX(1 / scale(activity));
-        root.setScaleY(1 / scale(activity));
-        activity.setContentView(
-                root, new android.view.ViewGroup.LayoutParams(width(activity), height(activity)));
+        root.setScaleX(fit.scale);
+        root.setScaleY(fit.scale);
+        android.widget.FrameLayout.LayoutParams lp =
+                new android.widget.FrameLayout.LayoutParams(w, h);
+        lp.leftMargin = fit.left;
+        lp.topMargin = fit.top;
+        activity.setContentView(root, lp);
     }
 }

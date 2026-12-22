@@ -323,6 +323,79 @@ public class StageMathTest {
     }
 
     @Test
+    public void fitContainsCentresAndNeverCrops() {
+        StageMath.Fit exact = StageMath.fit(1920, 1080, 1280, 720);
+        assertEquals(2 / 3f, exact.scale, 1e-6f);
+        assertEquals(1280, exact.width);
+        assertEquals(720, exact.height);
+        assertEquals(0, exact.left);
+        assertEquals(0, exact.top);
+
+        // A 21:9 picture on a 16:9 display is letterboxed, not cropped.
+        StageMath.Fit wide = StageMath.fit(2560, 1080, 1280, 720);
+        assertEquals(.5f, wide.scale, 1e-6f);
+        assertEquals(1280, wide.width);
+        assertEquals(540, wide.height);
+        assertEquals(0, wide.left);
+        assertEquals(90, wide.top);
+
+        // A 4:3 picture is pillarboxed.
+        StageMath.Fit narrow = StageMath.fit(1440, 1080, 1280, 720);
+        assertEquals(2 / 3f, narrow.scale, 1e-6f);
+        assertEquals(960, narrow.width);
+        assertEquals(720, narrow.height);
+        assertEquals(160, narrow.left);
+        assertEquals(0, narrow.top);
+
+        StageMath.Fit tall = StageMath.fit(720, 1280, 1280, 720);
+        assertEquals(405, tall.width);
+        assertEquals(720, tall.height);
+        assertEquals(437, tall.left);
+        assertEquals(0, tall.top);
+    }
+
+    @Test
+    public void fitFallsBackForDegenerateSizes() {
+        StageMath.Fit noContent = StageMath.fit(0, 100, 1280, 720);
+        assertEquals(1f, noContent.scale, 0f);
+        assertEquals(0, noContent.width);
+        assertEquals(100, noContent.height);
+        assertEquals(0, noContent.left);
+
+        StageMath.Fit noDisplay = StageMath.fit(960, 540, 0, 0);
+        assertEquals(1f, noDisplay.scale, 0f);
+        assertEquals(960, noDisplay.width);
+        assertEquals(540, noDisplay.height);
+        assertEquals(0, noDisplay.left);
+        assertEquals(0, noDisplay.top);
+
+        StageMath.Fit negative = StageMath.fit(-10, -10, -5, -5);
+        assertEquals(1f, negative.scale, 0f);
+        assertEquals(0, negative.width);
+        assertEquals(0, negative.height);
+    }
+
+    @Test
+    public void aspectPreviewSizesKeepTheBaseCentred() {
+        StageMath.Stage wide = StageMath.compute(2560, 1080); // the 21:9 preview
+        assertEquals(2f, wide.scale, 0f);
+        assertEquals(1280f, wide.width, 1e-3f);
+        assertEquals(540f, wide.height, 1e-3f);
+        assertEquals(160f, wide.baseLeft, 1e-3f);
+        assertEquals(320, wide.baseLeftPx());
+        assertEquals(1920, wide.baseWidthPx());
+        assertEquals(1080, wide.baseHeightPx());
+
+        StageMath.Stage fourThree = StageMath.compute(1440, 1080); // the 4:3 preview
+        assertEquals(1.5f, fourThree.scale, 0f);
+        assertEquals(960f, fourThree.width, 1e-3f);
+        assertEquals(720f, fourThree.height, 1e-3f);
+        assertEquals(90f, fourThree.baseTop, 1e-3f);
+        assertEquals(135, fourThree.baseTopPx());
+        assertEquals(810, fourThree.baseHeightPx());
+    }
+
+    @Test
     public void sharesTheExistingDesignConstants() {
         assertEquals(540f, Metrics.SCREEN_H, 0f);
         assertEquals(Metrics.SCREEN_H, StageMath.BASE_H, 0f);

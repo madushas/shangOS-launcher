@@ -23,9 +23,16 @@ final class DisplaySettings {
         R.string.display_names_on_focus, R.string.display_names_always
     };
     private static final int[] PREVIEW_LABELS = {
-        R.string.display_preview_real, R.string.display_preview_1080, R.string.display_preview_4k
+        R.string.display_preview_real,
+        R.string.display_preview_1080,
+        R.string.display_preview_4k,
+        R.string.display_preview_21_9,
+        R.string.display_preview_4_3
     };
-    private static final int[] PREVIEW_WIDTHS = {0, 1920, 3840};
+    // Width only follows the real display's aspect (a resolution preview); a height makes it an
+    // aspect preview (21:9, 4:3). Prefs stores the width, the height is looked up here.
+    private static final int[] PREVIEW_WIDTHS = {0, 1920, 3840, 2560, 1440};
+    private static final int[] PREVIEW_HEIGHTS = {0, 0, 0, 1080, 1080};
 
     private final Activity activity;
     private final Prefs prefs;
@@ -182,11 +189,21 @@ final class DisplaySettings {
                 });
     }
 
-    String previewLabel() {
+    /** Height of a debug preview width: 0 follows the real display's aspect. */
+    static int previewHeight(int width) {
         for (int i = 0; i < PREVIEW_WIDTHS.length; i++)
-            if (PREVIEW_WIDTHS[i] == prefs.previewWidth())
-                return activity.getString(PREVIEW_LABELS[i]);
-        return activity.getString(PREVIEW_LABELS[0]);
+            if (PREVIEW_WIDTHS[i] == width) return PREVIEW_HEIGHTS[i];
+        return 0;
+    }
+
+    private int previewIndex() {
+        for (int i = 0; i < PREVIEW_WIDTHS.length; i++)
+            if (PREVIEW_WIDTHS[i] == prefs.previewWidth()) return i;
+        return 0;
+    }
+
+    String previewLabel() {
+        return activity.getString(PREVIEW_LABELS[previewIndex()]);
     }
 
     String previewAbout() {
@@ -197,7 +214,7 @@ final class DisplaySettings {
         overlays.menu(
                 activity.getString(R.string.display_preview_size_title),
                 labels(PREVIEW_LABELS),
-                java.util.Arrays.binarySearch(PREVIEW_WIDTHS, prefs.previewWidth()),
+                previewIndex(),
                 choice -> {
                     prefs.setPreviewWidth(PREVIEW_WIDTHS[choice]);
                     activity.recreate();

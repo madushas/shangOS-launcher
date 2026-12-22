@@ -169,6 +169,41 @@ final class StageMath {
         }
     }
 
+    /**
+     * Where a {@code contentW x contentH} picture is drawn inside a {@code displayW x displayH}
+     * one: contained (never cropped, the smaller axis decides) and centred. The debug preview uses
+     * it to show a 21:9 or 4:3 stage on a 16:9 screen; a non-positive content size falls back to
+     * 1:1 at the origin, so the result is always finite and non-negative.
+     */
+    static final class Fit {
+        final float scale;
+        final int left, top, width, height;
+
+        Fit(float scale, int left, int top, int width, int height) {
+            this.scale = scale;
+            this.left = left;
+            this.top = top;
+            this.width = width;
+            this.height = height;
+        }
+
+        @Override
+        public String toString() {
+            return "Fit(" + scale + ", " + left + ", " + top + ", " + width + "x" + height + ")";
+        }
+    }
+
+    /** See {@link Fit}: a contained, centred placement of one rect inside another. */
+    static Fit fit(int contentW, int contentH, int displayW, int displayH) {
+        if (contentW <= 0 || contentH <= 0)
+            return new Fit(1f, 0, 0, Math.max(0, contentW), Math.max(0, contentH));
+        float s = Math.min(displayW / (float) contentW, displayH / (float) contentH);
+        if (!(s > 0) || Float.isInfinite(s)) s = 1f;
+        int w = Math.max(0, Math.round(contentW * s));
+        int h = Math.max(0, Math.round(contentH * s));
+        return new Fit(s, Math.max(0, (displayW - w) / 2), Math.max(0, (displayH - h) / 2), w, h);
+    }
+
     /** The stage for a display, with no density information. */
     static Stage compute(int widthPx, int heightPx) {
         return compute(widthPx, heightPx, 1f);

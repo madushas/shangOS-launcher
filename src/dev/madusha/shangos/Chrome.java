@@ -21,8 +21,8 @@ import java.util.ArrayList;
 /**
  * The parts that stay while pages change: the compact pill of tabs at the top left, the matching
  * clock/status/power capsule at the top right, and the shade that darkens the wallpaper behind
- * Settings. Both are anchored to the screen edges (never centred by a measured translation), so
- * they stay responsive at every resolution and preview width; the radii are full pills.
+ * Settings. Both are anchored to the base stage's edges (never centred by a measured translation),
+ * so they stay responsive at every resolution and preview width; the radii are full pills.
  */
 final class Chrome {
     /** Internal page keys; never shown. */
@@ -335,8 +335,8 @@ final class Chrome {
         this.root = root;
         FrameLayout.LayoutParams bp =
                 new FrameLayout.LayoutParams(-2, ui.px(ChromeLayout.BAR_H), Gravity.TOP | Gravity.START);
-        bp.leftMargin = ui.px(Metrics.INSET);
-        bp.topMargin = ui.px(ChromeLayout.TOP);
+        bp.leftMargin = ui.px(ui.baseLeft + Metrics.INSET);
+        bp.topMargin = ui.px(ui.baseTop + ChromeLayout.TOP);
         root.addView(bar, bp);
         bar.post(
                 () -> {
@@ -378,8 +378,8 @@ final class Chrome {
         FrameLayout.LayoutParams fp =
                 new FrameLayout.LayoutParams(
                         -2, ui.px(ChromeLayout.CAPSULE_H), Gravity.TOP | Gravity.END);
-        fp.rightMargin = ui.px(Metrics.INSET);
-        fp.topMargin = ui.px(ChromeLayout.TOP);
+        fp.rightMargin = ui.px(ui.baseLeft + Metrics.INSET);
+        fp.topMargin = ui.px(ui.baseTop + ChromeLayout.TOP);
         root.addView(capsule, fp);
         root.addView(movieVeil, new FrameLayout.LayoutParams(-1, -1));
     }
@@ -443,8 +443,8 @@ final class Chrome {
         }
         float max =
                 ChromeLayout.chipMaxWidth(
-                        root.getWidth() / unit,
-                        bar.getRight() / unit,
+                        root.getWidth() / unit - ui.baseLeft,
+                        bar.getRight() / unit - ui.baseLeft,
                         fixedPx / unit,
                         Metrics.INSET);
         int maxPx = ui.px(max);

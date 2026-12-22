@@ -940,6 +940,10 @@ final class StringTable {
                 return R.string.display_preview_1080;
             case "display_preview_4k":
                 return R.string.display_preview_4k;
+            case "display_preview_21_9":
+                return R.string.display_preview_21_9;
+            case "display_preview_4_3":
+                return R.string.display_preview_4_3;
             case "display_style_about":
                 return R.string.display_style_about;
             case "home_style_widgets":

@@ -12,12 +12,21 @@ import androidx.annotation.PluralsRes;
 import androidx.annotation.StringRes;
 
 /**
- * View helpers. Layout is in "design units": one unit is 1/960 of the screen width, so the design
- * scales to any TV.
+ * View helpers. Layout is in "design units" on the 960 x 540 design base; one unit is the stage
+ * scale (pixels per design unit, see {@link StageMath}), so the design fits any TV. The base is
+ * centred in the display: {@link #baseLeft}/{@link #baseTop} are the bands around it in design
+ * units, and {@link #stageParams} places a base-sized layer at that offset. Screens position
+ * themselves in base units as before; the offset is applied once by the layer that holds them.
  */
 final class Ui implements Words {
     final Context context;
     final float unit;
+
+    /** The design bands around the 960 x 540 base, in design units (left = right, top = bottom). */
+    final float baseLeft, baseTop;
+
+    /** The base offset in pixels, for layers that are laid out against the whole display. */
+    final int baseLeftPx, baseTopPx;
 
     /** How much text is enlarged for this screen (see {@link Metrics#textScale}); 1 on a TV. */
     final float textScale;
@@ -28,21 +37,25 @@ final class Ui implements Words {
     /** The current look preset; screens read it through {@link #glass} and {@link #darkGlass}. */
     private LookPreset look;
 
-    Ui(Context context, float unit) {
-        this(context, unit, new Frost(), LookPreset.ORIGINAL);
+    Ui(Context context, StageMath.Stage stage) {
+        this(context, stage, new Frost(), LookPreset.ORIGINAL);
     }
 
-    Ui(Context context, float unit, LookPreset look) {
-        this(context, unit, new Frost(), look);
+    Ui(Context context, StageMath.Stage stage, LookPreset look) {
+        this(context, stage, new Frost(), look);
     }
 
-    Ui(Context context, float unit, Frost frost) {
-        this(context, unit, frost, LookPreset.ORIGINAL);
+    Ui(Context context, StageMath.Stage stage, Frost frost) {
+        this(context, stage, frost, LookPreset.ORIGINAL);
     }
 
-    Ui(Context context, float unit, Frost frost, LookPreset look) {
+    Ui(Context context, StageMath.Stage stage, Frost frost, LookPreset look) {
         this.context = context;
-        this.unit = unit;
+        this.unit = stage.scale;
+        this.baseLeft = stage.baseLeft;
+        this.baseTop = stage.baseTop;
+        this.baseLeftPx = stage.baseLeftPx();
+        this.baseTopPx = stage.baseTopPx();
         this.frost = frost;
         this.look = look == null ? LookPreset.ORIGINAL : look;
         this.textScale =
@@ -75,6 +88,18 @@ final class Ui implements Words {
                 new FrameLayout.LayoutParams(w < 0 ? (int) w : px(w), h < 0 ? (int) h : px(h));
         lp.leftMargin = px(x);
         lp.topMargin = px(y);
+        return lp;
+    }
+
+    /**
+     * Layout params for the centred 960 x 540 base stage inside the display: exactly the screen on
+     * 16:9, inset by the bands otherwise. Screens added inside it keep their base coordinates.
+     */
+    FrameLayout.LayoutParams stageParams() {
+        FrameLayout.LayoutParams lp =
+                new FrameLayout.LayoutParams(px(StageMath.BASE_W), px(StageMath.BASE_H));
+        lp.leftMargin = baseLeftPx;
+        lp.topMargin = baseTopPx;
         return lp;
     }
 

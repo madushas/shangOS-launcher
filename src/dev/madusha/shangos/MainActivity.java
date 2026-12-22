@@ -66,13 +66,14 @@ public final class MainActivity extends Activity {
         if (destroyed || uiBuilt) return;
         uiBuilt = true;
         Screen.preview = Flavor.DEBUG ? prefs.previewWidth() : 0;
+        Screen.previewHeight = Flavor.DEBUG ? DisplaySettings.previewHeight(prefs.previewWidth()) : 0;
         Metrics.apply(prefs.layoutSize());
         TileShape.apply(prefs.tileShape());
         IconPackLoader.configure(this, prefs.iconPack());
         Ui ui =
                 new Ui(
                         this,
-                        Screen.width(this) / 960f,
+                        Screen.stage(this),
                         new Frost(prefs::glassStrength),
                         LookPreset.from(prefs.look()));
         sonic = new SonicFeedback(this);
@@ -271,7 +272,7 @@ public final class MainActivity extends Activity {
                 repo,
                 powerMenu,
                 lifecycle);
-        root.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(content, ui.stageParams());
         chrome.addTo(root);
         chrome.paint();
         Screen.show(this, root);
