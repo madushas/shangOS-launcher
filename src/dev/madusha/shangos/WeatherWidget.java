@@ -339,6 +339,8 @@ final class WeatherWidget extends Widget {
                         }
                     } catch (Exception ignored) {
                     }
+                    // One card, one stop: the description above says everything a viewer needs.
+                    A11y.decorateChildren(WeatherWidget.this);
                 };
         if (!animate || !motion()) {
             build.run();

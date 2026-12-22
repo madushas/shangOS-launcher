@@ -48,7 +48,9 @@ final class AppsPage implements AppGrid.Page {
     void build(FrameLayout content) {
         heroView = hero.build(false);
         if (hero.backdrop() != null) content.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
-        content.addView(heroView, ui.pos(864, 88, 48, 100));
+        content.addView(
+                heroView,
+                ui.pos(864, Metrics.heroSlotH(), 48, Metrics.appsHeroY(Metrics.heroSlotH())));
         searchButton =
                 SearchPanel.button(
                         ui, host.light(), SearchPanel.ENTRY_H, feedback, openSearch);

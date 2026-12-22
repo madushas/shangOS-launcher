@@ -99,7 +99,7 @@ final class WatchRail {
                 ContentHeading.make(
                         ui, light, ui.string(R.string.content_heading_continue_watching));
         heading.setVisibility(View.GONE);
-        window.addView(heading, ui.pos(400, ContentLayout.LABEL_H, Metrics.INSET, 0));
+        window.addView(heading, ui.pos(400, ContentLayout.labelH(), Metrics.INSET, 0));
         track = new FrameLayout(activity);
         track.setClipChildren(false);
         window.addView(
@@ -504,10 +504,12 @@ final class WatchRail {
         if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (index > 0) cells.get(index - 1).requestFocus();
-                return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (index < cells.size() - 1) cells.get(index + 1).requestFocus();
+                // The rail is laid out in the reading direction: in RTL, left is the next card.
+                int step =
+                        Direction.logical(code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1, ui.rtl());
+                int to = index + step;
+                if (to >= 0 && to < cells.size()) cells.get(to).requestFocus();
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 int[] at = new int[2];

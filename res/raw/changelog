@@ -50,7 +50,7 @@ Work toward the 1.0 release; this is not a released version yet.
   dividers keep their own alpha) and **Text size** (Normal, Large, Extra large), both global
   display-comfort settings that are backed up with their defaults and change colours and type
   only, with no extra blur or per-frame work; every text size goes through the one type-scale
-  helper and the boxes that hold text grow with it. Layouts are start/end based for
+  helper and the boxes that hold it grow with it. Layouts are start/end based for
   right-to-left (chevrons, switches, margins, text alignment, the D-pad order of the top bar and
   of grids and rails mirror), and a debug-only "Pseudo RTL (test)" language lets you check it
   without shipping an Arabic translation.

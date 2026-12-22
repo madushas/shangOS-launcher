@@ -293,11 +293,14 @@ final class SearchResults {
             label = ui.text("", 17, Theme.WHITE, "sans-serif-medium");
             label.setSingleLine(true);
             label.setEllipsize(TextUtils.TruncateAt.END);
-            addView(label, ui.pos(-1, 22, 68, 7));
+            // One row is 56 high: size each line to its real text and stack the second under it.
+            float labelH = Math.max(22, ui.textUnits(17) + 2);
+            float detailH = Math.max(18, ui.textUnits(13) + 2);
+            addView(label, ui.pos(-1, labelH, 68, 7));
             detail = ui.line("", 13, Theme.textWhite(0xB3), "sans-serif");
             detail.setSingleLine(true);
             detail.setEllipsize(TextUtils.TruncateAt.END);
-            addView(detail, ui.pos(-1, 18, 68, 29));
+            addView(detail, ui.pos(-1, detailH, 68, 7 + labelH));
             setOnFocusChangeListener((v, focused) -> {
                 paint(focused);
                 if (focused) {

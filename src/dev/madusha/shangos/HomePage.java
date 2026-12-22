@@ -104,7 +104,13 @@ final class HomePage implements AppGrid.Page, HomePageView {
         heroView = hero.build(true);
         if (!ui.oled() && hero.backdrop() != null)
             page.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
-        page.addView(heroView, ui.pos(864, 88, 48, Metrics.homeHeroY(rows, !layout.isEmpty())));
+        page.addView(
+                heroView,
+                ui.pos(
+                        864,
+                        Metrics.heroSlotH(),
+                        48,
+                        Metrics.homeHeroY(rows, !layout.isEmpty(), Metrics.heroSlotH())));
         if (!layout.isEmpty()) {
             board = new WidgetBoard(activity, boardHost, layout, widgetPage);
             widgetPage = board.index;

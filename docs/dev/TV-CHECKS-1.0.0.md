@@ -8,7 +8,7 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
 
 ## Off-device gates (this branch)
 
-- [x] `./test/run.sh` (654 tests)
+- [x] `./test/run.sh` (657 tests)
 - [x] `tools/lint.sh` (budgets, raw colours, XML/strings, TUI, StringTable, pseudo locale, strict UI
       strings, `verify-claims.sh`, `check-translations.py`)
 - [x] `./build.sh debug`, `./build.sh release`, `./build.sh offline` (zero source warnings)

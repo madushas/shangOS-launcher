@@ -17,6 +17,23 @@ public class ContentLayoutTest {
     }
 
     @Test
+    public void theHeroNeverOverlapsTheRowsWhenTextIsEnlarged() {
+        for (String size : SIZES)
+            for (float scale : new float[] {1f, 1.12f, 1.25f, 1.4375f})
+                for (boolean below : new boolean[] {false, true}) {
+                    Metrics.apply(size);
+                    Metrics.screenTextScale(scale);
+                    String at = size + " scale=" + scale + " below=" + below;
+                    float h = ContentLayout.heroH(below, true);
+                    float y = ContentLayout.heroY(below, true);
+                    assertTrue(at, y >= ContentLayout.HERO_TOP_MIN);
+                    assertTrue(
+                            at,
+                            y + h <= ContentLayout.appsLabelY(below) - ContentLayout.HERO_GAP + 1e-3f);
+                }
+    }
+
+    @Test
     public void heroTextGrowsWithTheTextScaleAndStaysBelowTheChrome() {
         Metrics.apply(Metrics.COMFORTABLE);
         Metrics.screenTextScale(1f);

@@ -221,6 +221,7 @@ final class WidgetEditor {
             }
             return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
         });
+        A11y.decorateChildren(row); // the row's description is the widget name
         return row;
     }
 

@@ -189,6 +189,7 @@ final class WallpaperPicker {
         browseContent.addView(browseIcon);
         browseContent.addView(browseLabel);
         browseCell.addView(browseContent, new FrameLayout.LayoutParams(-1, -1));
+        A11y.decorateChildren(browseCell); // the cell's description is "Browse"
         GradientDrawable browseRing = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
         browseRing.setStroke(ui.px(1.5f), Theme.white(0x33));
         browseCell.setForeground(browseRing);

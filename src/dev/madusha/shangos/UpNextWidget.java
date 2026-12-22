@@ -257,17 +257,25 @@ final class UpNextWidget extends Widget {
         rim.setAlpha(0);
         face.setForeground(rim);
         TextView title = text(item.title, 13, textInk(0xF2), "sans-serif-medium");
-        cell.addView(title, pos(cardW, 17, 1, cardH + 9));
+        float titleH = Math.max(17, ui.textUnits(13) + 2);
+        cell.addView(title, pos(cardW, titleH, 1, cardH + 9));
         TextView line = text(item.line == null ? "" : item.line, 11.5f, textInk(0x99), "sans-serif");
-        cell.addView(line, pos(cardW, 15, 1, cardH + 28));
+        cell.addView(line, pos(cardW, Math.max(15, ui.textUnits(11.5f) + 2), 1, cardH + 9 + titleH));
         face.setPivotX(px(cardW / 2));
         face.setPivotY(px(cardH / 2));
         ui.focus(cell);
-        // The title and the line under it are part of the card's one description.
-        cell.setContentDescription(
+        // The title, the line under it and how far in the programme is are one description.
+        String description =
                 item.line == null || item.line.isEmpty()
                         ? item.title
-                        : item.title + ", " + item.line);
+                        : item.title + ", " + item.line;
+        if (item.progress > 0)
+            description +=
+                    ", "
+                            + ui.string(
+                                    R.string.content_progress_description,
+                                    Math.round(item.progress * 100));
+        cell.setContentDescription(description);
         A11y.decorateChildren(cell);
         cell.setOnFocusChangeListener(
                 (v, f) -> {

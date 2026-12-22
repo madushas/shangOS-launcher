@@ -401,6 +401,7 @@ final class Overlays {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(VALUE_H));
         lp.bottomMargin = ui.px(VALUE_GAP);
         list.addView(row, lp);
+        A11y.decorateChildren(row); // one stop: title and value are in the description
         return row;
     }
 

@@ -113,20 +113,23 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         heroView = hero.build();
         if (!ui.oled() && hero.backdrop() != null)
             page.addView(hero.backdrop(), ui.pos(960, 540, 0, 0));
+        boolean heroShown = ContentLayout.fullHeroFits(below);
+        heroExpanded = heroShown;
+        hero.setExpanded(heroShown);
         page.addView(
                 heroView,
                 ui.pos(
                         ContentLayout.HERO_W,
-                        ContentLayout.heroH(true),
+                        ContentLayout.heroH(below, heroShown),
                         Metrics.INSET - 2,
-                        ContentLayout.heroY(below, true)));
+                        ContentLayout.heroY(below, heroShown)));
         appsHeading =
                 ContentHeading.make(ui, host.light(), ui.string(R.string.content_heading_your_apps));
         page.addView(
                 appsHeading,
                 ui.pos(
                         300,
-                        ContentLayout.LABEL_H,
+                        ContentLayout.labelH(),
                         Metrics.INSET,
                         ContentLayout.appsLabelY(below, true)));
         wireHero();
@@ -383,13 +386,15 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
 
     /** Switches the hero and lays the rows out with {@link ContentLayout} (idempotent). */
     private void setHeroExpanded(boolean expanded) {
-        if (heroExpanded == expanded) return;
-        heroExpanded = expanded;
-        if (hero != null) hero.setExpanded(expanded);
+        // The full hero is shown only when it fits above the rows; otherwise the title band is.
+        boolean shown = expanded && ContentLayout.fullHeroFits(below);
+        if (heroExpanded == shown) return;
+        heroExpanded = shown;
+        if (hero != null) hero.setExpanded(shown);
         if (heroView != null) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) heroView.getLayoutParams();
-            lp.height = ui.px(ContentLayout.heroH(expanded));
-            lp.topMargin = ui.px(ContentLayout.heroY(below, expanded));
+            lp.height = ui.px(ContentLayout.heroH(below, shown));
+            lp.topMargin = ui.px(ContentLayout.heroY(below, shown));
             heroView.setLayoutParams(lp);
         }
         if (appsHeading != null) {
@@ -417,7 +422,9 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
             List<View> controls = hero.controls();
             int at = controls.indexOf(v);
-            int to = at + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+            // The controls are placed in the reading direction: the keys swap in RTL.
+            int step = Direction.logical(code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1, ui.rtl());
+            int to = at + step;
             if (at >= 0 && to >= 0 && to < controls.size()) controls.get(to).requestFocus();
             return true;
         }

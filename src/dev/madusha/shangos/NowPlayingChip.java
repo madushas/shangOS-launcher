@@ -81,11 +81,13 @@ final class NowPlayingChip extends LinearLayout {
         });
         previous.setOnKeyListener((v, key, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+            // The capsule is laid out in the reading direction: in RTL the two keys swap.
+            int step = horizontal(key);
+            if (step < 0) {
                 host.focusLastTab();
                 return true;
             }
-            if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (step > 0) {
                 main.requestFocus();
                 return true;
             }
@@ -128,12 +130,13 @@ final class NowPlayingChip extends LinearLayout {
         });
         main.setOnKeyListener((v, key, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+            int step = horizontal(key);
+            if (step < 0) {
                 if (prevShown) previous.requestFocus();
                 else host.focusLastTab();
                 return true;
             }
-            if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (step > 0) {
                 if (nextShown) next.requestFocus();
                 else host.focusQuick();
                 return true;
@@ -166,11 +169,12 @@ final class NowPlayingChip extends LinearLayout {
         });
         next.setOnKeyListener((v, key, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
+            int step = horizontal(key);
+            if (step < 0) {
                 main.requestFocus();
                 return true;
             }
-            if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (step > 0) {
                 host.focusQuick();
                 return true;
             }
@@ -293,6 +297,12 @@ final class NowPlayingChip extends LinearLayout {
         if (nextShown) used += ui.px(ChromeLayout.CHIP_CONTROL + ChromeLayout.CHIP_GAP);
         int titleMax = Math.max(0, maxWidthPx - used);
         if (title.getMaxWidth() != titleMax) title.setMaxWidth(titleMax);
+    }
+
+    /** A horizontal key as a logical step (-1 back, +1 forward), mirrored in RTL. */
+    private int horizontal(int key) {
+        if (key != KeyEvent.KEYCODE_DPAD_LEFT && key != KeyEvent.KEYCODE_DPAD_RIGHT) return 0;
+        return Direction.logical(key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1, ui.rtl());
     }
 
     private void style() {

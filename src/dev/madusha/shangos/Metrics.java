@@ -183,6 +183,31 @@ final class Metrics {
         return widgets ? 96 : homeTilesY(rows) - 116;
     }
 
+    /**
+     * The greeting's height at the screen text scale (title box, gap and date line) and the slot
+     * that holds it: the old 88 when the text fits, exactly the text height when it does not.
+     */
+    static float heroH() {
+        return textH(54) + 6 + textH(22);
+    }
+
+    static float heroSlotH() {
+        return Math.max(88, heroH());
+    }
+
+    /** Home's greeting slot: its usual place, moved up only if the scaled text would reach tiles. */
+    static float homeHeroY(int rows, boolean widgets, float heroH) {
+        return Math.min(homeHeroY(rows, widgets), homeTilesY(rows) - heroH);
+    }
+
+    /**
+     * The Apps tab's greeting slot: its usual 100, moved up only if the scaled text would reach the
+     * apps grid, never under the top bar.
+     */
+    static float appsHeroY(float heroH) {
+        return Math.max(ChromeLayout.bottom() + 2, Math.min(100, APPS_TILES_Y - 8 - heroH));
+    }
+
     /** The Apps tab's scrolling area ends at the safe margin, so focus scrolls clear of it. */
     static float appsViewportH() {
         return SCREEN_H - SAFE - APPS_TILES_Y;

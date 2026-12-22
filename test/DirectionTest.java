@@ -22,6 +22,16 @@ public class DirectionTest {
     }
 
     @Test
+    public void aMirroredGridMovesTowardTheVisibleDirection() {
+        // Index 0 is at the right in RTL: the left key goes to index 1, the right key goes back.
+        assertEquals(1, 0 + Direction.logical(-1, true));
+        assertEquals(-1, 0 + Direction.logical(1, true));
+        // In LTR the same keys keep their usual meaning.
+        assertEquals(-1, 0 + Direction.logical(-1, false));
+        assertEquals(1, 0 + Direction.logical(1, false));
+    }
+
+    @Test
     public void aRoundTripIsAlwaysTheIdentity() {
         for (boolean rtl : new boolean[] {false, true})
             for (int step : new int[] {-1, 0, 1})

@@ -118,6 +118,38 @@ public class MetricsTest {
     }
 
     @Test
+    public void theGreetingSlotGrowsWithTextAndNeverReachesTheTiles() {
+        try {
+            for (float scale : new float[] {1f, 1.12f, 1.25f, 1.4375f}) {
+                Metrics.screenTextScale(scale);
+                float h = Metrics.heroSlotH();
+                assertTrue("slot keeps the old floor", h >= 88f);
+                assertEquals(
+                        Math.max(88f, Metrics.heroH()), h, 1e-4f);
+                for (String size :
+                        new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+                    Metrics.apply(size);
+                    for (int rows : new int[] {1, 2})
+                        for (boolean widgets : new boolean[] {false, true}) {
+                            String at = size + " scale=" + scale + " rows=" + rows;
+                            assertTrue(
+                                    at,
+                                    Metrics.homeHeroY(rows, widgets, h) + h
+                                            <= Metrics.homeTilesY(rows) + 1e-3f);
+                        }
+                    float appsY = Metrics.appsHeroY(h);
+                    assertTrue(size + " " + scale, appsY >= ChromeLayout.bottom() + 2);
+                    assertTrue(
+                            size + " " + scale, appsY + h <= Metrics.APPS_TILES_Y - 8 + 1e-3f);
+                }
+            }
+        } finally {
+            Metrics.screenTextScale(1f);
+            Metrics.apply(Metrics.COMFORTABLE);
+        }
+    }
+
+    @Test
     public void theTypeScaleOnlyGoesDown() {
         float[] scale = {
             Metrics.DISPLAY,
