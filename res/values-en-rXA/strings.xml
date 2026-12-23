@@ -46,6 +46,13 @@
     <!-- Language picker. -->
     <string name="language_system">[Sýstém défáült]</string>
     <string name="language_english">[Éñglîsh]</string>
+    <string name="language_sinhala">[Sîñhálá]</string>
+    <string name="language_tamil">[Támîl]</string>
+    <string name="language_spanish">[Spáñîsh]</string>
+    <string name="language_german">[Gérmáñ]</string>
+    <string name="language_french">[Fréñçh]</string>
+    <string name="language_portuguese_br">[Pörtügüésé (Brázîl)]</string>
+    <string name="language_indonesian">[Îñdöñésîáñ]</string>
     <string name="language_pseudo">[Pséüdö (tést)]</string>
     <string name="language_pseudo_rtl">[Pséüdö RTL (tést)]</string>
 
@@ -187,7 +194,7 @@
     <string name="settings_site_about_text">[Vérsîöñ, çrédîts áñd lîçéñçés.]</string>
     <!-- 0.9 website Settings rows: Personal Home, Keep and Shine, Quiet Control and Open and Accountable. -->
     <string name="settings_site_look_text">[Örîgîñál kééps ýöür wállpápér; ÖLÉD / Mîdñîght dráws püré bláçk wîthöüt á phötö, dîms gláss áñd çárds áñd türñs thé sçrééñ sávér bláçk, för ÖLÉD TVs áñd dárk rööms (fröm 0.9).]</string>
-    <string name="settings_site_language_text">[Thé láñgüágé för sháñgÖS áñd dátés: Sýstém défáült (föllöws thîs TV) ör Éñglîsh. Débüg büîlds ádd Pséüdö (tést) tö çhéçk láýöüts; bröád láñgüágé páçks áré pláññéd för 1.0 (fröm 0.9).]</string>
+    <string name="settings_site_language_text">[Thé láñgüágé för sháñgÖS áñd dátés: Sýstém défáült (föllöws thîs TV), Éñglîsh, Sîñhálá, Támîl, Spáñîsh, Gérmáñ, Fréñçh, Pörtügüésé (Brázîl) ör Îñdöñésîáñ. Tráñslátîöñs áré dráftéd áñd çhéçkéd bý áütömátîöñ; ñátîvé-spéákér révîéw îs réçördéd îñ döçs/dév/TRÁÑSLÁTÎÖÑS.md. Débüg büîlds ádd Pséüdö (tést) áñd Pséüdö RTL (tést) tö çhéçk láýöüts (fröm 0.9).]</string>
     <string name="settings_site_now_playing_chip_text">[Shöw thé tráçk ör vîdéö pláýîñg öñ thîs TV îñ thé töp bár, wîth pláý, páüsé áñd prévîöüs ör ñéxt çöñtröls whéñ thé ápp öfférs thém. Ñééds ñötîfîçátîöñ áççéss áñd hîdés för Kîds whéñ thé pláýîñg ápp îs ñöt állöwéd (fröm 0.9).]</string>
     <string name="settings_site_tile_shape_text">[Thé çörñér shápé öf ápp tîlés: Söft, Stáñdárd (thé défáült) ör Sqüîrçlé. Ápplîés tö Hömé, thé Ápps grîd, földérs, séárçh áñd Üp Ñéxt çárds; Stáñdárd kééps thé örîgîñál shápé (fröm 0.9).]</string>
     <string name="settings_site_icon_pack_text">[Çhöösé áñ îñstálléd îçöñ páçk tö réstýlé ápp îçöñs öñ Hömé, thé Ápps grîd, földérs áñd séárçh. Çüstöm tîlé pîçtürés stîll wîñ övér á páçk, áñd á páçk thát îs üñîñstálléd fálls báçk tö thé büîlt-îñ îçöñs. sháñgÖS öñlý réáds thé páçk\'s öwñ résöürçés: ñö störágé pérmîssîöñ, ñö ñétwörk (fröm 1.0).]</string>
@@ -228,7 +235,7 @@
     <string name="settings_about_preview_title">[Áböüt %1$s]</string>
     <string name="settings_about_about">[Vérsîöñ %1$s · báséd öñ Lümá TV (MÎT)]</string>
     <string name="settings_update_check_about">[Thé thîrd öptîöñál ñétwörk féátüré. Öff üñtîl ýöü çhöösé Çhéçk ñöw. Théñ sháñgÖS ásks ápî.gîthüb.çöm för thé látést réléásé tág áñd çömpárés öñlý thát vérsîöñ wîth thîs büîld. Ît ñévér döwñlöáds áñ üpdáté áñd ñévér öpéñs á bröwsér. GîtHüb îs áskéd öñlý whéñ ýöü çhöösé Çhéçk ñöw.]</string>
-    <string name="settings_language_about">[Thé láñgüágé för sháñgÖS áñd dátés. Sýstém défáült föllöws thîs TV.]</string>
+    <string name="settings_language_about">[Thé láñgüágé för sháñgÖS áñd dátés. Sýstém défáült föllöws thîs TV. Tráñslátîöñs áré dráftéd áñd çhéçkéd; ñátîvé-spéákér révîéw îs réçömméñdéd.]</string>
 
     <!-- First-run setup guide and choices. -->
     <string name="setup_progress">[Stép %1$d öf %2$d]</string>
@@ -761,7 +768,13 @@
     <string name="credit_open_meteo_use">[Wéáthér föréçásts, öñlý îf ýöü türñ Wéáthér öñ. Wéáthér dátá bý Öpéñ-Météö.çöm.]</string>
     <string name="credit_inter_name">[Îñtér]</string>
     <string name="credit_inter_author">[Rásmüs Áñdérssöñ áñd Thé Îñtér Pröjéçt Áüthörs]</string>
-    <string name="credit_inter_use">[Thé týpéfáçé öf thé láüñçhér (Régülár áñd Médîüm, sübsét tö Látîñ). Üséd üñçháñgéd, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>
+    <string name="credit_inter_use">[Thé týpéfáçé öf thé láüñçhér (Régülár, Médîüm áñd SémîBöld, sübsét tö Látîñ). Üséd üñçháñgéd, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>
+    <string name="credit_noto_sinhala_name">[Ñötö Sáñs Sîñhálá]</string>
+    <string name="credit_noto_sinhala_author">[Thé Ñötö Pröjéçt Áüthörs]</string>
+    <string name="credit_noto_sinhala_use">[Thé týpéfáçé för Sîñhálá (Régülár, Médîüm áñd SémîBöld, sübsét tö Sîñhálá áñd Látîñ). Mödîfîéd öñlý bý sübséttîñg áñd îñstáñçîñg, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>
+    <string name="credit_noto_tamil_name">[Ñötö Sáñs Támîl]</string>
+    <string name="credit_noto_tamil_author">[Thé Ñötö Pröjéçt Áüthörs]</string>
+    <string name="credit_noto_tamil_use">[Thé týpéfáçé för Támîl (Régülár, Médîüm áñd SémîBöld, sübsét tö Támîl áñd Látîñ). Mödîfîéd öñlý bý sübséttîñg áñd îñstáñçîñg, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>
     <string name="credit_geonames_name">[GéöÑámés]</string>
     <string name="credit_geonames_author">[GéöÑámés çöñtrîbütörs]</string>
     <string name="credit_geonames_use">[Thé lîst öf áböüt 23,000 çîtîés îñ Séttîñgs, Çîtý, ás páçkágéd bý thé çömmüñîtý áll-thé-çîtîés pröjéçt (MÎT). Ñöthîñg îs löökéd üp: thé lîst îs îñ thé ápp.]</string>

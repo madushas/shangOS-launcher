@@ -27,10 +27,24 @@ BASE = os.path.join(ROOT, "res", "values", "strings.xml")
 # Words that are the same in every language (brand and product names), so an identical translation
 # is expected. Matched case-sensitively against the whole string or as a word inside it.
 BRANDS = [
-    "shangOS", "Pexels", "Open-Meteo", "GitHub", "GeoNames", "IANA", "Inter", "Roboto", "Android TV",
-    "Google TV", "Google", "Android", "HDMI", "Wi-Fi", "Ethernet", "Plex", "Spotify", "YouTube",
-    "Jellyfin", "Netflix", "Disney+", "Prime Video", "CEC", "HDR", "OLED", "SHA-256", "PBKDF2",
+    "shangOS", "Pexels", "Open-Meteo", "GitHub", "GeoNames", "IANA", "Inter", "Noto Sans Sinhala",
+    "Noto Sans Tamil", "Roboto", "Android TV", "Google TV", "Google", "Android", "HDMI", "Wi-Fi",
+    "Ethernet", "Plex", "Spotify", "YouTube", "Jellyfin", "Netflix", "Disney+", "Prime Video", "CEC",
+    "HDR", "OLED", "SHA-256", "PBKDF2", "OFL-1.1",
 ]
+
+# Folder names that look like a translation but never match at runtime. Android canonicalizes
+# Indonesian to the legacy code "in" before resource lookup, so values-id / values-b+id compile
+# but are never selected (values-in is the working folder; see docs/dev/TRANSLATIONS.md).
+FOLDER_HINTS = {
+    "values-id": "Indonesian must be values-in (Android canonicalizes id to the legacy code in)",
+    "values-b+id": "Indonesian must be values-in (Android canonicalizes id to the legacy code in)",
+}
+
+
+def folder_problem(folder):
+    """A hint for a locale folder that will not resolve at runtime, or None."""
+    return FOLDER_HINTS.get(folder)
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?[sdfx]|%%")
 
 
@@ -111,6 +125,9 @@ def main(argv):
     locales = sorted(glob.glob(os.path.join(ROOT, "res", "values-*", "strings.xml")))
     for path in locales:
         rel = os.path.relpath(path, ROOT)
+        hint = folder_problem(os.path.basename(os.path.dirname(path)))
+        if hint:
+            found.append(f"{rel}: {hint}")
         for line in check(base, load(path), rel):
             if only_untranslated and "is still English" not in line and "is missing" not in line:
                 continue

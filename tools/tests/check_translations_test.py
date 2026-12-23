@@ -36,6 +36,21 @@ class CheckTranslationsTest(unittest.TestCase):
     def test_a_brand_name_may_stay_identical(self):
         other = catalog('<string name="brand">shangOS</string>')
         self.assertEqual(tr.check({"brand": EN["brand"]}, other, "fr"), [])
+        noto = catalog('<string name="font">Noto Sans Sinhala</string>')
+        self.assertEqual(
+            tr.check(
+                {"font": ET.fromstring('<string name="font">Noto Sans Sinhala</string>')},
+                noto,
+                "si",
+            ),
+            [],
+        )
+
+    def test_indonesian_folder_must_use_the_legacy_code(self):
+        self.assertTrue(tr.folder_problem("values-id"))
+        self.assertTrue(tr.folder_problem("values-b+id"))
+        self.assertIsNone(tr.folder_problem("values-in"))
+        self.assertIsNone(tr.folder_problem("values-pt-rBR"))
 
     def test_a_missing_key_is_reported(self):
         self.assertTrue(any("hello is missing" in line for line in tr.check(EN, catalog(""), "de")))

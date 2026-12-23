@@ -63,6 +63,20 @@ final class Credits {
                 R.string.credit_inter_use,
                 R.raw.license_ofl),
         new Credit(
+                R.string.credit_noto_sinhala_name,
+                R.string.credit_noto_sinhala_author,
+                "OFL-1.1",
+                "https://github.com/notofonts/sinhala",
+                R.string.credit_noto_sinhala_use,
+                R.raw.license_ofl),
+        new Credit(
+                R.string.credit_noto_tamil_name,
+                R.string.credit_noto_tamil_author,
+                "OFL-1.1",
+                "https://github.com/notofonts/tamil",
+                R.string.credit_noto_tamil_use,
+                R.raw.license_ofl),
+        new Credit(
                 R.string.credit_geonames_name,
                 R.string.credit_geonames_author,
                 "CC-BY-4.0",

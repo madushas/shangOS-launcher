@@ -45,6 +45,13 @@
     <!-- Language picker. -->
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
+    <string name="language_sinhala">Sinhala</string>
+    <string name="language_tamil">Tamil</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_german">German</string>
+    <string name="language_french">French</string>
+    <string name="language_portuguese_br">Portuguese (Brazil)</string>
+    <string name="language_indonesian">Indonesian</string>
     <string name="language_pseudo">Pseudo (test)</string>
     <string name="language_pseudo_rtl">Pseudo RTL (test)</string>
 
@@ -186,7 +193,7 @@
     <string name="settings_site_about_text">Version, credits and licences.</string>
     <!-- 0.9 website Settings rows: Personal Home, Keep and Shine, Quiet Control and Open and Accountable. -->
     <string name="settings_site_look_text">Original keeps your wallpaper; OLED / Midnight draws pure black without a photo, dims glass and cards and turns the screen saver black, for OLED TVs and dark rooms (from 0.9).</string>
-    <string name="settings_site_language_text">The language for shangOS and dates: System default (follows this TV) or English. Debug builds add Pseudo (test) to check layouts; broad language packs are planned for 1.0 (from 0.9).</string>
+    <string name="settings_site_language_text">The language for shangOS and dates: System default (follows this TV), English, Sinhala, Tamil, Spanish, German, French, Portuguese (Brazil) or Indonesian. Translations are drafted and checked by automation; native-speaker review is recorded in docs/dev/TRANSLATIONS.md. Debug builds add Pseudo (test) and Pseudo RTL (test) to check layouts (from 0.9).</string>
     <string name="settings_site_now_playing_chip_text">Show the track or video playing on this TV in the top bar, with play, pause and previous or next controls when the app offers them. Needs notification access and hides for Kids when the playing app is not allowed (from 0.9).</string>
     <string name="settings_site_tile_shape_text">The corner shape of app tiles: Soft, Standard (the default) or Squircle. Applies to Home, the Apps grid, folders, search and Up Next cards; Standard keeps the original shape (from 0.9).</string>
     <string name="settings_site_icon_pack_text">Choose an installed icon pack to restyle app icons on Home, the Apps grid, folders and search. Custom tile pictures still win over a pack, and a pack that is uninstalled falls back to the built-in icons. shangOS only reads the pack\'s own resources: no storage permission, no network (from 1.0).</string>
@@ -227,7 +234,7 @@
     <string name="settings_about_preview_title">About %1$s</string>
     <string name="settings_about_about">Version %1$s · based on Luma TV (MIT)</string>
     <string name="settings_update_check_about">The third optional network feature. Off until you choose Check now. Then shangOS asks api.github.com for the latest release tag and compares only that version with this build. It never downloads an update and never opens a browser. GitHub is asked only when you choose Check now.</string>
-    <string name="settings_language_about">The language for shangOS and dates. System default follows this TV.</string>
+    <string name="settings_language_about">The language for shangOS and dates. System default follows this TV. Translations are drafted and checked; native-speaker review is recommended.</string>
 
     <!-- First-run setup guide and choices. -->
     <string name="setup_progress">Step %1$d of %2$d</string>
@@ -760,7 +767,13 @@
     <string name="credit_open_meteo_use">Weather forecasts, only if you turn Weather on. Weather data by Open-Meteo.com.</string>
     <string name="credit_inter_name">Inter</string>
     <string name="credit_inter_author">Rasmus Andersson and The Inter Project Authors</string>
-    <string name="credit_inter_use">The typeface of the launcher (Regular and Medium, subset to Latin). Used unchanged, under the SIL Open Font License.</string>
+    <string name="credit_inter_use">The typeface of the launcher (Regular, Medium and SemiBold, subset to Latin). Used unchanged, under the SIL Open Font License.</string>
+    <string name="credit_noto_sinhala_name">Noto Sans Sinhala</string>
+    <string name="credit_noto_sinhala_author">The Noto Project Authors</string>
+    <string name="credit_noto_sinhala_use">The typeface for Sinhala (Regular, Medium and SemiBold, subset to Sinhala and Latin). Modified only by subsetting and instancing, under the SIL Open Font License.</string>
+    <string name="credit_noto_tamil_name">Noto Sans Tamil</string>
+    <string name="credit_noto_tamil_author">The Noto Project Authors</string>
+    <string name="credit_noto_tamil_use">The typeface for Tamil (Regular, Medium and SemiBold, subset to Tamil and Latin). Modified only by subsetting and instancing, under the SIL Open Font License.</string>
     <string name="credit_geonames_name">GeoNames</string>
     <string name="credit_geonames_author">GeoNames contributors</string>
     <string name="credit_geonames_use">The list of about 23,000 cities in Settings, City, as packaged by the community all-the-cities project (MIT). Nothing is looked up: the list is in the app.</string>
