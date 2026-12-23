@@ -640,6 +640,7 @@ def page_licenses():
         ["Open-Meteo", "Open-Meteo.com", "CC BY 4.0", "Weather forecasts, only if you turn Weather on."],
         ["IANA time zone database", "IANA", "Public domain", "Linking a time zone to a city for weather and sunrise when no city is chosen."],
         ["Inter", "The Inter Project Authors", "OFL-1.1", "The typeface of the launcher, bundled (Regular, Medium and SemiBold, subset to Latin). From 0.6.4; SemiBold from 0.8.4."],
+        ["Atkinson Hyperlegible Next", "The Atkinson Hyperlegible Next Project Authors", "OFL-1.1", "The high-legibility alternative typeface, bundled (Regular and Medium)."],
         ["Noto Sans Sinhala", "The Noto Project Authors", "OFL-1.1", "The typeface for Sinhala, bundled (Regular, Medium and SemiBold, subset to Sinhala and Latin)."],
         ["Noto Sans Tamil", "The Noto Project Authors", "OFL-1.1", "The typeface for Tamil, bundled (Regular, Medium and SemiBold, subset to Tamil and Latin)."],
         ["GeoNames", "GeoNames contributors, via the all-the-cities package (MIT)", "CC BY 4.0", "The built-in list of about 23,000 cities for Settings, City. Nothing is looked up online."],

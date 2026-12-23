@@ -30,6 +30,10 @@ unknown tags fall back to System). The folder names are the Android qualifiers f
   Yiddish `ji`), while aapt2 keeps whatever the folder says. `values-in` was verified to compile to
   the `in` configuration with aapt2 35.0.0; a `values-b+id` folder compiles to `id` and is not
   selected on Android 12 to 14 (this app targets 34). This is the same trap as Hebrew.
+- **Revisit Indonesian if `targetSdk` moves to 35 or higher.** Android 15 changed language code
+  handling, so a build targeting 35+ may resolve the modern `id` code instead. Check the folder on
+  the new target (keep `values-in`, or switch to `values-b+id` or convert the folder) and update
+  this file and `tools/check-translations.py` together.
 
 ## Source of truth
 
@@ -86,7 +90,9 @@ A native speaker signs each language here after reading the whole UI, and the st
 | Indonesian | Pending (F1b) | Pending | Pending | |
 
 Update a row only with real evidence: the date the checks ran and the name or handle of the person
-who reviewed the language.
+who reviewed the language. Native review is currently pending for every language, and the shipped
+UI says so; the README and website language wording is checked again when the translation
+catalogs land (F1b).
 
 ## TV checklist for a language
 
@@ -109,9 +115,18 @@ who reviewed the language.
 
 Sinhala and Tamil need a font with their script: Inter has only Latin. The app bundles subsets of
 Noto Sans Sinhala and Noto Sans Tamil (OFL-1.1), as static Regular, Medium and SemiBold instances
-made from the variable font with fontTools (`varLib.instancer` at `wght` 400/500/600 and `wdth`
-100, then `pyftsubset` keeping the script block, ASCII, Latin-1, Latin Extended-A, general
-punctuation, the euro sign and the few arrows/symbols the UI uses). `Ui.face` chooses them when the
-active UI locale's language is `si` or `ta`, and Inter otherwise; both Noto fonts include Latin so
-brand names still render. The copyright notices are in `res/raw/license_ofl.txt`, and the credits
-are in `NOTICE.md`, `Credits.java` and the website.
+made from the variable fonts by `artwork/noto_script_fonts.py` (`varLib.instancer` at `wght`
+400/500/600 and `wdth` 100, then `pyftsubset` keeping every OpenType layout feature and script, the
+script block, ASCII, Latin-1, Latin Extended-A, general punctuation, the euro sign, the rupee sign
+where the source has it, and the dotted circle). Source URLs, versions, SHA-256 checksums and the
+cache location are in that script's docstring; `--check` regenerates in memory and fails on drift,
+and `--shape-check` (needs the optional `uharfbuzz`) compares HarfBuzz clusters, advances and
+offsets for every character, dotted-circle + character and character pair of each script against
+the source. The last check: 8,463 Sinhala texts and 5,328 Tamil texts per weight, 0 differences.
+Committed sizes: Sinhala 220,000 / 220,060 / 219,984 bytes and Tamil 61,920 / 62,036 / 62,024 bytes
+(Regular / Medium / SemiBold). Arrows, check marks and the rupee sign in Sinhala are not in the
+source fonts' cmap, so subsetting cannot add them and those characters fall back to the system
+fonts at render time. `Ui.face` chooses the script font when the active UI locale's language is
+`si` or `ta`, and Inter otherwise; both Noto fonts include Latin so brand names still render. The
+copyright notices are in `res/raw/license_ofl.txt`, and the credits are in `NOTICE.md`,
+`Credits.java` and the website.
