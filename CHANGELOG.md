@@ -7,6 +7,10 @@ Work toward the 1.0 release; this is not a released version yet.
   left-to-right in a right-to-left layout. Launching a link now checks the intent's own package
   and its component's package as well as the caller's hint, so an allowed hint cannot open a
   locked app.
+- **Settings, rebuilt around what you are changing.** The sections are pills across the top and
+  the rows fill the page without a box around them. The right column previews the focused row live
+  (its wallpaper picture, title and sentence) and falls back to the section's own summary. The list
+  and the preview split by weight, so the layout holds at every screen size and text size.
 - **Calm wallpapers and a cleaner programme backdrop.** Home offers five calm shangOS-made
   wallpapers (Hush, Slate, Dusk, Moss, Drift) beside the eleven photographs and your photo, and a
   new install starts on Hush. Programme artwork in the Content first hero (and the Widgets first
