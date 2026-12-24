@@ -186,6 +186,7 @@ final class WidgetBoard extends FrameLayout {
     final ArrayList<FrameLayout> pageViews = new ArrayList<>();
     final ArrayList<ArrayList<Widget>> widgets = new ArrayList<>();
     final LinearLayout dots;
+    final View dock;
     int index;
     boolean active;
 
@@ -216,19 +217,27 @@ final class WidgetBoard extends FrameLayout {
             pageViews.add(page);
             widgets.add(list);
         }
+        // The page dock: a quiet glass pill under the cards, one dot per page, the current
+        // page a wide pill. It mirrors with the layout so page one is on the right in RTL.
+        FrameLayout dockView = new FrameLayout(context);
+        dockView.setBackground(host.ui().glass(dockView, host.light(), 10));
+        LayoutParams dp = new LayoutParams(px(200), px(20));
+        dp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        dp.topMargin = px(DOTS_Y - 10);
+        addView(dockView, dp);
+        dock = dockView;
         dots = new LinearLayout(context);
         dots.setGravity(Gravity.CENTER);
-        LayoutParams dp = new LayoutParams(px(200), px(8));
-        dp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        dp.topMargin = px(DOTS_Y);
-        addView(dots, dp);
+        dots.setLayoutDirection(
+                host.ui().rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        dockView.addView(dots, new FrameLayout.LayoutParams(-1, -1));
         for (int p = 0; p < layout.size(); p++) {
             View dot = new View(context);
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(6), px(6));
             l.leftMargin = l.rightMargin = px(3);
             dots.addView(dot, l);
         }
-        dots.setVisibility(layout.size() > 1 ? VISIBLE : GONE);
+        dockView.setVisibility(layout.size() > 1 ? VISIBLE : GONE);
         paintDots(false);
     }
 
@@ -295,6 +304,7 @@ final class WidgetBoard extends FrameLayout {
     private void paintDots(boolean animate) {
         int on = host.light() ? Theme.DOT_ON_LIGHT : Theme.DOT_ON,
                 off = host.light() ? Theme.DOT_OFF_LIGHT : Theme.DOT_OFF;
+        float[] widths = PageDock.widths(dots.getChildCount(), index);
         for (int i = 0; i < dots.getChildCount(); i++) {
             View dot = dots.getChildAt(i);
             GradientDrawable d = new GradientDrawable();
@@ -302,7 +312,7 @@ final class WidgetBoard extends FrameLayout {
             d.setColor(i == index ? on : off);
             dot.setBackground(d);
             LinearLayout.LayoutParams l = (LinearLayout.LayoutParams) dot.getLayoutParams();
-            int target = px(i == index ? 16 : 6);
+            int target = px(widths[i]);
             if (l.width == target) continue;
             if (animate && host.motion()) {
                 final int from = l.width;

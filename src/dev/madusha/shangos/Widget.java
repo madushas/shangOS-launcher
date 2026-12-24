@@ -14,19 +14,27 @@ import android.widget.*;
  */
 abstract class Widget extends FrameLayout {
     final WidgetBoard.Host host;
-    final float w;
+    final float w, h;
     final Ui ui;
     boolean active;
     /** The card at rest and highlighted: built once, so focus never allocates. */
     private final Drawable rest;
 
+    /** The card's own title lines, repainted when the card as a whole takes focus. */
+    private final java.util.ArrayList<TextView> focusTexts = new java.util.ArrayList<>();
+
     private Drawable highlight;
 
     Widget(Context context, WidgetBoard.Host host, float width) {
+        this(context, host, width, WidgetBoard.ROW_H);
+    }
+
+    Widget(Context context, WidgetBoard.Host host, float width, float height) {
         super(context);
         this.host = host;
         ui = host.ui(); // shared: a Ui built from the unit would take it for the design width
         w = width;
+        h = height;
         setClipChildren(false);
         setClipToPadding(false);
         rest = ui.glass(this, light(), Metrics.CARD);
@@ -54,6 +62,7 @@ abstract class Widget extends FrameLayout {
     /** A card's title, the same size and weight on every widget. */
     final TextView header(String value, float x, float y, float width) {
         TextView t = text(value, Metrics.CAPTION, textInk(0xCC), "sans-serif-medium");
+        focusTexts.add(t);
         addView(t, pos(width, 16, x, y));
         return t;
     }
@@ -66,10 +75,13 @@ abstract class Widget extends FrameLayout {
     final void cardFocus(int index, Runnable hero, Runnable click) {
         ui.focus(this);
         setPivotX(px(w / 2));
-        setPivotY(px(WidgetBoard.ROW_H / 2));
+        setPivotY(px(h / 2));
         setOnFocusChangeListener(
                 (v, f) -> {
                     setBackground(f ? highlight() : rest);
+                    // The card's own title lines follow the card's focus state.
+                    for (TextView t : focusTexts)
+                        t.setTextColor(f ? focusInk() : textInk(0xCC));
                     animate().cancel();
                     float s = f ? 1.04f : 1;
                     // A modest shadow: the card is large, and its shadow is drawn every frame.

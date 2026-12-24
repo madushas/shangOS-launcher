@@ -57,7 +57,7 @@ Three settings under Appearance (High contrast, Text size) plus the debug RTL ch
 | `Theme.ON`, `OFF`, `OFF_ON_FOCUS`, `KNOB`, `BLUE` | `#34C759`, white 20%, ink 18%, white, `#0A84FF` | switches, and an input widget's toggle |
 | `Theme.white(a)` / `black(a)` | white / black at alpha `a` | text and washes on always-dark panels; no raw hex in screens (`tools/lint.sh`) |
 | `Theme.SCRIM`, `SCRIM_DEEP`, `FULL_PANEL`, `SHADE`, `SHADE_LIGHT`, `MOVIE_VEIL` | black 65% / 70% / `#0B0B0D` 95% / black 50% / `#F2F2F5` 45% / black 65% | menus, dialogs, Privacy/Licences, the Settings shade; Movie night's static veil over the launcher |
-| `Theme.DOT_ON` / `DOT_OFF` (and `_LIGHT`) | white 90% / 28% (ink 85% / 25%) | the widget board's page dots |
+| `Theme.DOT_ON` / `DOT_OFF` (and `_LIGHT`) | white 90% / 28% (ink 85% / 25%) | the widget board's page dock |
 | `Theme.widgetFill(light)` / `widgetLine(light)` | white 95% / 22% (and ink 20% line) | widget card fill and hairline |
 | `Theme.CHIP`, `WARNING`, `SUN`, `MOON` | `#2C2C2E`, `#FFB84D`, `#FFC857`, `#F2EEDD` | icon stack back, offline warning, widget art |
 | `Theme.BLACK` | `#000000` | pure black wallpaper and screen saver in the OLED / Midnight look |

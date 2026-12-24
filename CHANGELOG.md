@@ -7,6 +7,7 @@ Work toward the 1.0 release; this is not a released version yet.
   left-to-right in a right-to-left layout. Launching a link now checks the intent's own package
   and its component's package as well as the caller's hint, so an allowed hint cannot open a
   locked app.
+- **A page dock and a clearer card focus.** The widget board's page dots sit in a quiet glass dock, and their widths come from pure `PageDock` (tested), which also mirrors the row in right-to-left layouts. A widget card's title lines now follow the card's own focus state, and a card's pivot follows its real height so a shorter or taller card lifts from its centre.
 - **A widget grid that packs itself.** `BoardPacker` (pure, tested) places Home widgets on
   4 x 2 pages of 204 x 156 cells with 16-unit gaps, in small, wide and large sizes, filling holes
   left by a large card and always starting at the first column instead of centring a group.
