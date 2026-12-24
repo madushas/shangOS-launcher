@@ -8,7 +8,7 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
 
 ## Off-device gates (this branch)
 
-- [x] `./test/run.sh` (667 tests)
+- [x] `./test/run.sh` (671 tests)
 - [x] `tools/lint.sh` (budgets, raw colours, XML/strings, TUI, StringTable, pseudo locale, strict UI
       strings, `verify-claims.sh`, `check-translations.py`)
 - [x] `./build.sh debug`, `./build.sh release`, `./build.sh offline` (zero source warnings)
@@ -90,6 +90,18 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
       rests on the right and the top-bar D-pad order follows the mirrored capsule.
 - [ ] Switch back to English: the layout returns exactly to the 16:9 pixel layout.
 - [ ] A release build lists the shipped languages but no Pseudo or Pseudo RTL check and no Arabic.
+
+## Returning to Home and the all apps panel
+
+- [ ] Open an app from Home, then press Home: the same Home comes back (same widget page, same
+      focus on the app's tile) and nothing flashes or reloads.
+- [ ] Press Home while already on Home: it goes back to the first app and the first widget page.
+- [ ] With All apps below Home, press Down on the last row: the panel slides up with the grid and the
+      Search pill; Back (or Up from the Search pill) closes it and Home is interactive again.
+- [ ] Open the panel, press Home from another app while it is up: the panel is still up and its grid
+      still has focus.
+- [ ] Repeat Home -> app -> Home ten times: `dumpsys meminfo dev.madusha.shangos` after the last
+      return is close to the idle figure (it was about 20 MB more before 1.0).
 
 ## Results on the TV
 

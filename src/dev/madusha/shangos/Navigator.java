@@ -198,10 +198,19 @@ final class Navigator implements Chrome.Host, QuickPanel.Host {
 
     /** Home pressed. On Home itself (the launcher was in front): back to the first app and widget. */
     void homePressed(boolean wasInFront) {
-        // Coming back from an app keeps the app it was opened from.
-        if (wasInFront) {
-            pages.selectDefault();
+        // Coming back from an app: Home was never torn down, so reuse it (every tile, widget and
+        // listener stays) instead of inflating the page again. Only focus and the hero catch up.
+        if (ReturnPolicy.reuse(wasInFront, page, content.getChildCount() > 0)) {
+            root.post(
+                    () -> {
+                        hero.hold(false);
+                        pages.focusFirst();
+                        pages.refreshHero();
+                    });
+            return;
         }
+        // Home pressed on Home: back to the first app and widget page.
+        if (wasInFront) pages.selectDefault();
         showPage("home", true);
     }
 

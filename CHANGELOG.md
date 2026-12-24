@@ -21,6 +21,15 @@ Work toward the 1.0 release; this is not a released version yet.
   fingerprint (`KNOWN_CERT_SHA256`) and refuse and delete a file signed by another key.
   `SHANGOS_CERT_SHA256` overrides the expected value and `SHANGOS_ALLOW_ANY_CERT=1` skips the check
   for a development build you trust.
+- **Coming back to Home is a focus change, not a rebuild.** Pressing Home from another app used to tear
+  Home down and inflate it again (hero, widget board, both grids), which cost about a third of a
+  second and left the memory of every discarded hierarchy behind. `ReturnPolicy` (pure, tested) now
+  decides when the built page can simply be reused: only a return to a Home that was never torn down,
+  never Home pressed on Home (that still parks the widgets and returns to the first app). The all
+  apps panel's grid is also built the first time the panel is opened instead of with every Home, so a
+  return that never opens it does not pay for dozens of tiles. Measured on the benchmark TV
+  (`tools/bench.sh`, QUICK=1): return to Home 99 ms (was 342), memory after ten returns 59.4 MB (was
+  93.2), idle memory 52.4 MB (was 72.0).
 - **Tooling you can check.** `tools/audit.sh`, `tools/baseline.sh` and `docs/MEASURING.md` are now
   tracked (the docs and `build.sh` already pointed at them), the scripts no longer use GNU-only shell
   features (CI parses them with macOS's bash 3.2; it does not build there), and `tools/format.sh

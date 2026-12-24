@@ -61,6 +61,8 @@ final class AllApps {
     private View gridView;
     /** Home's row of apps, and the grid of all apps on the panel. */
     private AppGrid row, grid;
+    /** The key the panel's grid focuses when it is first built. */
+    private String selectedKey = "";
     private ObjectAnimator bob;
     private int level;
 
@@ -123,9 +125,10 @@ final class AllApps {
         return home;
     }
 
-    /** Home is built: adds the header and the grid, with the app focused last as its choice. */
+    /** Home is built: adds the header, with the app focused last as the grid's choice. */
     void finish(AppGrid homeRow, String selected) {
         row = homeRow;
+        selectedKey = selected;
         java.util.List<App> all = AppOrder.visible(repo, prefs, true);
         label =
                 ui.text(
@@ -175,10 +178,9 @@ final class AllApps {
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (grid != null) {
-                            feedback.moved(0, 1);
-                            grid.focusSelected();
-                        }
+                        ensureGrid();
+                        feedback.moved(0, 1);
+                        grid.focusSelected();
                         return true;
                     }
                     return key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
@@ -190,20 +192,6 @@ final class AllApps {
                         headH,
                         960 - Metrics.INSET - SearchPanel.ENTRY_W,
                         headY));
-        grid =
-                new AppGrid(
-                        activity,
-                        ui,
-                        prefs,
-                        repo,
-                        feedback,
-                        host,
-                        new Selection(selected),
-                        GridSpec.panel(GRID_Y, GRID_H),
-                        new AppsGridSource(prefs, repo, ui, true),
-                        panelPage);
-        grid.build(panel);
-        gridView = panel.getChildAt(panel.getChildCount() - 1); // the grid's window
         apply(level, false);
         capsule.setAlpha(level == 1 ? 1 : REST);
         if (level == 0 && feedback.motion()) { // the handle settles in after Home
@@ -216,6 +204,31 @@ final class AllApps {
                     .setDuration(360)
                     .setInterpolator(Motion.EASE);
         }
+    }
+
+    /**
+     * The panel's grid, built the first time the panel is opened rather than with Home: most Home
+     * builds (every return from an app, every refresh) never show it, and it is dozens of tiles.
+     */
+    private void ensureGrid() {
+        if (grid != null) return;
+        grid =
+                new AppGrid(
+                        activity,
+                        ui,
+                        prefs,
+                        repo,
+                        feedback,
+                        host,
+                        new Selection(selectedKey),
+                        GridSpec.panel(GRID_Y, GRID_H),
+                        new AppsGridSource(prefs, repo, ui, true),
+                        panelPage);
+        grid.build(panel);
+        gridView = panel.getChildAt(panel.getChildCount() - 1); // the grid's window
+        // finish() may have run with the panel already up (a rebuild kept it): match apply().
+        gridView.setAlpha(level == 1 ? 1 : 0);
+        gridView.setTranslationY(level == 1 ? 0 : ui.px(GRID_TRAIL));
     }
 
     /** Focus is on Home's row (the way down is open): the handle brightens and grows a little. */
@@ -243,12 +256,14 @@ final class AllApps {
 
     /** Focus goes to the grid (after a rebuild that kept the stage up). */
     void focus() {
+        if (level == 1) ensureGrid();
         if (grid != null) grid.focusSelected();
     }
 
     /** Down on Home's last row: the stage goes up and the grid's tile in {@code column} is focused. */
     boolean down(int column) {
-        if (level == 1 || grid == null) return false;
+        if (level == 1 || row == null) return false;
+        ensureGrid();
         apply(1, true);
         if (!grid.focusIndex(column)) {
             apply(0, false);
@@ -260,8 +275,8 @@ final class AllApps {
 
     /** Up on the grid's first row: the stage comes down, Home's tiles are made again. */
     void up() {
-        if (level == 0 || grid == null) return;
-        int column = Math.max(0, grid.focusedIndex()) % Metrics.columns;
+        if (level == 0) return;
+        int column = grid == null ? 0 : Math.max(0, grid.focusedIndex()) % Metrics.columns;
         feedback.moved(0, -1);
         apply(0, true);
         row.refresh();
@@ -296,6 +311,7 @@ final class AllApps {
         stopBob();
         if (grid != null) grid.clear();
         grid = null;
+        gridView = null;
     }
 
     /** The panel's grid has no greeting and no handle to brighten: only Up leaves it. */
