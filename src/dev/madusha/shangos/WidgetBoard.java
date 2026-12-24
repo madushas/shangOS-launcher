@@ -189,12 +189,23 @@ final class WidgetBoard extends FrameLayout {
         ArrayList<ArrayList<BoardPacker.Slot>> pages = new ArrayList<>();
         boolean network = Net.enabled(prefs);
         boolean kid = !KidPolicy.isAdult(prefs.currentProfile());
+        // Read per-widget sizes from prefs (format: "upnext:L,weather:S,...").
+        HashMap<String, BoardPacker.Size> chosen = new HashMap<>();
+        for (String part : prefs.widgetSizes().split(",")) {
+            String[] kv = part.split(":");
+            if (kv.length == 2) {
+                try { chosen.put(kv[0], BoardPacker.Size.valueOf(kv[1])); }
+                catch (IllegalArgumentException ignored) {}
+            }
+        }
         ArrayList<BoardPacker.Item> items = new ArrayList<>();
         for (String id : order(prefs)) {
             if (!on(prefs, id)) continue;
             if (kid && (id.equals("control") || id.equals("inputs"))) continue;
             if (!WidgetCatalog.available(id, inputs, network)) continue;
-            items.add(new BoardPacker.Item(id, WidgetCatalog.size(id)));
+            BoardPacker.Size sz = chosen.get(id);
+            if (sz == null) sz = WidgetCatalog.size(id);
+            items.add(new BoardPacker.Item(id, sz));
         }
         return BoardPacker.pages(items);
     }

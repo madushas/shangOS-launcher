@@ -383,13 +383,10 @@ final class Prefs {
     }
 
     // ---- Home widgets ----
-    String widgetOrder() {
-        return sp.getString(pkey("widget_order"), "");
-    }
-
-    String widgetOff() {
-        return sp.getString(pkey("widget_off"), "");
-    }
+    String widgetOrder() { return sp.getString(pkey("widget_order"), ""); }
+    String widgetOff() { return sp.getString(pkey("widget_off"), ""); }
+    String widgetSizes() { return sp.getString(pkey("widget_sizes"), ""); }
+    void setWidgetSizes(String sizes) { sp.edit().putString(pkey("widget_sizes"), sizes).apply(); }
 
     /**
      * {@code order} null leaves the saved order alone (the promo demo must not overwrite the

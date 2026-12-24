@@ -63,6 +63,7 @@ final class ProfileKeys {
         personal("app_names", Type.STRING);
         personal("widget_order", Type.STRING);
         personal("widget_off", Type.STRING);
+        personal("widget_sizes", Type.STRING);
         personal("posters", Type.INTEGER);
         personal("now_playing_chip", Type.BOOLEAN);
         personal("apps_below", Type.BOOLEAN);

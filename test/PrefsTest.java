@@ -484,7 +484,7 @@ public class PrefsTest {
         assertEquals("Alex", seeded.greeting);
         assertEquals("a,b", seeded.order);
         for (String key : ProfileKeys.PERSONAL_KEYS) {
-            if (key.equals("kid_limits")) continue; // 1.0 additive key: no legacy base value
+            if (key.equals("kid_limits") || key.equals("widget_sizes")) continue; // 1.0 additive keys: no legacy base value
             assertTrue(key, f.contains("p.me." + key));
             assertFalse("base key removed: " + key, f.contains(key));
         }

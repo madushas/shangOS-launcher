@@ -174,6 +174,7 @@ final class BackupFormat {
         ALLOWED.put("wallpaper", Kind.INTEGER);
         ALLOWED.put("weather", Kind.BOOLEAN);
         ALLOWED.put("widget_off", Kind.STRING);
+        ALLOWED.put("widget_sizes", Kind.STRING);
         ALLOWED.put("widget_order", Kind.STRING);
     }
 

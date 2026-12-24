@@ -186,7 +186,8 @@ public class BackupFormatTest {
                                 "wallpaper",
                                 "weather",
                                 "widget_off",
-                                "widget_order"));
+                                "widget_order",
+                                "widget_sizes"));
         assertEquals(expected, BackupFormat.allowedKeys());
         assertTrue(BackupFormat.allowedKey("p.me.order"));
         assertEquals(BackupFormat.Kind.BOOLEAN, BackupFormat.kindOf("p.me.glass"));
