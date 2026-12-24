@@ -161,6 +161,7 @@
     <string name="settings_row_kids_limits_title">Kids limits</string>
     <string name="settings_row_setup_title">Setup guide</string>
     <string name="settings_row_screensaver_title">Screen saver</string>
+    <string name="settings_row_screensaver_details_title">Show details</string>
     <string name="settings_row_backup_title">Backup &amp; restore</string>
     <string name="settings_row_device_title">Device settings</string>
     <string name="settings_row_about_title">About shangOS</string>
@@ -230,6 +231,8 @@
     <string name="settings_privacy_about">What %1$s can reach, which permissions it has, and the switch that turns the network off.</string>
     <string name="settings_setup_about">Privacy choices, optional permissions and the home screen, one step at a time.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: your wallpaper, dimmed and drifting slowly, with a large clock that changes corner every few minutes. No network, nothing to allow.</string>
+    <string name="settings_screen_saver_details_about">Show the date under the clock on the screen saver. Off, it is just the time. The clock still drifts a little every minute and swaps sides every half hour so nothing burns in.</string>
+    <string name="settings_site_screensaver_details_text">Show details: date and details under the screen saver clock (off by default).</string>
     <string name="settings_backup_about">Save your settings, photo and tile pictures to a local file, or restore them. No account or network.</string>
     <string name="settings_device_about">Network, picture, sound and accounts.</string>
     <string name="settings_about_preview_title">About %1$s</string>

@@ -156,6 +156,7 @@
     <string name="settings_row_kids_limits_title">Límites infantiles</string>
     <string name="settings_row_setup_title">Guía de configuración</string>
     <string name="settings_row_screensaver_title">Protector de pantalla</string>
+    <string name="settings_row_screensaver_details_title">Mostrar detalles</string>
     <string name="settings_row_backup_title">Copia de seguridad y restauración</string>
     <string name="settings_row_device_title">Ajustes del dispositivo</string>
     <string name="settings_row_about_title">Acerca de shangOS</string>
@@ -198,6 +199,7 @@
     <string name="settings_site_locked_apps_text">Elige apps que pidan el PIN del perfil actual antes de abrirse; si no hay ningún PIN establecido, shangOS indica dónde configurarlo primero. Los bloqueos solo se aplican a perfiles de adulto; los niños están limitados a sus apps permitidas. Es una comodidad a nivel de lanzador, no una barrera de seguridad del sistema: Android, otros lanzadores, los ajustes de la TV o ADB pueden saltársela (desde 0.9).</string>
     <string name="settings_site_kids_limits_text">Límites diarios de tiempo, hora de dormir y días laborables para cada niño. Cuando se agota el tiempo, el lanzador muestra una pantalla de bloqueo y un padre puede desbloquearla unos minutos más con un PIN de adulto. Requiere el acceso opcional a datos de uso para contar el tiempo de pantalla; funciona a nivel de lanzador, por lo que no puede cerrar una app que ya esté abierta.</string>
     <string name="settings_site_backup_text">Guarda tus ajustes, perfiles, foto y las imágenes personalizadas de mosaico del perfil activo en un único archivo ZIP local mediante el selector del sistema, o restáuralos desde una copia de seguridad. Sin permiso de almacenamiento y sin red. Se excluyen PIN, apps recientes, cachés de tiempo, registros de fallos, permisos concedidos, información de Novedades y el registro de actividad de red; el archivo no está cifrado, así que mantenlo en privado. Restaurar pide confirmación primero y reemplaza ajustes e imágenes de forma atómica; el formato v1 queda congelado para 1.0 (desde 0.9).</string>
+    <string name="settings_site_screensaver_details_text">Mostrar detalles: fecha y detalles bajo el reloj del protector de pantalla (desactivado por defecto).</string>
     <string name="settings_site_update_check_text">Desactivada por defecto; al elegir Buscar ahora se consulta api.github.com en una única ruta fija de la última versión solo para leer la etiqueta, se compara con esta compilación y se indica si existe una versión más reciente. Nunca descarga, instala ni abre un navegador; Desactivar la detiene de nuevo. No disponible en la compilación sin conexión, en Modo sin conexión o sin acceso a la red (desde 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -225,6 +227,7 @@
     <string name="settings_privacy_about">A qué puede acceder %1$s, qué permisos tiene y el interruptor que desactiva la red.</string>
     <string name="settings_setup_about">Opciones de privacidad, permisos opcionales y la pantalla de inicio, paso a paso.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: tu fondo de pantalla, atenuado y desplazándose despacio, con un reloj grande que cambia de esquina cada pocos minutos. Sin red y sin permisos.</string>
+    <string name="settings_screen_saver_details_about">Muestra la fecha bajo el reloj del protector de pantalla. Desactivado, solo se ve la hora. El reloj sigue desplazándose un poco cada minuto y cambia de lado cada media hora para que nada quede marcado.</string>
     <string name="settings_backup_about">Guarda tus ajustes, foto e imágenes de mosaico en un archivo local, o restáuralos. Sin cuentas ni red.</string>
     <string name="settings_device_about">Red, imagen, sonido y cuentas.</string>
     <string name="settings_about_preview_title">Acerca de %1$s</string>

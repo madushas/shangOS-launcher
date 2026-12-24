@@ -217,6 +217,7 @@
     <string name="settings_row_kids_limits_title">Kinder-Zeitlimits</string>
     <string name="settings_row_setup_title">Einrichtungsassistent</string>
     <string name="settings_row_screensaver_title">Bildschirmschoner</string>
+    <string name="settings_row_screensaver_details_title">Details anzeigen</string>
     <string
         name="settings_row_backup_title"
     >Sichern &amp; wiederherstellen</string>
@@ -325,6 +326,7 @@
     <string
         name="settings_site_backup_text"
     >Speichere Einstellungen, Profile, Foto und die eigenen Kachelbilder des aktiven Profils in einer lokalen ZIP-Datei über die System-Dateiauswahl oder stelle sie aus einer Sicherung wieder her. Keine Speicherberechtigung und kein Netzwerk. PINs, zuletzt genutzte Apps, Wetter-Caches, Absturzberichte, erteilte Berechtigungen, „Neuigkeiten“-Daten und das Netzwerkprotokoll sind ausgeschlossen; die Datei ist nicht verschlüsselt, bewahre sie also privat auf. Vor dem Wiederherstellen wird gefragt, und Einstellungen sowie Bilder werden atomar ersetzt; Format v1 ist für 1.0 eingefroren (ab 0.9).</string>
+    <string name="settings_site_screensaver_details_text">Details anzeigen: Datum und Details unter der Uhr des Bildschirmschoners (standardmäßig aus).</string>
     <string
         name="settings_site_update_check_text"
     >Standardmäßig aus; „Jetzt prüfen“ fragt api.github.com unter einem festen Pfad nur nach dem Tag der neuesten Version, vergleicht sie mit diesem Build und meldet, ob eine neuere Version verfügbar ist. Es wird niemals etwas heruntergeladen, installiert oder im Browser geöffnet; „Ausschalten“ beendet die Funktion wieder. Nicht verfügbar im Offline-Build, im Offlinemodus oder ohne Netzwerkverbindung (ab 0.9.3).</string>
@@ -392,6 +394,7 @@
     <string
         name="settings_screen_saver_about"
     >shangOS Ambient: dein Hintergrundbild, abgedunkelt und langsam driftend, mit einer großen Uhr, die alle paar Minuten die Ecke wechselt. Kein Netzwerk, keine Berechtigungen nötig.</string>
+    <string name="settings_screen_saver_details_about">Zeigt das Datum unter der Uhr im Bildschirmschoner. Aus bleibt nur die Uhrzeit. Die Uhr verschiebt sich trotzdem jede Minute ein wenig und wechselt jede halbe Stunde die Seite, damit sich nichts einbrennt.</string>
     <string
         name="settings_backup_about"
     >Speichere Einstellungen, Foto und Kachelbilder in einer lokalen Datei oder stelle sie wieder her. Kein Konto, kein Netzwerk.</string>

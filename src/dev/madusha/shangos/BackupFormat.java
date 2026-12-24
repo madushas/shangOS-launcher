@@ -163,6 +163,7 @@ final class BackupFormat {
         ALLOWED.put("profiles", Kind.STRING);
         ALLOWED.put("setup_done", Kind.BOOLEAN);
         ALLOWED.put("setup_step", Kind.INTEGER);
+        ALLOWED.put("screensaver_details", Kind.BOOLEAN);
         ALLOWED.put("sound", Kind.BOOLEAN);
         ALLOWED.put("stage", Kind.BOOLEAN);
         ALLOWED.put("status_mode", Kind.STRING);

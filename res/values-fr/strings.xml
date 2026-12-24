@@ -156,6 +156,7 @@
     <string name="settings_row_kids_limits_title">Limites Enfants</string>
     <string name="settings_row_setup_title">Guide de configuration</string>
     <string name="settings_row_screensaver_title">Écran de veille</string>
+    <string name="settings_row_screensaver_details_title">Afficher les détails</string>
     <string name="settings_row_backup_title">Sauvegarde et restauration</string>
     <string name="settings_row_device_title">Paramètres de l\'appareil</string>
     <string name="settings_row_about_title">À propos de shangOS</string>
@@ -198,6 +199,7 @@
     <string name="settings_site_locked_apps_text">Choisissez les applications demandant le code PIN du profil actif avant de s\'ouvrir ; si aucun code PIN n\'est défini, shangOS indique où en créer un. Les verrous concernent uniquement les profils adultes ; les enfants sont limités à leurs applications autorisées. C\'est une sécurité de confort au niveau du lanceur, pas une barrière système : Android, d\'autres lanceurs, les réglages TV ou ADB peuvent la contourner (depuis 0.9).</string>
     <string name="settings_site_kids_limits_text">Temps d\'écran quotidien par enfant, heure de coucher et jours de semaine. Quand le temps est écoulé, le lanceur affiche un écran de verrouillage qu\'un parent peut débloquer quelques minutes avec un code PIN adulte. Nécessite l\'accès facultatif à l\'utilisation pour compter le temps d\'écran ; limité au lanceur, il ne peut pas fermer une application déjà ouverte.</string>
     <string name="settings_site_backup_text">Enregistrez vos paramètres, profils, photo et images de tuiles du profil actif dans un fichier ZIP local choisi via le sélecteur système, ou restaurez-les depuis une sauvegarde. Aucune autorisation de stockage ni réseau. Les codes PIN, applications récentes, caches météo, rapports de plantage, autorisations accordées, historique des nouveautés et journal d\'activité réseau sont exclus ; le fichier n\'est pas chiffré, gardez-le privé. La restauration demande confirmation et remplace les paramètres et images de façon atomique ; le format v1 est figé pour la version 1.0 (depuis 0.9).</string>
+    <string name="settings_site_screensaver_details_text">Afficher les détails : date et détails sous l’horloge de l’écran de veille (désactivé par défaut).</string>
     <string name="settings_site_update_check_text">Désactivée par défaut ; choisir Vérifier maintenant interroge api.github.com sur une adresse fixe pour lire uniquement la dernière étiquette de version, compare sa version avec celle-ci et indique si une mise à jour existe. Cela ne télécharge ni n\'installe jamais rien et n\'ouvre aucun navigateur ; Désactiver l\'arrête de nouveau. Indisponible dans la version hors ligne, en mode hors ligne ou sans accès réseau (depuis 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -225,6 +227,7 @@
     <string name="settings_privacy_about">Ce que %1$s peut contacter, ses autorisations et l\'interrupteur qui coupe le réseau.</string>
     <string name="settings_setup_about">Choix de confidentialité, autorisations facultatives et écran d\'accueil, étape par étape.</string>
     <string name="settings_screen_saver_about">shangOS Ambient : votre fond d\'écran, assombri et glissant doucement, avec une grande horloge changeant de coin toutes les quelques minutes. Sans réseau, sans autorisation.</string>
+    <string name="settings_screen_saver_details_about">Affiche la date sous l’horloge de l’écran de veille. Désactivé, il ne reste que l’heure. L’horloge se décale tout de même un peu chaque minute et change de côté toutes les demi-heures pour éviter tout marquage.</string>
     <string name="settings_backup_about">Enregistrez vos paramètres, votre photo et vos images de tuiles dans un fichier local, ou restaurez-les. Sans compte ni réseau.</string>
     <string name="settings_device_about">Réseau, image, son et comptes.</string>
     <string name="settings_about_preview_title">À propos de %1$s</string>

@@ -162,6 +162,7 @@
     <string name="settings_row_kids_limits_title">[Kîds lîmîts]</string>
     <string name="settings_row_setup_title">[Sétüp güîdé]</string>
     <string name="settings_row_screensaver_title">[Sçrééñ sávér]</string>
+    <string name="settings_row_screensaver_details_title">[Shöw détáîls]</string>
     <string name="settings_row_backup_title">[Báçküp &amp; réstöré]</string>
     <string name="settings_row_device_title">[Dévîçé séttîñgs]</string>
     <string name="settings_row_about_title">[Áböüt sháñgÖS]</string>
@@ -231,6 +232,8 @@
     <string name="settings_privacy_about">[Whát %1$s çáñ réáçh, whîçh pérmîssîöñs ît hás, áñd thé swîtçh thát türñs thé ñétwörk öff.]</string>
     <string name="settings_setup_about">[Prîváçý çhöîçés, öptîöñál pérmîssîöñs áñd thé hömé sçrééñ, öñé stép át á tîmé.]</string>
     <string name="settings_screen_saver_about">[sháñgÖS Ámbîéñt: ýöür wállpápér, dîmméd áñd drîftîñg slöwlý, wîth á lárgé çlöçk thát çháñgés çörñér évérý féw mîñütés. Ñö ñétwörk, ñöthîñg tö állöw.]</string>
+    <string name="settings_screen_saver_details_about">[Shöw thé dáté üñdér thé çlöçk öñ thé sçrééñ sávér. Öff, ît îs jüst thé tîmé. Thé çlöçk stîll drîfts á lîttlé évérý mîñüté áñd swáps sîdés évérý hálf höür sö ñöthîñg bürñs îñ.]</string>
+    <string name="settings_site_screensaver_details_text">[Shöw détáîls: dáté áñd détáîls üñdér thé sçrééñ sávér çlöçk (öff bý défáült).]</string>
     <string name="settings_backup_about">[Sávé ýöür séttîñgs, phötö áñd tîlé pîçtürés tö á löçál fîlé, ör réstöré thém. Ñö áççöüñt ör ñétwörk.]</string>
     <string name="settings_device_about">[Ñétwörk, pîçtüré, söüñd áñd áççöüñts.]</string>
     <string name="settings_about_preview_title">[Áböüt %1$s]</string>
