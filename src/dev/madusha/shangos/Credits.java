@@ -63,6 +63,13 @@ final class Credits {
                 R.string.credit_inter_use,
                 R.raw.license_ofl),
         new Credit(
+                R.string.credit_atkinson_name,
+                R.string.credit_atkinson_author,
+                "OFL-1.1",
+                "https://github.com/googlefonts/atkinson-hyperlegible-next",
+                R.string.credit_atkinson_use,
+                R.raw.license_ofl),
+        new Credit(
                 R.string.credit_noto_sinhala_name,
                 R.string.credit_noto_sinhala_author,
                 "OFL-1.1",

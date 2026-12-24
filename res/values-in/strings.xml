@@ -52,6 +52,7 @@
     <string name="language_french">Prancis</string>
     <string name="language_portuguese_br">Portugis (Brasil)</string>
     <string name="language_indonesian">Indonesia</string>
+    <string name="language_italian">Italia</string>
     <string name="language_pseudo">Pseudo (uji)</string>
     <string name="language_pseudo_rtl">Pseudo RTL (uji)</string>
 
@@ -167,7 +168,7 @@
 
     <string name="settings_site_label_privacy">Privasi</string>
     <string name="settings_site_label_about">Sistem: Tentang</string>
-    <string name="settings_site_wallpaper_text">Galeri keenam belas tampilan, dengan pratinjau layar penuh, dan foto Anda sendiri setelah Anda menambahkannya (sejak 0.4.5).</string>
+    <string name="settings_site_wallpaper_text">Galeri enam belas tampilan, dengan pratinjau layar penuh, dan foto Anda sendiri setelah Anda menambahkannya (sejak 0.4.5).</string>
     <string name="settings_site_name_text">Sapaan di Beranda. Hanya disimpan di TV.</string>
     <string name="settings_site_clock_text">Tampilkan atau sembunyikan jam.</string>
     <string name="settings_site_home_style_text">Widget dulu (sapaan, widget Anda, dan satu baris aplikasi) atau Konten dulu (apa yang Anda tonton di depan, dengan aplikasi Anda dan baris Lanjutkan menonton atau Baru dibuka yang dapat diatur di bawahnya; bagian utama menyusut saat Anda menjelajahi kartu) (sejak 0.8.4; baris dan bagian utama ringkas sejak 0.9).</string>
@@ -626,7 +627,7 @@
     <string name="resume_episode_number">Ep. %1$s</string>
     <string name="resume_next_episode">Episode berikutnya</string>
     <string name="resume_new">Baru</string>
-    <string name="resume_watchlist">Daftar tonton</string>
+    <string name="resume_watchlist">Daftar tontonan</string>
     <string name="resume_continue">Lanjutkan</string>
     <string name="resume_line">%1$s: %2$s</string>
 
@@ -728,7 +729,7 @@
     <string name="app_tile_open_description">%1$s. OK: buka. Tahan OK: atur aplikasi.</string>
     <string name="app_tile_move_ok">Pindahkan · OK untuk meletakkan</string>
     <string name="app_tile_folder_description">%1$s, folder, %2$d aplikasi. OK: buka. Menu: opsi folder.</string>
-    <string name="app_tile_move_description">%1$s, dipindahkan. D-pad: pindahkan. OK: letakkan.</string>
+    <string name="app_tile_move_description">%1$s, sedang dipindahkan. D-pad: pindahkan. OK: letakkan.</string>
 
     <!-- Home screen settings. -->
     <string name="home_screen_title">Layar beranda</string>
@@ -741,7 +742,7 @@
     <string name="power_title">Daya</string>
     <string name="power_turn_on_button">Nyalakan tombol daya</string>
     <string name="power_dialog_failed">TV ini tidak membuka dialog dayanya. Gunakan tombol daya di remote.</string>
-    <string name="power_accessibility_body">Buka Aksesibilitas, pilih tombol daya shangOS, dan nyalakan. Ini hanya membuka dialog daya TV; tidak dapat membaca layar. Lalu tekan tombol daya lagi.</string>
+    <string name="power_accessibility_body">Buka Aksesibilitas, pilih shangOS power button, dan nyalakan. Ini hanya membuka dialog daya TV; tidak dapat membaca layar. Lalu tekan tombol daya lagi.</string>
 
     <!-- Open-source licences screen. -->
     <string name="licences_title">Lisensi sumber terbuka</string>
@@ -768,6 +769,9 @@
     <string name="credit_inter_name">Inter</string>
     <string name="credit_inter_author">Rasmus Andersson dan The Inter Project Authors</string>
     <string name="credit_inter_use">Huruf peluncur (Regular, Medium, dan SemiBold, subset Latin). Digunakan tanpa perubahan, di bawah SIL Open Font License.</string>
+    <string name="credit_atkinson_name">Atkinson Hyperlegible Next</string>
+    <string name="credit_atkinson_author">Penulis Proyek Atkinson Hyperlegible Next</string>
+    <string name="credit_atkinson_use">Huruf alternatif dengan keterbacaan tinggi (Regular dan Medium). Digunakan tanpa perubahan, di bawah SIL Open Font License.</string>
     <string name="credit_noto_sinhala_name">Noto Sans Sinhala</string>
     <string name="credit_noto_sinhala_author">Penulis Proyek Noto</string>
     <string name="credit_noto_sinhala_use">Huruf untuk Sinhala (Regular, Medium, dan SemiBold, subset Sinhala dan Latin). Hanya diubah dengan subset dan instancing, di bawah SIL Open Font License.</string>
@@ -801,7 +805,7 @@
     <string name="wallpaper_xinjiang_credit">Foto oleh Martin Wang · Pexels</string>
     <string name="wallpaper_iceland">Islandia</string>
     <string name="wallpaper_iceland_credit">Foto oleh Raul Ling · Pexels</string>
-    <string name="wallpaper_blue_sky_sea">Langit Biru Laut</string>
+    <string name="wallpaper_blue_sky_sea">Langit Biru di Atas Laut</string>
     <string name="wallpaper_blue_sky_sea_credit">Foto oleh Francesco Ungaro · Pexels</string>
     <string name="wallpaper_namibia">Namibia, Afrika</string>
     <string name="wallpaper_namibia_credit">Foto oleh Francesco Ungaro · Pexels</string>

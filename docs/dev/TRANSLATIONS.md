@@ -17,6 +17,7 @@ happened: a machine check is not a native review, and a draft is not a review.
 | French | `fr` | `values-fr/` | Inter |
 | Portuguese (Brazil) | `pt-BR` | `values-pt-rBR/` | Inter |
 | Indonesian | `id` | `values-in/` | Inter |
+| Italian | `it` | `values-it/` | Inter |
 | Pseudo (debug only) | `en-XA` | `values-en-rXA/` | Inter |
 | Pseudo RTL (debug only) | `ar-XB` | (English fallback, mirrored) | Inter |
 
@@ -74,25 +75,29 @@ unknown tags fall back to System). The folder names are the Android qualifiers f
 
 ## Native review sign-off
 
-Automated checks prove that keys, placeholders, plurals and arrays agree, and that nothing is
-still English. They cannot judge whether a sentence sounds natural or uses the right honorific.
+Automated checks prove that keys, placeholders, plurals and arrays agree, and that no whole
+English sentence is left untranslated. Short labels, cognates, brand/product/author names and
+technical tokens may legitimately match English; they are left to the native-speaker pass. They cannot judge whether a sentence sounds natural or uses the right honorific.
 A native speaker signs each language here after reading the whole UI, and the status stays
 `Pending` until they do.
 
 | Language | Draft | Automated checks | Native review | Signed by / date |
 | --- | --- | --- | --- | --- |
-| Sinhala | Pending (F1b) | Pending | Pending | |
-| Tamil | Pending (F1b) | Pending | Pending | |
-| Spanish | Pending (F1b) | Pending | Pending | |
-| German | Pending (F1b) | Pending | Pending | |
-| French | Pending (F1b) | Pending | Pending | |
-| Portuguese (Brazil) | Pending (F1b) | Pending | Pending | |
-| Indonesian | Pending (F1b) | Pending | Pending | |
+| Sinhala | Done (AI-drafted, revised) | Passed 2026-12-24 | Pending | |
+| Tamil | Done (AI-drafted) | Passed 2026-12-24 | Pending | |
+| Spanish | Done (AI-drafted, revised) | Passed 2026-12-24 | Pending | |
+| German | Done (AI-drafted, revised) | Passed 2026-12-24 | Pending | |
+| French | Done (AI-drafted, revised) | Passed 2026-12-24 | Pending | |
+| Portuguese (Brazil) | Done (AI-drafted, revised) | Passed 2026-12-24 | Pending | |
+| Indonesian | Done (AI-drafted) | Passed 2026-12-24 | Pending | |
+| Italian | Done (AI-drafted, revised) | Passed 2026-12-24 | Pending | |
 
-Update a row only with real evidence: the date the checks ran and the name or handle of the person
-who reviewed the language. Native review is currently pending for every language, and the shipped
-UI says so; the README and website language wording is checked again when the translation
-catalogs land (F1b).
+"Draft: Done (AI-drafted)" means a model wrote the catalog (several were subsequently revised by hand); it is not a native review.
+"Automated checks: Passed 2026-12-24" means the checks in the workflow below agreed (667 unit
+tests, `check-translations.py` 9 locales and 0 problems, `check-strings.py`, the strict UI-string
+scan, and the debug/release/offline builds). Native-speaker review is still pending for every
+language, no language has been signed off, and the shipped UI says so. Update a row only with real
+evidence: the date the checks ran and the name or handle of the person who reviewed the language.
 
 ## TV checklist for a language
 

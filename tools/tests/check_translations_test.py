@@ -55,14 +55,30 @@ class CheckTranslationsTest(unittest.TestCase):
     def test_a_missing_key_is_reported(self):
         self.assertTrue(any("hello is missing" in line for line in tr.check(EN, catalog(""), "de")))
 
-    def test_a_reordered_placeholder_is_reported(self):
+    def test_positional_placeholders_may_be_reordered_but_not_changed(self):
         other = catalog("""
 <string name="hello">Hallo %2$d, %1$s</string>
 <string name="brand">shangOS</string>
 <plurals name="count"><item quantity="one">%d Ding</item><item quantity="other">%d Dinge</item></plurals>
 <string-array name="days"><item>Mo</item><item>Di</item></string-array>
 """)
-        self.assertTrue(any("placeholders" in line for line in tr.check(EN, other, "de")))
+        self.assertEqual([], tr.check(EN, other, "de"))
+        broken = catalog("""
+<string name="hello">Hallo %3$d, %1$s</string>
+<string name="brand">shangOS</string>
+<plurals name="count"><item quantity="one">%d Ding</item><item quantity="other">%d Dinge</item></plurals>
+<string-array name="days"><item>Mo</item><item>Di</item></string-array>
+""")
+        self.assertTrue(any("placeholders" in line for line in tr.check(EN, broken, "de")))
+
+    def test_short_identical_labels_and_credit_names_are_allowed(self):
+        base = catalog("""
+<string name="power">Pause</string>
+<string name="version">Version %1$s</string>
+<string name="credit_pexels_author">Ada Lovelace, Grace Hopper</string>
+<string name="device_apple_tv">Apple TV</string>
+""")
+        self.assertEqual([], tr.check(base, base, "de"))
 
     def test_a_missing_plural_quantity_is_reported(self):
         other = catalog("""

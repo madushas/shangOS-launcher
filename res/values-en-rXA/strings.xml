@@ -53,6 +53,7 @@
     <string name="language_french">[Fréñçh]</string>
     <string name="language_portuguese_br">[Pörtügüésé (Brázîl)]</string>
     <string name="language_indonesian">[Îñdöñésîáñ]</string>
+    <string name="language_italian">[Îtálîáñ]</string>
     <string name="language_pseudo">[Pséüdö (tést)]</string>
     <string name="language_pseudo_rtl">[Pséüdö RTL (tést)]</string>
 
@@ -769,6 +770,9 @@
     <string name="credit_inter_name">[Îñtér]</string>
     <string name="credit_inter_author">[Rásmüs Áñdérssöñ áñd Thé Îñtér Pröjéçt Áüthörs]</string>
     <string name="credit_inter_use">[Thé týpéfáçé öf thé láüñçhér (Régülár, Médîüm áñd SémîBöld, sübsét tö Látîñ). Üséd üñçháñgéd, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>
+    <string name="credit_atkinson_name">[Átkîñsöñ Hýpérlégîblé Ñéxt]</string>
+    <string name="credit_atkinson_author">[Thé Átkîñsöñ Hýpérlégîblé Ñéxt Pröjéçt Áüthörs]</string>
+    <string name="credit_atkinson_use">[Thé hîgh-légîbîlîtý áltérñátîvé týpéfáçé (Régülár áñd Médîüm). Üséd üñçháñgéd, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>
     <string name="credit_noto_sinhala_name">[Ñötö Sáñs Sîñhálá]</string>
     <string name="credit_noto_sinhala_author">[Thé Ñötö Pröjéçt Áüthörs]</string>
     <string name="credit_noto_sinhala_use">[Thé týpéfáçé för Sîñhálá (Régülár, Médîüm áñd SémîBöld, sübsét tö Sîñhálá áñd Látîñ). Mödîfîéd öñlý bý sübséttîñg áñd îñstáñçîñg, üñdér thé SÎL Öpéñ Föñt Lîçéñsé.]</string>

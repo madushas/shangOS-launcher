@@ -8,7 +8,7 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
 
 ## Off-device gates (this branch)
 
-- [x] `./test/run.sh` (666 tests)
+- [x] `./test/run.sh` (667 tests)
 - [x] `tools/lint.sh` (budgets, raw colours, XML/strings, TUI, StringTable, pseudo locale, strict UI
       strings, `verify-claims.sh`, `check-translations.py`)
 - [x] `./build.sh debug`, `./build.sh release`, `./build.sh offline` (zero source warnings)
@@ -64,13 +64,13 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
 ## Languages and fonts
 
 - [ ] Settings, Appearance, Language lists System default, English, Sinhala, Tamil, Spanish,
-      German, French, Portuguese (Brazil) and Indonesian (debug builds add Pseudo and Pseudo RTL);
+      German, French, Portuguese (Brazil), Indonesian and Italian (debug builds add Pseudo and Pseudo RTL);
       the row keeps focus after a choice.
 - [ ] Sinhala: the whole UI (Home, Apps, Settings, a menu, a dialog, the guide, Privacy, Licences,
       PIN pad, widgets) draws in Sinhala with the bundled Noto Sans Sinhala; no boxes, no missing
       vowel signs, and Latin brand names and numbers still draw. Check Normal and Extra large.
 - [ ] Tamil: the same with Noto Sans Tamil.
-- [ ] Spanish, German, French, Portuguese (Brazil) and Indonesian: each screen is in that
+- [ ] Spanish, German, French, Portuguese (Brazil), Indonesian and Italian: each screen is in that
       language, accents and special letters draw, and no English is left except brand names.
 - [ ] German (the longest) at Extra large + Cozy: titles, rows, buttons, menus and the preview card
       ellipsize or wrap without overlapping the chevron or the next control.
@@ -78,7 +78,10 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
       tabular and aligned.
 - [ ] Switching back to System default restores the TV language, and a restart keeps the choice.
 - [ ] Native-speaker review status is read from `docs/dev/TRANSLATIONS.md` (draft and automated
-      checks are not a native review).
+      checks are not a native review); every language is still Pending there and the UI does not
+      claim otherwise.
+- [ ] Settings, About, Licences lists Atkinson Hyperlegible Next beside Inter and Noto Sans
+      Sinhala/Tamil, and opening it shows the SIL Open Font License text.
 
 ## Right to left (debug build only)
 

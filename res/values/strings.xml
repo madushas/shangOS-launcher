@@ -52,6 +52,7 @@
     <string name="language_french">French</string>
     <string name="language_portuguese_br">Portuguese (Brazil)</string>
     <string name="language_indonesian">Indonesian</string>
+    <string name="language_italian">Italian</string>
     <string name="language_pseudo">Pseudo (test)</string>
     <string name="language_pseudo_rtl">Pseudo RTL (test)</string>
 
@@ -768,6 +769,9 @@
     <string name="credit_inter_name">Inter</string>
     <string name="credit_inter_author">Rasmus Andersson and The Inter Project Authors</string>
     <string name="credit_inter_use">The typeface of the launcher (Regular, Medium and SemiBold, subset to Latin). Used unchanged, under the SIL Open Font License.</string>
+    <string name="credit_atkinson_name">Atkinson Hyperlegible Next</string>
+    <string name="credit_atkinson_author">The Atkinson Hyperlegible Next Project Authors</string>
+    <string name="credit_atkinson_use">The high-legibility alternative typeface (Regular and Medium). Used unchanged, under the SIL Open Font License.</string>
     <string name="credit_noto_sinhala_name">Noto Sans Sinhala</string>
     <string name="credit_noto_sinhala_author">The Noto Project Authors</string>
     <string name="credit_noto_sinhala_use">The typeface for Sinhala (Regular, Medium and SemiBold, subset to Sinhala and Latin). Modified only by subsetting and instancing, under the SIL Open Font License.</string>

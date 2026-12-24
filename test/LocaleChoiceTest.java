@@ -7,22 +7,23 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.File;
 import java.util.Locale;
 
 public class LocaleChoiceTest {
     @Test
     public void releaseOffersTheShippedLanguagesAndDebugAddsPseudo() {
         LocaleChoice[] release = LocaleChoice.supported(false);
-        assertEquals(9, release.length);
-        String[] tags = {"", "en", "si", "ta", "es", "de", "fr", "pt-BR", "id"};
+        assertEquals(10, release.length);
+        String[] tags = {"", "en", "si", "ta", "es", "de", "fr", "pt-BR", "id", "it"};
         for (int i = 0; i < tags.length; i++) assertEquals(tags[i], release[i].tag);
         LocaleChoice[] debug = LocaleChoice.supported(true);
-        assertEquals(11, debug.length);
-        assertEquals(LocaleChoice.PSEUDO, debug[9].tag);
-        assertTrue(debug[9].isPseudo());
-        assertEquals(LocaleChoice.RTL, debug[10].tag);
-        assertTrue(debug[10].isRtlPseudo());
-        assertFalse(debug[10].isPseudo());
+        assertEquals(12, debug.length);
+        assertEquals(LocaleChoice.PSEUDO, debug[10].tag);
+        assertTrue(debug[10].isPseudo());
+        assertEquals(LocaleChoice.RTL, debug[11].tag);
+        assertTrue(debug[11].isRtlPseudo());
+        assertFalse(debug[11].isPseudo());
         assertFalse(release[1].isPseudo());
     }
 
@@ -43,6 +44,7 @@ public class LocaleChoiceTest {
         assertEquals(
                 "Portuguese (Brazil)", TestStrings.get(LocaleChoice.of("pt-BR", false).labelKey()));
         assertEquals("Indonesian", TestStrings.get(LocaleChoice.of("id", false).labelKey()));
+        assertEquals("Italian", TestStrings.get(LocaleChoice.of("it", false).labelKey()));
         assertEquals("Pseudo (test)", TestStrings.get(LocaleChoice.of("en-XA", true).labelKey()));
         assertEquals(
                 "Pseudo RTL (test)", TestStrings.get(LocaleChoice.of("ar-XB", true).labelKey()));
@@ -63,6 +65,7 @@ public class LocaleChoiceTest {
         assertEquals("pt-BR", LocaleChoice.normalizeTag("pt-br", false));
         assertEquals("pt-BR", LocaleChoice.normalizeTag("PT_br", false));
         assertEquals("id", LocaleChoice.normalizeTag("ID", false));
+        assertEquals("it", LocaleChoice.normalizeTag(" IT ", false));
         assertEquals("", LocaleChoice.normalizeTag("en-XA", false));
         assertEquals("en-XA", LocaleChoice.normalizeTag("en-xa", true));
         assertEquals("en-XA", LocaleChoice.normalizeTag(" en-XA ", true));
@@ -88,6 +91,27 @@ public class LocaleChoiceTest {
         // The RTL check is a real RTL locale tag, so the platform flips the layout direction.
         assertEquals("ar", LocaleChoice.of("ar-XB", true).locale().getLanguage());
         assertEquals("XB", LocaleChoice.of("ar-XB", true).locale().getCountry());
+    }
+
+    @Test
+    public void everyShippedLanguageHasItsCatalogAndNoWrongIndonesianFolder() {
+        String[][] catalogs = {
+            {LocaleChoice.ENGLISH, "values"},
+            {LocaleChoice.SINHALA, "values-si"},
+            {LocaleChoice.TAMIL, "values-ta"},
+            {LocaleChoice.SPANISH, "values-es"},
+            {LocaleChoice.GERMAN, "values-de"},
+            {LocaleChoice.FRENCH, "values-fr"},
+            {LocaleChoice.PORTUGUESE_BR, "values-pt-rBR"},
+            {LocaleChoice.INDONESIAN, "values-in"},
+            {LocaleChoice.ITALIAN, "values-it"},
+        };
+        for (String[] catalog : catalogs) {
+            assertTrue(catalog[0], new File("res/" + catalog[1] + "/strings.xml").isFile());
+        }
+        // Android canonicalizes Indonesian to "in"; values-id and values-b+id never resolve.
+        assertFalse(new File("res/values-id").exists());
+        assertFalse(new File("res/values-b+id").exists());
     }
 
     @Test
@@ -123,11 +147,11 @@ public class LocaleChoiceTest {
         assertEquals(2, LocaleChoice.indexOf("si", false));
         assertEquals(7, LocaleChoice.indexOf("pt-br", false));
         assertEquals(0, LocaleChoice.indexOf("en-XA", false));
-        assertEquals(9, LocaleChoice.indexOf("en-XA", true));
-        assertEquals(10, LocaleChoice.indexOf("ar-XB", true));
+        assertEquals(10, LocaleChoice.indexOf("en-XA", true));
+        assertEquals(11, LocaleChoice.indexOf("ar-XB", true));
         assertEquals(0, LocaleChoice.indexOf("bogus", true));
         assertEquals("", LocaleChoice.at(-3, false).tag);
-        assertEquals("id", LocaleChoice.at(99, false).tag);
+        assertEquals("it", LocaleChoice.at(99, false).tag);
         assertEquals("ar-XB", LocaleChoice.at(99, true).tag);
         assertEquals("en", LocaleChoice.at(1, true).tag);
     }

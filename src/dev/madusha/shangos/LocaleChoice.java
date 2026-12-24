@@ -18,6 +18,7 @@ final class LocaleChoice {
             FRENCH = "fr",
             PORTUGUESE_BR = "pt-BR",
             INDONESIAN = "id",
+            ITALIAN = "it",
             PSEUDO = "en-XA";
 
     /**
@@ -44,7 +45,8 @@ final class LocaleChoice {
             new LocaleChoice(GERMAN),
             new LocaleChoice(FRENCH),
             new LocaleChoice(PORTUGUESE_BR),
-            new LocaleChoice(INDONESIAN)
+            new LocaleChoice(INDONESIAN),
+            new LocaleChoice(ITALIAN)
         };
         if (!debug) return release;
         LocaleChoice[] all = new LocaleChoice[release.length + 2];
@@ -142,6 +144,8 @@ final class LocaleChoice {
                 return "language_portuguese_br";
             case INDONESIAN:
                 return "language_indonesian";
+            case ITALIAN:
+                return "language_italian";
             default:
                 return "language_system";
         }
