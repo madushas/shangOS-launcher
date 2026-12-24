@@ -50,12 +50,42 @@ final class TextPrompt {
             String saveLabel,
             Validator validator,
             Consumer<String> onSave) {
+        open(title, message, hint, initial, maxCodePoints, saveLabel, validator, onSave, false);
+    }
+
+    /**
+     * The same prompt anchored to the top of the stage with a 28-unit margin, so the field stays
+     * above the on-screen keyboard (used by Settings → Your name).
+     */
+    void showTop(
+            String title,
+            String message,
+            String hint,
+            String initial,
+            int maxCodePoints,
+            String saveLabel,
+            Validator validator,
+            Consumer<String> onSave) {
+        open(title, message, hint, initial, maxCodePoints, saveLabel, validator, onSave, true);
+    }
+
+    private void open(
+            String title,
+            String message,
+            String hint,
+            String initial,
+            int maxCodePoints,
+            String saveLabel,
+            Validator validator,
+            Consumer<String> onSave,
+            boolean top) {
         FrameLayout o = overlays.open(Theme.SCRIM);
         FrameLayout panel = new FrameLayout(activity);
         panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
         panel.setElevation(ui.px(24));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.px(440), ui.px(252));
-        lp.gravity = Gravity.CENTER;
+        lp.gravity = top ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER;
+        if (top) lp.topMargin = ui.px(28);
         o.addView(panel, lp);
         panel.addView(
                 ui.text(title, Metrics.TITLE, Theme.WHITE, "sans-serif-medium"),

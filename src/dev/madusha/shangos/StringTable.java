@@ -276,6 +276,8 @@ final class StringTable {
                 return R.string.settings_row_setup_title;
             case "settings_row_screensaver_title":
                 return R.string.settings_row_screensaver_title;
+            case "settings_row_screensaver_details_title":
+                return R.string.settings_row_screensaver_details_title;
             case "settings_row_backup_title":
                 return R.string.settings_row_backup_title;
             case "settings_row_device_title":
@@ -406,6 +408,10 @@ final class StringTable {
                 return R.string.settings_setup_about;
             case "settings_screen_saver_about":
                 return R.string.settings_screen_saver_about;
+            case "settings_screen_saver_details_about":
+                return R.string.settings_screen_saver_details_about;
+            case "settings_site_screensaver_details_text":
+                return R.string.settings_site_screensaver_details_text;
             case "settings_backup_about":
                 return R.string.settings_backup_about;
             case "settings_device_about":

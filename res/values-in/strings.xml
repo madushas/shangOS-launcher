@@ -161,6 +161,7 @@
     <string name="settings_row_kids_limits_title">Batas anak</string>
     <string name="settings_row_setup_title">Panduan penyiapan</string>
     <string name="settings_row_screensaver_title">Penghemat layar</string>
+    <string name="settings_row_screensaver_details_title">Tampilkan detail</string>
     <string name="settings_row_backup_title">Cadangkan &amp; pulihkan</string>
     <string name="settings_row_device_title">Setelan perangkat</string>
     <string name="settings_row_about_title">Tentang shangOS</string>
@@ -203,6 +204,7 @@
     <string name="settings_site_locked_apps_text">Pilih aplikasi yang meminta PIN profil saat ini sebelum dibuka; jika belum ada PIN, shangOS menunjukkan tempat mengaturnya lebih dulu. Kunci hanya berlaku untuk profil dewasa; anak dibatasi ke aplikasi yang diizinkan. Ini kemudahan di tingkat peluncur, bukan batas keamanan sistem: Android, peluncur lain, setelan TV, atau ADB dapat melewatinya (sejak 0.9).</string>
     <string name="settings_site_kids_limits_text">Jatah waktu harian, waktu tidur, dan hari kerja per anak. Saat waktu anak habis, peluncur menampilkan layar kunci, dan orang tua dapat membukanya dengan PIN dewasa untuk beberapa menit lagi. Memerlukan akses penggunaan opsional untuk menghitung waktu layar; ini berlaku di tingkat peluncur, jadi tidak dapat menutup aplikasi yang sudah terbuka.</string>
     <string name="settings_site_backup_text">Simpan setelan, profil, foto, dan gambar ubin khusus profil aktif Anda ke satu file ZIP lokal yang Anda pilih melalui pemilih file sistem, atau pulihkan dari cadangan. Tanpa izin penyimpanan dan tanpa jaringan. PIN, aplikasi terbaru, cache cuaca, catatan crash, pemberian izin, pembukuan Yang baru, dan catatan aktivitas jaringan dikecualikan; file tidak dienkripsi, jadi simpanlah secara privat. Pemulihan meminta konfirmasi dulu dan mengganti setelan serta gambar secara atomik; format v1 dibekukan untuk 1.0 (sejak 0.9).</string>
+    <string name="settings_site_screensaver_details_text">Tampilkan detail: tanggal dan detail di bawah jam penghemat layar (mati secara default).</string>
     <string name="settings_site_update_check_text">Nonaktif secara bawaan; memilih Periksa sekarang meminta api.github.com di satu jalur rilis terbaru tetap untuk tag rilis saja, membandingkan versinya dengan build ini, dan memberi tahu apakah ada rilis yang lebih baru. Tidak pernah mengunduh, memasang, atau membuka browser; Nonaktifkan menghentikannya lagi. Tidak tersedia di build Offline, dalam Mode offline, atau saat jaringan tidak dapat dijangkau (sejak 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -230,6 +232,7 @@
     <string name="settings_privacy_about">Apa yang dapat diakses %1$s, izin apa yang dimilikinya, dan sakelar yang mematikan jaringan.</string>
     <string name="settings_setup_about">Pilihan privasi, izin opsional, dan layar beranda, satu langkah demi satu langkah.</string>
     <string name="settings_screen_saver_about">shangOS Suasana: wallpaper Anda, diredupkan dan bergerak perlahan, dengan jam besar yang berpindah sudut setiap beberapa menit. Tanpa jaringan, tidak ada yang perlu diizinkan.</string>
+    <string name="settings_screen_saver_details_about">Menampilkan tanggal di bawah jam pada penghemat layar. Jika dimatikan, hanya jam yang terlihat. Jam tetap bergeser sedikit setiap menit dan berpindah sisi setiap setengah jam agar tidak ada yang membekas.</string>
     <string name="settings_backup_about">Simpan setelan, foto, dan gambar ubin Anda ke file lokal, atau pulihkan. Tanpa akun atau jaringan.</string>
     <string name="settings_device_about">Jaringan, gambar, suara, dan akun.</string>
     <string name="settings_about_preview_title">Tentang %1$s</string>

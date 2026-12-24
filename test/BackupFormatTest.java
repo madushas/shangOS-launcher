@@ -173,6 +173,7 @@ public class BackupFormatTest {
                                 "posters",
                                 "preview_width",
                                 "profiles",
+                                "screensaver_details",
                                 "setup_done",
                                 "setup_step",
                                 "sound",

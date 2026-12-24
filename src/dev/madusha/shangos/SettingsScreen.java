@@ -18,11 +18,12 @@ import java.util.ArrayList;
 import java.util.function.Supplier;
 
 /**
- * The Settings page, in the usual settings layout: the sections down the left, and on the right one
- * panel with the section's title, a sentence about it and its rows, with help for the row in focus
- * underneath. Moving down the sections shows each one at once; Right enters the rows, Left comes
- * back. A row is a value with a chevron or a switch bound to a preference; the dialogs they open
- * (wallpaper, name, city, ...) are separate classes, and {@link SettingsPages} builds the rows.
+ * The Settings page: category pills across the top, then a full-height unboxed list of the
+ * section's rows on the left and a live preview column on the right, split by weights. Left and
+ * Right on a pill switch section; Down enters the rows; the preview follows the row in focus and
+ * falls back to the section's own title and sentence. A row is a value with a chevron or a switch
+ * bound to a preference; the dialogs they open (wallpaper, name, city, ...) are separate classes,
+ * and {@link SettingsPages} builds the rows.
  */
 final class SettingsScreen {
     /** What Settings needs from the launcher, besides the shared {@link ScreenHost}. */
@@ -59,9 +60,15 @@ final class SettingsScreen {
 
     private static final SettingsRows.Section[] SECTIONS = SettingsRows.Section.values();
 
-    // Layout, in the launcher's 960 x 540 units, on an 8 unit grid.
-    private static final int RAIL_X = 48, RAIL_W = 224, ITEM_H = 48, ITEM_GAP = 8, TOP = 104;
-    private static final int PANEL_X = 304, PANEL_W = 608, PANEL_H = 392, ROW_H = 56, ROW_GAP = 8;
+    // Layout, in the launcher's 960 x 540 units.
+    private static final int PILL_X = 48, PILL_Y = 84, PILL_H = 40, PILL_GAP = 8;
+    private static final int BODY_X = 48, BODY_BOTTOM = 504;
+    private static final int GAP = 24, ROW_H = 56, ROW_GAP = 8;
+    private static final int LIST_WEIGHT = 3, PREVIEW_WEIGHT = 2;
+    // The preview column's width follows from the weights: (864 - 24) * 2 / 5.
+    private static final int BODY_W = 864;
+    private static final int PREVIEW_W = (BODY_W - GAP) * PREVIEW_WEIGHT / (LIST_WEIGHT + PREVIEW_WEIGHT);
+    private static final int PREVIEW_IMAGE_H = PREVIEW_W * 9 / 16;
 
     private final Activity activity;
     private final Ui ui;
@@ -72,13 +79,14 @@ final class SettingsScreen {
 
     /** The section shown: an index into {@link #SECTIONS}. */
     private int group;
-    private final ArrayList<View> rail = new ArrayList<>();
+    private final ArrayList<View> pills = new ArrayList<>();
+    private LinearLayout pillRow;
     private ArrayList<View> rows = new ArrayList<>();
     private final ArrayList<String> rowIds = new ArrayList<>();
     private LinearLayout list;
     private ScrollView scroll;
-    private TextView title, about, help;
-    private ImageView helpImage;
+    private TextView previewTitle, previewBody;
+    private ImageView previewImage;
     private Indicator indicator;
     private ValueAnimator glide;
     private int lastRow;
@@ -103,7 +111,7 @@ final class SettingsScreen {
 
     /** Another page is shown: forget the views. */
     void clear() {
-        rail.clear();
+        pills.clear();
         rows = new ArrayList<>();
         rowIds.clear();
     }
@@ -114,10 +122,10 @@ final class SettingsScreen {
         if (spec != null) group = spec.section.ordinal();
     }
 
-    /** Focus goes to the list of sections (from the tab bar's Down key). */
+    /** Focus goes to the row of category pills (from the tab bar's Down key). */
     void focusSections() {
         restoreRow = null;
-        if (group < rail.size()) rail.get(group).requestFocus();
+        if (group < pills.size()) pills.get(group).requestFocus();
     }
 
     /** Selects the row {@code id} of the section shown once the page is laid out. */
@@ -126,7 +134,7 @@ final class SettingsScreen {
         screens.post(this::focusRestore);
     }
 
-    /** Focuses the pending row again after a rebuild; falls back to the section list. */
+    /** Focuses the pending row again after a rebuild; falls back to the pills. */
     private void focusRestore() {
         if (restoreRow == null) return;
         int at = rowIds.indexOf(restoreRow);
@@ -165,8 +173,8 @@ final class SettingsScreen {
     }
 
     /**
-     * True when focus is on a row (not on the list of sections): Back then goes to the section (see
-     * {@link BackPolicy}); from the list it leaves Settings.
+     * True when focus is on a row (not on the pills): Back then returns to the pills (see
+     * {@link BackPolicy}); from the pills it leaves Settings.
      */
     boolean rowFocused() {
         View now = activity.getCurrentFocus();
@@ -182,46 +190,33 @@ final class SettingsScreen {
         return Theme.ink(host.light(), alpha);
     }
 
-    /** The help line for the row in focus, with a picture for the wallpaper rows. */
-    private void preview(int thumb, String heading, String body) {
-        if (help == null) return;
-        if (thumb != 0) {
-            if (thumb == Wallpaper.PHOTO_THUMB)
-                helpImage.setImageBitmap(PhotoStore.thumbnail(activity));
-            else helpImage.setImageResource(thumb);
-            helpImage.setVisibility(View.VISIBLE);
-        } else helpImage.setVisibility(View.GONE);
-        help.setText(body);
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) help.getLayoutParams();
-        lp.setMarginStart(ui.px(thumb != 0 ? 104 : 24));
-        lp.width = ui.px(thumb != 0 ? 480 : 560);
-        help.setLayoutParams(lp);
-    }
-
     /** Builds the Settings page into the launcher's content frame. */
     void show(boolean focus) {
         FrameLayout content = host.content();
-        rail.clear();
+        pills.clear();
+        // Heights follow the text size, so a Larger or Extra large pill never clips its box.
+        float pillH = Metrics.rowHeight(PILL_H);
+        float bodyY = PILL_Y + pillH + 20;
+        float bodyH = BODY_BOTTOM - bodyY;
+        pillRow = new LinearLayout(activity);
+        pillRow.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(pillRow, ui.pos(BODY_W, pillH, PILL_X, PILL_Y));
         for (int g = 0; g < SECTIONS.length; g++) {
-            View item = sectionItem(g);
-            rail.add(item);
-            content.addView(
-                    item,
-                    ui.pos(
-                            RAIL_W,
-                            Metrics.rowHeight(ITEM_H),
-                            RAIL_X,
-                            TOP + g * (Metrics.rowHeight(ITEM_H) + ITEM_GAP)));
+            View pill = pill(g);
+            pills.add(pill);
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.MATCH_PARENT);
+            if (g > 0) lp.setMarginStart(ui.px(PILL_GAP));
+            pillRow.addView(pill, lp);
         }
-        FrameLayout panel = new FrameLayout(activity);
-        panel.setBackground(ui.glass(panel, host.light(), Metrics.CARD));
-        content.addView(panel, ui.pos(PANEL_W, PANEL_H, PANEL_X, TOP));
-        // Heights follow the text size so a Larger or Extra large label never clips its box.
-        float titleH = Metrics.rowHeight(40), aboutH = Metrics.rowHeight(24);
-        title = ui.text("", 32, Theme.text(host.light(), 0xFF), "sans-serif-medium");
-        panel.addView(title, ui.pos(540, titleH, 24, 20));
-        about = ui.text("", 16, Theme.text(host.light(), 0xB3), "sans-serif");
-        panel.addView(about, ui.pos(540, aboutH, 24, 22 + titleH));
+
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        content.addView(body, ui.pos(BODY_W, bodyH, BODY_X, bodyY));
+
+        FrameLayout left = new FrameLayout(activity);
         // The list scrolls itself (reveal) so a focused row is never cut at the edge.
         scroll =
                 new ScrollView(activity) {
@@ -237,28 +232,37 @@ final class SettingsScreen {
         list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
-        // A slim bar beside the rows says where the visible part sits in the list, so nobody
-        // thinks it ends early. The list gives up height as the title and the help line grow, so
-        // the help never runs past the panel's bottom edge.
-        float helpH = Metrics.rowHeight(40), helpY = PANEL_H - 8 - helpH;
-        float listY = 24 + titleH + aboutH + 8, listH = helpY - 8 - listY;
-        panel.addView(scroll, ui.pos(PANEL_W - 32, listH, 8, listY));
+        left.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        // A slim bar beside the rows says where the visible part sits in the list.
         indicator = new Indicator(activity);
-        panel.addView(indicator, ui.pos(4, listH - 16, PANEL_W - 16, listY + 8));
+        FrameLayout.LayoutParams ind = new FrameLayout.LayoutParams(ui.px(4), -1);
+        ind.gravity = Gravity.END | Gravity.TOP;
+        ind.setMargins(0, ui.px(8), ui.px(8), ui.px(8));
+        left.addView(indicator, ind);
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> indicator.update(scroll, list));
-        helpImage = new ImageView(activity);
-        helpImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        helpImage.setBackground(ui.shape(Theme.white(0x1F), 6));
-        helpImage.setClipToOutline(true);
-        helpImage.setVisibility(View.GONE);
-        A11y.decorative(helpImage); // the help text describes it
-        panel.addView(helpImage, ui.pos(64, Metrics.rowHeight(36), 24, helpY + 4));
-        help = ui.text("", 15, Theme.text(host.light(), 0xD9), "sans-serif");
-        help.setMaxLines(2);
-        help.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        panel.addView(help, ui.pos(560, helpH, 24, helpY));
+        body.addView(left, new LinearLayout.LayoutParams(0, -1, LIST_WEIGHT));
+
+        FrameLayout right = new FrameLayout(activity);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -1, PREVIEW_WEIGHT);
+        rp.setMarginStart(ui.px(GAP));
+        body.addView(right, rp);
+        previewImage = new ImageView(activity);
+        previewImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        previewImage.setBackground(ui.shape(Theme.white(0x1F), Metrics.CONTROL));
+        previewImage.setClipToOutline(true);
+        previewImage.setVisibility(View.GONE);
+        A11y.decorative(previewImage); // the preview text describes it
+        right.addView(previewImage, ui.pos(PREVIEW_W, PREVIEW_IMAGE_H, 0, 0));
+        previewTitle = ui.text("", Metrics.TITLE, Theme.text(host.light(), 0xFF), "sans-serif-medium");
+        previewTitle.setMaxLines(2);
+        previewTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        right.addView(previewTitle, ui.pos(PREVIEW_W, Metrics.rowHeight(30), 0, 0));
+        previewBody = ui.text("", Metrics.BODY, Theme.text(host.light(), 0xB3), "sans-serif");
+        previewBody.setMaxLines(6);
+        previewBody.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        right.addView(previewBody, ui.pos(PREVIEW_W, Metrics.rowHeight(120), 0, 0));
+
         build();
-        paintSections();
         if (restoreRow != null) screens.post(this::focusRestore);
         else if (focus) screens.post(this::focusSections);
     }
@@ -268,11 +272,9 @@ final class SettingsScreen {
         restoreRow = null;
     }
 
-    /** Fills the panel with the rows of the section shown. */
+    /** Fills the list with the rows of the section shown and previews the section itself. */
     private void build() {
         SettingsRows.Section section = SECTIONS[group];
-        title.setText(ui.stringName(section.titleKey));
-        about.setText(ui.stringName(section.aboutKey));
         list.removeAllViews();
         rows = new ArrayList<>();
         rowIds.clear();
@@ -282,15 +284,45 @@ final class SettingsScreen {
         }
         scroll.scrollTo(0, 0);
         list.post(() -> indicator.update(scroll, list));
-        preview(0, "", "");
+        previewSection();
         lastRow = 0;
+        paintPills();
+    }
+
+    /** The preview column's fallback: the section's own title and sentence. */
+    private void previewSection() {
+        SettingsRows.Section section = SECTIONS[group];
+        preview(0, ui.stringName(section.titleKey), ui.stringName(section.aboutKey));
+    }
+
+    /** The live preview column: a picture (0 for none), a heading and a sentence. */
+    private void preview(int thumb, String heading, String body) {
+        if (previewTitle == null) return;
+        if (thumb != 0) {
+            if (thumb == Wallpaper.PHOTO_THUMB)
+                previewImage.setImageBitmap(PhotoStore.thumbnail(activity));
+            else previewImage.setImageResource(thumb);
+            previewImage.setVisibility(View.VISIBLE);
+        } else previewImage.setVisibility(View.GONE);
+        previewTitle.setText(heading);
+        previewBody.setText(body);
+        int top = thumb != 0 ? PREVIEW_IMAGE_H + 16 : 0;
+        moveTo(previewTitle, top);
+        moveTo(previewBody, top + (int) Metrics.rowHeight(34));
+    }
+
+    /** Moves a preview line to {@code y}, keeping the column's start edge. */
+    private void moveTo(View view, int y) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
+        lp.topMargin = ui.px(y);
+        view.setLayoutParams(lp);
     }
 
     /** Shows another section's rows at once, with a short fade. */
     private void select(int target) {
         if (target == group) return;
         group = target;
-        paintSections();
+        paintPills();
         build();
         list.setAlpha(0);
         list.setTranslationY(ui.px(8));
@@ -303,19 +335,22 @@ final class SettingsScreen {
                 .start();
     }
 
-    private void paintSections() {
-        for (View item : rail) item.getOnFocusChangeListener().onFocusChange(item, item.hasFocus());
+    private void paintPills() {
+        for (View pill : pills) pill.getOnFocusChangeListener().onFocusChange(pill, pill.hasFocus());
     }
 
-    /** One entry of the list of sections. */
-    private View sectionItem(int g) {
-        FrameLayout item = new FrameLayout(activity);
+    /** One category pill. */
+    private View pill(int g) {
+        TextView item =
+                ui.text(
+                        ui.stringName(SECTIONS[g].titleKey),
+                        Metrics.BODY,
+                        Theme.text(host.light(), 0xFF),
+                        "sans-serif-medium");
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(ui.px(18), 0, ui.px(18), 0);
         ui.focus(item);
         String sectionTitle = ui.stringName(SECTIONS[g].titleKey);
-        item.setContentDescription(sectionTitle);
-        TextView name = ui.text(sectionTitle, 18, Theme.text(host.light(), 0xFF), "sans-serif-medium");
-        item.addView(name, ui.pos(RAIL_W - 40, 24, 20, 12));
-        A11y.decorateChildren(item); // the item's description is the label
         item.setOnFocusChangeListener(
                 (v, f) -> {
                     boolean current = g == group;
@@ -324,17 +359,16 @@ final class SettingsScreen {
                             current
                                     ? ui.string(R.string.tab_selected_description, sectionTitle)
                                     : sectionTitle);
-                    int mark = pale ? Theme.black(0x33) : Theme.white(0x29);
-                    item.setBackground(
-                            f
-                                    ? ui.shape(Theme.focusFill(pale), Metrics.CONTROL)
-                                    : current ? ui.shape(mark, Metrics.CONTROL) : null);
-                    name.setTextColor(
+                    float r = Metrics.rowHeight(PILL_H) / 2f;
+                    if (f) item.setBackground(ui.shape(Theme.focusFill(pale), r));
+                    else if (current)
+                        item.setBackground(
+                                ui.shape(pale ? Theme.black(0x33) : Theme.white(0x29), r));
+                    else item.setBackground(ui.shape(Theme.glass(pale, ui.oled()), r));
+                    item.setTextColor(
                             f ? Theme.focusInk(pale) : Theme.text(pale, current ? 0xFF : 0xB3));
                 });
-        // A focus change alone never switches sections: when a page is opened or rebuilt the
-        // system may focus the first rail item before the wanted row is focused, and that must
-        // not pull the page back to Appearance. Only a key or click on the rail changes section.
+        // A focus change alone never switches sections: only a key or click on a pill does.
         item.setOnClickListener(
                 v -> {
                     if (g != group) switchSection(g);
@@ -344,40 +378,42 @@ final class SettingsScreen {
                 (v, key, e) -> {
                     if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
-                        if (g == 0) {
-                            if (!host.topBarHidden()) host.settingsTab().requestFocus();
-                        } else switchSection(g - 1);
+                        if (!host.topBarHidden()) host.settingsTab().requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {
-                        if (g < rail.size() - 1) switchSection(g + 1);
-                        return true;
-                    }
-                    // Right enters the rows in a left-to-right layout; the mirrored layout swaps it.
-                    if (key == (ui.rtl() ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT)) {
                         rowToFocus().requestFocus();
                         return true;
                     }
-                    return key
-                            == (ui.rtl()
-                                    ? KeyEvent.KEYCODE_DPAD_RIGHT
-                                    : KeyEvent.KEYCODE_DPAD_LEFT);
+                    if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                        // The pills mirror in RTL, so the physical key maps to a visual direction.
+                        int step =
+                                key == KeyEvent.KEYCODE_DPAD_RIGHT
+                                        ? (ui.rtl() ? -1 : 1)
+                                        : (ui.rtl() ? 1 : -1);
+                        int target = g + step;
+                        if (target >= 0 && target < pills.size()) {
+                            switchSection(target);
+                            pills.get(target).requestFocus();
+                        }
+                        return true;
+                    }
+                    return false;
                 });
         return item;
     }
 
-    /** Moves to another section from the rail (Up or Down) and keeps focus on that entry. */
+    /** Moves to another section from the pills (Left/Right or a click) and keeps focus there. */
     private void switchSection(int target) {
-        if (target < 0 || target >= rail.size() || target == group) return;
+        if (target < 0 || target >= pills.size() || target == group) return;
         restoreRow = null;
         screens.step(target);
         select(target);
-        rail.get(target).requestFocus();
     }
 
-    /** The row to enter when going right from the list of sections. */
+    /** The row to enter when going down from the pills. */
     private View rowToFocus() {
-        return rows.isEmpty() ? rail.get(group) : rows.get(Math.min(lastRow, rows.size() - 1));
+        return rows.isEmpty() ? pills.get(group) : rows.get(Math.min(lastRow, rows.size() - 1));
     }
 
     /** Scrolls the list so the focused row sits clear of the faded edges. */
@@ -405,9 +441,9 @@ final class SettingsScreen {
     }
 
     /**
-     * Draws a row of the panel: its name on the left and, on the right, a value with a chevron or a
-     * switch bound to a preference. Rows are one panel with hairlines between them, not a card
-     * each; the row in focus fills with the same bright pill as the tab bar.
+     * Draws a row: its name on the left and, on the right, a value with a chevron or a switch
+     * bound to a preference. The list is unboxed (no panel behind it); the row in focus fills with
+     * the same bright pill as the tab bar.
      */
     private View render(LinearLayout parent, SettingsRow def) {
         String label = ui.stringName(def.titleKey);
@@ -415,22 +451,22 @@ final class SettingsScreen {
         String toggle = def.toggle;
         FrameLayout row = new FrameLayout(activity);
         ui.focus(row);
-        TextView name = ui.line(label, 18, Color.WHITE, "sans-serif-medium");
-        row.addView(name, ui.pos(320, ui.rowHeight(24), 24, 16));
+        TextView name = ui.line(label, Metrics.HEADING, Color.WHITE, "sans-serif-medium");
+        row.addView(name, ui.pos(300, ui.rowHeight(24), 24, 14));
         TextView detail = null;
         if (value != null) {
             String text = value.get();
             detail =
                     ui.line(
                             text + (text.isEmpty() ? ui.chevron() : "   " + ui.chevron()),
-                            16,
+                            Metrics.BODY,
                             Theme.detail(false, host.light()),
                             "sans-serif");
             detail.setGravity(Gravity.END);
-            row.addView(detail, ui.pos(240, ui.rowHeight(24), 312, 16));
+            row.addView(detail, ui.pos(180, ui.rowHeight(24), 300, 14));
         }
         final Switch toggleView = toggle != null ? new Switch(activity, ui) : null;
-        if (toggleView != null) row.addView(toggleView, ui.pos(44, 26, 524, 15));
+        if (toggleView != null) row.addView(toggleView, ui.pos(44, 26, 436, 14));
         final TextView valueView = detail;
         Runnable paint =
                 () -> {
@@ -464,7 +500,7 @@ final class SettingsScreen {
                     if (def.preview != null) {
                         SettingsRow.Preview p = def.preview.get();
                         preview(p.thumb, p.title, p.body);
-                    }
+                    } else previewSection();
                     screens.step(lastRow);
                     reveal(row);
                 });
@@ -484,9 +520,8 @@ final class SettingsScreen {
                     restoreRow = null;
                     int at = parent.indexOfChild(row);
                     if (key == KeyEvent.KEYCODE_DPAD_UP) {
-                        if (at == 0) {
-                            if (!host.topBarHidden()) host.settingsTab().requestFocus();
-                        } else parent.getChildAt(at - 1).requestFocus();
+                        if (at == 0) pills.get(group).requestFocus();
+                        else parent.getChildAt(at - 1).requestFocus();
                         return true;
                     }
                     if (key == KeyEvent.KEYCODE_DPAD_DOWN) {

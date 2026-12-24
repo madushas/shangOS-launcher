@@ -471,7 +471,10 @@ final class SearchPanel {
         } else if (action == SearchState.ENTER_FOCUS_FIRST) {
             moveToResults();
         } else {
+            // OK with no results keeps the field focused and brings the keyboard back, so the
+            // user can fix the query instead of being left on a dead field.
             field.requestFocus();
+            showKeyboard();
         }
     }
 

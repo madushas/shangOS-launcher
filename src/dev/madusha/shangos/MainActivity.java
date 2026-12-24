@@ -112,7 +112,7 @@ public final class MainActivity extends Activity {
         HomeScreen homeScreen = new HomeScreen(this, overlays);
         CityPicker cityPicker = new CityPicker(this, ui, prefs, overlays, overlayLink);
         NameEditor nameEditor =
-                new NameEditor(this, ui, prefs, overlays, overlayLink, navigator::reload);
+                new NameEditor(this, ui, prefs, overlays, navigator::reload);
         WallpaperPicker wallpaperPicker =
                 new WallpaperPicker(
                         this,

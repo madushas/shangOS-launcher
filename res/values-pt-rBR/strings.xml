@@ -155,6 +155,7 @@
     <string name="settings_row_kids_limits_title">Limites infantis</string>
     <string name="settings_row_setup_title">Guia de configuração</string>
     <string name="settings_row_screensaver_title">Protetor de tela</string>
+    <string name="settings_row_screensaver_details_title">Mostrar detalhes</string>
     <string name="settings_row_backup_title">Backup e restauração</string>
     <string name="settings_row_device_title">Configurações do dispositivo</string>
     <string name="settings_row_about_title">Sobre o shangOS</string>
@@ -196,6 +197,7 @@
     <string name="settings_site_locked_apps_text">Escolha os apps que pedem o PIN do perfil atual antes de abrir; se nenhum PIN estiver definido, o shangOS mostra onde definir um primeiro. Os bloqueios valem apenas para perfis de adultos; crianças ficam limitadas aos apps permitidos. Esta é uma conveniência do launcher, não uma barreira de segurança do sistema: o Android, outros launchers, as configurações da TV ou ADB podem contorná-la (a partir da 0.9).</string>
     <string name="settings_site_kids_limits_text">Limites diários de tempo por criança, hora de dormir e dias úteis. Quando o tempo da criança acaba, o launcher mostra uma tela de bloqueio e um responsável pode desbloqueá-la com um PIN de adulto por mais alguns minutos. Precisa do acesso de uso opcional para contar o tempo de tela; vale apenas no launcher e não pode fechar um app que já esteja aberto.</string>
     <string name="settings_site_backup_text">Salve suas configurações, perfis, foto e as imagens personalizadas de blocos do perfil ativo em um único arquivo ZIP local escolhido pelo seletor de arquivos do sistema, ou restaure a partir de um backup. Sem permissão de armazenamento e sem rede. PINs, apps recentes, caches de clima, registros de falhas, permissões concedidas, controle de Novidades e o registro de atividade de rede são excluídos; o arquivo não é criptografado, então mantenha-o em privado. Restaurar pede confirmação e substitui configurações e imagens de forma atômica; o formato v1 está congelado para a 1.0 (a partir da 0.9).</string>
+    <string name="settings_site_screensaver_details_text">Mostrar detalhes: data e detalhes sob o relógio do protetor de tela (desligado por padrão).</string>
     <string name="settings_site_update_check_text">Desativado por padrão; escolher Verificar agora consulta api.github.com em um único endereço fixo de versão mais recente apenas para ler a tag da versão, compara com esta build e informa se existe uma versão mais nova. Nunca baixa, instala ou abre o navegador; Desativar interrompe novamente. Indisponível na build Offline, no Modo offline ou quando a rede não estiver acessível (a partir da 0.9.3).</string>
 
     <!-- Prévias e ajuda das linhas de configurações. -->
@@ -223,6 +225,7 @@
     <string name="settings_privacy_about">O que o %1$s pode acessar, quais permissões possui e a opção que desativa a rede.</string>
     <string name="settings_setup_about">Escolhas de privacidade, permissões opcionais e a tela inicial, um passo de cada vez.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: seu papel de parede escurecido e deslizando lentamente, com um relógio grande que muda de canto a cada poucos minutos. Sem rede, nada para permitir.</string>
+    <string name="settings_screen_saver_details_about">Mostra a data sob o relógio do protetor de tela. Desligado, fica só a hora. O relógio ainda se desloca um pouco a cada minuto e troca de lado a cada meia hora para nada ficar marcado.</string>
     <string name="settings_backup_about">Salve suas configurações, foto e imagens de blocos em um arquivo local ou restaure-as. Sem conta nem rede.</string>
     <string name="settings_device_about">Rede, imagem, som e contas.</string>
     <string name="settings_about_preview_title">Sobre o %1$s</string>

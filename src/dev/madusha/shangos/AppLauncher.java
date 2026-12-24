@@ -156,15 +156,18 @@ final class AppLauncher {
         if (intent == null || activity.isDestroyed() || activity.isFinishing()) return;
         if (kidLock != null && kidLock.guard()) return;
         Profiles.Profile current = prefs.currentProfile();
-        String hint = Profiles.validPkg(pkgHint) ? pkgHint : intent.getPackage();
-        if (hint == null && intent.getComponent() != null)
-            hint = intent.getComponent().getPackageName();
+        String hint = Profiles.validPkg(pkgHint) ? pkgHint : null;
+        String intentPackage = intent.getPackage();
+        String componentPackage =
+                intent.getComponent() == null ? null : intent.getComponent().getPackageName();
         String data = intent.getData() == null ? null : intent.getData().toString();
         boolean hasPin = PinHash.isValid(prefs.pinHash(current.id));
         ProfileRules.Launch decision =
                 ProfileRules.launchUri(
                         current,
                         hint,
+                        intentPackage,
+                        componentPackage,
                         data,
                         prefs.kidAllowed(),
                         prefs.lockedApps(),
@@ -176,7 +179,12 @@ final class AppLauncher {
             case PIN_REQUIRED:
                 String lockedPkg =
                         ProfileRules.pendingPinPackage(
-                                current, hint, data, prefs.lockedApps());
+                                current,
+                                hint,
+                                intentPackage,
+                                componentPackage,
+                                data,
+                                prefs.lockedApps());
                 if (lockedPkg == null) lockedPkg = hint;
                 App target = lockedPkg == null ? null : repo.app(lockedPkg);
                 String label = target != null ? AppOrder.label(prefs, target) : lockedPkg;

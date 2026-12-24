@@ -108,8 +108,9 @@ final class Prefs {
         return ProfileKeys.isPersonalKey(base) ? ProfileKeys.key(activeProfile(), base) : base;
     }
 
-    /** Accessibility/comfort settings that are not personalisation: shared by every profile. */
-    static final String HIGH_CONTRAST = "high_contrast", TEXT_SIZE = "text_size";
+    /** Accessibility/comfort, not personalisation: shared by every profile. Details is off. */
+    static final String HIGH_CONTRAST = "high_contrast", TEXT_SIZE = "text_size",
+            SCREENSAVER_DETAILS = "screensaver_details";
 
     boolean flag(String key) {
         return flag(key, true);

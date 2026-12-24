@@ -30,9 +30,9 @@ final class ContentLayout {
     }
 
     /** Card overlay metrics, so title, caption and the progress bar never collide. */
-    static final float CARD_PAD = 10, CARD_TITLE_TEXT = 12.5f, CARD_CAPTION_TEXT = 10.5f;
+    static final float CARD_PAD = 10, CARD_TITLE_TEXT = 15f, CARD_CAPTION_TEXT = 13f;
 
-    static final float CARD_TITLE_H = 16, CARD_CAPTION_H = 13, CARD_BAR_H = 3;
+    static final float CARD_TITLE_H = 19, CARD_CAPTION_H = 17, CARD_BAR_H = 3;
 
     /** The overlay text heights at the screen's text scale (the bar itself stays a hairline). */
     static float cardTitleH() {
@@ -95,6 +95,7 @@ final class ContentLayout {
         return metaY() + metaH() + 4;
     }
 
+    /** Height of the description that fits: 0, one line or two lines. */
     static float descH() {
         return Metrics.textH(DESC_H);
     }
@@ -200,23 +201,24 @@ final class ContentLayout {
         return metaY() + metaH();
     }
 
+    /** The hero keeps its full height in every state, so the rows never move. */
     /** The hero's full height in the expanded or compact title-band state. */
     static float heroH(boolean expanded) {
         return expanded ? actionsY(true) + buttonH() : compactHeroH();
     }
 
     static float heroH() {
-        return heroH(true);
+        return heroH(false, true);
     }
 
-    /** True when the full hero (title, meta, action) fits between the chrome and the rows. */
+    /** The button is never hidden, so the full hero always fits: its height is fixed and the rows
+     *  never move when focus leaves the hero. */
     static boolean fullHeroFits(boolean allBelow) {
         return appsLabelY(allBelow) - HERO_GAP - HERO_TOP_MIN >= heroH(true);
     }
 
-    /**
-     * The height actually shown: the full hero only when it fits, else the compact title band, so
-     * it is never squeezed into the rows below.
+    /** The height actually shown: the full hero only when it fits, else the compact title band, so
+     *  it is never squeezed into the rows below.
      */
     static float heroH(boolean allBelow, boolean expanded) {
         return expanded && fullHeroFits(allBelow) ? heroH(true) : compactHeroH();
@@ -285,15 +287,11 @@ final class ContentLayout {
      * band keeps the same top, and the rows below move up instead).
      */
     static float heroY(boolean allBelow, boolean expanded) {
-        // Compact keeps its fixed top (the rows move up instead). Expanded is placed above the
-        // rows with the height it really shows, so it can never overlap them.
-        return expanded
-                ? Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH(allBelow, expanded))
-                : Math.max(HERO_TOP_MIN, heroY(allBelow));
+        return Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH(allBelow, true));
     }
 
     static float heroY(boolean allBelow) {
-        return Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH());
+        return Math.max(HERO_TOP_MIN, appsLabelY(allBelow) - HERO_GAP - heroH(allBelow, true));
     }
 
     /** Height of one card row inside its window (title, gap and cards). */

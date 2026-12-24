@@ -155,6 +155,7 @@
     <string name="settings_row_kids_limits_title">Limiti Bambini</string>
     <string name="settings_row_setup_title">Guida alla configurazione</string>
     <string name="settings_row_screensaver_title">Salvaschermo</string>
+    <string name="settings_row_screensaver_details_title">Mostra dettagli</string>
     <string name="settings_row_backup_title">Backup e ripristino</string>
     <string name="settings_row_device_title">Impostazioni dispositivo</string>
     <string name="settings_row_about_title">Info su shangOS</string>
@@ -197,6 +198,7 @@
     <string name="settings_site_locked_apps_text">Scegli le app che richiedono il PIN del profilo attuale prima di aprirsi; se non è impostato alcun PIN, shangOS indica prima dove impostarlo. I blocchi valgono solo per i profili adulti; i bambini sono limitati alle app consentite. È una comodità a livello di launcher, non una barriera di sicurezza di sistema: Android, altri launcher, impostazioni della TV o ADB possono aggirarla (dalla 0.9).</string>
     <string name="settings_site_kids_limits_text">Limiti di tempo giornalieri, ora della nanna e giorni feriali per ciascun profilo bambino. Quando un bambino termina il tempo disponibile il launcher mostra una schermata di blocco e un genitore può sbloccarla con un PIN adulto per qualche minuto extra. Richiede l\'accesso all\'utilizzo opzionale per contare il tempo di schermo; agisce a livello di launcher, quindi non può chiudere un\'app già aperta.</string>
     <string name="settings_site_backup_text">Salva impostazioni, profili, foto e immagini personalizzate dei riquadri del profilo attivo in un unico file ZIP locale scelto tramite il selettore file di sistema, oppure ripristinali da un backup. Nessuna autorizzazione di archiviazione e nessuna rete. PIN, app recenti, cache meteo, registri di arresto anomalo, autorizzazioni concesse, cronologia di Novità e registro attività di rete sono esclusi; il file non è crittografato, quindi conservalo in privato. Il ripristino chiede prima conferma e sostituisce impostazioni e immagini in modo atomico; il formato v1 è congelato per la 1.0 (dalla 0.9).</string>
+    <string name="settings_site_screensaver_details_text">Mostra dettagli: data e dettagli sotto l’orologio dello screen saver (disattivato per impostazione predefinita).</string>
     <string name="settings_site_update_check_text">Disattivo per impostazione predefinita; scegliendo Controlla ora viene interrogato api.github.com su un unico percorso fisso per leggere solo il tag dell\'ultima release, confrontarne la versione con questa build e segnalare se esiste una versione più recente. Non scarica, non installa e non apre mai il browser; Disattiva lo ferma di nuovo. Non disponibile nella build offline, in modalità offline o quando la rete non è raggiungibile (dalla 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -224,6 +226,7 @@
     <string name="settings_privacy_about">Cosa può raggiungere %1$s, quali autorizzazioni possiede e l\'interruttore per disattivare la rete.</string>
     <string name="settings_setup_about">Scelte per la privacy, autorizzazioni opzionali e schermata Home, un passo alla volta.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: il tuo sfondo attenuato che scorre lentamente, con un grande orologio che cambia angolo ogni pochi minuti. Nessuna rete, nulla da consentire.</string>
+    <string name="settings_screen_saver_details_about">Mostra la data sotto l’orologio dello screen saver. Se disattivato resta solo l’ora. L’orologio si sposta comunque un po’ ogni minuto e cambia lato ogni mezz’ora, così nulla resta impresso.</string>
     <string name="settings_backup_about">Salva impostazioni, foto e immagini dei riquadri in un file locale oppure ripristinali. Nessun account né rete.</string>
     <string name="settings_device_about">Rete, immagine, audio e account.</string>
     <string name="settings_about_preview_title">Info su %1$s</string>

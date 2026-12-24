@@ -161,6 +161,7 @@ final class SettingsRows {
     static final String KIDS_LIMITS = "kids-limits";
     static final String SETUP = "setup";
     static final String SCREEN_SAVER = "screensaver";
+    static final String SCREEN_SAVER_DETAILS = "screensaver-details";
     static final String BACKUP = "backup";
     static final String DEVICE = "device";
     static final String ABOUT = "about";
@@ -484,6 +485,14 @@ final class SettingsRows {
                 Rule.ALWAYS,
                 null,
                 null);
+        row(
+                Section.SYSTEM,
+                SCREEN_SAVER_DETAILS,
+                "settings_row_screensaver_details_title",
+                Kind.SWITCH,
+                Rule.ALWAYS,
+                null,
+                "settings_site_screensaver_details_text");
         row(
                 Section.SYSTEM,
                 BACKUP,

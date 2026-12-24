@@ -387,6 +387,8 @@ final class ContentHero {
             FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) texts.getLayoutParams();
             tp.height = ui.px(ContentLayout.compactHeroH());
             texts.setLayoutParams(tp);
+            move(button, 0, ContentLayout.actionsY(false));
+            move(info, ContentLayout.BUTTON_W + 16, ContentLayout.actionsY(false));
         }
     }
 
@@ -407,6 +409,8 @@ final class ContentHero {
             FrameLayout.LayoutParams tp = (FrameLayout.LayoutParams) texts.getLayoutParams();
             tp.height = ui.px(ContentLayout.compactHeroH());
             texts.setLayoutParams(tp);
+            move(button, 0, ContentLayout.actionsY(false));
+            move(info, ContentLayout.BUTTON_W + 16, ContentLayout.actionsY(false));
         }
     }
 
@@ -624,7 +628,7 @@ final class ContentHero {
     }
 
     private int backdropWidth() {
-        return Math.min(ui.px(960), 1600);
+        return Math.min(ui.px(960), 1920);
     }
 
     private int backdropHeight() {

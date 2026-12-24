@@ -18,24 +18,22 @@ import android.widget.TextView;
 /**
  * The screen saver, in the manner of an Apple TV one: the wallpaper full screen and dimmed for a
  * dark room, drifting very slowly (a long pan and zoom, one GPU transform, nothing redrawn), with a
- * soft vignette, and a large quiet clock with the date in one corner. The clock keeps its corner
- * for four minutes, then fades out and returns in another, so no pixel stays lit (burn-in).
+ * soft vignette, and a quiet info column (a large clock and, when Show details is on, the date and
+ * the product's name). The column drifts a few units every minute and swaps sides every half hour,
+ * so no pixel stays lit (burn-in).
  *
  * <p>Nothing is drawn per frame beyond that one transform. On the Light performance tier, or when
- * the TV has animations switched off, the picture is still and changes fade nothing. It uses no
- * network and no permission: it shows the time, the date and the user's own wallpaper. Chosen in
- * the TV's screen saver settings, or by the setup script.
+ * the TV has animations switched off, the picture is still and only the side swap moves (with no
+ * fade). It uses no network and no permission: it shows the time, the date and the user's own
+ * wallpaper. Chosen in the TV's screen saver settings, or by the setup script.
  */
 public class AmbientDream extends DreamService {
-    /** Minutes the clock stays in one corner. */
-    private static final int MINUTES_PER_CORNER = 4;
+    /** Minutes the info column keeps one side before swapping (and alternating top/bottom). */
+    private static final int MINUTES_PER_SIDE = 30;
 
-    /** The corners in the order the clock visits them (alternating sides, never twice in a row). */
-    private static final int[] CORNERS = {
-        Gravity.BOTTOM | Gravity.START,
-        Gravity.TOP | Gravity.END,
-        Gravity.BOTTOM | Gravity.END,
-        Gravity.TOP | Gravity.START
+    /** Small offsets, in design units, that the column cycles through every minute. */
+    private static final float[][] DRIFT = {
+        {0, 0}, {5, 3}, {-5, 3}, {5, -3}, {-5, -3}, {-2, 4}, {2, -4}
     };
 
     /** Over-scan so the drift never shows an edge; the picture only ever pans within it. */
@@ -48,10 +46,10 @@ public class AmbientDream extends DreamService {
     private FrameLayout root;
     private ImageView background;
     private LinearLayout block;
-    private TextView time, date;
+    private TextView time, date, brand;
     private Bitmap picture;
-    private boolean animate, drifting, forward = true;
-    private int corner = -1, minutes;
+    private boolean animate, drifting, forward = true, details;
+    private int placement = -1, minutes, driftIndex;
 
     @Override
     public void onAttachedToWindow() {
@@ -151,22 +149,35 @@ public class AmbientDream extends DreamService {
         block = new LinearLayout(this);
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
-        date = ui.text("", 24, Theme.textWhite(0xCC), "sans-serif-medium");
-        time = ui.text("", 112, Theme.white(0xF5), "sans-serif");
+        details = prefs.flag(Prefs.SCREENSAVER_DETAILS, false);
+        date = ui.text("", 26, Theme.textWhite(0xCC), "sans-serif-medium");
+        time = ui.text("", 144, Theme.white(0xF5), "sans-serif");
         time.setIncludeFontPadding(false);
         time.setFontFeatureSettings("tnum"); // digits of one width: the clock does not jitter
         time.setLetterSpacing(-.02f);
+        brand = ui.text(ui.string(R.string.screensaver_name), Metrics.CAPTION, Theme.textWhite(0x80), "sans-serif-medium");
         int shadow = ui.px(16);
         time.setShadowLayer(shadow, 0, ui.px(2), Theme.black(0x66));
         date.setShadowLayer(shadow, 0, ui.px(1), Theme.black(0x66));
-        block.addView(date, new LinearLayout.LayoutParams(-2, -2));
+        brand.setShadowLayer(shadow, 0, ui.px(1), Theme.black(0x66));
         block.addView(time, new LinearLayout.LayoutParams(-2, -2));
+        block.addView(date, new LinearLayout.LayoutParams(-2, -2));
+        block.addView(brand, new LinearLayout.LayoutParams(-2, -2));
+        date.setVisibility(details ? View.VISIBLE : View.GONE);
+        brand.setVisibility(details ? View.VISIBLE : View.GONE);
         block.setAlpha(0f);
-        root.addView(block, cornerParams(CORNERS[0], ui));
+        root.addView(block, cornerParams(gravityFor(0), ui));
         this.ui = ui;
     }
 
     private Ui ui;
+
+    /** The info column's place: side and vertical edge alternate on every swap. */
+    private static int gravityFor(int placement) {
+        int side = (placement & 1) == 0 ? Gravity.START : Gravity.END;
+        int edge = (placement & 2) == 0 ? Gravity.BOTTOM : Gravity.TOP;
+        return side | edge;
+    }
 
     /** The clock's place in a corner, inside the TV's safe margin. */
     private FrameLayout.LayoutParams cornerParams(int gravity, Ui ui) {
@@ -222,44 +233,73 @@ public class AmbientDream extends DreamService {
     }
 
     /**
-     * Shows the time, moves the clock to the next corner when it has stayed long enough, and
-     * schedules the next change for the start of the next minute.
+     * Shows the time, drifts the column a little every minute and swaps its side every half hour,
+     * and schedules the next change for the start of the next minute.
      */
     private void update() {
         long now = System.currentTimeMillis();
         time.setText(Formats.time(this, now));
         date.setText(Formats.date(now));
-        boolean move = corner < 0 || ++minutes >= MINUTES_PER_CORNER;
-        if (!move) {
-            block.setAlpha(1f);
+        if (placement < 0) {
+            placement = 0;
+            place(true);
         } else {
-            minutes = 0;
-            Runnable place =
-                    () -> {
-                        corner = (corner + 1) % CORNERS.length;
-                        block.setLayoutParams(cornerParams(CORNERS[corner], ui));
-                        block.setGravity(
-                                (CORNERS[corner] & Gravity.END) != 0 ? Gravity.END : Gravity.START);
-                        time.setGravity(block.getGravity());
-                        date.setGravity(block.getGravity());
-                        if (animate)
-                            block.animate()
-                                    .alpha(1f)
-                                    .setDuration(1_100)
-                                    .setStartDelay(corner == 0 ? 700 : 0)
-                                    .setInterpolator(Motion.SOFT)
-                                    .start();
-                        else block.setAlpha(1f);
-                    };
-            if (animate && block.getAlpha() > 0f)
-                block.animate()
-                        .alpha(0f)
-                        .setDuration(700)
-                        .setInterpolator(Motion.SOFT)
-                        .withEndAction(place)
-                        .start();
-            else place.run();
+            minutes++;
+            if (minutes >= MINUTES_PER_SIDE) {
+                minutes = 0;
+                driftIndex = 0;
+                placement = (placement + 1) % 4;
+                place(false);
+            } else nudge();
         }
         handler.postDelayed(tick, 60_000 - now % 60_000 + 50);
+    }
+
+    /** Puts the column at {@code placement}, fading from the old spot when motion allows. */
+    private void place(boolean first) {
+        Runnable put =
+                () -> {
+                    int gravity = gravityFor(placement);
+                    block.setLayoutParams(cornerParams(gravity, ui));
+                    block.setGravity((gravity & Gravity.END) != 0 ? Gravity.END : Gravity.START);
+                    time.setGravity(block.getGravity());
+                    date.setGravity(block.getGravity());
+                    brand.setGravity(block.getGravity());
+                    block.setTranslationX(0);
+                    block.setTranslationY(0);
+                    if (animate)
+                        block.animate()
+                                .alpha(1f)
+                                .setDuration(1_100)
+                                .setStartDelay(first ? 700 : 0)
+                                .setInterpolator(Motion.SOFT)
+                                .start();
+                    else block.setAlpha(1f);
+                };
+        if (animate && !first && block.getAlpha() > 0f)
+            block.animate()
+                    .alpha(0f)
+                    .setDuration(700)
+                    .setInterpolator(Motion.SOFT)
+                    .withEndAction(put)
+                    .start();
+        else put.run();
+    }
+
+    /**
+     * A few design units of movement every minute, cycling through {@link #DRIFT}: a slow transform
+     * that keeps every edge from staying lit. Reduced motion skips it; the half-hour swap still
+     * moves the column.
+     */
+    private void nudge() {
+        if (!animate) return;
+        driftIndex = (driftIndex + 1) % DRIFT.length;
+        float[] offset = DRIFT[driftIndex];
+        block.animate()
+                .translationX(ui.px(offset[0]))
+                .translationY(ui.px(offset[1]))
+                .setDuration(1_800)
+                .setInterpolator(Motion.SOFT)
+                .start();
     }
 }

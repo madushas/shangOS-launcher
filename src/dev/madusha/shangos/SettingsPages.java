@@ -551,6 +551,15 @@ final class SettingsPages {
                                 ui.string(R.string.settings_row_screensaver_title),
                                 ui.string(R.string.settings_screen_saver_about))));
         add(
+                SettingsRow.toggle(
+                        SCREEN_SAVER_DETAILS,
+                        Prefs.SCREENSAVER_DETAILS,
+                        () -> {},
+                        help(
+                                0,
+                                ui.string(R.string.settings_row_screensaver_details_title),
+                                ui.string(R.string.settings_screen_saver_details_about))));
+        add(
                 SettingsRow.value(
                         BACKUP,
                         () -> "",

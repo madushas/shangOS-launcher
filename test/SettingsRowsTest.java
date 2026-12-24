@@ -190,6 +190,7 @@ public class SettingsRowsTest {
                         "Kids limits",
                         "Setup guide",
                         "Screen saver",
+                        "Show details",
                         "Backup & restore",
                         "Device settings",
                         "About shangOS",
@@ -219,7 +220,8 @@ public class SettingsRowsTest {
                                 "lighting",
                                 "glass",
                                 "calm",
-                                "sound")),
+                                "sound",
+                                "screensaver-details")),
                 switches);
     }
 
@@ -234,7 +236,7 @@ public class SettingsRowsTest {
             assertTrue(s.titleKey, s.titleKey.matches("[a-z][a-z0-9_]*"));
             assertTrue(s.id, TestStrings.has(s.titleKey));
         }
-        assertEquals(42, SettingsRows.all().size());
+        assertEquals(43, SettingsRows.all().size());
     }
 
     @Test
@@ -280,6 +282,7 @@ public class SettingsRowsTest {
                         "kids-limits",
                         "setup",
                         "screensaver",
+                        "screensaver-details",
                         "backup",
                         "device",
                         "about",
@@ -386,11 +389,12 @@ public class SettingsRowsTest {
                                 "System: Locked apps",
                                 "System: Kids limits",
                                 "System: Setup guide",
+                                "System: Show details",
                                 "System: Backup & restore",
                                 "System: About",
                                 "System: Check for updates")),
                 new HashSet<>(labels));
-        assertEquals(35, labels.size());
+        assertEquals(36, labels.size());
         // The nine 0.9 rows are bound to their website strings by the hyphen-to-underscore rule.
         for (String id :
                 new String[] {
