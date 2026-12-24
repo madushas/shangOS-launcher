@@ -7,6 +7,9 @@ Work toward the 1.0 release; this is not a released version yet.
   left-to-right in a right-to-left layout. Launching a link now checks the intent's own package
   and its component's package as well as the caller's hint, so an allowed hint cannot open a
   locked app.
+- **A widget grid that packs itself.** `BoardPacker` (pure, tested) places Home widgets on
+  4 x 2 pages of 204 x 156 cells with 16-unit gaps, in small, wide and large sizes, filling holes
+  left by a large card and always starting at the first column instead of centring a group.
 - **Settings, rebuilt around what you are changing.** The sections are pills across the top and
   the rows fill the page without a box around them. The right column previews the focused row live
   (its wallpaper picture, title and sentence) and falls back to the section's own summary. The list
