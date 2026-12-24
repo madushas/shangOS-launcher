@@ -10,13 +10,14 @@ public class ContentHeroStateTest {
     @Test
     public void compactHidesDescriptionActionsTransportsAndProgressFromViewAndFocus() {
         assertFalse(ContentHeroState.descriptionVisible(false, true, true));
-        assertFalse(ContentHeroState.buttonVisible(false));
-        assertFalse(ContentHeroState.controlFocusable(false));
+        // The button is never hidden: it stays visible (and focusable) in the compact band.
+        assertTrue(ContentHeroState.buttonVisible(false));
+        assertTrue(ContentHeroState.controlFocusable(false));
         assertFalse(ContentHeroState.showPrevious(false, true, true));
         assertFalse(ContentHeroState.showNext(false, true, true));
         assertFalse(ContentHeroState.infoVisible(false));
         assertFalse(ContentHeroState.progressVisible(false, true));
-        assertEquals(0, ContentHeroState.controlCount(false, true, true, true));
+        assertEquals(1, ContentHeroState.controlCount(false, true, true, true));
     }
 
     @Test

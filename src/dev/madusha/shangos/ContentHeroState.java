@@ -13,12 +13,13 @@ final class ContentHeroState {
         return expanded && descriptionLayout && hasDescription;
     }
 
+    /** The primary action is never hidden: at worst the title band keeps it. */
     static boolean buttonVisible(boolean expanded) {
-        return expanded;
+        return true;
     }
 
     static boolean controlFocusable(boolean expanded) {
-        return expanded;
+        return true;
     }
 
     static boolean showPrevious(boolean expanded, boolean nowPlaying, boolean canPrevious) {
