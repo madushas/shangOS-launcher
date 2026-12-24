@@ -3,6 +3,7 @@ package dev.madusha.shangos;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.LocaleList;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -11,6 +12,8 @@ import android.widget.TextView;
 
 import androidx.annotation.PluralsRes;
 import androidx.annotation.StringRes;
+
+import java.util.Locale;
 
 /**
  * View helpers. Layout is in "design units" on the 960 x 540 design base; one unit is the stage
@@ -172,22 +175,51 @@ final class Ui implements Words {
     }
 
     /**
-     * The bundled typeface (Inter, OFL: res/font, subset to Latin, 0.6.4), so every TV draws the
-     * same letters. "...medium" families get the Medium weight; any other gets Regular. If the font
+     * The bundled typeface, so every TV draws the same letters: Inter (OFL, res/font, subset to
+     * Latin) normally, or Noto Sans Sinhala / Noto Sans Tamil when the active UI language is
+     * Sinhala or Tamil (both are OFL and include Latin, so brand names and numbers still draw).
+     * "...semibold" families get SemiBold, "...medium" Medium, any other Regular. If the font
      * cannot be read, the system face is used.
      */
     Typeface face(String family) {
+        boolean semibold = family.contains("semibold");
+        boolean medium = family.contains("medium");
         try {
-            return context.getResources()
-                    .getFont(
-                            family.contains("semibold")
-                                    ? R.font.inter_semibold
-                                    : family.contains("medium")
-                                            ? R.font.inter_medium
-                                            : R.font.inter_regular);
+            switch (script()) {
+                case "si":
+                    return context.getResources()
+                            .getFont(
+                                    semibold
+                                            ? R.font.noto_sinhala_semibold
+                                            : medium
+                                                    ? R.font.noto_sinhala_medium
+                                                    : R.font.noto_sinhala_regular);
+                case "ta":
+                    return context.getResources()
+                            .getFont(
+                                    semibold
+                                            ? R.font.noto_tamil_semibold
+                                            : medium
+                                                    ? R.font.noto_tamil_medium
+                                                    : R.font.noto_tamil_regular);
+                default:
+                    return context.getResources()
+                            .getFont(
+                                    semibold
+                                            ? R.font.inter_semibold
+                                            : medium ? R.font.inter_medium : R.font.inter_regular);
+            }
         } catch (RuntimeException e) {
             return Typeface.create(family, Typeface.NORMAL);
         }
+    }
+
+    /** The language code of the active UI locale ("si", "ta"), or "" when no script font applies. */
+    private String script() {
+        LocaleList locales = context.getResources().getConfiguration().getLocales();
+        if (locales.size() == 0) return "";
+        Locale locale = locales.get(0);
+        return LocaleChoice.script(locale == null ? "" : locale.getLanguage());
     }
 
     /** The bundled Inter SemiBold face, for the Content first hero title. */

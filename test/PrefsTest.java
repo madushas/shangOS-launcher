@@ -906,8 +906,12 @@ public class PrefsTest {
         assertEquals("pseudo is debug-only, so release falls back", "", p.language());
         p.setLanguage("not-a-language");
         assertEquals("", p.language());
-        f.data.put("language", "fr");
+        f.data.put("language", "xx");
         assertEquals("", p.language());
+        f.data.put("language", "pt-br");
+        assertEquals("pt-BR", p.language());
+        f.data.put("language", "si");
+        assertEquals("si", p.language());
         f.data.put("language", "en");
         assertEquals("en", p.language());
     }

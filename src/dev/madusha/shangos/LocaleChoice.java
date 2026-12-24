@@ -4,20 +4,30 @@ import java.util.Locale;
 
 /**
  * Pure language choices for the launcher: the tags shipped now, their labels (as {@code R.string}
- * resource names), normalization and mapping to a {@link Locale}. Only System default and English
- * are choices in release builds; the pseudo locale ({@code en-XA}) is offered in debug builds to
- * test layouts without machine translations.
+ * resource names), normalization and mapping to a {@link Locale}. Release builds offer System
+ * default, English and the translated languages; the pseudo locales ({@code en-XA} and the
+ * right-to-left check {@code ar-XB}) are offered in debug builds only.
  */
 final class LocaleChoice {
-    static final String SYSTEM = "", ENGLISH = "en", PSEUDO = "en-XA";
+    static final String SYSTEM = "",
+            ENGLISH = "en",
+            SINHALA = "si",
+            TAMIL = "ta",
+            SPANISH = "es",
+            GERMAN = "de",
+            FRENCH = "fr",
+            PORTUGUESE_BR = "pt-BR",
+            INDONESIAN = "id",
+            ITALIAN = "it",
+            PSEUDO = "en-XA";
 
     /**
      * Debug-only right-to-left check: a real RTL locale tag so the platform flips layout direction
-     * (there is no Arabic translation yet; English text falls back and only the direction changes).
+     * (there is no Arabic translation; English text falls back and only the direction changes).
      */
     static final String RTL = "ar-XB";
 
-    /** Stable saved tag: "", "en" or (debug only) "en-XA" / "ar-XB". */
+    /** Stable saved tag: "", "en", one of the shipped language tags, or a debug pseudo tag. */
     final String tag;
 
     private LocaleChoice(String tag) {
@@ -26,25 +36,40 @@ final class LocaleChoice {
 
     /** The choices to show, in order; the two test locales are listed only in debug builds. */
     static LocaleChoice[] supported(boolean debug) {
-        if (debug) {
-            return new LocaleChoice[] {
-                new LocaleChoice(SYSTEM),
-                new LocaleChoice(ENGLISH),
-                new LocaleChoice(PSEUDO),
-                new LocaleChoice(RTL)
-            };
-        }
-        return new LocaleChoice[] {new LocaleChoice(SYSTEM), new LocaleChoice(ENGLISH)};
+        LocaleChoice[] release = {
+            new LocaleChoice(SYSTEM),
+            new LocaleChoice(ENGLISH),
+            new LocaleChoice(SINHALA),
+            new LocaleChoice(TAMIL),
+            new LocaleChoice(SPANISH),
+            new LocaleChoice(GERMAN),
+            new LocaleChoice(FRENCH),
+            new LocaleChoice(PORTUGUESE_BR),
+            new LocaleChoice(INDONESIAN),
+            new LocaleChoice(ITALIAN)
+        };
+        if (!debug) return release;
+        LocaleChoice[] all = new LocaleChoice[release.length + 2];
+        System.arraycopy(release, 0, all, 0, release.length);
+        all[release.length] = new LocaleChoice(PSEUDO);
+        all[release.length + 1] = new LocaleChoice(RTL);
+        return all;
     }
 
-    /** A saved tag normalized to a supported canonical tag; unknown or disabled tags are System. */
+    /**
+     * A saved tag normalized to a supported canonical tag; unknown or disabled tags are System.
+     * Matching ignores case and accepts an underscore separator ("pt_br" and "PT-br" are both
+     * "pt-BR"), so an old or hand-edited value still lands on the right language.
+     */
     static String normalizeTag(String tag, boolean debug) {
         if (tag == null) return SYSTEM;
-        String value = tag.trim();
+        String value = tag.trim().replace('_', '-');
         if (value.isEmpty()) return SYSTEM;
-        if (value.equalsIgnoreCase(ENGLISH)) return ENGLISH;
-        if (debug && value.equalsIgnoreCase(PSEUDO)) return PSEUDO;
-        if (debug && value.equalsIgnoreCase(RTL)) return RTL;
+        for (LocaleChoice choice : supported(false)) {
+            if (!choice.isSystem() && choice.tag.equalsIgnoreCase(value)) return choice.tag;
+        }
+        if (debug && PSEUDO.equalsIgnoreCase(value)) return PSEUDO;
+        if (debug && RTL.equalsIgnoreCase(value)) return RTL;
         return SYSTEM;
     }
 
@@ -79,6 +104,11 @@ final class LocaleChoice {
         return RTL.equals(tag);
     }
 
+    /** The UI script that needs its own bundled font for {@code language}: "si", "ta", or "". */
+    static String script(String language) {
+        return "si".equals(language) || "ta".equals(language) ? language : "";
+    }
+
     /** The locale to apply, or null for System default. */
     Locale locale() {
         return isSystem() ? null : Locale.forLanguageTag(tag);
@@ -97,7 +127,27 @@ final class LocaleChoice {
     String labelKey() {
         if (isPseudo()) return "language_pseudo";
         if (isRtlPseudo()) return "language_pseudo_rtl";
-        if (ENGLISH.equals(tag)) return "language_english";
-        return "language_system";
+        switch (tag) {
+            case ENGLISH:
+                return "language_english";
+            case SINHALA:
+                return "language_sinhala";
+            case TAMIL:
+                return "language_tamil";
+            case SPANISH:
+                return "language_spanish";
+            case GERMAN:
+                return "language_german";
+            case FRENCH:
+                return "language_french";
+            case PORTUGUESE_BR:
+                return "language_portuguese_br";
+            case INDONESIAN:
+                return "language_indonesian";
+            case ITALIAN:
+                return "language_italian";
+            default:
+                return "language_system";
+        }
     }
 }

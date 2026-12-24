@@ -54,6 +54,14 @@ Work toward the 1.0 release; this is not a released version yet.
   right-to-left (chevrons, switches, margins, text alignment, the D-pad order of the top bar and
   of grids and rails mirror), and a debug-only "Pseudo RTL (test)" language lets you check it
   without shipping an Arabic translation.
+- **Languages (1.0).** The Language picker lists the shipped set: System default, English,
+  Sinhala, Tamil, Spanish, German, French, Portuguese (Brazil), Indonesian and Italian (debug builds keep
+  Pseudo and Pseudo RTL). Eight translation catalogs ship beside English, with every English key,
+  placeholder, plural and array validated by `tools/check-translations.py`; they are AI-drafted
+  and machine-checked, not native-reviewed, and `docs/dev/TRANSLATIONS.md` records the honest
+  status (native-speaker review is pending for every language). Sinhala and Tamil UI text draws
+  with bundled Noto Sans Sinhala and Noto Sans Tamil (OFL), while every other language keeps
+  Inter.
 - **Unified search (1.0).** The search overlay (the Search pill on the Apps page and the All apps
   panel, or the remote's Search key) now searches in one place: installed apps with their custom
   names, Continue watching programmes from Watch Next, and the launcher's Settings rows plus quick

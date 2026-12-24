@@ -60,6 +60,22 @@ final class StringTable {
                 return R.string.language_system;
             case "language_english":
                 return R.string.language_english;
+            case "language_sinhala":
+                return R.string.language_sinhala;
+            case "language_tamil":
+                return R.string.language_tamil;
+            case "language_spanish":
+                return R.string.language_spanish;
+            case "language_german":
+                return R.string.language_german;
+            case "language_french":
+                return R.string.language_french;
+            case "language_portuguese_br":
+                return R.string.language_portuguese_br;
+            case "language_indonesian":
+                return R.string.language_indonesian;
+            case "language_italian":
+                return R.string.language_italian;
             case "language_pseudo":
                 return R.string.language_pseudo;
             case "language_pseudo_rtl":
@@ -1304,6 +1320,24 @@ final class StringTable {
                 return R.string.credit_inter_author;
             case "credit_inter_use":
                 return R.string.credit_inter_use;
+            case "credit_atkinson_name":
+                return R.string.credit_atkinson_name;
+            case "credit_atkinson_author":
+                return R.string.credit_atkinson_author;
+            case "credit_atkinson_use":
+                return R.string.credit_atkinson_use;
+            case "credit_noto_sinhala_name":
+                return R.string.credit_noto_sinhala_name;
+            case "credit_noto_sinhala_author":
+                return R.string.credit_noto_sinhala_author;
+            case "credit_noto_sinhala_use":
+                return R.string.credit_noto_sinhala_use;
+            case "credit_noto_tamil_name":
+                return R.string.credit_noto_tamil_name;
+            case "credit_noto_tamil_author":
+                return R.string.credit_noto_tamil_author;
+            case "credit_noto_tamil_use":
+                return R.string.credit_noto_tamil_use;
             case "credit_geonames_name":
                 return R.string.credit_geonames_name;
             case "credit_geonames_author":

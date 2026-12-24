@@ -1,0 +1,1961 @@
+<resources>
+    <!--
+      User-visible German strings (0.9.3), translated from res/values/strings.xml.
+      Placeholders (%1$s, %2$d) and <plurals> match the source file.
+    -->
+    <!-- Replaced at build time by SHANGOS_GREETING or .local/greeting.txt (build.sh). -->
+    <string name="greeting">Hallo</string>
+    <string name="app_name">shangOS</string>
+    <string
+        name="power_service_description"
+    >Ermöglicht es der Ein/Aus-Taste von shangOS, das Ein/Aus-Menü des Fernsehers zu öffnen. Es liest den Bildschirm nicht aus und wird für nichts anderes benötigt.</string>
+
+    <!-- Profile names seeded at creation; existing stored profile names remain user data. -->
+    <string name="profiles_default_name">Ich</string>
+    <string name="profiles_fallback_name">Profil</string>
+
+    <!-- Common words shared by several screens. -->
+    <string name="common_add">Hinzufügen</string>
+    <string name="common_allowed">Erlaubt</string>
+    <plurals name="common_app_count">
+        <item quantity="one">1 App</item>
+        <item quantity="other">%1$d Apps</item>
+    </plurals>
+    <string name="common_back">Zurück</string>
+    <string name="common_back_to_close">Zurück zum Schließen</string>
+    <string name="common_cancel">Abbrechen</string>
+    <string name="common_clear">Leeren</string>
+    <string name="common_delete">Löschen</string>
+    <string name="common_done">Fertig</string>
+    <string name="common_next">Weiter</string>
+    <string name="common_none">Keine</string>
+    <string name="common_not_allowed">Nicht erlaubt</string>
+    <string
+        name="common_not_available_kids_mode"
+    >Im Kindermodus nicht verfügbar</string>
+    <string name="common_off">Aus</string>
+    <string name="common_ok">OK</string>
+    <string name="common_on">Ein</string>
+    <string name="common_open">Öffnen</string>
+    <string name="common_restore">Wiederherstellen</string>
+    <string name="common_save">Speichern</string>
+
+    <!-- Language picker. -->
+    <string name="language_system">Systemstandard</string>
+    <string name="language_english">Englisch</string>
+    <string name="language_sinhala">Singhalesisch</string>
+    <string name="language_tamil">Tamil</string>
+    <string name="language_spanish">Spanisch</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_french">Französisch</string>
+    <string name="language_portuguese_br">Portugiesisch (Brasilien)</string>
+    <string name="language_indonesian">Indonesisch</string>
+    <string name="language_italian">Italienisch</string>
+    <string name="language_pseudo">Pseudo (Test)</string>
+    <string name="language_pseudo_rtl">Pseudo-RTL (Test)</string>
+
+    <!-- About screen. -->
+    <string name="about_build_version">Version %1$s</string>
+    <string
+        name="about_build_version_offline"
+    >Version %1$s · Offline-Build</string>
+    <string name="about_build_version_debug">Version %1$s · Debug</string>
+    <string
+        name="about_build_version_offline_debug"
+    >Version %1$s · Offline-Build · Debug</string>
+    <string
+        name="about_description"
+    >Eine ruhige, private Startseite für Android TV. Keine Werbung, keine gesponserten Zeilen, kein Tracking: Deine Einstellungen bleiben auf diesem Fernseher. Halte OK auf einer App gedrückt, um deine Startseite zu ordnen.</string>
+    <string
+        name="about_licence"
+    >Open Source unter der MIT-Lizenz und basierend auf Luma TV von 0xProbability. Die meisten Hintergrundbilder sind Fotos von Pexels; die ruhigen wurden von shangOS erstellt. Unter Lizenzen findest du alles, was verwendet wird.</string>
+    <string name="about_privacy">Datenschutz</string>
+    <string name="about_licences">Lizenzen</string>
+
+    <!-- Privacy screen and network activity. -->
+    <string name="privacy_summary_pair">%1$s + %2$s</string>
+    <string name="privacy_summary_no_network">Kein Netzwerk</string>
+    <string name="privacy_offline_mode">Offlinemodus</string>
+    <string name="privacy_summary_idle">Inaktiv</string>
+    <string name="privacy_use_weather">Wetter</string>
+    <string name="privacy_use_posters">Poster</string>
+    <string name="privacy_use_update_check">Update-Prüfung</string>
+    <string
+        name="privacy_toast_unavailable"
+    >Dieser Bildschirm ist auf diesem Fernseher nicht verfügbar.</string>
+    <string name="privacy_posters_wifi_short">WLAN und Ethernet</string>
+    <string name="privacy_posters_wifi_only">Nur WLAN und Ethernet</string>
+    <string name="privacy_posters_always">Immer</string>
+    <string
+        name="privacy_toast_network_off"
+    >Das Netzwerk ist in diesem Build oder durch den Offlinemodus deaktiviert.</string>
+    <string
+        name="privacy_toast_weather_on"
+    >Wetter fragt die Vorhersage jetzt bei open-meteo.com ab.</string>
+    <string name="privacy_title">Datenschutz</string>
+    <string
+        name="privacy_subtitle_network"
+    >Worauf diese App zugreifen kann und was du erlaubt hast. Nichts verlässt diesen Fernseher außer dem, was hier aufgeführt ist.</string>
+    <string
+        name="privacy_subtitle_offline_build"
+    >Dieser Build hat keine Netzwerkberechtigung: Android selbst blockiert jede Verbindung.</string>
+    <string name="privacy_row_network">Netzwerk</string>
+    <string name="privacy_network_value_none">Keines in diesem Build</string>
+    <string
+        name="privacy_toast_no_network_permission"
+    >Dieser Build hat keine Netzwerkberechtigung.</string>
+    <string
+        name="privacy_info_network"
+    >Nur drei optionale Funktionen nutzen das Netzwerk: Wetter (api.open-meteo.com), Nach Updates suchen (api.github.com) und Online-Poster. Wetter und Nach Updates suchen sind ausgeschaltet, bis du sie aktivierst. Online-Poster sind standardmäßig auf „Nur WLAN und Ethernet“ gestellt und können auf „Aus“ oder „Immer“ geändert werden. Die Update-Prüfung liest nur das Tag der neuesten Version und lädt nie etwas herunter oder öffnet einen Browser. Es gibt keine Analysen, keine Absturzberichte und kein Konto. Der Offlinemodus schaltet alle drei auf einmal aus. Mit OK schaltest du ihn ein oder aus.</string>
+    <string
+        name="privacy_info_network_offline_build"
+    >Dieser Build wurde ohne Internetberechtigung erstellt, sodass das System jede Verbindung von vornherein ablehnt – unabhängig von den Einstellungen.</string>
+    <string name="privacy_row_weather">Wetter</string>
+    <string
+        name="privacy_info_weather"
+    >Ausgeschaltet, bis du es aktivierst. Wenn es an ist, fragt der Launcher die Vorhersage bei open-meteo.com ab. Dieser Dienst sieht die Internetadresse dieses Fernsehers und die gerundeten Koordinaten der Hauptstadt deiner Zeitzone (etwa 1 km) – sonst nichts: keinen Namen, kein Konto, keine Gerätekennung.</string>
+    <string name="privacy_row_remote_posters">Online-Poster</string>
+    <string
+        name="privacy_info_remote_posters"
+    >„Als Nächstes“ kann Titelbilder anzeigen, die Apps als Weblinks veröffentlichen. Der Launcher lädt sie selbst herunter – nur über sichere Verbindungen und niemals von Adressen in deinem Heimnetzwerk. Bilder, die eine App lokal auf diesem Fernseher bereitstellt, werden unabhängig von dieser Einstellung geladen.</string>
+    <string name="privacy_row_network_activity">Netzwerkaktivität</string>
+    <string
+        name="privacy_info_network_activity"
+    >Ein lokales Protokoll darüber, was shangOS im Netzwerk angefragt hat: Host, Typ, Zeitpunkt und Ergebnis. Es speichert niemals URLs, Pfade, Inhalte oder Tokens, wird nicht hochgeladen und lässt sich mit „Leeren“ löschen. OK zeigt die letzten Einträge.</string>
+    <string
+        name="privacy_row_up_next_access"
+    >Zugriff auf „Als Nächstes“</string>
+    <string
+        name="privacy_info_up_next_access"
+    >Ermöglicht dem Launcher, die Liste „Weiterschauen“ zu lesen, die deine Apps mit Android TV teilen – für die Karte „Als Nächstes“ und für die Zeile unter dem Namen einer App auf der Startseite. Es wird nur gelesen, und alles Gelesene bleibt auf diesem Fernseher. OK öffnet die Berechtigungen dieser App.</string>
+    <string name="privacy_row_usage_access">Nutzungszugriff</string>
+    <string
+        name="privacy_info_usage_access"
+    >Optional. Ermöglicht es „Als Nächstes“, deine zuletzt genutzten Apps danach zu sortieren, wann du sie tatsächlich verwendet hast. Ohne diesen Zugriff kennt der Launcher nur Apps, die du über ihn geöffnet hast. OK öffnet den Systembildschirm.</string>
+    <string
+        name="privacy_row_notification_access"
+    >Benachrichtigungszugriff</string>
+    <string
+        name="privacy_info_notification_access"
+    >Wird nur benötigt, damit „Aktuelle Wiedergabe“ die Musik oder Videos sehen und steuern kann, die auf diesem Fernseher laufen. Deine Benachrichtigungen werden nicht gelesen: Der Dienst mit dieser Berechtigung enthält keinerlei Code. OK öffnet den Systembildschirm.</string>
+    <string name="privacy_row_this_build">Dieser Build</string>
+    <string
+        name="privacy_info_this_build"
+    >Signiert mit einem Zertifikat, dessen SHA-256-Fingerabdruck lautet:\n\n%1$s\n\nVergleiche ihn mit dem bei der Veröffentlichung angegebenen Fingerabdruck, bevor du einer per Sideload installierten Datei vertraust.</string>
+    <string name="privacy_activity_title">Netzwerkaktivität</string>
+    <string
+        name="privacy_activity_intro"
+    >Jeder Versuch mit Ergebnis: Zeit, Host, Typ und Ergebnis. „Erlaubt“ hat die Netzwerkregeln bestanden; „Blockiert“ wurde durch eine Regel oder Einstellung gestoppt; „Erfolgreich“ erhielt eine nutzbare Antwort; „Fehlgeschlagen“ erhielt keine nutzbare Antwort. Eine Anfrage kann erst „Erlaubt“ und dann „Erfolgreich“ oder „Fehlgeschlagen“ anzeigen. Diese Angaben bleiben auf diesem Fernseher, werden nie hochgeladen und mit „Leeren“ entfernt. Es werden keine URLs, Pfade, Inhalte oder Tokens gespeichert.</string>
+    <string name="privacy_activity_empty">Noch keine Aktivität</string>
+    <string name="privacy_activity_no_host">Kein Host</string>
+    <string name="privacy_back_to_privacy">Zurück zu Datenschutz</string>
+
+    <!-- Settings catalogue: sections, rows and website text. -->
+    <string name="settings_section_appearance_title">Darstellung</string>
+    <string
+        name="settings_section_appearance_about"
+    >Hintergrundbild, Glaseffekt und Begrüßung auf der Startseite.</string>
+    <string name="settings_section_motion_title">Bewegung und Ton</string>
+    <string
+        name="settings_section_motion_about"
+    >Wie sich Dinge bewegen und anhören und wie stark der Fernseher arbeitet.</string>
+    <string name="settings_section_home_title">Startseite</string>
+    <string
+        name="settings_section_home_about"
+    >Wetter, Widgets und die Anordnung deiner Apps.</string>
+    <string name="settings_section_privacy_title">Datenschutz</string>
+    <string
+        name="settings_section_privacy_about"
+    >Worauf shangOS zugreifen kann und was diesen Fernseher niemals verlässt.</string>
+    <string name="settings_section_system_title">System</string>
+    <string
+        name="settings_section_system_about"
+    >Profile, gesperrte Apps, Bildschirmschoner, Startbildschirm, Einrichtung und Info.</string>
+
+    <string name="settings_row_wallpaper_title">Hintergrundbild</string>
+    <string name="settings_row_look_title">Stil</string>
+    <string name="settings_row_language_title">Sprache</string>
+    <string name="settings_row_name_title">Dein Name</string>
+    <string name="settings_row_clock_title">Uhr</string>
+    <string name="settings_row_now_playing_chip_title">Wiedergabe-Chip</string>
+    <string name="settings_row_home_style_title">Startseiten-Stil</string>
+    <string name="settings_row_size_title">Layoutgröße</string>
+    <string name="settings_row_tile_shape_title">Kachelform</string>
+    <string name="settings_row_icon_pack_title">Symbolpaket</string>
+    <string name="settings_row_status_title">Statussymbole</string>
+    <string name="settings_row_all_apps_title">Alle Apps</string>
+    <string name="settings_row_home_layout_title">Startseiten-Layout</string>
+    <string name="settings_row_names_title">Namen auf Kacheln</string>
+    <string name="settings_row_high_contrast_title">Hoher Kontrast</string>
+    <string name="settings_row_text_size_title">Textgröße</string>
+    <!-- A row read by TalkBack: its name and its current value or switch state. -->
+    <string name="settings_row_state_description">%1$s, %2$s</string>
+    <string
+        name="settings_row_preview_size_title"
+    >Vorschaugröße (Debug)</string>
+    <string name="settings_row_motion_title">Flüssige Animationen</string>
+    <string name="settings_row_living_title">Lebendiges Hintergrundbild</string>
+    <string name="settings_row_lighting_title">Raumbeleuchtung</string>
+    <string name="settings_row_glass_title">Milchglas</string>
+    <string name="settings_row_glass_strength_title">Glasstärke</string>
+    <string name="settings_row_calm_title">Ruhemodus</string>
+    <string name="settings_row_performance_title">Leistung</string>
+    <string name="settings_row_sound_title">Navigationstöne</string>
+    <string name="settings_row_widgets_title">Startseiten-Widgets</string>
+    <string name="widget_editor_row_description">%1$s. %2$s. %3$s</string>
+    <string name="settings_row_home_rows_title">Startseiten-Zeilen</string>
+    <string name="settings_row_city_title">Stadt</string>
+    <string name="settings_row_temperature_title">Temperatur</string>
+    <string name="settings_row_home_screen_title">Startbildschirm</string>
+    <string name="settings_row_apps_order_title">App-Reihenfolge</string>
+    <string name="settings_row_hidden_title">Ausgeblendete Apps</string>
+    <string
+        name="settings_row_privacy_title"
+    >Datenschutz und Berechtigungen</string>
+    <string name="settings_row_profile_title">Profil</string>
+    <string name="settings_row_locked_apps_title">Gesperrte Apps</string>
+    <string name="settings_row_kids_limits_title">Kinder-Zeitlimits</string>
+    <string name="settings_row_setup_title">Einrichtungsassistent</string>
+    <string name="settings_row_screensaver_title">Bildschirmschoner</string>
+    <string
+        name="settings_row_backup_title"
+    >Sichern &amp; wiederherstellen</string>
+    <string name="settings_row_device_title">Geräteeinstellungen</string>
+    <string name="settings_row_about_title">Über shangOS</string>
+    <string name="settings_row_update_check_title">Nach Updates suchen</string>
+
+    <string name="settings_site_label_privacy">Datenschutz</string>
+    <string name="settings_site_label_about">System: Info</string>
+    <string
+        name="settings_site_wallpaper_text"
+    >Eine Galerie aller sechzehn Motive mit Vollbildvorschau sowie dein eigenes Foto, sobald du eines hinzufügst (ab 0.4.5).</string>
+    <string
+        name="settings_site_name_text"
+    >Die Begrüßung auf der Startseite. Wird nur auf dem Fernseher gespeichert.</string>
+    <string name="settings_site_clock_text">Uhr ein- oder ausblenden.</string>
+    <string
+        name="settings_site_home_style_text"
+    >Widgets zuerst (Begrüßung, deine Widgets und eine App-Zeile) oder Inhalte zuerst (was du zuletzt geschaut hast im Vordergrund, mit deinen Apps sowie konfigurierbaren Zeilen für „Weiterschauen“ oder „Zuletzt geöffnet“ darunter; der Hero-Bereich wird beim Durchblättern kompakter) (ab 0.8.4; Zeilen und kompakter Hero ab 0.9).</string>
+    <string
+        name="settings_site_size_text"
+    >Wie viele Apps in eine Zeile passen: Kompakt (6), Komfortabel (5) oder Gemütlich (4) (ab 0.6.3).</string>
+    <string
+        name="settings_site_status_text"
+    >Die Symbole für Netzwerk, VPN und stumm neben der Uhr: Immer oder Nur bei Problemen (ab 0.6.3).</string>
+    <string
+        name="settings_site_all_apps_text"
+    >Alle Apps auf dem Tab „Apps“ oder auf einer zweiten Fläche unter der Startseite, zu der du mit Runter gelangst (ab 0.7.0).</string>
+    <string
+        name="settings_site_home_layout_text"
+    >Widgets und eine Zeile Apps (die übliche Startseite) oder zwei Zeilen Apps ohne Widgets (ab 0.7.0).</string>
+    <string
+        name="settings_site_names_text"
+    >Der Name unter jeder App-Kachel: nur bei der ausgewählten App (Bei Fokus) oder dezent bei jeder (Immer) (ab 0.7.0).</string>
+    <string
+        name="settings_site_high_contrast_text"
+    >Undurchsichtige Flächen, hellerer Text und klarere Kanten für besseres Lesen vom Sofa aus.</string>
+    <string
+        name="settings_site_text_size_text"
+    >Normale, große oder sehr große Schrift auf jedem Bildschirm.</string>
+    <string
+        name="settings_site_lighting_text"
+    >Das farbige Licht hinter der App-Zeile (ab 0.4.3).</string>
+    <string
+        name="settings_site_glass_text"
+    >Leisten, Karten und Menüs zeigen eine weichgezeichnete Kopie des Hintergrundbilds dahinter. Bei der Leistungsstufe „Leicht“ deaktiviert (ab 0.5.0).</string>
+    <string
+        name="settings_site_glass_strength_text"
+    >Wie stark das Hintergrundbild durch das Glas scheint: Sanft, Mittel oder Tief (ab 0.6.9).</string>
+    <string
+        name="settings_site_calm_text"
+    >Die Tableiste und die Uhr blenden nach 20 ruhigen Sekunden aus (ab 0.5.0).</string>
+    <string
+        name="settings_site_performance_text"
+    >Automatisch, Qualität oder Leicht. Automatisch wählt Leicht, Ausgewogen oder Qualität für diesen Fernseher; Qualität und Leicht überschreiben die Wahl.</string>
+    <string name="settings_site_widgets_text">Der Live-Widget-Editor.</string>
+    <string
+        name="settings_site_city_text"
+    >Für welche Stadt Wetter und Sonnenaufgang gelten. Wähle deine Stadt aus einer in die App integrierten Liste (auch bei der Ersteinrichtung) oder bleibe bei Automatisch, der Hauptstadt der Zeitzone deines Fernsehers. Es wird nichts nachgeschlagen und nichts verlässt den Fernseher (ab 0.4.6).</string>
+    <string
+        name="settings_site_temperature_text"
+    >Automatisch richtet sich nach dem Land der Stadt; alternativ Celsius oder Fahrenheit.</string>
+    <string
+        name="settings_site_apps_order_text"
+    >Wie der Tab „Apps“ sortiert ist: eigene Reihenfolge, A bis Z oder zuletzt genutzt (ab 0.6.0).</string>
+    <string
+        name="settings_site_hidden_text"
+    >Auf der Startseite ausgeblendete Apps; wähle eine aus, um sie wieder anzuzeigen (ab 0.6.0).</string>
+    <string
+        name="settings_site_privacy_text"
+    >Live-Status von Wetter, Online-Postern und der optionalen Update-Prüfung, ein Offlinemodus zur Laufzeit, das begrenzte Protokoll der Netzwerkaktivität (nur Host, Typ, Zeit und Ergebnis, mit „Leeren“) und der Signatur-Fingerabdruck dieses Builds.</string>
+    <string
+        name="settings_site_setup_text"
+    >Zeigt die Ersteinrichtung noch einmal an, mit einem QR-Code zur Einrichtungsseite.</string>
+    <string
+        name="settings_site_about_text"
+    >Version, Danksagungen und Lizenzen.</string>
+    <!-- 0.9 website Settings rows: Personal Home, Keep and Shine, Quiet Control and Open and Accountable. -->
+    <string
+        name="settings_site_look_text"
+    >Original behält dein Hintergrundbild; OLED / Mitternacht nutzt ohne Foto reines Schwarz, dunkelt Glas und Karten ab und schaltet den Bildschirmschoner schwarz – für OLED-Fernseher und dunkle Räume (ab 0.9).</string>
+    <string
+        name="settings_site_language_text"
+    >Die Sprache für shangOS und Datumsangaben: Systemstandard (folgt diesem Fernseher), Englisch, Singhalesisch, Tamil, Spanisch, Deutsch, Französisch, Portugiesisch (Brasilien) oder Indonesisch. Übersetzungen werden automatisiert erstellt und geprüft; die Durchsicht durch Muttersprachler ist in docs/dev/TRANSLATIONS.md dokumentiert. Debug-Builds ergänzen Pseudo (Test) und Pseudo-RTL (Test) zur Layoutprüfung (ab 0.9).</string>
+    <string
+        name="settings_site_now_playing_chip_text"
+    >Zeigt den aktuell auf diesem Fernseher laufenden Titel oder das Video in der oberen Leiste, mit Wiedergabe, Pause sowie Vor/Zurück, sofern die App dies anbietet. Benötigt Benachrichtigungszugriff und wird für Kinder ausgeblendet, wenn die App nicht erlaubt ist (ab 0.9).</string>
+    <string
+        name="settings_site_tile_shape_text"
+    >Die Eckenform der App-Kacheln: Weich, Standard oder Squircle. Gilt für Startseite, App-Raster, Ordner, Suche und „Als Nächstes“-Karten; Standard behält die ursprüngliche Form bei (ab 0.9).</string>
+    <string
+        name="settings_site_icon_pack_text"
+    >Wähle ein installiertes Symbolpaket, um App-Symbole auf der Startseite, im App-Raster, in Ordnern und in der Suche neu zu gestalten. Eigene Kachelbilder haben weiterhin Vorrang, und wenn ein Paket deinstalliert wird, erscheinen wieder die integrierten Symbole. shangOS liest nur die eigenen Ressourcen des Pakets: keine Speicherberechtigung, kein Netzwerk (ab 1.0).</string>
+    <string
+        name="settings_site_home_rows_text"
+    >Nur bei „Inhalte zuerst“: welche Kartenzeilen die Startseite zeigt und in welcher Reihenfolge. „Weiterschauen“ enthält „Aktuelle Wiedergabe“, „Watch Next“-Sendungen und die Zugriffskarte; „Zuletzt geöffnet“ ergänzt eine eigene Zeile für zuletzt genutzte Apps. Ist „Zuletzt geöffnet“ aus, folgen die letzten Apps nach den Sendungen in „Weiterschauen“; sind beide an, wechselst du mit Hoch und Runter zwischen ihnen. Apps werden immer angezeigt; Zurücksetzen stellt „Weiter + Apps“ wieder her (ab 0.9).</string>
+    <string
+        name="settings_site_profile_text"
+    >Verwalte Erwachsenen- und Kinderprofile (bis zu 8), wechsle das Profil und lege eine PIN für das aktuelle Profil fest. Jedes Profil speichert seinen eigenen Startseiten-Stil, Reihenfolge, ausgeblendete Apps, Ordner, Hintergrundbild, Stil, Kachelform, Symbolpaket, App-Namen, Widgets, Poster, Wiedergabe-Chip, „Alle Apps“-Modus, Sortierung, Glas, Begrüßung, Ruhemodus und eigene Kachelbilder. Der Kindermodus gilt nur auf Launcher-Ebene: Kinder sehen erlaubte, nicht ausgeblendete Apps und können Einstellungen, Suche, Menüs oder Schnellmenü nicht öffnen; Android, andere Launcher, TV-Einstellungen oder ADB können ihn umgehen. Zuletzt genutzte Apps sind eine geräteweite Liste, gefiltert nach Sichtbarkeit (ab 0.9).</string>
+    <string
+        name="settings_site_locked_apps_text"
+    >Wähle Apps, die vor dem Öffnen nach der PIN des aktuellen Profils fragen; ist keine PIN festgelegt, zeigt shangOS zuerst, wo du eine einrichten kannst. Sperren gelten nur für Erwachsenenprofile; Kinder sind auf ihre erlaubten Apps beschränkt. Das ist eine Komfortfunktion im Launcher, keine Systemsicherheit: Android, andere Launcher, TV-Einstellungen oder ADB können sie umgehen (ab 0.9).</string>
+    <string
+        name="settings_site_kids_limits_text"
+    >Tägliche Zeitlimits, Schlafenszeit und Wochentage pro Kinderprofil. Läuft die Zeit ab, zeigt der Launcher einen Sperrbildschirm, und ein Elternteil kann ihn mit einer Erwachsenen-PIN für ein paar weitere Minuten entsperren. Benötigt den optionalen Nutzungszugriff zum Zählen der Bildschirmzeit; er gilt nur im Launcher und kann keine bereits geöffnete App schließen.</string>
+    <string
+        name="settings_site_backup_text"
+    >Speichere Einstellungen, Profile, Foto und die eigenen Kachelbilder des aktiven Profils in einer lokalen ZIP-Datei über die System-Dateiauswahl oder stelle sie aus einer Sicherung wieder her. Keine Speicherberechtigung und kein Netzwerk. PINs, zuletzt genutzte Apps, Wetter-Caches, Absturzberichte, erteilte Berechtigungen, „Neuigkeiten“-Daten und das Netzwerkprotokoll sind ausgeschlossen; die Datei ist nicht verschlüsselt, bewahre sie also privat auf. Vor dem Wiederherstellen wird gefragt, und Einstellungen sowie Bilder werden atomar ersetzt; Format v1 ist für 1.0 eingefroren (ab 0.9).</string>
+    <string
+        name="settings_site_update_check_text"
+    >Standardmäßig aus; „Jetzt prüfen“ fragt api.github.com unter einem festen Pfad nur nach dem Tag der neuesten Version, vergleicht sie mit diesem Build und meldet, ob eine neuere Version verfügbar ist. Es wird niemals etwas heruntergeladen, installiert oder im Browser geöffnet; „Ausschalten“ beendet die Funktion wieder. Nicht verfügbar im Offline-Build, im Offlinemodus oder ohne Netzwerkverbindung (ab 0.9.3).</string>
+
+    <!-- Settings row previews and help. -->
+    <string name="settings_wallpaper_preview">%1$s\n\n%2$s</string>
+    <string
+        name="settings_wallpaper_about"
+    >Sechzehn Hintergrundbilder – ruhig und landschaftlich – sowie dein eigenes Foto. OK öffnet die Vollbildauswahl.</string>
+    <string
+        name="settings_name_about"
+    >Die Startseite begrüßt dieses Profil mit Namen. Er wird nur auf diesem Fernseher gespeichert.</string>
+    <string
+        name="settings_clock_about"
+    >Zeigt die Uhrzeit oben rechts auf jeder Seite an.</string>
+    <string
+        name="settings_now_playing_chip_about"
+    >Zeigt den auf diesem Fernseher laufenden Titel oder das Video in der oberen Leiste, mit Wiedergabe, Pause, Zurück und Weiter. Benötigt Benachrichtigungszugriff.</string>
+    <string
+        name="settings_motion_about"
+    >Federnder Fokus, Tiefe und der 3D-Flug in deinen Fernseher. Ausschalten für eine ruhigere, schlichtere Darstellung.</string>
+    <string
+        name="settings_living_about"
+    >Wolken ziehen vorbei und Wasser bewegt sich sehr langsam. Pausiert, sobald eine App geöffnet ist.</string>
+    <string
+        name="settings_lighting_about"
+    >Das Licht hinter deinen Apps übernimmt die Farbe der ausgewählten App, und das Hintergrundbild dunkelt leicht ab.</string>
+    <string
+        name="settings_glass_about"
+    >Leisten, Karten und Menüs zeigen eine weichgezeichnete Kopie des Hintergrundbilds dahinter.</string>
+    <string
+        name="settings_glass_strength_about"
+    >Wie stark das Hintergrundbild durch das Glas scheint: Sanft zeigt mehr, Tief weniger. Benötigt aktiviertes Milchglas.</string>
+    <string
+        name="settings_calm_about"
+    >Nach einem ruhigen Moment blenden Leiste und Uhr aus, damit das Hintergrundbild den Raum hat. Jede Taste bringt sie zurück.</string>
+    <string
+        name="settings_performance_about"
+    >Automatisch wählt für diesen Fernseher (%1$s). Leicht hält das Hintergrundbild still, ist am schnellsten und kühlsten und blendet Lebendiges Hintergrundbild, Raumbeleuchtung und Milchglas aus. Ausgewogen und Qualität schalten sie hinzu, mit sanft gleitendem Licht, das bei Nutzung der Fernbedienung und nach längerer Inaktivität pausiert.</string>
+    <string
+        name="settings_sound_about"
+    >Sanftes, leises Feedback beim Navigieren und Öffnen von Apps.</string>
+    <string name="settings_list_pair">%1$s und %2$s</string>
+    <string
+        name="settings_widgets_about"
+    >Wähle, was die Startseite über deinen Apps zeigt: %1$s und ihre Reihenfolge. Links und Rechts blättern die Seiten um.</string>
+    <string
+        name="settings_widget_weather_off"
+    >%1$s (aus, bis du es einschaltest)</string>
+    <string name="settings_widgets_on_count">%1$d ein</string>
+    <string name="settings_home_screen_value_shangos">shangOS</string>
+    <string name="settings_home_screen_value_tv">TV-Standard</string>
+    <string
+        name="settings_home_screen_about_default"
+    >shangOS öffnet sich, wenn du die Home-Taste drückst. Wähle diese Option, um zum Startbildschirm des Fernsehers zurückzukehren.</string>
+    <string
+        name="settings_home_screen_about_tv"
+    >Der Startbildschirm deines Fernsehers öffnet sich, wenn du die Home-Taste drückst.</string>
+    <string
+        name="settings_privacy_about"
+    >Worauf %1$s zugreifen kann, welche Berechtigungen es hat und der Schalter, der das Netzwerk abschaltet.</string>
+    <string
+        name="settings_setup_about"
+    >Datenschutz-Optionen, freiwillige Berechtigungen und der Startbildschirm – Schritt für Schritt.</string>
+    <string
+        name="settings_screen_saver_about"
+    >shangOS Ambient: dein Hintergrundbild, abgedunkelt und langsam driftend, mit einer großen Uhr, die alle paar Minuten die Ecke wechselt. Kein Netzwerk, keine Berechtigungen nötig.</string>
+    <string
+        name="settings_backup_about"
+    >Speichere Einstellungen, Foto und Kachelbilder in einer lokalen Datei oder stelle sie wieder her. Kein Konto, kein Netzwerk.</string>
+    <string
+        name="settings_device_about"
+    >Netzwerk, Bild, Ton und Konten.</string>
+    <string name="settings_about_preview_title">Über %1$s</string>
+    <string
+        name="settings_about_about"
+    >Version %1$s · basierend auf Luma TV (MIT)</string>
+    <string
+        name="settings_update_check_about"
+    >Die dritte optionale Netzwerkfunktion. Ausgeschaltet, bis du „Jetzt prüfen“ wählst. Dann fragt shangOS bei api.github.com nach dem Tag der neuesten Version und vergleicht nur diese Version mit diesem Build. Es wird nie ein Update heruntergeladen und nie ein Browser geöffnet. GitHub wird nur angefragt, wenn du „Jetzt prüfen“ wählst.</string>
+    <string
+        name="settings_language_about"
+    >Die Sprache für shangOS und Datumsangaben. Systemstandard folgt diesem Fernseher. Übersetzungen werden erstellt und geprüft; eine Kontrolle durch Muttersprachler wird empfohlen.</string>
+
+    <!-- First-run setup guide and choices. -->
+    <string name="setup_progress">Schritt %1$d von %2$d</string>
+    <string name="setup_header_counter">%1$d von %2$d</string>
+    <string name="setup_skip">Einrichtung überspringen</string>
+    <string name="setup_qr_description">QR-Code für %1$s</string>
+    <string
+        name="setup_qr_caption"
+    >Scannen, um zu sehen wie es geht, oder öffnen:\n%1$s</string>
+    <string
+        name="setup_qr_script"
+    >Vom Computer aus:  ./shangos.sh wizard</string>
+    <string name="setup_home_screen_value_this">Diese App</string>
+    <string name="setup_home_screen_value_other">Eine andere App</string>
+    <string name="setup_app_permissions_label">App-Berechtigungen</string>
+    <string name="setup_step_welcome_title">Willkommen bei %1$s</string>
+    <string
+        name="setup_step_welcome_body"
+    >Eine ruhige, schnelle Startseite ohne Werbung, ohne gesponserte Zeilen und ohne Tracking. Das dauert etwa eine Minute, jeder Schritt kann übersprungen werden und alles lässt sich später in den Einstellungen ändern.</string>
+    <string name="setup_step_look_title">Hintergrundbild wählen</string>
+    <string
+        name="setup_step_look_body"
+    >Wähle das Bild hinter der Startseite aus der Liste. Du kannst es jederzeit in den Einstellungen ändern.</string>
+    <string
+        name="setup_step_performance_title"
+    >Passend für deinen Fernseher</string>
+    <string
+        name="setup_step_performance_body"
+    >Dieser Fernseher wurde geprüft: %1$s. %2$s Automatisch folgt dieser Empfehlung; Qualität und Leicht überschreiben sie. Du kannst das jederzeit in den Einstellungen ändern.</string>
+    <string name="setup_step_privacy_title">Deine Privatsphäre</string>
+    <string
+        name="setup_step_privacy_body_online"
+    >Funktioniert komplett offline. Nur drei optionale Funktionen nutzen das Internet: Wetter und Update-Prüfung sind aus, bis du sie einschaltest, und Online-Poster nutzen standardmäßig nur WLAN und Ethernet (Aus und Immer findest du in den Einstellungen). Sonst verlässt nichts diesen Fernseher.</string>
+    <string
+        name="setup_step_privacy_body_offline"
+    >Dieser Build hat überhaupt keine Internetberechtigung, sodass das System jede Verbindung blockiert. Hier gibt es nichts zu konfigurieren.</string>
+    <string
+        name="setup_step_style_title"
+    >Wie soll die Startseite aussehen?</string>
+    <string
+        name="setup_step_style_body"
+    >%1$s Du kannst jederzeit unter Einstellungen → Darstellung → Startseiten-Stil wechseln.</string>
+    <string
+        name="setup_step_layout_title"
+    >Wie groß sollen die Kacheln sein?</string>
+    <string
+        name="setup_step_layout_body"
+    >Kompakt zeigt 6 Apps pro Zeile, Komfortabel 5, Gemütlich 4 (größer und mit mehr Abstand, ideal für große Bildschirme oder größeren Sitzabstand). Die Startseite startet mit der neuen Größe neu, sobald dieser Assistent geschlossen wird.</string>
+    <string
+        name="setup_step_names_title"
+    >Namen und wo deine Apps liegen</string>
+    <string
+        name="setup_step_names_body"
+    >Namen unter den Kacheln erscheinen bei der ausgewählten App oder bei jeder App. „Alle Apps“ kann unter der Startseite liegen (drücke auf der letzten Zeile Runter) oder in einem eigenen Tab; eine Änderung startet die Startseite nach dem Schließen neu.</string>
+    <string
+        name="setup_step_home_row_title"
+    >Welche Apps gehören auf die Startseite?</string>
+    <string
+        name="setup_step_home_row_body"
+    >Wähle deine meistgenutzten Apps in der gewünschten Reihenfolge. Überspringe den Schritt, um alle zu behalten. „Rest ausblenden“ nimmt die übrigen von der Startseite; sie bleiben in der Liste aller Apps.</string>
+    <string
+        name="setup_step_extras_title_content"
+    >Der Bildschirmschoner</string>
+    <string
+        name="setup_step_extras_title_widgets"
+    >Widgets und Bildschirmschoner</string>
+    <string
+        name="setup_step_extras_body_content"
+    >Der Bildschirmschoner zeigt dein Hintergrundbild, das langsam unter einer großen Uhr driftet; bei vielen Fernsehern lässt er sich nur von einem Computer aus auswählen.</string>
+    <string
+        name="setup_step_extras_body_widgets"
+    >Wähle, welche Widgets über deinen Apps sitzen und ob die Startseite Widgets mit einer Zeile oder zwei Zeilen Apps zeigt. Der Bildschirmschoner zeigt dein Hintergrundbild langsam driftend unter einer großen Uhr; viele Fernseher lassen ihn nur von einem Computer aus auswählen.</string>
+    <string name="setup_step_place_title">Wo steht dieser Fernseher?</string>
+    <string
+        name="setup_step_place_body"
+    >Wähle deine Stadt für Wetter und Sonnenaufgang aus einer in die App integrierten Liste: Es wird nichts nachgeschlagen und nichts verlässt diesen Fernseher. Überspringe den Schritt, um die Hauptstadt der Zeitzone zu nutzen. Du kannst es in den Einstellungen ändern.</string>
+    <string
+        name="setup_step_permissions_title"
+    >Optionale Berechtigungen</string>
+    <string
+        name="setup_step_permissions_body"
+    >Jede schaltet eine Funktion der Startseite frei, keine ist Pflicht. Sie werden einzeln abgefragt, und du kannst jede unter Einstellungen → Datenschutz wieder entziehen.</string>
+    <string name="setup_step_home_title">Als Startbildschirm festlegen</string>
+    <string
+        name="setup_step_home_body_done"
+    >Alles bereit: Diese App öffnet deine Home-Taste.</string>
+    <string
+        name="setup_step_home_body_pending"
+    >Noch nicht. Öffne unten „Startbildschirm“, falls dein Fernseher eine Auswahl bietet. Wenn nicht, scanne den Code: Die Seite zeigt, wie es per Smartphone oder Computer geht. Das ist umkehrbar.</string>
+    <string
+        name="setup_recommendation_light"
+    >Ein ruhiges Hintergrundbild hält ihn schnell und kühl, daher wird Leicht empfohlen.</string>
+    <string
+        name="setup_recommendation_quality"
+    >Er hat genug Reserven, daher ist sanft gleitendes Licht hinter der Startseite eingeschaltet.</string>
+    <string
+        name="setup_recommendation_balanced"
+    >Er verträgt sanft gleitendes Licht hinter der Startseite in dezenter Stärke.</string>
+    <string name="setup_home_apps_label">Apps auf der Startseite</string>
+    <string name="setup_home_apps_keep">So belassen</string>
+    <plurals name="setup_home_apps_chosen">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <string name="setup_home_hide_others_label">Rest ausblenden</string>
+    <string name="setup_home_picker_done">Fertig (%1$d ausgewählt)</string>
+    <string
+        name="setup_home_picker_title"
+    >Apps für die Startseite wählen</string>
+    <string name="setup_extras_widgets_label">Widgets</string>
+    <string name="setup_widgets_menu_title">Widgets auf der Startseite</string>
+
+    <!-- Backup and restore. -->
+    <string
+        name="backup_in_progress"
+    >Eine Sicherung oder Wiederherstellung läuft noch.</string>
+    <string name="backup_menu_export">Einstellungen sichern</string>
+    <string name="backup_menu_restore">Aus Datei wiederherstellen</string>
+    <string name="backup_menu_included">Was ist enthalten?</string>
+    <string name="backup_included_title">Was ist enthalten?</string>
+    <string
+        name="backup_included_body"
+    >Enthalten: deine Einstellungen (Profile samt Namen und Typ, Darstellung, Hintergrundbild und Foto, Begrüßung, Startseiten-Stil, Layout, Ordner, App-Reihenfolge, ausgeblendete Apps, eigene App-Namen, Widgets, Bewegung, Ton, Leistung, Wetter, Update-Prüfung, Sprache, Stil, Kachelform, Temperatureinstellungen, Einrichtungsfortschritt, erlaubte Kinder-Apps und gesperrte Apps), dein Foto sowie die eigenen Kachelbilder des aktiven Profils für installierte Apps. Wechsle das Profil und sichere erneut, um die Bilder eines anderen Profils zu speichern.\n\nNicht enthalten: PINs, Signaturschlüssel (werden nie gespeichert), zuletzt genutzte Apps, Wetter- und Stadt-Caches, Absturzberichte, erteilte Berechtigungen (bleiben auf diesem Fernseher), das Netzwerkprotokoll und „Neuigkeiten“-Daten. Eine Sicherung ist eine lokale Datei, die du wählst; sie ist nicht verschlüsselt.</string>
+    <string
+        name="backup_no_picker"
+    >Dieser Fernseher kann keine Dateiauswahl öffnen.</string>
+    <string name="backup_saved_title">Sicherung gespeichert</string>
+    <string
+        name="backup_saved_body"
+    >Deine Einstellungen und Bilder wurden in der gewählten Datei gespeichert. Bewahre sie privat auf: Sie ist nicht verschlüsselt.</string>
+    <string name="backup_error_title">Sicherung fehlgeschlagen</string>
+    <string
+        name="backup_error_message"
+    >Die Sicherung konnte nicht gespeichert werden.</string>
+    <string
+        name="backup_restore_error_title"
+    >Wiederherstellung fehlgeschlagen</string>
+    <string
+        name="backup_restore_invalid_message"
+    >Diese Datei konnte nicht als shangOS-Sicherung gelesen werden.</string>
+    <string name="backup_confirm_title">Einstellungen wiederherstellen?</string>
+    <string
+        name="backup_confirm_body"
+    >Dadurch werden deine aktuellen shangOS-Einstellungen und Bilder ersetzt.</string>
+    <string
+        name="backup_restore_failed_unchanged"
+    >Die Sicherung konnte nicht wiederhergestellt werden. Deine Einstellungen blieben unverändert.</string>
+    <string
+        name="backup_io_unchanged"
+    >Die Sicherung konnte nicht wiederhergestellt werden. Deine Einstellungen und Bilder blieben unverändert.</string>
+    <string
+        name="backup_io_restart"
+    >Die Sicherung konnte nicht wiederhergestellt werden. Starte shangOS neu, um die Wiederherstellung deiner vorherigen Einstellungen und Bilder abzuschließen.</string>
+    <string
+        name="backup_io_export_failed"
+    >Deine Einstellungen konnten nicht gesichert werden. Nichts wurde verändert.</string>
+    <string
+        name="backup_io_export_start_failed"
+    >Die Sicherung konnte nicht gestartet werden.</string>
+    <string
+        name="backup_io_prepare_failed"
+    >Die Sicherungsdatei konnte nicht vorbereitet werden. Sie ist möglicherweise beschädigt, unvollständig oder zu groß.</string>
+    <string
+        name="backup_io_read_failed"
+    >Die Sicherungsdatei konnte nicht gelesen werden.</string>
+    <string
+        name="backup_io_restore_start_failed"
+    >Die Wiederherstellung konnte nicht gestartet werden.</string>
+    <string
+        name="backup_io_photo_large"
+    >Das Foto ist zu groß für eine Sicherung (maximal 10 MB).</string>
+    <string
+        name="backup_io_photo_read"
+    >Das Foto konnte für die Sicherung nicht gelesen werden.</string>
+    <string
+        name="backup_io_tiles_failed"
+    >Deine Kachelbilder konnten nicht gesichert werden.</string>
+    <string
+        name="backup_io_tile_large"
+    >Ein Kachelbild ist zu groß für die Sicherung.</string>
+    <string
+        name="backup_io_too_large"
+    >Die Sicherung ist zu groß (maximal 10 MB).</string>
+    <string
+        name="backup_io_tile_read"
+    >Ein Kachelbild konnte für die Sicherung nicht gelesen werden.</string>
+    <string
+        name="backup_io_file_write_open"
+    >Dieser Fernseher konnte die Datei nicht zum Schreiben öffnen.</string>
+    <string
+        name="backup_io_write_failed"
+    >Die Sicherungsdatei konnte nicht geschrieben werden. Prüfe den Speicher und versuche es erneut.</string>
+    <string
+        name="backup_io_open_failed"
+    >Die Sicherungsdatei konnte nicht geöffnet werden.</string>
+    <string
+        name="backup_io_photo_invalid"
+    >Das Foto in der Sicherung ist kein gültiges Bild.</string>
+    <string
+        name="backup_io_tile_invalid"
+    >Ein Kachelbild in dieser Sicherung ist kein gültiges Bild.</string>
+    <string
+        name="backup_io_unavailable"
+    >Die Sicherung ist nicht mehr verfügbar. Wähle sie erneut aus.</string>
+    <string
+        name="backup_io_restart_first"
+    >Für eine vorherige Wiederherstellung muss shangOS zuerst neu gestartet werden.</string>
+    <string
+        name="backup_io_partial"
+    >Die Sicherung konnte nicht wiederhergestellt werden. Einige Einstellungen wurden möglicherweise nicht zurückgesetzt; starte shangOS neu, um dies abzuschließen.</string>
+    <string
+        name="backup_error_invalid"
+    >Diese Datei ist keine gültige shangOS-Sicherung.</string>
+    <string
+        name="backup_error_newer"
+    >Diese Sicherung wurde mit einer neueren Version von shangOS erstellt.</string>
+    <string
+        name="backup_error_archive_too_large"
+    >Diese Sicherung ist zu groß.</string>
+    <string
+        name="backup_error_unsafe"
+    >Diese Sicherung enthält einen unsicheren Dateinamen.</string>
+    <string
+        name="backup_archive_damaged"
+    >Diese Sicherung ist beschädigt oder unvollständig.</string>
+    <string
+        name="backup_archive_too_many_files"
+    >Diese Sicherung enthält zu viele Dateien.</string>
+    <string
+        name="backup_archive_duplicate_entries"
+    >Diese Sicherung enthält doppelte Einträge.</string>
+    <string
+        name="backup_archive_file_too_large"
+    >Eine Datei in dieser Sicherung ist zu groß.</string>
+    <string
+        name="backup_archive_missing_manifest"
+    >Dieser Sicherung fehlt das Manifest.</string>
+    <string
+        name="backup_archive_missing_settings"
+    >Dieser Sicherung fehlen die Einstellungen.</string>
+    <string
+        name="backup_archive_files_mismatch_this"
+    >Die Dateien dieser Sicherung stimmen nicht mit dem Manifest überein.</string>
+    <string
+        name="backup_archive_files_mismatch_the"
+    >Die Dateien der Sicherung stimmen nicht mit dem Manifest überein.</string>
+    <string
+        name="backup_archive_photo_mismatch_this"
+    >Das Foto dieser Sicherung stimmt nicht mit den Einstellungen überein.</string>
+    <string
+        name="backup_archive_photo_mismatch_the"
+    >Das Foto der Sicherung stimmt nicht mit den Einstellungen überein.</string>
+
+    <!-- What's new. -->
+    <string name="whats_new_title">Neuigkeiten</string>
+    <string
+        name="whats_new_changelog_unreadable"
+    >Die Versionshinweise konnten nicht gelesen werden.</string>
+    <string
+        name="whats_new_no_notes_build"
+    >Für diesen Build gibt es keine Versionshinweise.</string>
+    <string
+        name="whats_new_no_notes_version"
+    >Für Version %1$s gibt es keine Versionshinweise.</string>
+    <string name="whats_new_release_notes">Versionshinweise</string>
+    <string name="whats_new_version_label">Version %1$s</string>
+    <string name="whats_new_scroll_description">Versionshinweise</string>
+    <string
+        name="whats_new_hint"
+    >Hoch und Runter scrollen. OK oder Zurück schließt.</string>
+
+    <!-- Profiles, Kids mode, switches and PIN gate. -->
+    <string name="profile_kind_adult">Erwachsene</string>
+    <string name="profile_kind_kid">Kind</string>
+    <string name="profile_settings_menu_title_kid">Profil: %1$s (Kind)</string>
+    <string
+        name="profile_settings_menu_title_adult"
+    >Profil: %1$s (Erwachsene)</string>
+    <string name="profile_settings_label_kid">%1$s (Kind)</string>
+    <string
+        name="profile_settings_about"
+    >Verwalte Profile, Kindermodus und PINs. Der Kindermodus schränkt ein, was dieser Launcher anzeigt und öffnet; er ist keine Systemsicherheit: Android, andere Launcher oder ADB können ihn umgehen. „Dein Name“ unter Darstellung ist die Begrüßung für dieses Profil.</string>
+    <string
+        name="profile_settings_kids_only_adults"
+    >Profileinstellungen sind nur für Erwachsene.</string>
+    <string name="profile_settings_switch">Profil wechseln…</string>
+    <string name="profile_settings_enter_kids">Kindermodus starten…</string>
+    <string name="profile_settings_leave_kids">Kindermodus verlassen…</string>
+    <string name="profile_settings_manage">Profile verwalten…</string>
+    <string name="profile_settings_change_pin">PIN ändern…</string>
+    <string name="profile_settings_set_pin">PIN festlegen…</string>
+    <string name="profile_settings_remove_pin">PIN entfernen</string>
+    <string
+        name="profile_settings_about_pins"
+    >Über PINs und Kindermodus</string>
+    <string
+        name="profile_settings_pins_notice_title"
+    >PINs und Kindermodus</string>
+    <string
+        name="profile_settings_honest_help"
+    >%1$s\n\nDer Kindermodus schränkt nur diesen Launcher ein: Android, andere Launcher, ADB oder TV-Einstellungen können ihn umgehen. Kinder sehen nur ihre erlaubten, nicht ausgeblendeten Apps und können ohne Erwachsenen-PIN keine Einstellungen, Suche, App-Menüs oder Schnellmenü öffnen, die Startseite ändern oder das Profil wechseln. Eigene Kachelbilder gehören zum jeweiligen Profil, und zuletzt geöffnete Apps sind eine gemeinsame Liste für den ganzen Fernseher, gefiltert pro Profil.</string>
+    <string name="profile_settings_this_profile">dieses Profil</string>
+    <string
+        name="profile_settings_enter_kids_title"
+    >Kindermodus starten</string>
+    <string
+        name="profile_settings_enter_kids_unavailable"
+    >Für dieses Profil nicht verfügbar.</string>
+    <string
+        name="profile_settings_no_kid_profile"
+    >Noch kein Kinderprofil vorhanden. Öffne „Profile verwalten“, wähle „Kinderprofil hinzufügen“ und lege danach die erlaubten Apps fest.</string>
+    <string
+        name="profile_settings_set_parent_pin_title"
+    >Zuerst Eltern-PIN festlegen</string>
+    <string
+        name="profile_settings_set_parent_pin_message"
+    >Lege eine PIN für %1$s fest, bevor du den Kindermodus startest. Eine Erwachsenen-PIN wird benötigt, um den Kindermodus wieder zu verlassen.</string>
+    <string
+        name="profile_settings_enter_kid_action"
+    >%1$s öffnen (Kindermodus)</string>
+    <string
+        name="profile_settings_cant_enter_kid"
+    >Dieses Kinderprofil kann derzeit nicht geöffnet werden.</string>
+    <string
+        name="profile_settings_leave_kids_title"
+    >Kindermodus verlassen</string>
+    <string
+        name="profile_settings_leave_no_adult_pin"
+    >Noch kein Erwachsenenprofil hat eine PIN. Bitte einen Erwachsenen, zuerst unter Einstellungen → Profil eine PIN für ein Erwachsenenprofil festzulegen.</string>
+    <string
+        name="profile_settings_leave_ask_adult_pin"
+    >Bitte einen Erwachsenen, zuerst unter Einstellungen → Profil eine PIN für %1$s festzulegen.</string>
+    <string name="profile_settings_manage_title">Profile verwalten</string>
+    <string
+        name="profile_settings_add_adult"
+    >Erwachsenenprofil hinzufügen…</string>
+    <string name="profile_settings_add_kid">Kinderprofil hinzufügen…</string>
+    <string name="profile_settings_rename">Profil umbenennen…</string>
+    <string name="profile_settings_delete">Profil löschen…</string>
+    <string name="profile_settings_kids_allowed">Erlaubte Kinder-Apps…</string>
+    <string name="profile_settings_profile_label">%1$s · %2$s</string>
+    <string name="profile_settings_limit_title">Profillimit</string>
+    <string
+        name="profile_settings_limit_message"
+    >Du kannst bis zu %1$d Profile anlegen. Lösche eines, um Platz zu schaffen.</string>
+    <string
+        name="profile_settings_add_kid_title"
+    >Kinderprofil hinzufügen</string>
+    <string
+        name="profile_settings_add_adult_title"
+    >Erwachsenenprofil hinzufügen</string>
+    <string
+        name="profile_settings_add_kid_message"
+    >Gib dem Kinderprofil einen Namen.</string>
+    <string
+        name="profile_settings_add_adult_message"
+    >Gib dem Erwachsenenprofil einen Namen.</string>
+    <string name="profile_settings_name_hint">Profilname</string>
+    <string
+        name="profile_settings_name_error"
+    >Gib einen Namen mit 1 bis 40 Zeichen ein.</string>
+    <string name="profile_settings_add_error_title">Profil hinzufügen</string>
+    <string
+        name="profile_settings_add_error"
+    >Dieses Profil konnte nicht hinzugefügt werden. Versuche es erneut.</string>
+    <string
+        name="profile_settings_kid_added_title"
+    >Kinderprofil hinzugefügt</string>
+    <string
+        name="profile_settings_kid_added_message"
+    >Wähle unter „Profile verwalten“ → „Erlaubte Kinder-Apps“ Apps für %1$s aus. Ein Kinderprofil startet ohne erlaubte Apps.</string>
+    <string
+        name="profile_settings_adult_added_title"
+    >Erwachsenenprofil hinzugefügt</string>
+    <string
+        name="profile_settings_adult_added_message"
+    >Wechsle über „Profil wechseln“ zu %1$s.</string>
+    <string name="profile_settings_rename_title">Profil umbenennen</string>
+    <string
+        name="profile_settings_rename_message"
+    >Wähle einen neuen Namen für %1$s.</string>
+    <string
+        name="profile_settings_rename_error"
+    >Dieses Profil konnte nicht umbenannt werden.</string>
+    <string name="profile_settings_delete_title">Profil löschen</string>
+    <string name="profile_settings_delete_confirm_title">%1$s löschen?</string>
+    <string
+        name="profile_settings_delete_last_adult"
+    >Das letzte Erwachsenenprofil kann nicht gelöscht werden. Füge zuerst ein weiteres hinzu.</string>
+    <string
+        name="profile_settings_kids_allowed_title"
+    >Erlaubte Kinder-Apps</string>
+    <string
+        name="profile_settings_no_kid_yet"
+    >Noch kein Kinderprofil vorhanden. Lege zuerst eines unter „Profile verwalten“ an.</string>
+    <string
+        name="profile_settings_choose_kid_title"
+    >Kinderprofil wählen</string>
+    <string name="profile_settings_set_pin_title">PIN festlegen</string>
+    <string name="profile_settings_set_pin_for">Für %1$s</string>
+    <string name="profile_settings_saving_pin">PIN wird gespeichert…</string>
+    <string
+        name="profile_settings_save_pin_error"
+    >Die PIN konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="profile_settings_pin_set_title">PIN festgelegt</string>
+    <string
+        name="profile_settings_pin_set_message"
+    >PIN für %1$s festgelegt.\n\n%2$s</string>
+    <string name="profile_settings_remove_pin_title">PIN entfernen</string>
+    <string
+        name="profile_settings_no_pin_for"
+    >Für %1$s ist keine PIN festgelegt.</string>
+    <string name="profile_settings_pin_removed_title">PIN entfernt</string>
+    <string
+        name="profile_settings_pin_removed_message"
+    >Die PIN für %1$s wurde entfernt. Für den Kindermodus wird wieder eine Eltern-PIN benötigt, und gesperrte Apps bitten dich vor dem Öffnen, eine einzurichten.</string>
+
+    <string name="profile_gate_pin_required_title">PIN erforderlich</string>
+    <string
+        name="profile_gate_no_pin_message"
+    >Für dieses Profil ist keine PIN festgelegt. Ein Erwachsener kann eine unter Einstellungen → Profil festlegen.</string>
+    <string name="profile_gate_title">%1$s PIN</string>
+    <string name="profile_gate_enter_pin">PIN eingeben</string>
+    <string name="profile_gate_checking">Wird geprüft…</string>
+
+    <string name="profile_switch_title">Profil wechseln</string>
+    <string
+        name="profile_switch_subtitle"
+    >Wähle ein Profil. Zum Starten oder Verlassen des Kindermodus ist eine PIN nötig.</string>
+    <string name="profile_switch_current">%1$s · Aktuell</string>
+    <string name="profile_switch_manage">Profile verwalten…</string>
+    <string name="profile_switch_manage_settings">Einstellungen</string>
+    <string name="profile_switch_manage_adult_only">Nur Erwachsene</string>
+    <string name="profile_switch_card_title">Profile und Kindermodus</string>
+    <string
+        name="profile_switch_body"
+    >Profilwechsel sowie Starten und Verlassen des Kindermodus bleiben komplett auf diesem Fernseher; Kinder sehen nur die von einem Erwachsenen erlaubten Apps.\n\n%1$s</string>
+    <string name="profile_switch_switch_to">Zu %1$s wechseln</string>
+    <string
+        name="profile_switch_block_current_no_pin"
+    >Lege unter Einstellungen → Profil eine PIN für %1$s fest, bevor du den Kindermodus startest. Dafür wird eine Erwachsenen-PIN benötigt.</string>
+    <string name="profile_switch_block_kid_title">Kindermodus</string>
+    <string
+        name="profile_switch_block_kid_to_kid"
+    >Verlasse den Kindermodus zuerst über ein Erwachsenenprofil mit dessen PIN. Ein direkter Wechsel zu einem anderen Kinderprofil ist nicht möglich.</string>
+    <string
+        name="profile_switch_block_target_title"
+    >Keine PIN festgelegt</string>
+    <string
+        name="profile_switch_block_target_no_pin"
+    >Bitte einen Erwachsenen, unter Einstellungen → Profil eine PIN für %1$s festzulegen, bevor du vom Kindermodus dorthin wechselst.</string>
+    <string name="profile_switch_blocked_title">Profil wechseln</string>
+    <string
+        name="profile_switch_blocked"
+    >Dieses Profil kann nicht ausgewählt werden.</string>
+    <string
+        name="profile_switch_manage_adult_only_message"
+    >Nur ein Erwachsenenprofil darf Profile verwalten. Wechsle zuerst mit der PIN zu einem Erwachsenenprofil.</string>
+    <string
+        name="profile_link_unavailable"
+    >Profile sind derzeit nicht verfügbar.</string>
+    <string name="profile_button_fallback_name">Profil</string>
+    <string name="profile_button_fallback_initial">P</string>
+    <string
+        name="profile_button_description"
+    >Profil: %1$s. Profil wechseln.</string>
+
+    <!-- PIN pad. -->
+    <string
+        name="pin_help"
+    >Diese PIN ist eine Komfortfunktion im Launcher. Sie verschlüsselt weder Apps noch Dateien; ADB, ein anderer Launcher oder TV-Einstellungen können sie umgehen.</string>
+    <string name="pin_delete">Löschen</string>
+    <string name="pin_clear">Leeren</string>
+    <string name="pin_delete_description">Letzte Ziffer löschen</string>
+    <string name="pin_clear_description">PIN leeren</string>
+    <string name="pin_dots_description">PIN, %1$d Ziffern eingegeben</string>
+    <string name="pin_length_empty">4 bis 8 Ziffern</string>
+    <string name="pin_length_count">%1$d von 4 bis 8 Ziffern</string>
+    <string name="pin_prompt_enter">Gib deine PIN ein.</string>
+    <string name="pin_prompt_confirm">Gib die PIN erneut ein.</string>
+    <string
+        name="pin_prompt_choose"
+    >Wähle eine PIN mit 4 bis 8 Ziffern.</string>
+    <string
+        name="pin_throttle_message"
+    >Zu viele Versuche. Warte %1$d s.</string>
+    <string
+        name="pin_error_length"
+    >Gib eine PIN mit 4 bis 8 Ziffern ein.</string>
+    <string
+        name="pin_error_mismatch"
+    >Die PINs stimmen nicht überein. Versuche es erneut.</string>
+    <string name="pin_error_wrong">Falsche PIN. Versuche es erneut.</string>
+
+    <!-- Kids allowed apps and locked apps checklist. -->
+    <string name="checklist_locked_title">Gesperrte Apps</string>
+    <string name="checklist_allowed_title">Erlaubte Apps für %1$s</string>
+    <string
+        name="checklist_allowed_subtitle"
+    >Wähle die Apps, die %1$s sehen und öffnen darf. OK schaltet um.</string>
+    <string
+        name="checklist_locked_subtitle"
+    >Wähle Apps, die vor dem Öffnen nach der PIN von %1$s fragen. OK schaltet um.</string>
+    <string name="checklist_row_selected">%1$s, ausgewählt</string>
+    <string name="checklist_row_unselected">%1$s, nicht ausgewählt</string>
+    <string name="checklist_empty">Keine installierten Apps gefunden.</string>
+    <string name="checklist_card_kids_title">Kindermodus</string>
+    <string
+        name="checklist_kids_about"
+    >Ein Kinderprofil sieht und öffnet nur die hier angekreuzten Apps. Ausgeblendete Apps werden nicht aufgeführt und bleiben verborgen. Startseite, Ordner und App-Listen zeigen dieselbe Auswahl.\n\nDer Kindermodus schränkt nur diesen Launcher ein; Android, andere Launcher oder ADB können ihn umgehen.</string>
+    <string
+        name="checklist_locked_about"
+    >Eine gesperrte App fragt beim Öffnen nach der PIN dieses Profils. Falls keine PIN gesetzt ist, richte zuerst unter Einstellungen → Profil eine ein. Sperren gelten nur für Erwachsenenprofile; Kinder sind durch ihre erlaubten Apps begrenzt.\n\n%1$s</string>
+    <string name="checklist_hint">Zurück speichert und schließt</string>
+    <string name="checklist_save_description">Speichern und schließen</string>
+    <string
+        name="locked_apps_about"
+    >Wähle Apps, die vor dem Öffnen nach der PIN dieses Profils fragen. Falls keine PIN gesetzt ist, richte zuerst unter Einstellungen → Profil eine ein. Sperren gelten nur für Erwachsenenprofile; ein Kinderprofil ist auf seine erlaubten Apps beschränkt.</string>
+    <string
+        name="locked_apps_kids_unavailable"
+    >Gesperrte Apps sind für Erwachsenenprofile gedacht; Kinder sind durch ihre erlaubten Apps begrenzt.</string>
+
+    <!-- Look, tile shape and Home rows settings. -->
+    <string
+        name="look_about"
+    >Original zeigt dein Hintergrundbild. OLED / Mitternacht nutzt ohne Foto reines Schwarz, dunkelt Glas und Karten ab und schaltet den Bildschirmschoner schwarz – für OLED-Fernseher und dunkle Räume.</string>
+    <string
+        name="tile_shape_about"
+    >Die Eckenform der App-Kacheln: Weich, Standard oder Squircle. Gilt für Startseite, App-Raster, Ordner und Suche; Standard behält die ursprüngliche Form.</string>
+    <string name="icon_pack_none">Keine</string>
+    <string name="icon_pack_clear">Symbolpaket entfernen</string>
+    <string name="icon_pack_missing">Nicht installiert</string>
+    <string
+        name="icon_pack_about"
+    >Wähle ein installiertes Symbolpaket, um App-Symbole auf der Startseite, im App-Raster, in Ordnern und in der Suche anzupassen. Deine eigenen Kachelbilder haben weiterhin Vorrang, und wird das Paket deinstalliert, erscheinen wieder die integrierten Symbole.</string>
+    <string
+        name="home_rows_about"
+    >Welche Zeilen „Inhalte zuerst“ auf der Startseite anzeigt und in welcher Reihenfolge. Deine Apps werden immer angezeigt. „Weiterschauen“ enthält „Aktuelle Wiedergabe“ und „Watch Next“-Sendungen sowie die Karte „Zugriff erlauben“, falls die Freigabe fehlt (auf Fernsehern mit dieser Berechtigung). „Zuletzt geöffnet“ ist eine eigene Zeile für kürzlich genutzte Apps. Ist „Zuletzt geöffnet“ aus, erscheinen diese Apps nur bei aktiviertem „Weiterschauen“ an dessen Ende. Sind beide Zeilen aus, wird keine Kartenzeile gezeigt; sind beide an, wechselst du mit Hoch und Runter in der gespeicherten Reihenfolge.</string>
+    <string
+        name="home_rows_hide_continue"
+    >Zeile „Weiterschauen“ ausblenden</string>
+    <string
+        name="home_rows_show_continue"
+    >Zeile „Weiterschauen“ anzeigen</string>
+    <string
+        name="home_rows_hide_recent"
+    >Zeile „Zuletzt geöffnet“ ausblenden</string>
+    <string
+        name="home_rows_show_recent"
+    >Zeile „Zuletzt geöffnet“ anzeigen</string>
+    <string
+        name="home_rows_put_recent_first"
+    >„Zuletzt geöffnet“ vor „Weiterschauen“ setzen</string>
+    <string
+        name="home_rows_put_continue_first"
+    >„Weiterschauen“ vor „Zuletzt geöffnet“ setzen</string>
+    <string
+        name="home_rows_reset"
+    >Auf Standard zurücksetzen (Weiter + Apps)</string>
+
+    <!-- Weather, city, apps, display and screen saver settings. -->
+    <string name="weather_unit_auto">Automatisch</string>
+    <string name="weather_unit_c">Celsius</string>
+    <string name="weather_unit_f">Fahrenheit</string>
+    <string
+        name="weather_unit_about"
+    >Wetter in Celsius oder Fahrenheit. Automatisch richtet sich nach dem Land der Wetterstadt.</string>
+    <string name="city_automatic">Automatisch</string>
+    <string name="city_automatic_with">Automatisch  ·  %1$s</string>
+    <string
+        name="city_about_pinned"
+    >Wetter und Sonnenaufgang für „Morgenröte“ gelten für %1$s. Wähle „Automatisch“, um die Hauptstadt der Zeitzone des Fernsehers zu nutzen.</string>
+    <string
+        name="city_about_auto"
+    >Automatisch ist die Hauptstadt der Zeitzone des Fernsehers (%1$s). Oder wähle deine eigene Stadt aus der integrierten Liste: Es wird nichts nachgeschlagen und nichts verlässt diesen Fernseher.</string>
+    <string name="city_title">Deine Stadt</string>
+    <string
+        name="city_hint"
+    >Gib eine Stadt ein oder ergänze das Land: berlin, de. Nichts verlässt den Fernseher.</string>
+    <string name="city_search_hint">Stadt suchen</string>
+    <string
+        name="city_error_missing"
+    >Die Städteliste fehlt in diesem Build.</string>
+    <string name="city_loading">Städte werden geladen…</string>
+    <string name="city_no_match">Keine Stadt namens „%1$s“</string>
+    <string name="apps_sort_manual">Manuell</string>
+    <string name="apps_sort_az">A bis Z</string>
+    <string name="apps_sort_recent">Zuletzt genutzt</string>
+    <string
+        name="apps_sort_about"
+    >Die Sortierung aller Apps (Tab „Apps“ oder Fläche unter der Startseite). Manuell ist deine eigene Reihenfolge (halte OK auf einer Kachel gedrückt, um sie zu verschieben). Die anderen Optionen sortieren nur die Gesamtliste.</string>
+    <string
+        name="apps_hidden_about"
+    >Apps, die du auf der Startseite ausgeblendet hast, bleiben in der Liste aller Apps. Wähle hier eine aus, um sie wieder auf der Startseite zu zeigen.</string>
+    <string
+        name="apps_hidden_none"
+    >Nichts ist ausgeblendet. Um eine App auszublenden, halte OK auf ihrer Kachel gedrückt und wähle „Auf Startseite ausblenden“.</string>
+    <string
+        name="apps_hidden_menu_title"
+    >Wieder auf Startseite anzeigen</string>
+    <string name="display_size_compact">Kompakt</string>
+    <string name="display_size_comfortable">Komfortabel</string>
+    <string name="display_size_cozy">Gemütlich</string>
+    <string name="display_status_always">Immer</string>
+    <string name="display_status_only_problems">Nur Probleme</string>
+    <string name="display_home_widgets">Widgets und eine Zeile</string>
+    <string name="display_home_two_rows">Zwei Zeilen Apps</string>
+    <string name="display_all_apps_tab">Tab „Apps“</string>
+    <string name="display_all_below_home">Unter der Startseite</string>
+    <string name="display_names_on_focus">Bei Fokus</string>
+    <string name="display_names_always">Immer</string>
+    <string name="display_contrast_normal">Normal</string>
+    <string name="display_contrast_high">Hoher Kontrast</string>
+    <string name="display_text_normal">Normal</string>
+    <string name="display_text_large">Groß</string>
+    <string name="display_text_xlarge">Sehr groß</string>
+    <string name="display_preview_real">Echter Bildschirm</string>
+    <string name="display_preview_1080">1080p</string>
+    <string name="display_preview_4k">4K</string>
+    <string name="display_preview_21_9">21:9</string>
+    <string name="display_preview_4_3">4:3</string>
+    <string
+        name="display_style_about"
+    >%1$s Beide behalten deine Apps; die Widgets gehören zu „Widgets zuerst“.</string>
+    <string name="home_style_widgets">Widgets zuerst</string>
+    <string name="home_style_content">Inhalte zuerst</string>
+    <string
+        name="home_style_about"
+    >„Widgets zuerst“ behält Begrüßung, deine Widgets und eine Zeile Apps. „Inhalte zuerst“ stellt das zuletzt Geschaute in den Vordergrund, mit deinen Apps und „Weiterschauen“ darunter.</string>
+    <string name="look_original">Original</string>
+    <string name="look_oled">OLED / Mitternacht</string>
+    <string name="tile_shape_soft">Weich</string>
+    <string name="tile_shape_standard">Standard</string>
+    <string name="tile_shape_squircle">Squircle</string>
+    <string
+        name="display_size_about"
+    >Wie viele Apps in eine Zeile passen: Kompakt 6, Komfortabel 5, Gemütlich 4 – größer und mit mehr Abstand, ideal für große Bildschirme oder größeren Sitzabstand.</string>
+    <string
+        name="display_status_about"
+    >Die Symbole neben der Uhr: Netzwerk, VPN und stummgeschalteter Ton. „Nur Probleme“ zeigt sie nur, wenn etwas auffällt (kein Netzwerk, VPN aktiv, Ton stumm).</string>
+    <string
+        name="display_all_about"
+    >Wo alle Apps zu finden sind. „Unter der Startseite“ (Standard) legt sie darunter ab: Drücke auf der letzten Zeile Runter, um dorthin zu gleiten, Hoch oder Zurück zum Rückkehren; der Tab „Apps“ entfällt. „Tab ‚Apps‘“ lässt sie auf einer eigenen Seite.</string>
+    <string
+        name="display_home_about"
+    >Was die Startseite unter der Begrüßung zeigt: deine Widgets mit einer Zeile Apps oder zwei Zeilen Apps ohne Widgets. Alle Apps sind so oder so im Tab „Apps“ (oder unter der Startseite). Wird nicht genutzt, wenn „Alle Apps“ unter der Startseite liegt.</string>
+    <string
+        name="display_names_about"
+    >Namen unter den App-Kacheln. „Bei Fokus“ zeigt nur den Namen der ausgewählten App; „Immer“ zeigt alle Namen dezent an, damit du sie vom Sofa aus lesen kannst.</string>
+    <string
+        name="display_contrast_about"
+    >Undurchsichtige Flächen, hellerer Text und klarere Kanten für leichteres Lesen vom Sofa. Alle Bildschirme folgen dieser Option, und der OLED-Stil behält sein Schwarz.</string>
+    <string
+        name="display_text_about"
+    >Vergrößert alle Beschriftungen, Zeilen, Dialoge und Widget-Texte: Normal, Groß oder Sehr groß. Sehr lange Zeilen werden weiter abgekürzt, damit nichts überlappt.</string>
+    <string name="display_preview_size_title">Vorschaugröße</string>
+    <string
+        name="display_preview_about"
+    >Nur in Debug-Builds: berechnet das Layout für 1080p, 4K, 21:9 oder 4:3 und passt es auf diesen Bildschirm an, um zu sehen, wie ein anderer Fernseher es darstellt.</string>
+    <string name="screensaver_name">shangOS Ambient</string>
+    <string name="screensaver_value_not_set">Nicht festgelegt</string>
+    <string
+        name="screensaver_guidance"
+    >Dein Hintergrundbild, abgedunkelt und langsam driftend, mit einer großen Uhr, die alle paar Minuten die Ecke wechselt. Viele Fernseher lassen den Bildschirmschoner nur vom Computer aus wählen: führe ./shangos.sh ambient aus oder siehe %1$s (Bildschirmschoner).</string>
+    <string
+        name="screensaver_menu_open"
+    >Bildschirmschoner-Einstellungen des TV öffnen</string>
+    <string
+        name="screensaver_menu_how"
+    >So wählst du shangOS Ambient aus</string>
+
+    <!-- Wallpaper picker, name editor and text prompts. -->
+    <string
+        name="wallpaper_picker_hint"
+    >OK wählt aus. Zurück behält das aktuelle Bild.</string>
+    <string name="wallpaper_picker_browse">Durchsuchen</string>
+    <string name="wallpaper_picker_custom_title">Eigenes Foto</string>
+    <string
+        name="wallpaper_picker_custom_credit"
+    >Gerätedateien oder USB-Speicher durchsuchen</string>
+    <string
+        name="name_editor_message"
+    >Die Startseite begrüßt dich mit Hallo und deinem Namen. Leer lassen für ein schlichtes Hallo.</string>
+    <string name="name_editor_hint">Name</string>
+
+    <!-- Widget editor. -->
+    <string
+        name="widget_editor_unavailable_inputs"
+    >Nur auf Fernsehern: Ein TV-Stick hat keine HDMI-Eingänge.</string>
+    <string
+        name="widget_editor_unavailable_offline"
+    >Der Offlinemodus ist eingeschaltet.</string>
+    <string
+        name="widget_editor_unavailable_offline_build"
+    >Nicht im Offline-Build enthalten.</string>
+    <string
+        name="widget_editor_hint_moving"
+    >Hoch und Runter verschieben. OK legt ab.</string>
+    <string
+        name="widget_editor_hint_idle"
+    >OK schaltet ein Widget ein oder aus. OK gedrückt halten zum Verschieben.</string>
+    <string
+        name="widget_editor_toast_weather_on"
+    >Wetter fragt die Vorhersage jetzt bei open-meteo.com ab.</string>
+    <string name="widget_editor_preview_title">Deine Startseite</string>
+    <string
+        name="widget_editor_preview_empty"
+    >Nur die Begrüßung und deine Apps.</string>
+
+    <!-- Quick panel. -->
+    <string name="quick_panel_title">Schnellmenü</string>
+    <string
+        name="quick_panel_subtitle"
+    >Nur Steuerelemente, die auf diesem Fernseher funktionieren. Steuerkreuz zum Wählen, OK zum Ausführen, Zurück zum Schließen.</string>
+    <string name="quick_inputs_label">Eingänge</string>
+    <plurals name="quick_inputs_count">
+        <item quantity="one">1 Eingang</item>
+        <item quantity="other">%1$d Eingänge</item>
+    </plurals>
+    <string
+        name="quick_inputs_detail"
+    >Zu einem HDMI-Eingang oder Live-TV wechseln.</string>
+    <string name="quick_screen_saver_label">Bildschirmschoner</string>
+    <string
+        name="quick_screen_saver_detail"
+    >Öffnet die Bildschirmschoner-Einstellungen des TVs, wo du shangOS Ambient oder den eigenen Bildschirmschoner wählen kannst.</string>
+    <string name="quick_movie_night_label">Kinoabend</string>
+    <string name="announce_movie_night_on">Kinoabend ein</string>
+    <string name="announce_movie_night_off">Kinoabend aus</string>
+    <string name="quick_movie_night_end_label">Kinoabend beenden</string>
+    <string
+        name="quick_movie_night_detail"
+    >Launcher abdunkeln und obere Leiste ausblenden. Drücke Menü, um das Schnellmenü zu öffnen und ihn zu beenden.</string>
+    <string
+        name="quick_movie_night_end_detail"
+    >Obere Leiste und Hintergrundbild-Effekte wiederherstellen.</string>
+    <string name="quick_settings_label">Einstellungen</string>
+    <string
+        name="quick_settings_detail"
+    >Einstellungen für Darstellung, Startseite, Datenschutz und System öffnen.</string>
+    <string name="quick_switch_profile_label">Profil wechseln</string>
+    <string
+        name="quick_switch_profile_detail"
+    >Ein anderes Profil wählen.</string>
+    <string name="quick_inputs_menu_title">Eingänge</string>
+    <string
+        name="quick_toast_unavailable"
+    >Dies kann auf diesem Fernseher nicht geöffnet werden.</string>
+    <string
+        name="quick_switch_profile_unavailable"
+    >Der Profilwechsel ist noch nicht verfügbar.</string>
+
+    <!-- Resume lines and actions. -->
+    <plurals name="resume_min_left">
+        <item quantity="one">Noch %1$d Min.</item>
+        <item quantity="other">Noch %1$d Min.</item>
+    </plurals>
+    <plurals name="resume_hours_minutes_left">
+        <item quantity="one">Noch %1$d Std. %2$d Min.</item>
+        <item quantity="other">Noch %1$d Std. %2$d Min.</item>
+    </plurals>
+    <plurals name="resume_hours_left">
+        <item quantity="one">Noch %1$d Std.</item>
+        <item quantity="other">Noch %1$d Std.</item>
+    </plurals>
+    <string name="resume_episode_code">S%1$s E%2$s</string>
+    <string name="resume_episode_number">Folge %1$s</string>
+    <string name="resume_next_episode">Nächste Folge</string>
+    <string name="resume_new">Neu</string>
+    <string name="resume_watchlist">Merkliste</string>
+    <string name="resume_continue">Weiter</string>
+    <string name="resume_line">%1$s: %2$s</string>
+
+    <!-- Recently opened lines and search states. -->
+    <string name="recency_never">Noch nicht über shangOS geöffnet</string>
+    <string name="recency_just_now">Gerade eben geöffnet</string>
+    <plurals name="recency_minutes">
+        <item quantity="one">Vor %1$d Minute geöffnet</item>
+        <item quantity="other">Vor %1$d Minuten geöffnet</item>
+    </plurals>
+    <plurals name="recency_hours">
+        <item quantity="one">Vor %1$d Stunde geöffnet</item>
+        <item quantity="other">Vor %1$d Stunden geöffnet</item>
+    </plurals>
+    <string name="recency_yesterday">Gestern geöffnet</string>
+    <plurals name="recency_days">
+        <item quantity="one">Vor %1$d Tag geöffnet</item>
+        <item quantity="other">Vor %1$d Tagen geöffnet</item>
+    </plurals>
+    <string name="recency_over_month">Vor über einem Monat geöffnet</string>
+    <string name="recent_recently_used">Zuletzt genutzt</string>
+    <string
+        name="weather_widget_description"
+    >Wetter in %1$s: %2$s, %3$s</string>
+    <string name="weather_error_description">Wetter in %1$s: %2$s</string>
+    <string name="content_progress_description">%1$d Prozent angesehen</string>
+    <string name="search_title">Suche</string>
+    <string name="search_loading">Wird geladen…</string>
+    <string name="search_no_apps_installed">Noch nichts zu durchsuchen.</string>
+    <string name="search_no_match">Keine Treffer für „%1$s“</string>
+    <plurals name="search_result_count">
+        <item quantity="one">1 Treffer</item>
+        <item quantity="other">%1$d Treffer</item>
+    </plurals>
+    <string name="search_group_apps">Apps</string>
+    <string name="search_group_programmes">Sendungen</string>
+    <string name="search_group_settings">Einstellungen und Aktionen</string>
+
+    <!-- Now Playing copy. -->
+    <string name="now_playing_idle_nothing">Nichts wird wiedergegeben</string>
+    <string name="now_playing_idle_see">Anzeigen, was läuft</string>
+    <string
+        name="now_playing_blocked_artist"
+    >Dieses Profil darf diese App nicht steuern.</string>
+    <string
+        name="now_playing_idle_artist_access"
+    >Musik, die du auf diesem Fernseher spielst, erscheint hier.</string>
+    <string
+        name="now_playing_idle_artist_allow"
+    >Erlaube shangOS den Benachrichtigungszugriff.</string>
+    <string name="now_playing_title">Aktuelle Wiedergabe</string>
+    <string
+        name="now_playing_idle_hero_access"
+    >Starte Musik in einer App und steuere sie von der Startseite aus.</string>
+    <string
+        name="now_playing_idle_hero_allow"
+    >Erlaube den Benachrichtigungszugriff, damit shangOS die laufende Musik anzeigen und steuern kann. shangOS liest deine Benachrichtigungen nicht.</string>
+
+    <!-- All apps grid title and Home rows summary. -->
+    <string name="grid_title_position">%1$d von %2$d</string>
+    <string name="grid_title_position_name">%1$d von %2$d  ·  %3$s</string>
+    <string name="home_rows_name_continue">Weiter</string>
+    <string name="home_rows_name_recent">Zuletzt</string>
+    <string name="home_rows_name_apps">Apps</string>
+    <string name="home_rows_summary_join">%1$s + %2$s</string>
+
+    <!-- Content first items. -->
+    <string name="content_action_resume">Fortsetzen</string>
+    <string name="content_action_watch">Ansehen</string>
+    <string name="content_action_pause">Pause</string>
+    <string name="content_action_play">Abspielen</string>
+    <string name="content_continue_watching">Weiterschauen</string>
+    <string name="common_allow_access">Zugriff erlauben</string>
+    <string
+        name="content_allow_description"
+    >Erlaube shangOS, die Liste „Weiterschauen“ zu lesen, die deine Apps mit Android TV teilen.</string>
+
+    <!-- Hardware, performance and widgets. -->
+    <string
+        name="hardware_describe"
+    >%1$s GB Arbeitsspeicher, %2$s, %3$d Kerne</string>
+    <string name="hardware_arch_64">64-Bit</string>
+    <string name="hardware_arch_32">32-Bit</string>
+    <string name="performance_auto">Automatisch</string>
+    <string name="performance_quality">Qualität</string>
+    <string name="performance_light">Leicht</string>
+    <string name="performance_tier_light">Leicht</string>
+    <string name="performance_tier_balanced">Ausgewogen</string>
+    <string name="performance_tier_quality">Qualität</string>
+    <string name="performance_label_auto">%1$s (%2$s)</string>
+    <string name="widget_title_upnext">Als Nächstes</string>
+    <string
+        name="widget_about_upnext"
+    >Serien und Videos dort fortsetzen, wo du aufgehört hast, plus deine letzten Apps.</string>
+    <string name="widget_title_weather">Wetter</string>
+    <string
+        name="widget_about_weather"
+    >Aus, bis du es einschaltest. Kontaktiert open-meteo.com, wenn es aktiv ist.</string>
+    <string name="widget_title_inputs">Eingänge</string>
+    <string
+        name="widget_about_inputs"
+    >Deine HDMI-Geräte und Live-TV: Mit einem Druck zur Konsole oder Set-Top-Box wechseln.</string>
+    <string name="widget_title_control">Steuerung</string>
+    <string
+        name="widget_about_control"
+    >WLAN, Bild und Ton, Zubehör und Einstellungen an einem Ort.</string>
+    <string name="widget_title_music">Aktuelle Wiedergabe</string>
+    <string
+        name="widget_about_music"
+    >Was gerade auf diesem Fernseher läuft, mit Wiedergabe, Pause und Überspringen.</string>
+    <string name="widget_title_sunmoon">Sonne und Mond</string>
+    <string
+        name="widget_about_sunmoon"
+    >Wo die Sonne zwischen Sonnenaufgang und -untergang steht, sowie die Mondphase.</string>
+    <string name="widget_title_glance">System</string>
+    <string
+        name="widget_about_glance"
+    >Wie die Verbindung ist und wie voll Speicher und Arbeitsspeicher sind.</string>
+
+    <!-- Shared app and screen notices. -->
+    <string
+        name="content_toast_not_installed"
+    >Diese App ist nicht installiert.</string>
+    <string name="apps_loading_description">Deine Apps werden gesucht</string>
+    <string name="all_apps_shelf_title">Favoriten</string>
+    <string name="all_apps_label">Alle Apps  ·  %1$d</string>
+    <string
+        name="apps_empty_press_down"
+    >Deine Startseite ist leer. Drücke Runter für alle Apps.</string>
+    <string
+        name="apps_empty_find_tab"
+    >Deine Startseite ist leer. Du findest deine Apps im Tab „Apps“.</string>
+    <string name="folder_empty">Dieser Ordner ist leer.</string>
+    <string name="apps_drag_move">Pfeile bewegen sie, OK legt sie ab.</string>
+    <string
+        name="app_tile_open_description"
+    >%1$s. OK: öffnen. OK halten: App ordnen.</string>
+    <string name="app_tile_move_ok">Verschieben · OK zum Ablegen</string>
+    <string
+        name="app_tile_folder_description"
+    >%1$s, Ordner, %2$d Apps. OK: öffnen. Menü: Ordneroptionen.</string>
+    <string
+        name="app_tile_move_description"
+    >%1$s, wird verschoben. Steuerkreuz: bewegen. OK: ablegen.</string>
+
+    <!-- Home screen settings. -->
+    <string name="home_screen_title">Startbildschirm</string>
+    <string
+        name="home_screen_notice_body"
+    >Um shangOS zu deinem Startbildschirm zu machen, führe  ./shangos.sh home  auf einem Computer im selben WLAN wie dieser Fernseher aus. Manche Fernseher bieten dies auch unter Einstellungen → Apps → Standard-Apps.</string>
+    <string name="home_screen_keep_shangos">shangOS behalten</string>
+    <string
+        name="home_screen_return_tv"
+    >Zum Startbildschirm des TV zurückkehren</string>
+    <string
+        name="home_screen_restore_body"
+    >Der eigene Startbildschirm deines Fernsehers wurde vom Computer aus deaktiviert, damit shangOS ihn ersetzen kann. Nur ein Computer kann ihn wieder einschalten: Führe  ./shangos.sh restore  im shangOS-Ordner aus, während der Fernseher im selben WLAN ist.</string>
+
+    <!-- Power menu. -->
+    <string name="power_title">Ein/Aus</string>
+    <string name="power_turn_on_button">Ein/Aus-Taste aktivieren</string>
+    <string
+        name="power_dialog_failed"
+    >Dieser Fernseher hat sein Ein/Aus-Menü nicht geöffnet. Nutze die Ein/Aus-Taste der Fernbedienung.</string>
+    <string
+        name="power_accessibility_body"
+    >Öffne die Bedienungshilfen, wähle „shangOS Ein/Aus-Taste“ und schalte sie ein. Sie öffnet nur das Ein/Aus-Menü des Fernsehers und kann den Bildschirm nicht lesen. Drücke danach erneut auf die Ein/Aus-Taste.</string>
+
+    <!-- Open-source licences screen. -->
+    <string name="licences_title">Open-Source-Lizenzen</string>
+    <string
+        name="licences_subtitle"
+    >Diese App enthält keine Codebibliotheken von Drittanbietern. Hier siehst du alles Übrige, das sie enthält oder verwendet.</string>
+    <string
+        name="licences_info"
+    >%1$s\n\nVon %2$s\n%3$s\n\nOK zeigt die vollständige Lizenz.</string>
+    <string name="licences_full_title">%1$s · %2$s</string>
+    <string name="licences_scroll_description">Lizenztext für %1$s</string>
+    <string
+        name="licences_scroll_hint"
+    >Hoch und Runter scrollen. Zurück geht zurück.</string>
+    <string
+        name="licences_unreadable"
+    >Der Lizenztext konnte nicht gelesen werden. Er befindet sich auch im Quellcode: LICENSE und NOTICE.md.</string>
+
+    <!-- Credits entries. -->
+    <string name="credit_shangos_name">shangOS</string>
+    <string name="credit_shangos_author">madushas und Mitwirkende</string>
+    <string
+        name="credit_shangos_use"
+    >Diese App. Ihr Quellcode ist offen.</string>
+    <string name="credit_luma_tv_name">Luma TV</string>
+    <string name="credit_luma_tv_author">0xProbability</string>
+    <string
+        name="credit_luma_tv_use"
+    >Das Projekt, aus dem diese App hervorgegangen ist: ein Großteil des Designs und Codes der Startseite.</string>
+    <string name="credit_pexels_name">Pexels-Fotos</string>
+    <string
+        name="credit_pexels_author"
+    >Noel BAUZA, Lea, Google DeepMind, Marie Gaebel, Natalya Rostun, Raul Ling, Francesco Ungaro, Alexander RAW, Willian Justen de Vasconcellos, Martin Wang</string>
+    <string
+        name="credit_pexels_use"
+    >Die fotografischen Hintergrundbilder. Frei nutzbar; laut Lizenz keine Namensnennung nötig, aber hier mit Dank erwähnt.</string>
+    <string name="credit_open_meteo_name">Open-Meteo</string>
+    <string name="credit_open_meteo_author">Open-Meteo.com</string>
+    <string
+        name="credit_open_meteo_use"
+    >Wettervorhersagen, nur wenn du Wetter einschaltest. Wetterdaten von Open-Meteo.com.</string>
+    <string name="credit_inter_name">Inter</string>
+    <string
+        name="credit_inter_author"
+    >Rasmus Andersson and The Inter Project Authors</string>
+    <string
+        name="credit_inter_use"
+    >Die Schriftart des Launchers (Regular, Medium und SemiBold, auf Latein begrenzt). Unverändert genutzt unter der SIL Open Font License.</string>
+    <string name="credit_atkinson_name">Atkinson Hyperlegible Next</string>
+    <string
+        name="credit_atkinson_author"
+    >The Atkinson Hyperlegible Next Project Authors</string>
+    <string
+        name="credit_atkinson_use"
+    >Die besonders gut lesbare alternative Schriftart (Regular und Medium). Unverändert genutzt unter der SIL Open Font License.</string>
+    <string name="credit_noto_sinhala_name">Noto Sans Sinhala</string>
+    <string name="credit_noto_sinhala_author">The Noto Project Authors</string>
+    <string
+        name="credit_noto_sinhala_use"
+    >Die Schriftart für Singhalesisch (Regular, Medium und SemiBold, auf Singhalesisch und Latein begrenzt). Nur durch Zeichenauswahl und Instanzierung angepasst unter der SIL Open Font License.</string>
+    <string name="credit_noto_tamil_name">Noto Sans Tamil</string>
+    <string name="credit_noto_tamil_author">The Noto Project Authors</string>
+    <string
+        name="credit_noto_tamil_use"
+    >Die Schriftart für Tamil (Regular, Medium und SemiBold, auf Tamil und Latein begrenzt). Nur durch Zeichenauswahl und Instanzierung angepasst unter der SIL Open Font License.</string>
+    <string name="credit_geonames_name">GeoNames</string>
+    <string name="credit_geonames_author">GeoNames-Mitwirkende</string>
+    <string
+        name="credit_geonames_use"
+    >Die Liste mit rund 23.000 Städten unter Einstellungen → Stadt, zusammengestellt vom Community-Projekt all-the-cities (MIT). Es wird nichts nachgeschlagen: Die Liste ist in der App enthalten.</string>
+    <string name="credit_iana_name">IANA-Zeitzonendatenbank</string>
+    <string name="credit_iana_author">IANA</string>
+    <string
+        name="credit_iana_use"
+    >Die Stadt für jede Zeitzone: bestimmt Sonnenauf- und -untergang sowie die Wettervorhersage.</string>
+    <string name="credit_roboto_name">Roboto</string>
+    <string name="credit_roboto_author">Google</string>
+    <string
+        name="credit_roboto_use"
+    >Die Buchstaben des Namens shangOS im TV-Banner. Der eigene Text der App nutzt die Systemschrift.</string>
+
+    <!-- Wallpaper names and credits. -->
+    <string name="wallpaper_aurora">Aurora</string>
+    <string name="wallpaper_aurora_credit">Foto von Noel BAUZA · Pexels</string>
+    <string name="wallpaper_veil">Schleier</string>
+    <string name="wallpaper_veil_credit">Foto von Lea · Pexels</string>
+    <string name="wallpaper_horizon">Horizont</string>
+    <string
+        name="wallpaper_horizon_credit"
+    >Illustration von Google DeepMind · Pexels</string>
+    <string name="wallpaper_prism">Prisma</string>
+    <string
+        name="wallpaper_prism_credit"
+    >Foto von Marie Gaebel · Pexels</string>
+    <string name="wallpaper_doha">Doha</string>
+    <string
+        name="wallpaper_doha_credit"
+    >Foto von Natalya Rostun · Pexels</string>
+    <string name="wallpaper_mountain_lake">Bergsee</string>
+    <string
+        name="wallpaper_mountain_lake_credit"
+    >Foto von Alexander RAW · Pexels</string>
+    <string name="wallpaper_xinjiang">Xinjiang</string>
+    <string
+        name="wallpaper_xinjiang_credit"
+    >Foto von Martin Wang · Pexels</string>
+    <string name="wallpaper_iceland">Island</string>
+    <string name="wallpaper_iceland_credit">Foto von Raul Ling · Pexels</string>
+    <string name="wallpaper_blue_sky_sea">Blauer Himmel &amp; Meer</string>
+    <string
+        name="wallpaper_blue_sky_sea_credit"
+    >Foto von Francesco Ungaro · Pexels</string>
+    <string name="wallpaper_namibia">Namibia</string>
+    <string
+        name="wallpaper_namibia_credit"
+    >Foto von Francesco Ungaro · Pexels</string>
+    <string name="wallpaper_swiss_alps">Schweizer Alpen</string>
+    <string
+        name="wallpaper_swiss_alps_credit"
+    >Foto von Willian Justen de Vasconcellos · Pexels</string>
+    <string name="wallpaper_calm_hush">Stille</string>
+    <string name="wallpaper_calm_hush_credit">Erstellt von shangOS</string>
+    <string name="wallpaper_calm_slate">Schiefer</string>
+    <string name="wallpaper_calm_slate_credit">Erstellt von shangOS</string>
+    <string name="wallpaper_calm_dusk">Dämmerung</string>
+    <string name="wallpaper_calm_dusk_credit">Erstellt von shangOS</string>
+    <string name="wallpaper_calm_moss">Moos</string>
+    <string name="wallpaper_calm_moss_credit">Erstellt von shangOS</string>
+    <string name="wallpaper_calm_drift">Drift</string>
+    <string name="wallpaper_calm_drift_credit">Erstellt von shangOS</string>
+    <string name="wallpaper_your_photo">Dein Foto</string>
+    <string name="wallpaper_your_photo_credit">Dein eigenes Foto</string>
+
+    <!-- Frost strengths and moon phases. -->
+    <string name="frost_soft">Sanft</string>
+    <string name="frost_medium">Mittel</string>
+    <string name="frost_deep">Tief</string>
+    <string name="moon_phase_new">Neumond</string>
+    <string name="moon_phase_waxing_crescent">Zunehmende Sichel</string>
+    <string name="moon_phase_first_quarter">Erstes Viertel</string>
+    <string name="moon_phase_waxing_gibbous">Zunehmender Mond</string>
+    <string name="moon_phase_full">Vollmond</string>
+    <string name="moon_phase_waning_gibbous">Abnehmender Mond</string>
+    <string name="moon_phase_last_quarter">Letztes Viertel</string>
+    <string name="moon_phase_waning_crescent">Abnehmende Sichel</string>
+
+    <!-- Opt-in update check (third optional network feature). -->
+    <string name="update_check_check_now">Jetzt prüfen</string>
+    <string name="update_check_check_again">Erneut prüfen</string>
+    <string name="update_check_turn_off">Ausschalten</string>
+    <string name="update_check_value_unavailable">Nicht verfügbar</string>
+    <string
+        name="update_check_result_available"
+    >Auf GitHub ist eine neuere Version verfügbar: %1$s. Dieser Build vergleicht nur das Tag der neuesten Version von api.github.com; er lädt oder installiert nie ein Update und öffnet keinen Browser. Zum Aktualisieren besuche GitHub auf einem anderen Gerät und lade die Veröffentlichung herunter.</string>
+    <string
+        name="update_check_result_up_to_date"
+    >Du bist auf dem neuesten Stand. Das neueste Release-Tag auf api.github.com ist %1$s; es wurde nichts heruntergeladen.</string>
+    <string
+        name="update_check_result_off"
+    >„Nach Updates suchen“ ist ausgeschaltet. Schalte es mit „Jetzt prüfen“ ein, um das neueste Release-Tag bei api.github.com abzufragen; es wurde nichts gesendet.</string>
+    <string
+        name="update_check_result_offline_build"
+    >In diesem Offline-Build nicht verfügbar. Dieser Build hat keine Internetberechtigung, daher wurde nichts an api.github.com gesendet.</string>
+    <string
+        name="update_check_result_offline_mode"
+    >Bei aktiviertem Offlinemodus nicht verfügbar. Schalte den Offlinemodus unter Einstellungen → Datenschutz aus, um das neueste Release-Tag bei api.github.com abzufragen; es wurde nichts gesendet.</string>
+    <string
+        name="update_check_result_network"
+    >Suche nach Updates fehlgeschlagen: api.github.com war nicht erreichbar oder hat einen Fehler gemeldet. Es wurde nichts heruntergeladen; versuche es später erneut.</string>
+    <string
+        name="update_check_result_installed"
+    >Die Version dieses Builds konnte nicht gelesen werden, sodass das neueste Release-Tag von api.github.com nicht verglichen werden konnte. Es wurde nichts heruntergeladen.</string>
+    <string
+        name="update_check_result_response"
+    >Von api.github.com konnte kein gültiges Release-Tag gelesen werden. Es wurde nichts heruntergeladen; versuche es später erneut.</string>
+
+    <!-- Network receipt labels. -->
+    <string name="net_receipt_no_activity">Noch keine Aktivität</string>
+    <plurals name="net_receipt_entry_count">
+        <item quantity="one">1 Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <string name="net_receipt_outcome_allowed">Erlaubt</string>
+    <string name="net_receipt_outcome_blocked">Blockiert</string>
+    <string name="net_receipt_outcome_success">Erfolgreich</string>
+    <string name="net_receipt_outcome_failure">Fehlgeschlagen</string>
+    <string name="net_receipt_kind_image">Bild</string>
+    <string name="net_receipt_kind_json">JSON</string>
+    <string name="net_receipt_kind_other">Sonstiges</string>
+
+    <!-- Weather condition names. -->
+    <string name="weather_clear">Klar</string>
+    <string name="weather_mostly_clear">Überwiegend klar</string>
+    <string name="weather_partly_cloudy">Teilweise bewölkt</string>
+    <string name="weather_cloudy">Bewölkt</string>
+    <string name="weather_fog">Nebel</string>
+    <string name="weather_drizzle">Nieselregen</string>
+    <string name="weather_rain">Regen</string>
+    <string name="weather_freezing_rain">Eisregen</string>
+    <string name="weather_snow">Schnee</string>
+    <string name="weather_showers">Schauer</string>
+    <string name="weather_snow_showers">Schneeschauer</string>
+    <string name="weather_thunderstorm">Gewitter</string>
+
+    <!-- Device names and grounded labels. -->
+    <string name="device_playstation_5">PlayStation 5</string>
+    <string name="device_playstation_4">PlayStation 4</string>
+    <string name="device_playstation_3">PlayStation 3</string>
+    <string name="device_playstation">PlayStation</string>
+    <string name="device_xbox_series_x">Xbox Series X</string>
+    <string name="device_xbox_series_s">Xbox Series S</string>
+    <string name="device_xbox_series_xs">Xbox Series X|S</string>
+    <string name="device_xbox_one">Xbox One</string>
+    <string name="device_xbox">Xbox</string>
+    <string name="device_nintendo_switch_2">Nintendo Switch 2</string>
+    <string name="device_nintendo_switch">Nintendo Switch</string>
+    <string name="device_steam_deck">Steam Deck</string>
+    <string name="device_nvidia_shield">NVIDIA SHIELD</string>
+    <string name="device_apple_tv">Apple TV</string>
+    <string name="device_chromecast">Chromecast</string>
+    <string name="device_google_tv_streamer">Google TV Streamer</string>
+    <string name="device_fire_tv">Fire TV</string>
+    <string name="device_sound_system">Soundsystem</string>
+    <string name="device_blu_ray_player">Blu-ray-Player</string>
+    <string name="device_set_top_box">Set-Top-Box</string>
+    <string name="device_hdmi_device">HDMI-Gerät</string>
+
+    <!-- Shared network words. -->
+    <string name="network_wifi">WLAN</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_connected">Verbunden</string>
+    <string name="network_offline">Offline</string>
+    <string
+        name="network_not_available_build"
+    >In diesem Build nicht verfügbar</string>
+    <string name="network_not_available">Nicht verfügbar</string>
+    <string name="common_connected">Verbunden</string>
+
+    <!-- Control widget. -->
+    <string name="control_picture_sound">Bild &amp; Ton</string>
+    <string name="control_accessories">Zubehör</string>
+    <string name="control_settings">Einstellungen</string>
+    <string
+        name="control_accessories_state"
+    >Fernbedienungen, Lautsprecher, Gamepads</string>
+    <string
+        name="control_accessories_hero"
+    >Kopple eine Fernbedienung, Bluetooth-Lautsprecher, Kopfhörer oder ein Gamepad.</string>
+    <string name="control_settings_state">Apps, Speicher und mehr</string>
+    <string
+        name="control_settings_hero"
+    >Alle Einstellungen des Fernsehers: Apps, Speicher, Datum, Sprache und mehr.</string>
+    <string
+        name="control_ethernet_hero"
+    >Per Kabel verbunden. OK öffnet die Netzwerkeinstellungen.</string>
+    <string name="control_signal_excellent">Ausgezeichnet</string>
+    <string name="control_signal_good">Gut</string>
+    <string name="control_signal_fair">Mittel</string>
+    <string name="control_signal_weak">Schwach</string>
+    <string name="control_no_internet">Kein Internet</string>
+    <string name="control_wifi_status_signal">Signal: %1$s</string>
+    <string
+        name="control_wifi_hero_online"
+    >Verbunden.%1$s. OK öffnet die WLAN-Einstellungen.</string>
+    <string
+        name="control_wifi_hero_offline"
+    >Verbunden.%1$s, kein Internet. OK öffnet die WLAN-Einstellungen.</string>
+    <string name="control_wifi_hero_connected_format">%1$s</string>
+    <string name="control_not_connected">Nicht verbunden</string>
+    <string
+        name="control_offline_hero"
+    >Der Fernseher ist offline. OK öffnet die WLAN-Einstellungen zum Verbinden.</string>
+    <string name="control_network_settings">Netzwerkeinstellungen</string>
+    <string
+        name="control_network_settings_hero"
+    >OK öffnet die Netzwerkeinstellungen.</string>
+    <string name="control_res_4k">4K</string>
+    <string name="control_res_1440p">1440p</string>
+    <string name="control_res_1080p">1080p</string>
+    <string name="control_res_720p">720p</string>
+    <string name="control_res_p">%1$dp</string>
+    <string name="control_hz">%1$d Hz</string>
+    <string name="control_picture_state">%1$s · %2$s</string>
+    <string
+        name="control_picture_hero"
+    >Ausgabe %1$s bei %2$s. OK öffnet Bild- und Toneinstellungen: Auflösung, HDR, Audioausgabe und Lautstärke.</string>
+    <string name="control_display_audio">Bild und Ton</string>
+    <string
+        name="control_display_audio_hero"
+    >OK öffnet die Bild- und Toneinstellungen.</string>
+
+    <!-- System glance widget. -->
+    <string name="glance_title">System</string>
+    <string name="glance_label_network">Netzwerk</string>
+    <string name="glance_label_storage">Speicher</string>
+    <string name="glance_label_memory">Arbeitsspeicher</string>
+    <string name="glance_free_of">%1$s frei von %2$s</string>
+    <string
+        name="glance_detail"
+    >%1$s. Speicher %2$s. Arbeitsspeicher %3$s.</string>
+    <string name="glance_wifi_bars">WLAN, %1$d von 4 Balken</string>
+    <string name="glance_gb">%1$s GB</string>
+
+    <!-- Inputs widget. -->
+    <string name="live_tv">Live-TV</string>
+    <string name="inputs_state_tuner">Antennen- und Kabelsender</string>
+    <string name="inputs_state_on">Ein</string>
+    <string name="inputs_state_standby">Standby</string>
+    <string name="inputs_state_nothing">Nichts verbunden</string>
+    <string name="inputs_hero">%1$s · OK wechselt zu %2$s</string>
+    <string name="inputs_switch_it">diesem Eingang</string>
+
+    <!-- App launcher, folders and menus. -->
+    <string name="common_create">Erstellen</string>
+    <string
+        name="common_not_available_kids_mode_period"
+    >Im Kindermodus nicht verfügbar.</string>
+    <string name="app_launcher_open_title">%1$s öffnen</string>
+    <string name="app_launcher_app_word">App</string>
+    <string name="pin_set_first_title">Zuerst PIN festlegen</string>
+    <string
+        name="pin_set_first_message"
+    >Diese App ist gesperrt. Lege zuerst unter Einstellungen → Profil eine PIN für %1$s fest.</string>
+    <string
+        name="app_launcher_open_failed"
+    >Diese App konnte nicht geöffnet werden. Möglicherweise wird sie gerade aktualisiert.</string>
+    <string
+        name="app_launcher_cant_open"
+    >Dies kann auf diesem Fernseher nicht geöffnet werden.</string>
+    <string
+        name="app_launcher_kids_menu_notice"
+    >Apps werden von einem Erwachsenen im Erwachsenenprofil ausgewählt.</string>
+    <string name="app_menu_open">Öffnen</string>
+    <string name="app_menu_move">Verschieben</string>
+    <string
+        name="app_menu_move_first"
+    >An die erste Position verschieben</string>
+    <string name="app_menu_move_folder">In Ordner verschieben</string>
+    <string name="app_menu_remove_folder">Aus Ordner entfernen</string>
+    <string name="app_menu_rename_app">App umbenennen</string>
+    <string name="app_menu_change_picture">Kachelbild ändern</string>
+    <string name="app_menu_reset_picture">Kachelbild zurücksetzen</string>
+    <string name="app_menu_show_home">Auf Startseite anzeigen</string>
+    <string name="app_menu_hide_home">Auf Startseite ausblenden</string>
+    <string name="app_menu_app_info">App-Info</string>
+    <string name="app_menu_uninstall">Deinstallieren</string>
+    <string name="folder_menu_rename">Ordner umbenennen</string>
+    <string name="folder_menu_delete">Ordner löschen</string>
+    <string name="folder_new_ellipsis">Neuer Ordner…</string>
+    <string name="folder_new_title">Neuer Ordner</string>
+    <string name="folder_new_message">Benenne einen Ordner für %1$s.</string>
+    <string name="folder_name_hint">Ordnername</string>
+    <string
+        name="folder_name_error"
+    >Gib einen Ordnernamen mit 1 bis 24 Zeichen ein.</string>
+    <string name="folder_limit_title">Ordnerlimit</string>
+    <string
+        name="folder_limit_message"
+    >Du kannst bis zu %1$d Ordner anlegen. Lösche einen, um Platz zu schaffen.</string>
+    <string name="folder_rename_title">Ordner umbenennen</string>
+    <string
+        name="folder_rename_message"
+    >Wähle einen kurzen Namen für diesen Ordner.</string>
+    <string name="folder_delete_question">Ordner löschen? %1$s</string>
+    <plurals name="folder_delete_return">
+        <item quantity="one">1 App kehrt zur Startseite zurück</item>
+        <item quantity="other">%1$d Apps kehren zur Startseite zurück</item>
+    </plurals>
+    <string
+        name="app_launcher_picker_unavailable"
+    >Dieser Fernseher kann keine Dateiauswahl öffnen.</string>
+    <string
+        name="app_launcher_picture_invalid"
+    >Dieses Bild konnte nicht verwendet werden. Wähle ein Bild mit maximal 4 MB.</string>
+    <string name="app_rename_title">App umbenennen</string>
+    <string
+        name="app_rename_message"
+    >Leer lassen, um den eigenen Namen der App zu verwenden.</string>
+    <string name="app_name_hint">App-Name</string>
+    <string name="app_rename_length_error">Gib bis zu 40 Zeichen ein.</string>
+    <string
+        name="app_rename_control_error"
+    >App-Namen dürfen keine Steuerzeichen enthalten.</string>
+    <string
+        name="app_launcher_uninstall_unavailable"
+    >Dieser Fernseher kann die Deinstallation nicht starten. Versuche es über App-Info.</string>
+
+    <!-- Content first headings. -->
+    <string name="content_heading_your_apps">Deine Apps</string>
+    <string name="content_heading_continue_watching">Weiterschauen</string>
+    <string name="content_heading_recently_opened">Zuletzt geöffnet</string>
+    <string name="content_heading_now_playing">Aktuelle Wiedergabe</string>
+    <string
+        name="content_heading_empty_rail"
+    >Serien und Videos, die du startest, erscheinen hier.</string>
+    <string name="content_watch_next_allow">Zugriff erlauben</string>
+    <string name="content_watch_next_read">„Watch Next“ lesen</string>
+    <string
+        name="watch_rail_allow_description"
+    >Erlaube shangOS, die Liste „Weiterschauen“ zu lesen, die deine Apps mit Android TV teilen.</string>
+
+    <!-- Home hero. -->
+    <string name="hero_all_apps">Alle deine Apps</string>
+    <string
+        name="hero_all_apps_description"
+    >Alles, was auf diesem Fernseher installiert ist.</string>
+    <string name="hero_hello_name">Hallo, %1$s</string>
+
+    <!-- Up Next widget. -->
+    <string name="upnext_just_now">Gerade eben</string>
+    <plurals name="upnext_min_ago">
+        <item quantity="one">Vor %1$d Min.</item>
+        <item quantity="other">Vor %1$d Min.</item>
+    </plurals>
+    <plurals name="upnext_hour_ago">
+        <item quantity="one">Vor %1$d Std.</item>
+        <item quantity="other">Vor %1$d Std.</item>
+    </plurals>
+    <string name="upnext_yesterday">Gestern</string>
+    <plurals name="upnext_days_ago">
+        <item quantity="one">Vor 1 Tag</item>
+        <item quantity="other">Vor %1$d Tagen</item>
+    </plurals>
+    <string name="upnext_opened_just_now">Gerade eben geöffnet</string>
+    <string name="upnext_opened_yesterday">Gestern geöffnet</string>
+    <string name="upnext_opened_ago">%1$s geöffnet</string>
+    <string name="upnext_in_app">in %1$s</string>
+
+    <!-- Now Playing widget and chip. -->
+    <string name="now_playing_open_app">%1$s öffnen</string>
+    <string name="now_playing_source_label">AKTUELLE WIEDERGABE</string>
+    <string
+        name="now_playing_shortcut_hero"
+    >Öffne %1$s und starte etwas. Es erscheint hier mit Wiedergabe, Pause und Überspringen.</string>
+    <string name="now_playing_previous_track">Vorheriger Titel</string>
+    <string name="now_playing_next_track">Nächster Titel</string>
+    <string name="now_playing_play">Abspielen</string>
+    <string name="now_playing_pause">Pause</string>
+    <string
+        name="now_playing_chip_description"
+    >Aktuelle Wiedergabe: %1$s. OK: %2$s</string>
+    <string name="now_playing_action_pause">pausieren</string>
+    <string name="now_playing_action_play">abspielen</string>
+
+    <!-- Sun and Moon widget. -->
+    <string name="sunmoon_sunrise">Sonnenaufgang  %1$s</string>
+    <string name="sunmoon_sunset">Sonnenuntergang  %1$s</string>
+    <string name="sunmoon_lit_percent">%1$d%% beleuchtet</string>
+    <string
+        name="sunmoon_detail"
+    >Sonnenaufgang %1$s, Sonnenuntergang %2$s. %3$s, %4$d%% beleuchtet.</string>
+
+    <!-- Weather widget. -->
+    <string
+        name="weather_off"
+    >Wetter ist ausgeschaltet. Aktiviere es in den Einstellungen.</string>
+    <string
+        name="weather_no_timezone"
+    >Stelle die Zeitzone des Fernsehers ein, um das Wetter zu sehen</string>
+    <string
+        name="weather_read_failed"
+    >Wetterdaten konnten nicht gelesen werden</string>
+    <string
+        name="weather_off_offline"
+    >Wetter ist im Offlinemodus deaktiviert</string>
+    <string
+        name="weather_timeout"
+    >Das Laden des Wetters hat zu lange gedauert</string>
+    <string name="weather_unreachable">Wetterdienst nicht erreichbar</string>
+    <string
+        name="weather_unavailable"
+    >Wetter ist derzeit nicht verfügbar</string>
+    <string name="weather_loading">Wird geladen…</string>
+    <string name="weather_loading_forecast">Vorhersage wird geladen…</string>
+    <string name="weather_today">Heute</string>
+    <string name="weather_now">Jetzt</string>
+    <string name="weather_range">H:%1$s   T:%2$s</string>
+    <string
+        name="weather_hero_detail"
+    >%1$s. Höchstwert %2$s, Tiefstwert %3$s · OK zeigt %4$s</string>
+    <string name="weather_next_hours">die nächsten Stunden</string>
+    <string name="weather_next_days">die nächsten Tage</string>
+    <string name="weather_error_retry">%1$s. OK versucht es erneut.</string>
+
+    <!-- Chrome tabs and buttons. -->
+    <string name="tab_selected_description">%1$s, ausgewählt</string>
+    <string name="tab_home">Startseite</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="chrome_power_description">Ein/Aus</string>
+    <string name="chrome_quick_panel_description">Schnellmenü</string>
+
+    <!-- Navigation notices and overlays. -->
+    <string name="navigator_search_kids">Die Suche ist für Erwachsene.</string>
+    <string
+        name="navigator_quick_panel_kids"
+    >Das Schnellmenü ist für Erwachsene.</string>
+    <string
+        name="navigator_settings_kids"
+    >Einstellungen sind für Erwachsene. Wechsle mit der PIN zu einem Erwachsenenprofil.</string>
+    <string
+        name="navigator_power_kids"
+    >Das Ein/Aus-Menü ist für Erwachsene.</string>
+    <string name="overlays_row_selected">%1$s, ausgewählt</string>
+
+    <!-- Kid time limits (pure model in KidLimits). -->
+    <string name="kid_limits_off">Kein Zeitlimit</string>
+    <string name="kid_limits_bedtime">Schlafenszeit</string>
+    <string name="kid_limits_reached">Zeit für heute abgelaufen</string>
+    <string
+        name="kid_limits_less_than_minute"
+    >Weniger als eine Minute übrig</string>
+    <plurals name="kid_limits_minutes_left">
+        <item quantity="one">Noch %1$d Minute</item>
+        <item quantity="other">Noch %1$d Minuten</item>
+    </plurals>
+    <plurals name="kid_limits_hours_left">
+        <item quantity="one">Noch %1$d Stunde</item>
+        <item quantity="other">Noch %1$d Stunden</item>
+    </plurals>
+    <string
+        name="kid_limits_hours_minutes_left"
+    >Noch %1$d Std. %2$d Min.</string>
+    <plurals name="kid_limits_override_minutes_left">
+        <item quantity="one">Noch %1$d Minute Extrazeit</item>
+        <item quantity="other">Noch %1$d Minuten Extrazeit</item>
+    </plurals>
+    <plurals name="kid_limits_minutes">
+        <item quantity="one">%1$d Min.</item>
+        <item quantity="other">%1$d Min.</item>
+    </plurals>
+    <string name="kid_limits_no_kids">Keine Kinderprofile</string>
+    <string
+        name="kid_limits_no_kids_help"
+    >Füge zuerst ein Kinderprofil hinzu: Einstellungen → System → Profil → Profile verwalten → Kinderprofil hinzufügen.</string>
+    <string name="kid_limits_needs_usage">Nutzungszugriff nötig</string>
+    <string name="kid_limits_summary">%1$s · %2$s</string>
+    <string name="kid_limits_summary_more">%1$s · +%2$d</string>
+    <string name="kid_limits_allowance_pair">%1$s / %2$s</string>
+    <string name="kid_limits_window">%1$s–%2$s</string>
+    <string name="kid_limits_clock">%1$02d:%2$02d</string>
+    <string name="kid_limits_row_value">%1$s: %2$s</string>
+    <string name="kid_limits_weekday_row">Limit an Werktagen</string>
+    <string name="kid_limits_weekend_row">Limit am Wochenende</string>
+    <string name="kid_limits_bedtime_row">Schlafenszeit</string>
+    <string name="kid_limits_bedtime_title">Schlafenszeit</string>
+    <string name="kid_limits_bedtime_on">Ein</string>
+    <string name="kid_limits_bedtime_start_row">Schlafenszeit beginnt</string>
+    <string name="kid_limits_bedtime_end_row">Schlafenszeit endet</string>
+    <string name="kid_limits_days_row">Werktage</string>
+    <string name="kid_limits_days_title">Tage mit Werktags-Limit</string>
+    <string name="kid_limits_no_weekdays">Keine</string>
+    <string name="kid_limits_turn_off">Limits ausschalten</string>
+    <string name="kid_limits_usage_row">Nutzungszugriff</string>
+    <string name="kid_limits_not_granted">Nicht erteilt</string>
+    <string
+        name="kid_limits_usage_unavailable"
+    >Dieser Fernseher hat die Einstellungen für Nutzungszugriff nicht geöffnet. Du findest sie unter Einstellungen → Spezieller App-Zugriff.</string>
+    <string name="kid_limits_editor_title">Kinder-Zeitlimits: %1$s</string>
+    <string name="kid_limits_choose_kid">Kinderprofil wählen</string>
+    <string
+        name="kid_limits_about"
+    >Zeitlimits gelten für Kinderprofile in diesem Launcher. Sie benötigen den Nutzungszugriff (Einstellungen → Spezieller App-Zugriff), um die heutige Bildschirmzeit zu zählen; ohne ihn bleiben Limits aus. Der Launcher kann keine bereits geöffnete App schließen: Drücke Home, um zur Sperre zurückzukehren. Gezählt wird die heutige Vordergrundzeit dieses Fernsehers über alle Profile hinweg. Eine Eltern-PIN schaltet Extrazeit frei.</string>
+    <string name="kid_limits_day_1">Mo</string>
+    <string name="kid_limits_day_2">Di</string>
+    <string name="kid_limits_day_3">Mi</string>
+    <string name="kid_limits_day_4">Do</string>
+    <string name="kid_limits_day_5">Fr</string>
+    <string name="kid_limits_day_6">Sa</string>
+    <string name="kid_limits_day_7">So</string>
+    <string name="kid_lock_time_title">Zeit abgelaufen</string>
+    <string name="kid_lock_bedtime_title">Schlafenszeit</string>
+    <string
+        name="kid_lock_time_body"
+    >Die heutige Bildschirmzeit ist aufgebraucht. Bitte einen Erwachsenen zum Entsperren.</string>
+    <string name="kid_lock_time_ends">Wird um Mitternacht zurückgesetzt</string>
+    <string
+        name="kid_lock_bedtime_body"
+    >Es ist Schlafenszeit für %1$s. Bitte einen Erwachsenen zum Entsperren.</string>
+    <string name="kid_lock_bedtime_ends">Schlafenszeit endet um %1$s</string>
+    <string name="kid_lock_unlock">Mit Eltern-PIN entsperren</string>
+    <string name="kid_lock_no_pin_title">Keine Eltern-PIN festgelegt</string>
+    <string
+        name="kid_lock_no_pin_body"
+    >Bitte einen Erwachsenen, zuerst unter Einstellungen → System → Profil eine PIN festzulegen. Ohne PIN kann die Sperre nicht aufgehoben werden.</string>
+    <string name="kid_lock_choose_adult">Elternprofil wählen</string>
+    <string name="kid_lock_verify_action">Mit PIN von %1$s entsperren</string>
+
+    <!-- Debug promo demo content (never shown in release builds). -->
+    <string name="promo_city">Miami</string>
+    <string name="promo_video_1_title">Unter den Polarlichtern</string>
+    <string name="promo_video_1_line">Noch 18 Min. · YouTube</string>
+    <string
+        name="promo_video_1_detail"
+    >Eine Nacht unter der Aurora · Noch 18 Min. in YouTube</string>
+    <string name="promo_video_2_title">Architektur in Doha, 4K</string>
+    <string name="promo_video_2_line">Nächste Folge · YouTube</string>
+    <string
+        name="promo_video_2_detail"
+    >Licht über Stein und Stahl · Nächste Folge in YouTube</string>
+    <string name="promo_video_3_title">Erstes Licht</string>
+    <string name="promo_video_3_line">Noch 6 Min. · YouTube</string>
+    <string
+        name="promo_video_3_detail"
+    >Städte von morgen · Noch 6 Min. in YouTube</string>
+    <string name="promo_song">Golden Hour</string>
+    <string name="promo_artist">Nova Lane</string>
+    <string name="promo_source">YouTube Music</string>
+
+    <!-- Status icon descriptions and input demo port. -->
+    <string name="status_no_network">Kein Netzwerk</string>
+    <string name="status_vpn_on">VPN aktiv</string>
+    <string name="inputs_port_hdmi">HDMI %1$s</string>
+</resources>

@@ -281,7 +281,10 @@ final class Prefs {
         sp.edit().putString(pkey(key), value).apply();
     }
 
-    /** UI language tag: "" system default, "en" English, or debug-only "en-XA" pseudo. */
+    /**
+     * UI language tag: "" system default, a shipped tag ("en", "si", "ta", "es", "de", "fr",
+     * "pt-BR", "id"), or a debug-only pseudo tag; see {@link LocaleChoice}.
+     */
     String language() {
         return LocaleChoice.normalizeTag(sp.getString("language", ""), Flavor.DEBUG);
     }

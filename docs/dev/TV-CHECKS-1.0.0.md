@@ -8,7 +8,7 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
 
 ## Off-device gates (this branch)
 
-- [x] `./test/run.sh` (657 tests)
+- [x] `./test/run.sh` (667 tests)
 - [x] `tools/lint.sh` (budgets, raw colours, XML/strings, TUI, StringTable, pseudo locale, strict UI
       strings, `verify-claims.sh`, `check-translations.py`)
 - [x] `./build.sh debug`, `./build.sh release`, `./build.sh offline` (zero source warnings)
@@ -61,13 +61,35 @@ emulator). The boxes below are the accessibility and display-comfort pass (task 
       preview sizes 21:9 and 4:3: no row is cut off and the bottom safe margin is clear.
 - [ ] It survives a restart and restores from a backup.
 
+## Languages and fonts
+
+- [ ] Settings, Appearance, Language lists System default, English, Sinhala, Tamil, Spanish,
+      German, French, Portuguese (Brazil), Indonesian and Italian (debug builds add Pseudo and Pseudo RTL);
+      the row keeps focus after a choice.
+- [ ] Sinhala: the whole UI (Home, Apps, Settings, a menu, a dialog, the guide, Privacy, Licences,
+      PIN pad, widgets) draws in Sinhala with the bundled Noto Sans Sinhala; no boxes, no missing
+      vowel signs, and Latin brand names and numbers still draw. Check Normal and Extra large.
+- [ ] Tamil: the same with Noto Sans Tamil.
+- [ ] Spanish, German, French, Portuguese (Brazil), Indonesian and Italian: each screen is in that
+      language, accents and special letters draw, and no English is left except brand names.
+- [ ] German (the longest) at Extra large + Cozy: titles, rows, buttons, menus and the preview card
+      ellipsize or wrap without overlapping the chevron or the next control.
+- [ ] Dates, times, numbers and plurals read correctly in each language, and the clock is still
+      tabular and aligned.
+- [ ] Switching back to System default restores the TV language, and a restart keeps the choice.
+- [ ] Native-speaker review status is read from `docs/dev/TRANSLATIONS.md` (draft and automated
+      checks are not a native review); every language is still Pending there and the UI does not
+      claim otherwise.
+- [ ] Settings, About, Licences lists Atkinson Hyperlegible Next beside Inter and Noto Sans
+      Sinhala/Tamil, and opening it shows the SIL Open Font License text.
+
 ## Right to left (debug build only)
 
 - [ ] Appearance, Language: "Pseudo RTL (test)". Walk Home, Apps, Settings, a menu, a dialog and the
       PIN pad: text aligns to the right, rows mirror, the chevron points the other way, the switch
       rests on the right and the top-bar D-pad order follows the mirrored capsule.
 - [ ] Switch back to English: the layout returns exactly to the 16:9 pixel layout.
-- [ ] A release build lists only System default and English (no RTL check, no Arabic).
+- [ ] A release build lists the shipped languages but no Pseudo or Pseudo RTL check and no Arabic.
 
 ## Results on the TV
 
