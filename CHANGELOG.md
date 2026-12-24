@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0: Home for everyone (in progress)
+## 1.0.0: Home for everyone
 Work toward the 1.0 release; this is not a released version yet.
 - **Calm wallpapers and a cleaner programme backdrop.** Home offers five calm shangOS-made
   wallpapers (Hush, Slate, Dusk, Moss, Drift) beside the eleven photographs and your photo, and a

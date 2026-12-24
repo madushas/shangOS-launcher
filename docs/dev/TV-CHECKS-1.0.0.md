@@ -1,6 +1,6 @@
 # shangOS 1.0.0: what to check on a TV
 
-Release checks for the 1.0.0 TV run. The version is still **0.9.4/35** while 1.0 is in progress
+Release checks for the 1.0.0 TV run. The version is now **1.0.0/36** (1.0 in progress)
 (`VERSION` is the only version source). Device for the run: `onntv.lan:5555` only (never a phone
 emulator). The boxes below are the accessibility and display-comfort pass (task 1.0-E1) and are
 **not ticked yet**: they wait for a real TV run. Earlier checklists still apply:
