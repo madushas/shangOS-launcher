@@ -1,20 +1,10 @@
 package dev.madusha.shangos;
 
-import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
-import android.text.InputFilter;
-import android.text.InputType;
-import android.view.Gravity;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.app.Activity;
 
 /**
- * Settings → Your name: typed with the TV keyboard and kept only in this app's storage on the TV.
+ * Settings → Your name: the shared {@link TextPrompt}, anchored to the top so the field stays
+ * above the TV keyboard. The name is kept only in this app's storage on the TV.
  */
 final class NameEditor {
     /** What the editor needs from the launcher. */
@@ -23,113 +13,34 @@ final class NameEditor {
         void reload(String row);
     }
 
-    private final Context context;
+    private final Activity activity;
     private final Ui ui;
     private final Prefs prefs;
     private final Overlays overlays;
-    private final ScreenHost screens;
     private final Host host;
 
-    NameEditor(
-            Context context,
-            Ui ui,
-            Prefs prefs,
-            Overlays overlays,
-            ScreenHost screens,
-            Host host) {
-        this.context = context;
+    NameEditor(Activity activity, Ui ui, Prefs prefs, Overlays overlays, Host host) {
+        this.activity = activity;
         this.ui = ui;
         this.prefs = prefs;
         this.overlays = overlays;
-        this.screens = screens;
         this.host = host;
-    }
-
-    private InputMethodManager keyboard() {
-        return (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
     }
 
     /** Opens the editor; when it closes with Save, Settings shows {@code settingsRow} selected. */
     void show(String settingsRow) {
-        FrameLayout o = overlays.open(Theme.SCRIM);
-        FrameLayout panel = new FrameLayout(context);
-        panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
-        panel.setElevation(ui.px(24));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.px(440), ui.px(232));
-        lp.gravity = Gravity.CENTER;
-        o.addView(panel, lp);
-        panel.addView(
-                ui.text(R.string.settings_row_name_title, 22, Color.WHITE, "sans-serif-medium"),
-                ui.pos(392, 30, 24, 24));
-        panel.addView(
-                ui.text(R.string.name_editor_message, 13, Theme.textWhite(0xB3), "sans-serif"),
-                ui.pos(392, 20, 24, 60));
-        EditText field = new EditText(context);
-        field.setSingleLine(true);
-        field.setText(prefs.name());
-        field.setSelection(field.getText().length());
-        field.setHint(R.string.name_editor_hint);
-        field.setHintTextColor(Theme.textWhite(0x66));
-        field.setTextColor(Color.WHITE);
-        ui.textSize(field, 17);
-        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
-        field.setPadding(ui.px(16), 0, ui.px(16), 0);
-        field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        Runnable ring =
-                () -> {
-                    GradientDrawable bg = ui.shape(Theme.white(0x1F), Metrics.CONTROL);
-                    if (field.hasFocus()) bg.setStroke(ui.px(1.5f), Color.WHITE);
-                    field.setBackground(bg);
-                };
-        ring.run();
-        field.setOnFocusChangeListener(
-                (v, f) -> {
-                    ring.run();
-                    if (f) screens.step(0);
-                });
-        panel.addView(field, ui.pos(392, 46, 24, 94));
-        Runnable save =
-                () -> {
-                    prefs.setName(field.getText().toString());
-                    keyboard().hideSoftInputFromWindow(field.getWindowToken(), 0);
-                    overlays.close(false);
-                    host.reload(settingsRow);
-                };
-        field.setOnEditorActionListener(
-                (v, action, e) -> {
-                    if (action == EditorInfo.IME_ACTION_DONE) {
-                        save.run();
-                        return true;
-                    }
-                    return false;
-                });
-        LinearLayout buttons = new LinearLayout(context);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        panel.addView(buttons, ui.pos(392, 42, 24, 166));
-        LinearLayout a = new LinearLayout(context), b = new LinearLayout(context);
-        a.setOrientation(LinearLayout.VERTICAL);
-        b.setOrientation(LinearLayout.VERTICAL);
-        buttons.addView(a, new LinearLayout.LayoutParams(ui.px(120), -1));
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ui.px(120), -1);
-        gap.setMarginStart(ui.px(10));
-        buttons.addView(b, gap);
-        TextView done = overlays.row(a, ui.string(R.string.common_save), false, save);
-        done.setGravity(Gravity.CENTER);
-        TextView clear =
-                overlays.row(
-                        b,
-                        ui.string(R.string.common_clear),
-                        false,
-                        () -> {
-                            field.setText("");
-                            field.requestFocus();
+        new TextPrompt(activity, ui, overlays)
+                .showTop(
+                        ui.string(R.string.settings_row_name_title),
+                        ui.string(R.string.name_editor_message),
+                        ui.string(R.string.name_editor_hint),
+                        prefs.name(),
+                        24,
+                        ui.string(R.string.common_save),
+                        null,
+                        text -> {
+                            prefs.setName(text);
+                            host.reload(settingsRow);
                         });
-        clear.setGravity(Gravity.CENTER);
-        screens.post(
-                () -> {
-                    field.requestFocus();
-                    keyboard().showSoftInput(field, 0);
-                });
     }
 }

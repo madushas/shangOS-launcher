@@ -91,18 +91,44 @@ final class ProfileRules {
             Set<String> kidAllowed,
             Set<String> locked,
             boolean hasPin) {
+        return launchUri(
+                current, pkgHint, null, null, uriOrPackage, kidAllowed, locked, hasPin);
+    }
+
+    /**
+     * The same decision when the intent itself also names packages: its package and its
+     * component's package are checked as well as the hint and the URI, so an allowlisted hint
+     * cannot smuggle in a blocked app.
+     */
+    static Launch launchUri(
+            Profiles.Profile current,
+            String pkgHint,
+            String intentPackage,
+            String componentPackage,
+            String uriOrPackage,
+            Set<String> kidAllowed,
+            Set<String> locked,
+            boolean hasPin) {
         if (current == null) return Launch.BLOCKED;
         if (KidPolicy.isKid(current)) {
-            String target =
-                    Profiles.validPkg(pkgHint) ? pkgHint : KidPolicy.packageOf(uriOrPackage);
-            if (!Profiles.validPkg(target)) return Launch.BLOCKED;
+            List<String> targets =
+                    targets(pkgHint, intentPackage, componentPackage, uriOrPackage);
+            if (targets.isEmpty()) return Launch.BLOCKED;
             if (uriOrPackage != null && !KidPolicy.canLaunchUri(current, uriOrPackage, kidAllowed))
                 return Launch.BLOCKED;
-            if (!KidPolicy.canLaunch(current, target, kidAllowed)) return Launch.BLOCKED;
+            for (String target : targets)
+                if (!KidPolicy.canLaunch(current, target, kidAllowed)) return Launch.BLOCKED;
             return Launch.ALLOW;
         }
         if (!KidPolicy.isAdult(current)) return Launch.BLOCKED;
-        if (pendingPinPackage(current, pkgHint, uriOrPackage, locked) != null) {
+        if (pendingPinPackage(
+                        current,
+                        pkgHint,
+                        intentPackage,
+                        componentPackage,
+                        uriOrPackage,
+                        locked)
+                != null) {
             return hasPin ? Launch.PIN_REQUIRED : Launch.PIN_NOT_SET;
         }
         return Launch.ALLOW;
@@ -116,14 +142,39 @@ final class ProfileRules {
      */
     static String pendingPinPackage(
             Profiles.Profile current, String pkgHint, String uriOrPackage, Set<String> locked) {
+        return pendingPinPackage(current, pkgHint, null, null, uriOrPackage, locked);
+    }
+
+    /** As above, also checking the intent's package and its component's package. */
+    static String pendingPinPackage(
+            Profiles.Profile current,
+            String pkgHint,
+            String intentPackage,
+            String componentPackage,
+            String uriOrPackage,
+            Set<String> locked) {
         if (!KidPolicy.isAdult(current)) return null;
-        if (Profiles.validPkg(pkgHint) && KidPolicy.requiresPin(current, pkgHint, locked))
-            return pkgHint;
-        String uriPkg = KidPolicy.packageOf(uriOrPackage);
-        if (Profiles.validPkg(uriPkg)
-                && !uriPkg.equals(pkgHint)
-                && KidPolicy.requiresPin(current, uriPkg, locked)) return uriPkg;
+        for (String pkg : targets(pkgHint, intentPackage, componentPackage, uriOrPackage))
+            if (KidPolicy.requiresPin(current, pkg, locked)) return pkg;
         return null;
+    }
+
+    /**
+     * Every valid package a launch intent names (hint, intent package, component package and the
+     * URI's package), in that order, without duplicates. Null and malformed values are skipped.
+     */
+    static List<String> targets(
+            String pkgHint, String intentPackage, String componentPackage, String uriOrPackage) {
+        List<String> out = new java.util.ArrayList<>();
+        addTarget(out, pkgHint);
+        addTarget(out, intentPackage);
+        addTarget(out, componentPackage);
+        addTarget(out, KidPolicy.packageOf(uriOrPackage));
+        return out;
+    }
+
+    private static void addTarget(List<String> out, String pkg) {
+        if (Profiles.validPkg(pkg) && !out.contains(pkg)) out.add(pkg);
     }
 
     static boolean canOpenSettings(Profiles.Profile profile) {

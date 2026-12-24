@@ -111,6 +111,9 @@ final class PinPad extends FrameLayout {
 
         grid = new LinearLayout(context);
         grid.setOrientation(LinearLayout.VERTICAL);
+        // The digit grid is a number keypad: it stays left-to-right ("1 2 3") even in RTL, like a
+        // phone dialer. Only the surrounding layout mirrors.
+        grid.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         addView(grid, ui.pos(376, -2, 292, 184));
         final String deleteLabel = ui.string(R.string.pin_delete);
         final String clearLabel = ui.string(R.string.pin_clear);
@@ -120,6 +123,7 @@ final class PinPad extends FrameLayout {
         for (int r = 0; r < rows.length; r++) {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             for (int c = 0; c < 3; c++) {
                 final String label = rows[r][c];
                 final int action = r < 3 || c == 1 ? 0 : c == 0 ? 1 : 2;

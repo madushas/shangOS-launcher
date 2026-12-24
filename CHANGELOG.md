@@ -2,6 +2,11 @@
 
 ## 1.0.0: Home for everyone
 Work toward the 1.0 release; this is not a released version yet.
+- **Search, name and PIN fixes.** OK in a search with no results brings the keyboard back, the name
+  editor is the shared prompt anchored above the keyboard, and the PIN pad's digits stay
+  left-to-right in a right-to-left layout. Launching a link now checks the intent's own package
+  and its component's package as well as the caller's hint, so an allowed hint cannot open a
+  locked app.
 - **Calm wallpapers and a cleaner programme backdrop.** Home offers five calm shangOS-made
   wallpapers (Hush, Slate, Dusk, Moss, Drift) beside the eleven photographs and your photo, and a
   new install starts on Hush. Programme artwork in the Content first hero (and the Widgets first

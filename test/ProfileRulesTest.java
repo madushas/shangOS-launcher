@@ -161,6 +161,50 @@ public class ProfileRulesTest {
     }
 
     @Test
+    public void uriLaunchChecksIntentAndComponentPackagesToo() {
+        Profiles.Profile me = adult("me");
+        Profiles.Profile kid = kid("kid");
+        Set<String> allowed = new HashSet<>(Arrays.asList("com.allowed"));
+        Set<String> locked = new HashSet<>(Arrays.asList("com.locked"));
+        // An allowed hint cannot smuggle in a blocked app named by the intent or its component.
+        assertEquals(
+                ProfileRules.Launch.BLOCKED,
+                ProfileRules.launchUri(
+                        kid, "com.allowed", "com.other", null, null, allowed, locked, false));
+        assertEquals(
+                ProfileRules.Launch.BLOCKED,
+                ProfileRules.launchUri(
+                        kid, "com.allowed", null, "com.other", null, allowed, locked, false));
+        assertEquals(
+                ProfileRules.Launch.ALLOW,
+                ProfileRules.launchUri(
+                        kid,
+                        "com.allowed",
+                        "com.allowed",
+                        "com.allowed",
+                        null,
+                        allowed,
+                        locked,
+                        false));
+        // For an adult, a locked intent or component package still asks for the PIN.
+        assertEquals(
+                ProfileRules.Launch.PIN_REQUIRED,
+                ProfileRules.launchUri(
+                        me, "com.other", "com.locked", null, null, allowed, locked, true));
+        assertEquals(
+                ProfileRules.Launch.PIN_NOT_SET,
+                ProfileRules.launchUri(
+                        me, "com.other", null, "com.locked", null, allowed, locked, false));
+        assertEquals(
+                "com.locked",
+                ProfileRules.pendingPinPackage(
+                        me, "com.other", "com.locked", null, null, locked));
+        assertEquals(
+                Arrays.asList("com.a", "com.b"),
+                ProfileRules.targets("com.a", "com.b", "com.a", null));
+    }
+
+    @Test
     public void surfaceCapabilitiesVisibilitiesAndProfileButton() {
         Profiles.Profile me = adult("me");
         Profiles.Profile kid = kid("kid");
