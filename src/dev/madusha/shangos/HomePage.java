@@ -97,9 +97,9 @@ final class HomePage implements AppGrid.Page, HomePageView {
         }
         // Without widgets (or with two rows of apps, which have no room for them), the greeting
         // moves down to sit just above the favourites and the wallpaper stays open above it.
-        ArrayList<ArrayList<String>> layout =
+        ArrayList<ArrayList<BoardPacker.Slot>> layout =
                 rows == 1
-                        ? WidgetBoard.pages(prefs, !InputsWidget.list(activity).isEmpty())
+                        ? WidgetBoard.slotPages(prefs, !InputsWidget.list(activity).isEmpty())
                         : new ArrayList<>();
         boolean widgets = !layout.isEmpty();
         float heroH = Metrics.homeHeroH(widgets);

@@ -181,8 +181,26 @@ final class WidgetBoard extends FrameLayout {
         return pages;
     }
 
+    /**
+     * Pages of widget slots, packed into 4 x 2 cells by {@link BoardPacker}. Each slot carries its
+     * id and its 2-D position and size, so the board no longer centres a single row.
+     */
+    static ArrayList<ArrayList<BoardPacker.Slot>> slotPages(Prefs prefs, boolean inputs) {
+        ArrayList<ArrayList<BoardPacker.Slot>> pages = new ArrayList<>();
+        boolean network = Net.enabled(prefs);
+        boolean kid = !KidPolicy.isAdult(prefs.currentProfile());
+        ArrayList<BoardPacker.Item> items = new ArrayList<>();
+        for (String id : order(prefs)) {
+            if (!on(prefs, id)) continue;
+            if (kid && (id.equals("control") || id.equals("inputs"))) continue;
+            if (!WidgetCatalog.available(id, inputs, network)) continue;
+            items.add(new BoardPacker.Item(id, WidgetCatalog.size(id)));
+        }
+        return BoardPacker.pages(items);
+    }
+
     final Host host;
-    final ArrayList<ArrayList<String>> layout;
+    final ArrayList<ArrayList<BoardPacker.Slot>> layout;
     final ArrayList<FrameLayout> pageViews = new ArrayList<>();
     final ArrayList<ArrayList<Widget>> widgets = new ArrayList<>();
     final LinearLayout dots;
@@ -190,7 +208,7 @@ final class WidgetBoard extends FrameLayout {
     int index;
     boolean active;
 
-    WidgetBoard(Context context, Host host, ArrayList<ArrayList<String>> layout, int start) {
+    WidgetBoard(Context context, Host host, ArrayList<ArrayList<BoardPacker.Slot>> layout, int start) {
         super(context);
         this.host = host;
         this.layout = layout;
@@ -202,15 +220,11 @@ final class WidgetBoard extends FrameLayout {
             page.setClipChildren(false);
             page.setClipToPadding(false);
             ArrayList<Widget> list = new ArrayList<>();
-            List<String> ids = layout.get(p);
-            float[] ws = fit(ids);
-            float x = CardFit.centred(ws, X, ROW_W, GAP);
-            for (int i = 0; i < ids.size(); i++) {
-                Widget w = create(ids.get(i), ws[i]);
+            for (BoardPacker.Slot slot : layout.get(p)) {
+                Widget w = create(slot.id, slot.width());
                 if (w == null) continue;
-                page.addView(w, lp(ws[i], ROW_H, x, ROW_Y));
+                page.addView(w, lp(slot.width(), slot.height(), X + slot.x(), ROW_Y + slot.y()));
                 list.add(w);
-                x += ws[i] + GAP;
             }
             page.setVisibility(p == index ? VISIBLE : INVISIBLE);
             addView(page, new LayoutParams(-1, -1));

@@ -5,6 +5,8 @@ package dev.madusha.shangos;
  * be offered. Pure, so the list is unit tested; {@link WidgetBoard} builds the views and decides
  * the Inputs widget's dynamic width.
  */
+import dev.madusha.shangos.BoardPacker.Size;
+
 final class WidgetCatalog {
     private WidgetCatalog() {}
 
@@ -12,6 +14,7 @@ final class WidgetCatalog {
         final String id, titleKey, glyph, aboutKey;
         final float width;
         final boolean growable, needsInputs, needsNetwork;
+        final Size size;
 
         Spec(
                 String id,
@@ -21,7 +24,8 @@ final class WidgetCatalog {
                 float width,
                 boolean growable,
                 boolean needsInputs,
-                boolean needsNetwork) {
+                boolean needsNetwork,
+                Size size) {
             this.id = id;
             this.titleKey = titleKey;
             this.glyph = glyph;
@@ -30,6 +34,7 @@ final class WidgetCatalog {
             this.growable = growable;
             this.needsInputs = needsInputs;
             this.needsNetwork = needsNetwork;
+            this.size = size;
         }
 
         boolean available(boolean inputs, boolean network) {
@@ -51,7 +56,8 @@ final class WidgetCatalog {
                 560,
                 false,
                 false,
-                false),
+                false,
+                Size.L),
         new Spec(
                 "weather",
                 "widget_title_weather",
@@ -60,7 +66,8 @@ final class WidgetCatalog {
                 288,
                 false,
                 false,
-                true),
+                true,
+                Size.S),
         new Spec(
                 "inputs",
                 "widget_title_inputs",
@@ -69,7 +76,8 @@ final class WidgetCatalog {
                 424,
                 false,
                 true,
-                false),
+                false,
+                Size.S),
         new Spec(
                 "control",
                 "widget_title_control",
@@ -78,7 +86,8 @@ final class WidgetCatalog {
                 424,
                 false,
                 false,
-                false),
+                false,
+                Size.S),
         new Spec(
                 "music",
                 "widget_title_music",
@@ -87,7 +96,8 @@ final class WidgetCatalog {
                 424,
                 false,
                 false,
-                false),
+                false,
+                Size.S),
         new Spec(
                 "sunmoon",
                 "widget_title_sunmoon",
@@ -96,7 +106,8 @@ final class WidgetCatalog {
                 300,
                 true,
                 false,
-                false),
+                false,
+                Size.S),
         new Spec(
                 "glance",
                 "widget_title_glance",
@@ -105,7 +116,8 @@ final class WidgetCatalog {
                 300,
                 true,
                 false,
-                false),
+                false,
+                Size.S),
     };
 
     static Spec of(String id) {
@@ -137,6 +149,11 @@ final class WidgetCatalog {
     static boolean growable(String id) {
         Spec s = of(id);
         return s != null && s.growable;
+    }
+
+    static Size size(String id) {
+        Spec s = of(id);
+        return s != null ? s.size : Size.S;
     }
 
     static boolean available(String id, boolean inputs, boolean network) {

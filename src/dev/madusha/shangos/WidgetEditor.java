@@ -297,7 +297,7 @@ final class WidgetEditor {
                         Theme.textWhite(0x99),
                         "sans-serif-medium"),
                 ui.pos(240, 16, 2, 0));
-        ArrayList<ArrayList<String>> layout = WidgetBoard.pages(prefs, inputs);
+        ArrayList<ArrayList<BoardPacker.Slot>> layout = WidgetBoard.slotPages(prefs, inputs);
         if (layout.isEmpty()) {
             TextView t =
                     ui.text(
@@ -322,9 +322,10 @@ final class WidgetEditor {
             View g2 = new View(activity);
             g2.setBackground(ui.shape(Theme.white(0x33), 1.5f));
             mini.addView(g2, ui.pos(20, 2.5f, 8, 14));
-            ArrayList<String> ids = layout.get(p);
+            ArrayList<BoardPacker.Slot> ids = layout.get(p);
             float bx = 8;
-            for (String id : ids) {
+            for (BoardPacker.Slot slot : ids) {
+                String id = slot.id;
                 float bw = WidgetBoard.width(id) * k;
                 View b = new View(activity);
                 b.setBackground(ui.shape(Theme.white(0x33), 3));
@@ -340,7 +341,7 @@ final class WidgetEditor {
                 mini.addView(app, ui.pos(aw, 9, 8 + a * (aw + 3), mh - 15));
             }
             ArrayList<String> names = new ArrayList<>();
-            for (String id : ids) names.add(WidgetBoard.title(ui, id));
+            for (BoardPacker.Slot slot : ids) names.add(WidgetBoard.title(ui, slot.id));
             TextView label = ui.text(String.join(" · ", names), 11, Theme.textWhite(0xA6), "sans-serif");
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
