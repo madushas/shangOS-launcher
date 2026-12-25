@@ -345,7 +345,7 @@ final class Ui implements Words {
 
     /** Text of {@code size} design units (see the type scale in {@link Metrics}). */
     TextView text(String value, float size, int color, String family) {
-        TextView t = new TextView(context);
+        TextView t = new FitText(context);
         t.setText(value);
         t.setTextColor(color);
         textSize(t, size);

@@ -199,7 +199,7 @@
     <string name="settings_site_locked_apps_text">Elige apps que pidan el PIN del perfil actual antes de abrirse; si no hay ningún PIN establecido, shangOS indica dónde configurarlo primero. Los bloqueos solo se aplican a perfiles de adulto; los niños están limitados a sus apps permitidas. Es una comodidad a nivel de lanzador, no una barrera de seguridad del sistema: Android, otros lanzadores, los ajustes de la TV o ADB pueden saltársela (desde 0.9).</string>
     <string name="settings_site_kids_limits_text">Límites diarios de tiempo, hora de dormir y días laborables para cada niño. Cuando se agota el tiempo, el lanzador muestra una pantalla de bloqueo y un padre puede desbloquearla unos minutos más con un PIN de adulto. Requiere el acceso opcional a datos de uso para contar el tiempo de pantalla; funciona a nivel de lanzador, por lo que no puede cerrar una app que ya esté abierta.</string>
     <string name="settings_site_backup_text">Guarda tus ajustes, perfiles, foto y las imágenes personalizadas de mosaico del perfil activo en un único archivo ZIP local mediante el selector del sistema, o restáuralos desde una copia de seguridad. Sin permiso de almacenamiento y sin red. Se excluyen PIN, apps recientes, cachés de tiempo, registros de fallos, permisos concedidos, información de Novedades y el registro de actividad de red; el archivo no está cifrado, así que mantenlo en privado. Restaurar pide confirmación primero y reemplaza ajustes e imágenes de forma atómica; el formato v1 queda congelado para 1.0 (desde 0.9).</string>
-    <string name="settings_site_screensaver_details_text">Mostrar detalles: fecha y detalles bajo el reloj del protector de pantalla (desactivado por defecto).</string>
+    <string name="settings_site_screensaver_details_text">Mostrar detalles: el tiempo y el nombre del salvapantallas bajo la fecha (desactivado por defecto).</string>
     <string name="settings_site_update_check_text">Desactivada por defecto; al elegir Buscar ahora se consulta api.github.com en una única ruta fija de la última versión solo para leer la etiqueta, se compara con esta compilación y se indica si existe una versión más reciente. Nunca descarga, instala ni abre un navegador; Desactivar la detiene de nuevo. No disponible en la compilación sin conexión, en Modo sin conexión o sin acceso a la red (desde 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -227,7 +227,7 @@
     <string name="settings_privacy_about">A qué puede acceder %1$s, qué permisos tiene y el interruptor que desactiva la red.</string>
     <string name="settings_setup_about">Opciones de privacidad, permisos opcionales y la pantalla de inicio, paso a paso.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: tu fondo de pantalla, atenuado y desplazándose despacio, con un reloj grande que cambia de esquina cada pocos minutos. Sin red y sin permisos.</string>
-    <string name="settings_screen_saver_details_about">Muestra la fecha bajo el reloj del protector de pantalla. Desactivado, solo se ve la hora. El reloj sigue desplazándose un poco cada minuto y cambia de lado cada media hora para que nada quede marcado.</string>
+    <string name="settings_screen_saver_details_about">Muestra el tiempo y el nombre del salvapantallas bajo la fecha. Desactivado, solo la hora y la fecha. El reloj sigue moviéndose para que nada se queme.</string>
     <string name="settings_backup_about">Guarda tus ajustes, foto e imágenes de mosaico en un archivo local, o restáuralos. Sin cuentas ni red.</string>
     <string name="settings_device_about">Red, imagen, sonido y cuentas.</string>
     <string name="settings_about_preview_title">Acerca de %1$s</string>
@@ -257,7 +257,7 @@
     <string name="setup_step_style_title">¿Cómo quieres ver Inicio?</string>
     <string name="setup_step_style_body">%1$s Puedes cambiarlo cuando quieras en Ajustes, Apariencia, Estilo de Inicio.</string>
     <string name="setup_step_layout_title">¿De qué tamaño quieres los mosaicos?</string>
-    <string name="setup_step_layout_body">Compacto muestra 6 apps por fila, Cómodo 5 y Amplio 4 (más grandes y espaciadas, ideal para pantallas grandes o ver desde lejos). Inicio se reiniciará con el nuevo tamaño al cerrar esta guía.</string>
+    <string name="setup_step_layout_body">Compacto muestra 6 apps por fila, Cómodo 5 y Amplio 4 (teclas más pequeñas con más espacio, para pantallas grandes o ver desde lejos). Inicio se reiniciará con el nuevo tamaño al cerrar esta guía.</string>
     <string name="setup_step_names_title">Nombres y ubicación de tus apps</string>
     <string name="setup_step_names_body">Los nombres bajo los mosaicos se muestran en la app seleccionada o en todas. Todas las apps pueden estar debajo de Inicio (pulsa Abajo en la última fila) o en su propia pestaña; cambiar esto reinicia Inicio al cerrar esta guía.</string>
     <string name="setup_step_home_row_title">¿Qué apps quieres en Inicio?</string>
@@ -550,7 +550,7 @@
     <string name="tile_shape_soft">Suave</string>
     <string name="tile_shape_standard">Estándar</string>
     <string name="tile_shape_squircle">Superelipse</string>
-    <string name="display_size_about">Cuántas apps comparten una fila: Compacto 6, Cómodo 5 o Amplio 4, más grandes y espaciadas, para pantallas grandes o ver desde lejos.</string>
+    <string name="display_size_about">Cuántas apps comparten una fila: Compacto 6, Cómodo 5 o Amplio 4, con teclas más pequeñas y más espacio, para pantallas grandes o ver desde lejos.</string>
     <string name="display_status_about">Los iconos junto al reloj: red, VPN y sonido silenciado. Solo problemas los muestra cuando ocurre algo (sin red, VPN activa o sonido silenciado).</string>
     <string name="display_all_about">Dónde están todas tus apps. Debajo de Inicio (por defecto) las coloca bajo Inicio: pulsa Abajo en la última fila para bajar hasta ellas, Arriba o Atrás para volver, y desaparece la pestaña Apps. Pestaña Apps las mantiene en su propia página.</string>
     <string name="display_home_about">Qué muestra Inicio bajo el saludo: tus widgets con una fila de apps (el Inicio habitual) o dos filas de apps sin widgets. Todas las apps siguen estando en la pestaña Apps (o debajo de Inicio). No se usa mientras Todas las apps esté debajo de Inicio.</string>
@@ -578,7 +578,7 @@
     <string name="widget_editor_unavailable_offline">El Modo sin conexión está activado.</string>
     <string name="widget_editor_unavailable_offline_build">No disponible en la compilación sin conexión.</string>
     <string name="widget_editor_hint_moving">Arriba y Abajo lo mueven. OK lo coloca.</string>
-    <string name="widget_editor_hint_idle">OK activa o desactiva un widget. Mantén pulsado OK para moverlo.</string>
+    <string name="widget_editor_hint_idle">OK activa o desactiva un widget. Mantén OK para moverlo. Izquierda y derecha cambian su tamaño.</string>
     <string name="widget_editor_toast_weather_on">El tiempo ahora consulta la previsión en open-meteo.com.</string>
     <string name="widget_editor_preview_title">Tu Inicio</string>
     <string name="widget_editor_preview_empty">Solo el saludo y tus apps.</string>
@@ -702,12 +702,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">A continuación</string>
     <string name="widget_about_upnext">Retoma series y vídeos donde los dejaste, y abre tus apps recientes.</string>
+
+    <string name="widget_title_clock">Reloj</string>
+
+    <string name="widget_about_clock">Hora, fecha y tiempo.</string>
     <string name="widget_title_weather">Tiempo</string>
     <string name="widget_about_weather">Desactivado hasta que lo actives. Consulta open-meteo.com cuando está activo.</string>
     <string name="widget_title_inputs">Entradas</string>
     <string name="widget_about_inputs">Tus dispositivos HDMI y TV en directo: cambia a una consola o decodificador con una pulsación.</string>
     <string name="widget_title_control">Control</string>
-    <string name="widget_about_control">Wi-Fi, imagen y sonido, accesorios y ajustes en un solo lugar.</string>
+    <string name="widget_about_control">Wi-Fi, almacenamiento, memoria y los ajustes de red del televisor.</string>
     <string name="widget_title_music">Reproduciendo ahora</string>
     <string name="widget_about_music">Lo que suena en esta TV, con reproducción, pausa y salto.</string>
     <string name="widget_title_sunmoon">Sol y Luna</string>
@@ -947,6 +951,8 @@
     <string name="glance_label_network">Red</string>
     <string name="glance_label_storage">Almacenamiento</string>
     <string name="glance_label_memory">Memoria</string>
+
+    <string name="glance_free">%1$s libres</string>
     <string name="glance_free_of">%1$s libres de %2$s</string>
     <string name="glance_detail">%1$s. Almacenamiento %2$s. Memoria %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, %1$d de 4 barras</string>
@@ -1180,4 +1186,8 @@
     <string name="status_no_network">Sin red</string>
     <string name="status_vpn_on">VPN activa</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">Pequeño</string>
+    <string name="widget_size_wide">Ancho</string>
+    <string name="widget_size_large">Grande</string>
+    <string name="content_heading_more_apps">Tus apps · %1$d más en todas las apps</string>
 </resources>

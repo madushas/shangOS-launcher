@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * is plugged into one), so there the widget is not offered.
  */
 final class InputsWidget extends Widget {
-    static final float PAD = 18, GAP = 12;
+    static final float PAD = 16, GAP = 12;
 
     static final class Input {
         String id, name, glyph, vendor, port = "";
@@ -225,14 +225,19 @@ final class InputsWidget extends Widget {
                 }
             };
 
-    InputsWidget(Context context, WidgetBoard.Host host) {
-        super(context, host, WidgetBoard.width("inputs"));
+    InputsWidget(Context context, WidgetBoard.Host host, float width, float height) {
+        super(context, host, width, height);
         inputs = list(context);
-        int columns = inputs.size() > 4 ? 3 : 2, rows = inputs.size() > columns ? 2 : 1;
+        int columns = w < 260 ? 1 : Math.min(2, Math.max(1, inputs.size()));
+        int rows = inputs.size() > columns ? 2 : 1;
+        int shown = Math.min(inputs.size(), columns * 2);
         float tileW = (w - PAD * 2 - GAP * (columns - 1)) / columns,
-                tileH = (WidgetBoard.ROW_H - PAD * 2 - GAP) / 2;
-        float top = rows == 1 ? (WidgetBoard.ROW_H - tileH) / 2 : PAD;
-        for (int i = 0; i < inputs.size(); i++) {
+                tileH =
+                        rows == 1
+                                ? Math.min(h - PAD * 2, 60)
+                                : (h - PAD * 2 - GAP) / 2;
+        float top = rows == 1 ? (h - tileH) / 2 : PAD;
+        for (int i = 0; i < shown; i++) {
             final Input in = inputs.get(i);
             Tile t = new Tile(in.glyph, in.name, tileW, tileH, i, () -> open(in));
             t.key = "input:" + in.id;

@@ -14,8 +14,7 @@ public class WidgetCatalogTest {
     @Test
     public void idsAreTheDefaultOrderAndUnique() {
         assertEquals(
-                Arrays.asList(
-                        "upnext", "weather", "inputs", "control", "music", "sunmoon", "glance"),
+                Arrays.asList("upnext", "music", "clock", "control", "weather", "inputs"),
                 Arrays.asList(WidgetCatalog.IDS));
         assertEquals(
                 new HashSet<>(Arrays.asList(WidgetCatalog.IDS)).size(), WidgetCatalog.IDS.length);
@@ -38,16 +37,15 @@ public class WidgetCatalogTest {
         assertTrue(WidgetCatalog.available("weather", true, true));
         assertFalse(WidgetCatalog.available("inputs", false, true));
         assertTrue(WidgetCatalog.available("inputs", true, true));
-        for (String id : new String[] {"upnext", "control", "music", "sunmoon", "glance"})
+        for (String id : new String[] {"upnext", "clock", "control", "music"})
             assertTrue(id, WidgetCatalog.available(id, false, false));
         assertFalse(WidgetCatalog.available("nothing", true, true));
     }
 
     @Test
-    public void onlySunAndMoonAndGlanceGrow() {
+    public void noneOfTheBoardWidgetsGrow() {
         for (String id : WidgetCatalog.IDS)
-            assertEquals(
-                    id, id.equals("sunmoon") || id.equals("glance"), WidgetCatalog.growable(id));
+            assertEquals(id, false, WidgetCatalog.growable(id));
         assertEquals(560, WidgetCatalog.width("upnext"), .01f);
         assertEquals(288, WidgetCatalog.width("weather"), .01f);
     }

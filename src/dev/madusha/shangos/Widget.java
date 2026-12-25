@@ -26,7 +26,7 @@ abstract class Widget extends FrameLayout {
     private Drawable highlight;
 
     Widget(Context context, WidgetBoard.Host host, float width) {
-        this(context, host, width, WidgetBoard.ROW_H);
+        this(context, host, width, BoardPacker.cellH());
     }
 
     Widget(Context context, WidgetBoard.Host host, float width, float height) {
@@ -59,11 +59,16 @@ abstract class Widget extends FrameLayout {
         return highlight;
     }
 
+    /** Text box height for one line at the screen's text scale (never clips at Large or XL). */
+    float textBox(float size) {
+        return Math.max(Metrics.textH(size), ui.textUnits(size) + 2);
+    }
+
     /** A card's title, the same size and weight on every widget. */
     final TextView header(String value, float x, float y, float width) {
         TextView t = text(value, Metrics.CAPTION, textInk(0xCC), "sans-serif-medium");
         focusTexts.add(t);
-        addView(t, pos(width, 16, x, y));
+        addView(t, pos(width, textBox(Metrics.CAPTION), x, y));
         return t;
     }
 
@@ -234,14 +239,19 @@ abstract class Widget extends FrameLayout {
             super(Widget.this.getContext());
             setClipChildren(false);
             key = title;
+            float tb = textBox(Metrics.CAPTION);
             disc = new View(getContext());
             addView(disc, pos(36, 36, 12, (tileH - 36) / 2));
             glyph = new Glyph(getContext()).kind(kind);
             addView(glyph, pos(20, 20, 20, (tileH - 20) / 2));
-            name = text(title, 13.5f, textInk(0xF2), "sans-serif-medium");
-            addView(name, pos(tileW - 62, 17, 58, tileH / 2 - 17));
-            state = text("", 11.5f, textInk(0x99), "sans-serif");
-            addView(state, pos(tileW - 62, 15, 58, tileH / 2 + 3));
+            name = text(title, Metrics.CAPTION, textInk(0xF2), "sans-serif-medium");
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            addView(name, pos(tileW - 62, tb, 58, tileH / 2 - tb - 1));
+            state = text("", Metrics.CAPTION, textInk(0x99), "sans-serif");
+            state.setSingleLine(true);
+            state.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            addView(state, pos(tileW - 62, tb, 58, tileH / 2 + 1));
             setPivotX(px(tileW / 2));
             setPivotY(px(tileH / 2));
             control(

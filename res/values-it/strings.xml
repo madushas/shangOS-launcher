@@ -198,7 +198,7 @@
     <string name="settings_site_locked_apps_text">Scegli le app che richiedono il PIN del profilo attuale prima di aprirsi; se non è impostato alcun PIN, shangOS indica prima dove impostarlo. I blocchi valgono solo per i profili adulti; i bambini sono limitati alle app consentite. È una comodità a livello di launcher, non una barriera di sicurezza di sistema: Android, altri launcher, impostazioni della TV o ADB possono aggirarla (dalla 0.9).</string>
     <string name="settings_site_kids_limits_text">Limiti di tempo giornalieri, ora della nanna e giorni feriali per ciascun profilo bambino. Quando un bambino termina il tempo disponibile il launcher mostra una schermata di blocco e un genitore può sbloccarla con un PIN adulto per qualche minuto extra. Richiede l\'accesso all\'utilizzo opzionale per contare il tempo di schermo; agisce a livello di launcher, quindi non può chiudere un\'app già aperta.</string>
     <string name="settings_site_backup_text">Salva impostazioni, profili, foto e immagini personalizzate dei riquadri del profilo attivo in un unico file ZIP locale scelto tramite il selettore file di sistema, oppure ripristinali da un backup. Nessuna autorizzazione di archiviazione e nessuna rete. PIN, app recenti, cache meteo, registri di arresto anomalo, autorizzazioni concesse, cronologia di Novità e registro attività di rete sono esclusi; il file non è crittografato, quindi conservalo in privato. Il ripristino chiede prima conferma e sostituisce impostazioni e immagini in modo atomico; il formato v1 è congelato per la 1.0 (dalla 0.9).</string>
-    <string name="settings_site_screensaver_details_text">Mostra dettagli: data e dettagli sotto l’orologio dello screen saver (disattivato per impostazione predefinita).</string>
+    <string name="settings_site_screensaver_details_text">Mostra dettagli: meteo e nome del salvaschermo sotto la data (disattivato per impostazione predefinita).</string>
     <string name="settings_site_update_check_text">Disattivo per impostazione predefinita; scegliendo Controlla ora viene interrogato api.github.com su un unico percorso fisso per leggere solo il tag dell\'ultima release, confrontarne la versione con questa build e segnalare se esiste una versione più recente. Non scarica, non installa e non apre mai il browser; Disattiva lo ferma di nuovo. Non disponibile nella build offline, in modalità offline o quando la rete non è raggiungibile (dalla 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -226,7 +226,7 @@
     <string name="settings_privacy_about">Cosa può raggiungere %1$s, quali autorizzazioni possiede e l\'interruttore per disattivare la rete.</string>
     <string name="settings_setup_about">Scelte per la privacy, autorizzazioni opzionali e schermata Home, un passo alla volta.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: il tuo sfondo attenuato che scorre lentamente, con un grande orologio che cambia angolo ogni pochi minuti. Nessuna rete, nulla da consentire.</string>
-    <string name="settings_screen_saver_details_about">Mostra la data sotto l’orologio dello screen saver. Se disattivato resta solo l’ora. L’orologio si sposta comunque un po’ ogni minuto e cambia lato ogni mezz’ora, così nulla resta impresso.</string>
+    <string name="settings_screen_saver_details_about">Mostra meteo e nome del salvaschermo sotto la data. Se disattivato, solo ora e data. L’orologio continua a spostarsi per evitare il burn-in.</string>
     <string name="settings_backup_about">Salva impostazioni, foto e immagini dei riquadri in un file locale oppure ripristinali. Nessun account né rete.</string>
     <string name="settings_device_about">Rete, immagine, audio e account.</string>
     <string name="settings_about_preview_title">Info su %1$s</string>
@@ -256,7 +256,7 @@
     <string name="setup_step_style_title">Come preferisci la Home?</string>
     <string name="setup_step_style_body">%1$s Puoi cambiare quando vuoi in Impostazioni, Aspetto, Stile Home.</string>
     <string name="setup_step_layout_title">Quanto grandi vuoi i riquadri?</string>
-    <string name="setup_step_layout_body">Compatto ospita 6 app per riga, Comodo 5, Ampio 4 (più grandi e distanziate, per schermi ampi o visioni da lontano). La Home si riavvia con la nuova dimensione quando chiudi questa guida.</string>
+    <string name="setup_step_layout_body">Compatto ospita 6 app per riga, Comodo 5, Ampio 4 (riquadri più piccoli e più distanziati, per schermi ampi o visioni da lontano). La Home si riavvia con la nuova dimensione quando chiudi questa guida.</string>
     <string name="setup_step_names_title">Nomi e posizione delle app</string>
     <string name="setup_step_names_body">I nomi sotto i riquadri possono apparire solo sull\'app selezionata o su tutte. Tutte le app possono stare sotto la Home (premi Giù sull\'ultima riga) oppure in una scheda dedicata; cambiando questa scelta la Home si riavvia quando chiudi la guida.</string>
     <string name="setup_step_home_row_title">Quali app mettere in Home?</string>
@@ -549,7 +549,7 @@
     <string name="tile_shape_soft">Morbida</string>
     <string name="tile_shape_standard">Standard</string>
     <string name="tile_shape_squircle">Squircle</string>
-    <string name="display_size_about">Quante app stanno su una riga: Compatto 6, Comodo 5, Ampio 4, più grandi e distanziate, per schermi ampi o visioni da lontano.</string>
+    <string name="display_size_about">Quante app stanno su una riga: Compatto 6, Comodo 5, Ampio 4, con riquadri più piccoli e più spazio, per schermi ampi o visioni da lontano.</string>
     <string name="display_status_about">Le icone accanto all\'orologio: rete, VPN e audio disattivato. Solo problemi le mostra quando c\'è un\'anomalia (rete assente, VPN attiva, audio muto).</string>
     <string name="display_all_about">Dove vivono tutte le app. Sotto la Home (predefinito) le mette sotto la Home: premi Giù sull\'ultima riga per scorrere verso di loro, Su o Indietro per tornare, e la scheda App scompare. Scheda App le mantiene in una pagina dedicata.</string>
     <string name="display_home_about">Cosa mostra la Home sotto il saluto: i tuoi widget con una riga di app (la Home classica) oppure due righe di app senza widget. Tutte le app restano comunque nella scheda App (o sotto la Home). Non usato quando Tutte le app è sotto la Home.</string>
@@ -577,7 +577,7 @@
     <string name="widget_editor_unavailable_offline">La modalità offline è attiva.</string>
     <string name="widget_editor_unavailable_offline_build">Non disponibile nella build offline.</string>
     <string name="widget_editor_hint_moving">Su e Giù lo spostano. OK lo rilascia.</string>
-    <string name="widget_editor_hint_idle">OK attiva o disattiva un widget. Tieni premuto OK per spostarlo.</string>
+    <string name="widget_editor_hint_idle">OK attiva o disattiva un widget. Tieni premuto OK per spostarlo. Sinistra e destra ne cambiano la dimensione.</string>
     <string name="widget_editor_toast_weather_on">Ora il meteo richiede le previsioni a open-meteo.com.</string>
     <string name="widget_editor_preview_title">La tua Home</string>
     <string name="widget_editor_preview_empty">Solo il saluto e le tue app.</string>
@@ -701,12 +701,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">In arrivo</string>
     <string name="widget_about_upnext">Riprendi serie e video da dove li avevi lasciati e vedi le app recenti.</string>
+
+    <string name="widget_title_clock">Orologio</string>
+
+    <string name="widget_about_clock">Ora, data e meteo.</string>
     <string name="widget_title_weather">Meteo</string>
     <string name="widget_about_weather">Disattivo finché non lo attivi. Contatta open-meteo.com quando è attivo.</string>
     <string name="widget_title_inputs">Ingressi</string>
     <string name="widget_about_inputs">Dispositivi HDMI e Live TV: passa a console o decoder con un tasto.</string>
     <string name="widget_title_control">Controlli</string>
-    <string name="widget_about_control">Wi-Fi, immagine e audio, accessori e impostazioni in un unico posto.</string>
+    <string name="widget_about_control">Wi-Fi, archiviazione, memoria e le impostazioni di rete del TV.</string>
     <string name="widget_title_music">In riproduzione</string>
     <string name="widget_about_music">Cosa è in riproduzione su questa TV, con riproduci, pausa e salta.</string>
     <string name="widget_title_sunmoon">Sole e Luna</string>
@@ -946,6 +950,8 @@
     <string name="glance_label_network">Rete</string>
     <string name="glance_label_storage">Archiviazione</string>
     <string name="glance_label_memory">Memoria</string>
+
+    <string name="glance_free">%1$s liberi</string>
     <string name="glance_free_of">%1$s liberi su %2$s</string>
     <string name="glance_detail">%1$s. Archiviazione %2$s. Memoria %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, %1$d tacche su 4</string>
@@ -1179,4 +1185,8 @@
     <string name="status_no_network">Nessuna rete</string>
     <string name="status_vpn_on">VPN attiva</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">Piccolo</string>
+    <string name="widget_size_wide">Largo</string>
+    <string name="widget_size_large">Grande</string>
+    <string name="content_heading_more_apps">Le tue app · altre %1$d in tutte le app</string>
 </resources>

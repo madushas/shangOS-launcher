@@ -8,7 +8,7 @@ package dev.madusha.shangos;
 final class PageDock {
     private PageDock() {}
 
-    static final float DOT = 6, ACTIVE = 16, GAP = 6;
+    static final float DOT = 7, ACTIVE = 20, GAP = 12;
 
     /** The width of each dot: the current page is the wide pill. */
     static float[] widths(int pages, int current) {

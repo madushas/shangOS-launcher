@@ -127,76 +127,80 @@ final class Backdrop {
     static Bitmap wide(Bitmap poster, int width, int height, boolean light) {
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        float scale =
-                Math.max(width / (float) poster.getWidth(), height / (float) poster.getHeight());
+        int base = wideBase(poster, light);
+        c.drawColor(base);
+
+        // Stage the art in the top-right, leaving a calm text column and clean ground for rows.
+        int regionW = Math.round(width * .64f);
+        int regionH = Math.round(height * .74f);
+        int regionX = width - regionW;
+        Bitmap art = Bitmap.createBitmap(regionW, regionH, Bitmap.Config.ARGB_8888);
+        Canvas ac = new Canvas(art);
+        float scale = Math.max(regionW / (float) poster.getWidth(),
+                regionH / (float) poster.getHeight());
         float w = poster.getWidth() * scale, h = poster.getHeight() * scale;
-        c.save();
-        c.translate(width - w, 0); // the right and the top edge stay: that is where the picture reads
-        c.scale(scale, scale);
-        c.drawBitmap(poster, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
-        c.restore();
+        ac.save();
+        ac.translate((regionW - w) / 2f + regionW * .08f, (regionH - h) / 2f);
+        ac.scale(scale, scale);
+        Paint artPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        artPaint.setAlpha(238);
+        ac.drawBitmap(poster, 0, 0, artPaint);
+        ac.restore();
         Paint mask = new Paint();
         mask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        // The art fades in to the right of the text column.
         mask.setShader(
                 new LinearGradient(
-                        0,
-                        0,
-                        width,
-                        0,
-                        new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0xFF)},
-                        new float[] {0, light ? .38f : WIDE_CLEAR, light ? .76f : .62f},
-                        Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, height, mask);
-        // and downwards into the surface behind the rows.
+                        0, 0, regionW, 0,
+                        new int[] {Theme.black(0x00), Theme.black(0x99), Theme.black(0xFF)},
+                        new float[] {0, .16f, .38f}, Shader.TileMode.CLAMP));
+        ac.drawRect(0, 0, regionW, regionH, mask);
         mask.setShader(
                 new LinearGradient(
-                        0,
-                        0,
-                        0,
-                        height,
-                        new int[] {Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)},
-                        new float[] {0, .34f, .74f},
-                        Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, height, mask);
-        // One opaque surface underneath whatever the art left transparent: no wallpaper in it.
-        Paint surface = new Paint();
-        surface.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OVER));
-        surface.setShader(
+                        0, 0, 0, regionH,
+                        new int[] {Theme.black(0xFF), Theme.black(0xB0), Theme.black(0x00)},
+                        new float[] {0, .66f, .94f}, Shader.TileMode.CLAMP));
+        ac.drawRect(0, 0, regionW, regionH, mask);
+        c.drawBitmap(art, regionX, 0, null);
+        art.recycle();
+
+        // Scrim across the text column (left) and down behind the rows (bottom), in the tinted base.
+        Paint scrim = new Paint();
+        scrim.setShader(
                 new LinearGradient(
-                        0,
-                        0,
-                        0,
-                        height,
-                        new int[] {
-                            light ? Theme.WHITE : Theme.BACKDROP,
-                            light ? Tint.mix(Theme.WHITE, Theme.INK, .08f) : Theme.black(0xFF)
-                        },
-                        null,
-                        Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, height, surface);
-        // Only the far edges meet the wallpaper; everything above stays one surface.
-        mask.setShader(
+                        0, 0, width, 0,
+                        new int[] {opaque(base), opaque(base), Theme.black(0x00)},
+                        new float[] {0, .32f, .68f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, scrim);
+        scrim.setShader(
                 new LinearGradient(
-                        0,
-                        0,
-                        0,
-                        height,
-                        new int[] {Theme.black(0xFF), Theme.black(0xFF), Theme.black(0x00)},
-                        new float[] {0, .80f, 1f},
-                        Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, height, mask);
-        mask.setShader(
-                new LinearGradient(
-                        0,
-                        0,
-                        width,
-                        0,
-                        new int[] {Theme.black(0x00), Theme.black(0xFF)},
-                        new float[] {0, .05f},
-                        Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, height, mask);
+                        0, 0, 0, height,
+                        new int[] {Theme.black(0x00), Theme.black(0xCC), opaque(base), opaque(base)},
+                        new float[] {.24f, .42f, .52f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, width, height, scrim);
         return out;
+    }
+
+    private static int opaque(int color) {
+        return 0xFF000000 | (color & 0xFFFFFF);
+    }
+
+    /** A deep surface tinted 7-9% by the poster's average colour; pale on a light wallpaper. */
+    private static int wideBase(Bitmap poster, boolean light) {
+        if (light) return Theme.WHITE;
+        int r = 0, g = 0, b = 0, n = 0;
+        int stepX = Math.max(1, poster.getWidth() / 16), stepY = Math.max(1, poster.getHeight() / 16);
+        for (int y = 0; y < poster.getHeight(); y += stepY)
+            for (int x = 0; x < poster.getWidth(); x += stepX) {
+                int p = poster.getPixel(x, y);
+                if ((p >>> 24) < 96) continue;
+                r += (p >> 16) & 255;
+                g += (p >> 8) & 255;
+                b += p & 255;
+                n++;
+            }
+        if (n == 0) return Theme.BACKDROP;
+        int avg = Theme.BLACK | ((r / n) << 16) | ((g / n) << 8) | (b / n);
+        return Tint.mix(avg, Theme.BLACK, .86f);
     }
 
     /**

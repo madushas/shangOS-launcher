@@ -231,8 +231,8 @@
     <string name="settings_privacy_about">What %1$s can reach, which permissions it has, and the switch that turns the network off.</string>
     <string name="settings_setup_about">Privacy choices, optional permissions and the home screen, one step at a time.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: your wallpaper, dimmed and drifting slowly, with a large clock that changes corner every few minutes. No network, nothing to allow.</string>
-    <string name="settings_screen_saver_details_about">Show the date under the clock on the screen saver. Off, it is just the time. The clock still drifts a little every minute and swaps sides every half hour so nothing burns in.</string>
-    <string name="settings_site_screensaver_details_text">Show details: date and details under the screen saver clock (off by default).</string>
+    <string name="settings_screen_saver_details_about">Show the weather and the screen saver’s name under the date. Off, it is the time and date. The clock still drifts and swaps sides so nothing burns in.</string>
+    <string name="settings_site_screensaver_details_text">Show details: weather and the screen saver’s name under the date (off by default).</string>
     <string name="settings_backup_about">Save your settings, photo and tile pictures to a local file, or restore them. No account or network.</string>
     <string name="settings_device_about">Network, picture, sound and accounts.</string>
     <string name="settings_about_preview_title">About %1$s</string>
@@ -262,7 +262,7 @@
     <string name="setup_step_style_title">How should Home look?</string>
     <string name="setup_step_style_body">%1$s You can switch any time in Settings, Appearance, Home style.</string>
     <string name="setup_step_layout_title">How big should the tiles be?</string>
-    <string name="setup_step_layout_body">Compact fits 6 apps in a row, Comfortable 5, Cozy 4 (larger and more spaced out, for big screens or sitting far away). Home starts again with the new size when this guide closes.</string>
+    <string name="setup_step_layout_body">Compact fits 6 apps in a row, Comfortable 5, Cozy 4 (smaller tiles with generous space, for big screens or sitting far away). Home starts again with the new size when this guide closes.</string>
     <string name="setup_step_names_title">Names, and where your apps live</string>
     <string name="setup_step_names_body">Names under the tiles show on the selected app, or on every app. All apps can sit below Home (press Down on the last row) or on a tab of their own; changing that starts Home again when this guide closes.</string>
     <string name="setup_step_home_row_title">Which apps belong on Home?</string>
@@ -555,7 +555,7 @@
     <string name="tile_shape_soft">Soft</string>
     <string name="tile_shape_standard">Standard</string>
     <string name="tile_shape_squircle">Squircle</string>
-    <string name="display_size_about">How many apps share a row: Compact 6, Comfortable 5, Cozy 4, larger and more spaced out, for big screens or sitting far away.</string>
+    <string name="display_size_about">How many apps share a row: Compact 6, Comfortable 5, Cozy 4, with smaller tiles and more space, for big screens or sitting far away.</string>
     <string name="display_status_about">The icons beside the clock: network, VPN and sound muted. Only problems shows them when something is wrong (no network, a VPN on, sound muted).</string>
     <string name="display_all_about">Where every app lives. Below Home (the default) puts them under Home: press Down on the last row to slide down to them, Up or Back to return, and the Apps tab is gone. Apps tab keeps them on a page of their own.</string>
     <string name="display_home_about">What Home shows under the greeting: your widgets with one row of apps (the usual Home), or two rows of apps and no widgets. Every app is on the Apps tab (or below Home) either way. Not used while All apps is below Home.</string>
@@ -583,7 +583,7 @@
     <string name="widget_editor_unavailable_offline">Offline mode is on.</string>
     <string name="widget_editor_unavailable_offline_build">Not in the offline build.</string>
     <string name="widget_editor_hint_moving">Up and Down move it. OK puts it down.</string>
-    <string name="widget_editor_hint_idle">OK turns a widget on or off. Hold OK to move it.</string>
+    <string name="widget_editor_hint_idle">OK turns a widget on or off. Hold OK to move it. Left and Right change its size.</string>
     <string name="widget_editor_toast_weather_on">Weather now asks open-meteo.com for the forecast.</string>
     <string name="widget_editor_preview_title">Your Home</string>
     <string name="widget_editor_preview_empty">Only the greeting and your apps.</string>
@@ -707,12 +707,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">Up Next</string>
     <string name="widget_about_upnext">Pick up shows and videos where you left off, and your recent apps.</string>
+
+    <string name="widget_title_clock">Clock</string>
+
+    <string name="widget_about_clock">Time, date and weather.</string>
     <string name="widget_title_weather">Weather</string>
     <string name="widget_about_weather">Off until you turn it on. Contacts open-meteo.com when on.</string>
     <string name="widget_title_inputs">Inputs</string>
     <string name="widget_about_inputs">Your HDMI devices and live TV: switch to a console or a set-top box in one press.</string>
     <string name="widget_title_control">Control</string>
-    <string name="widget_about_control">Wi-Fi, picture and sound, accessories and settings in one place.</string>
+    <string name="widget_about_control">Wi-Fi, storage, memory and the TV\'s network settings.</string>
     <string name="widget_title_music">Now Playing</string>
     <string name="widget_about_music">What\'s playing on this TV, with play, pause and skip.</string>
     <string name="widget_title_sunmoon">Sun and Moon</string>
@@ -952,6 +956,8 @@
     <string name="glance_label_network">Network</string>
     <string name="glance_label_storage">Storage</string>
     <string name="glance_label_memory">Memory</string>
+
+    <string name="glance_free">%1$s free</string>
     <string name="glance_free_of">%1$s free of %2$s</string>
     <string name="glance_detail">%1$s. Storage %2$s. Memory %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, %1$d of 4 bars</string>
@@ -1185,4 +1191,8 @@
     <string name="status_no_network">No network</string>
     <string name="status_vpn_on">VPN on</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">Small</string>
+    <string name="widget_size_wide">Wide</string>
+    <string name="widget_size_large">Large</string>
+    <string name="content_heading_more_apps">Your apps · %1$d more in all apps</string>
 </resources>

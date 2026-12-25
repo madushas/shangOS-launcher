@@ -195,7 +195,7 @@
     <string name="settings_site_locked_apps_text">විවෘත කිරීමට පෙර වත්මන් පැතිකඩ PIN අංකය විමසන යෙදුම් තෝරන්න; PIN අංකයක් සකසා නොමැති නම්, shangOS පළමුව එකක් සකසන ස්ථානය පෙන්වයි. අගුලු වැඩිහිටි පැතිකඩ සඳහා පමණක් අදාළ වේ; ළමුන් ඔවුන්ගේ අවසර ලත් යෙදුම්වලට සීමා වේ. මෙය පද්ධති ආරක්ෂණ සීමාවක් නොව ලෝන්චර් මට්ටමේ පහසුවකි: Android, වෙනත් ලෝන්චර, TV සැකසුම් හෝ ADB හට එය මඟ හැරිය හැක (0.9 සිට).</string>
     <string name="settings_site_kids_limits_text">එක් එක් දරුවා සඳහා දෛනික කාල සීමාවන්, නිදාගන්නා වේලාව සහ සතියේ දින. දරුවෙකුගේ කාලය අවසන් වූ විට ලෝන්චරය අගුලු තිරයක් පෙන්වන අතර, දෙමාපියෙකුට තව මිනිත්තු කිහිපයක් සඳහා වැඩිහිටි PIN අංකයකින් එය අගුලු ඇරීමට හැකිය. තිර කාලය ගණන් කිරීමට විකල්ප භාවිත ප්‍රවේශය අවශ්‍ය වේ; එය ලෝන්චර් මට්ටමේ බැවින්, දැනටමත් විවෘත කර ඇති යෙදුමක් වැසීමට නොහැක.</string>
     <string name="settings_site_backup_text">පද්ධති ගොනු තෝරකය හරහා ඔබ තෝරන එක් දේශීය ZIP ගොනුවකට ඔබේ සැකසුම්, පැතිකඩ, ඡායාරූපය සහ සක්‍රීය පැතිකඩේ අභිරුචි ටයිල් රූප සුරකින්න, නැතහොත් උපස්ථයකින් ඒවා ප්‍රතිසාධනය කරන්න. ගබඩා අවසරයක් සහ ජාලයක් නැත. PIN අංක, මෑත යෙදුම්, කාලගුණ හැඹිලි, බිඳවැටීම් වාර්තා, අවසර ප්‍රදාන, අලුත් මොනවාද ලේඛන සහ ජාල ක්‍රියාකාරකම් ලේඛනය බැහැර කෙරේ; ගොනුව සංකේතනය කර නොමැති බැවින් එය පෞද්ගලිකව තබා ගන්න. ප්‍රතිසාධනය පළමුව විමසා සැකසුම් සහ රූප සම්පූර්ණයෙන්ම ප්‍රතිස්ථාපනය කරයි; v1 ආකෘතිය 1.0 සඳහා ස්ථාවර කර ඇත (0.9 සිට).</string>
-    <string name="settings_site_screensaver_details_text">විස්තර පෙන්වන්න: තිර සුරැකුමේ ඔරලෝසුව යටින් දිනය සහ විස්තර (පෙරනිමියෙන් ක්‍රියා විරහිතයි).</string>
+    <string name="settings_site_screensaver_details_text">විස්තර පෙන්වන්න: දිනයට යටින් කාලගුණය සහ තිර සුරැකුමේ නම (පෙරනිමියෙන් අක්‍රියයි).</string>
     <string name="settings_site_update_check_text">පෙරනිමියෙන් අක්‍රීයයි; දැන් පරීක්ෂා කරන්න තේරීම මඟින් නිකුතු ටැගය සඳහා පමණක් එක් ස්ථාවර නවතම-නිකුතු මාර්ගයකින් api.github.com වෙතින් විමසා, එහි අනුවාදය මෙම ගොඩනැගීම සමඟ සසඳා නව නිකුතුවක් තිබේදැයි පවසයි. එය කිසිවිටෙකත් බාගත කිරීම, ස්ථාපනය කිරීම හෝ බ්‍රවුසරයක් විවෘත කිරීම සිදු නොකරයි; අක්‍රීය කරන්න මඟින් එය නැවත නවත්වයි. නොබැඳි ගොඩනැගීමේදී, නොබැඳි ප්‍රකාරයේදී හෝ ජාලයට ළඟා විය නොහැකි විට ලබා ගත නොහැක (0.9.3 සිට).</string>
 
     <!-- Settings row previews and help. -->
@@ -223,7 +223,7 @@
     <string name="settings_privacy_about">%1$s හට ප්‍රවේශ විය හැකි දේ, එයට ඇති අවසර මොනවාද සහ ජාලය අක්‍රීය කරන ස්විචය.</string>
     <string name="settings_setup_about">පෞද්ගලිකත්ව තේරීම්, විකල්ප අවසර සහ මුල් තිරය, එක පියවර බැගින්.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: මිනිත්තු කිහිපයකට වරක් මුළු මාරු වන විශාල ඔරලෝසුවක් සමඟ අඳුරු වී සෙමින් පාවෙන ඔබේ බිතුපත. ජාලයක් නැත, අවසර දීමට කිසිවක් නැත.</string>
-    <string name="settings_screen_saver_details_about">තිර සුරැකුමේ ඔරලෝසුව යටින් දිනය පෙන්වයි. ක්‍රියා විරහිත නම් වේලාව පමණි. කිසිවක් තැවරීම වැළැක්වීමට ඔරලෝසුව සෑම මිනිත්තුවකම ටිකක් ලිස්සා යන අතර සෑම පැය භාගයකම පැත්ත මාරු කරයි.</string>
+    <string name="settings_screen_saver_details_about">දිනයට යටින් කාලගුණය සහ තිර සුරැකුමේ නම පෙන්වයි. අක්‍රිය විට වේලාව සහ දිනය පමණි. තිරයේ සලකුණු නොවීමට ඔරලෝසුව තවමත් චලනය වේ.</string>
     <string name="settings_backup_about">ඔබේ සැකසුම්, ඡායාරූපය සහ ටයිල් රූප දේශීය ගොනුවකට සුරකින්න, නැතහොත් ඒවා ප්‍රතිසාධනය කරන්න. ගිණුමක් හෝ ජාලයක් නැත.</string>
     <string name="settings_device_about">ජාලය, රූපය, ශබ්දය සහ ගිණුම්.</string>
     <string name="settings_about_preview_title">%1$s පිළිබඳව</string>
@@ -253,7 +253,7 @@
     <string name="setup_step_style_title">මුල් පිටුව කෙසේ පෙනිය යුතුද?</string>
     <string name="setup_step_style_body">%1$s ඔබට ඕනෑම වේලාවක සැකසුම්, පෙනුම, මුල් පිටුවේ විලාසය තුළ මාරු විය හැක.</string>
     <string name="setup_step_layout_title">ටයිල් කොතරම් විශාල විය යුතුද?</string>
-    <string name="setup_step_layout_body">සංයුක්ත පේළියක යෙදුම් 6ක්, සුවපහසු 5ක්, සුවදායක 4ක් (විශාල තිර සඳහා හෝ දුරින් වාඩි වී සිටීම සඳහා වඩා විශාල සහ ඉඩ ඇතිව) සකසයි. මෙම මාර්ගෝපදේශය වැසෙන විට නව ප්‍රමාණයෙන් මුල් පිටුව නැවත ආරම්භ වේ.</string>
+    <string name="setup_step_layout_body">සංයුක්ත පේළියක යෙදුම් 6ක්, සුවපහසු 5ක්, සුවදායක 4ක් (විශාල තිර සඳහා හෝ දුරින් වාඩි වී සිටීම සඳහා වඩා කුඩා සහ වැඩි ඉඩක් සහිතව) සකසයි. මෙම මාර්ගෝපදේශය වැසෙන විට නව ප්‍රමාණයෙන් මුල් පිටුව නැවත ආරම්භ වේ.</string>
     <string name="setup_step_names_title">නම්, සහ ඔබේ යෙදුම් පිහිටන ස්ථානය</string>
     <string name="setup_step_names_body">ටයිල් යටින් ඇති නම් තෝරාගත් යෙදුම මත පමණක්, හෝ සෑම යෙදුමකම පෙන්වයි. සියලුම යෙදුම් මුල් පිටුවට පහළින් (අවසන් පේළියේ පහළට ඔබන්න) හෝ ඒවාටම වෙන් වූ පටිත්තක තැබිය හැක; එය වෙනස් කිරීමෙන් මෙම මාර්ගෝපදේශය වැසෙන විට මුල් පිටුව නැවත ආරම්භ වේ.</string>
     <string name="setup_step_home_row_title">මුල් පිටුවට අයත් යෙදුම් මොනවාද?</string>
@@ -546,7 +546,7 @@
     <string name="tile_shape_soft">මෘදු</string>
     <string name="tile_shape_standard">සම්මත</string>
     <string name="tile_shape_squircle">Squircle</string>
-    <string name="display_size_about">පේළියක යෙදුම් කීයක් තබා ගන්නේද යන්න: සංයුක්ත 6, සුවපහසු 5, සුවදායක 4, විශාල තිර සඳහා හෝ දුරින් වාඩි වී සිටීම සඳහා වඩා විශාල සහ ඉඩ ඇතිව.</string>
+    <string name="display_size_about">පේළියක යෙදුම් කීයක් තබා ගන්නේද යන්න: සංයුක්ත 6, සුවපහසු 5, සුවදායක 4, විශාල තිර සඳහා හෝ දුරින් වාඩි වී සිටීම සඳහා වඩා කුඩා සහ වැඩි ඉඩක් සහිතව.</string>
     <string name="display_status_about">ඔරලෝසුව අසල ඇති අයිකන: ජාලය, VPN සහ ශබ්දය නිහඬ කළ බව. ගැටලු පමණි මඟින් ඒවා පෙන්වන්නේ යමක් වැරදි වූ විට පමණි (ජාලයක් නැත, VPN සක්‍රීයයි, ශබ්දය නිහඬයි).</string>
     <string name="display_all_about">සෑම යෙදුමක්ම පිහිටන ස්ථානය. මුල් පිටුවට පහළින් (පෙරනිමිය) ඒවා මුල් පිටුව යටතේ තබයි: ඒවා වෙත ලිස්සා යාමට අවසන් පේළියේ පහළට (Down) ඔබන්න, ආපසු යාමට ඉහළ (Up) හෝ Back ඔබන්න, එවිට යෙදුම් පටිත්ත ඉවත් වේ. යෙදුම් පටිත්ත ඒවා වෙනම පිටුවක තබයි.</string>
     <string name="display_home_about">පිළිගැනීම යටතේ මුල් පිටුව පෙන්වන දේ: යෙදුම් එක් පේළියක් සමඟ ඔබේ විජට් (සාමාන්‍ය මුල් පිටුව), හෝ විජට් නොමැතිව යෙදුම් පේළි දෙකක්. කෙසේ වෙතත් සෑම යෙදුමක්ම යෙදුම් පටිත්තේ (හෝ මුල් පිටුවට පහළින්) ඇත. සියලුම යෙදුම් මුල් පිටුවට පහළින් ඇති විට භාවිත නොවේ.</string>
@@ -574,7 +574,7 @@
     <string name="widget_editor_unavailable_offline">නොබැඳි ප්‍රකාරය සක්‍රීයයි.</string>
     <string name="widget_editor_unavailable_offline_build">නොබැඳි ගොඩනැගීමේ නොමැත.</string>
     <string name="widget_editor_hint_moving">ඉහළ (Up) සහ පහළ (Down) එය ගෙනයයි. OK එය තබයි.</string>
-    <string name="widget_editor_hint_idle">OK මඟින් විජටයක් සක්‍රීය හෝ අක්‍රීය කරයි. එය ගෙනයාමට OK ඔබාගෙන සිටින්න.</string>
+    <string name="widget_editor_hint_idle">OK මඟින් විජට් එකක් සක්‍රිය හෝ අක්‍රිය කරයි. ගෙන යාමට OK අල්ලාගෙන සිටින්න. වම සහ දකුණ ප්‍රමාණය වෙනස් කරයි.</string>
     <string name="widget_editor_toast_weather_on">කාලගුණය දැන් අනාවැකිය සඳහා open-meteo.com වෙතින් විමසයි.</string>
     <string name="widget_editor_preview_title">ඔබේ මුල් පිටුව</string>
     <string name="widget_editor_preview_empty">පිළිගැනීම සහ ඔබේ විජට් නොමැතිව යෙදුම් පමණි.</string>
@@ -698,12 +698,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">මීළඟට</string>
     <string name="widget_about_upnext">ඔබ නතර කළ තැනින් වැඩසටහන් සහ වීඩියෝ, සහ ඔබේ මෑත යෙදුම් ගන්න.</string>
+
+    <string name="widget_title_clock">ඔරලෝසුව</string>
+
+    <string name="widget_about_clock">වේලාව, දිනය සහ කාලගුණය.</string>
     <string name="widget_title_weather">කාලගුණය</string>
     <string name="widget_about_weather">ඔබ සක්‍රීය කරන තෙක් අක්‍රීයයි. සක්‍රීය විට open-meteo.com සම්බන්ධ කර ගනී.</string>
     <string name="widget_title_inputs">ආදාන</string>
     <string name="widget_about_inputs">ඔබේ HDMI උපාංග සහ සජීවී TV: එක් එබීමකින් කොන්සෝලයකට හෝ සෙට්-ටොප් බොක්ස් එකකට මාරු වන්න.</string>
     <string name="widget_title_control">පාලනය</string>
-    <string name="widget_about_control">Wi-Fi, රූපය සහ ශබ්දය, උපාංග සහ සැකසුම් එකම තැනකින්.</string>
+    <string name="widget_about_control">Wi-Fi, ගබඩාව, මතකය සහ රූපවාහිනියේ ජාල සැකසුම්.</string>
     <string name="widget_title_music">දැන් වාදනය වේ</string>
     <string name="widget_about_music">වාදනය, විරාමය සහ මඟ හැරීම සමඟ මෙම TV එකේ වාදනය වන දේ.</string>
     <string name="widget_title_sunmoon">හිරු සහ සඳු</string>
@@ -943,6 +947,8 @@
     <string name="glance_label_network">ජාලය</string>
     <string name="glance_label_storage">ගබඩාව</string>
     <string name="glance_label_memory">මතකය</string>
+
+    <string name="glance_free">%1$s නිදහස්</string>
     <string name="glance_free_of">%2$s න් %1$s නිදහස්</string>
     <string name="glance_detail">%1$s. ගබඩාව %2$s. මතකය %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, තීරු 4න් %1$d</string>
@@ -1176,4 +1182,8 @@
     <string name="status_no_network">ජාලයක් නැත</string>
     <string name="status_vpn_on">VPN සක්‍රීයයි</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">කුඩා</string>
+    <string name="widget_size_wide">පළල්</string>
+    <string name="widget_size_large">විශාල</string>
+    <string name="content_heading_more_apps">ඔබේ යෙදුම් · සියලු යෙදුම් තුළ තවත් %1$d</string>
 </resources>

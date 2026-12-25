@@ -199,7 +199,7 @@
     <string name="settings_site_locked_apps_text">Choisissez les applications demandant le code PIN du profil actif avant de s\'ouvrir ; si aucun code PIN n\'est défini, shangOS indique où en créer un. Les verrous concernent uniquement les profils adultes ; les enfants sont limités à leurs applications autorisées. C\'est une sécurité de confort au niveau du lanceur, pas une barrière système : Android, d\'autres lanceurs, les réglages TV ou ADB peuvent la contourner (depuis 0.9).</string>
     <string name="settings_site_kids_limits_text">Temps d\'écran quotidien par enfant, heure de coucher et jours de semaine. Quand le temps est écoulé, le lanceur affiche un écran de verrouillage qu\'un parent peut débloquer quelques minutes avec un code PIN adulte. Nécessite l\'accès facultatif à l\'utilisation pour compter le temps d\'écran ; limité au lanceur, il ne peut pas fermer une application déjà ouverte.</string>
     <string name="settings_site_backup_text">Enregistrez vos paramètres, profils, photo et images de tuiles du profil actif dans un fichier ZIP local choisi via le sélecteur système, ou restaurez-les depuis une sauvegarde. Aucune autorisation de stockage ni réseau. Les codes PIN, applications récentes, caches météo, rapports de plantage, autorisations accordées, historique des nouveautés et journal d\'activité réseau sont exclus ; le fichier n\'est pas chiffré, gardez-le privé. La restauration demande confirmation et remplace les paramètres et images de façon atomique ; le format v1 est figé pour la version 1.0 (depuis 0.9).</string>
-    <string name="settings_site_screensaver_details_text">Afficher les détails : date et détails sous l’horloge de l’écran de veille (désactivé par défaut).</string>
+    <string name="settings_site_screensaver_details_text">Afficher les détails : la météo et le nom de l’écran de veille sous la date (désactivé par défaut).</string>
     <string name="settings_site_update_check_text">Désactivée par défaut ; choisir Vérifier maintenant interroge api.github.com sur une adresse fixe pour lire uniquement la dernière étiquette de version, compare sa version avec celle-ci et indique si une mise à jour existe. Cela ne télécharge ni n\'installe jamais rien et n\'ouvre aucun navigateur ; Désactiver l\'arrête de nouveau. Indisponible dans la version hors ligne, en mode hors ligne ou sans accès réseau (depuis 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -227,7 +227,7 @@
     <string name="settings_privacy_about">Ce que %1$s peut contacter, ses autorisations et l\'interrupteur qui coupe le réseau.</string>
     <string name="settings_setup_about">Choix de confidentialité, autorisations facultatives et écran d\'accueil, étape par étape.</string>
     <string name="settings_screen_saver_about">shangOS Ambient : votre fond d\'écran, assombri et glissant doucement, avec une grande horloge changeant de coin toutes les quelques minutes. Sans réseau, sans autorisation.</string>
-    <string name="settings_screen_saver_details_about">Affiche la date sous l’horloge de l’écran de veille. Désactivé, il ne reste que l’heure. L’horloge se décale tout de même un peu chaque minute et change de côté toutes les demi-heures pour éviter tout marquage.</string>
+    <string name="settings_screen_saver_details_about">Affiche la météo et le nom de l’écran de veille sous la date. Désactivé : l’heure et la date seules. L’horloge se déplace toujours pour éviter le marquage.</string>
     <string name="settings_backup_about">Enregistrez vos paramètres, votre photo et vos images de tuiles dans un fichier local, ou restaurez-les. Sans compte ni réseau.</string>
     <string name="settings_device_about">Réseau, image, son et comptes.</string>
     <string name="settings_about_preview_title">À propos de %1$s</string>
@@ -257,7 +257,7 @@
     <string name="setup_step_style_title">Comment afficher l\'Accueil ?</string>
     <string name="setup_step_style_body">%1$s Vous pouvez changer à tout moment dans Paramètres, Apparence, Style de l\'Accueil.</string>
     <string name="setup_step_layout_title">Quelle taille pour les tuiles ?</string>
-    <string name="setup_step_layout_body">Compact affiche 6 applications par rangée, Confortable 5, Spacieux 4 (plus grandes et plus espacées, pour les grands écrans ou si vous êtes assis loin). L\'Accueil redémarre avec la nouvelle taille à la fermeture de ce guide.</string>
+    <string name="setup_step_layout_body">Compact affiche 6 applications par rangée, Confortable 5, Spacieux 4 (vignettes plus petites et plus espacées, pour les grands écrans ou si vous êtes assis loin). L\'Accueil redémarre avec la nouvelle taille à la fermeture de ce guide.</string>
     <string name="setup_step_names_title">Noms et emplacement des applications</string>
     <string name="setup_step_names_body">Les noms sous les tuiles s\'affichent sur l\'application sélectionnée ou sur toutes. Toutes les applications peuvent se trouver sous l\'Accueil (appuyez sur Bas sur la dernière rangée) ou dans leur propre onglet ; changer ce réglage redémarre l\'Accueil à la fermeture de ce guide.</string>
     <string name="setup_step_home_row_title">Quelles applications mettre sur l\'Accueil ?</string>
@@ -550,7 +550,7 @@
     <string name="tile_shape_soft">Douce</string>
     <string name="tile_shape_standard">Standard</string>
     <string name="tile_shape_squircle">Squircle</string>
-    <string name="display_size_about">Nombre d\'applications par rangée : Compact 6, Confortable 5, Spacieux 4, plus grandes et espacées pour les grands écrans ou si vous êtes assis loin.</string>
+    <string name="display_size_about">Nombre d\'applications par rangée : Compact 6, Confortable 5, Spacieux 4, avec des vignettes plus petites et plus d\'espace, pour les grands écrans ou si vous êtes assis loin.</string>
     <string name="display_status_about">Icônes à côté de l\'horloge : réseau, VPN et son coupé. Problèmes uniquement les affiche en cas d\'anomalie (pas de réseau, VPN actif, son coupé).</string>
     <string name="display_all_about">Emplacement de toutes les applications. Sous l\'Accueil (par défaut) les place sous l\'Accueil : appuyez sur Bas sur la dernière rangée pour y accéder, Haut ou Retour pour remonter, et l\'onglet Applications est masqué. Onglet Applications les garde sur une page dédiée.</string>
     <string name="display_home_about">Ce que l\'Accueil affiche sous le message de bienvenue : vos widgets avec une rangée d\'applications (l\'Accueil habituel), ou deux rangées d\'applications sans widgets. Toutes les applications restent accessibles dans l\'onglet Applications (ou sous l\'Accueil). Non utilisé lorsque Toutes les applications est réglé sur Sous l\'Accueil.</string>
@@ -578,7 +578,7 @@
     <string name="widget_editor_unavailable_offline">Le mode hors ligne est activé.</string>
     <string name="widget_editor_unavailable_offline_build">Indisponible dans la version hors ligne.</string>
     <string name="widget_editor_hint_moving">Haut et Bas le déplacent. OK le dépose.</string>
-    <string name="widget_editor_hint_idle">OK active ou désactive un widget. Maintenez OK pour le déplacer.</string>
+    <string name="widget_editor_hint_idle">OK active ou désactive un widget. Maintenez OK pour le déplacer. Gauche et droite changent sa taille.</string>
     <string name="widget_editor_toast_weather_on">La météo interroge désormais open-meteo.com pour les prévisions.</string>
     <string name="widget_editor_preview_title">Votre Accueil</string>
     <string name="widget_editor_preview_empty">Uniquement le message de bienvenue et vos applications.</string>
@@ -702,12 +702,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">À suivre</string>
     <string name="widget_about_upnext">Reprenez vos séries et vidéos là où vous les aviez laissées, et retrouvez vos applications récentes.</string>
+
+    <string name="widget_title_clock">Horloge</string>
+
+    <string name="widget_about_clock">Heure, date et météo.</string>
     <string name="widget_title_weather">Météo</string>
     <string name="widget_about_weather">Désactivée tant que vous ne l\'activez pas. Contacte open-meteo.com une fois activée.</string>
     <string name="widget_title_inputs">Entrées</string>
     <string name="widget_about_inputs">Vos appareils HDMI et la TV en direct : passez à une console ou un décodeur d\'un seul appui.</string>
     <string name="widget_title_control">Contrôle</string>
-    <string name="widget_about_control">Wi-Fi, image et son, accessoires et paramètres au même endroit.</string>
+    <string name="widget_about_control">Wi-Fi, stockage, mémoire et les réglages réseau du téléviseur.</string>
     <string name="widget_title_music">En cours de lecture</string>
     <string name="widget_about_music">Ce qui est lu sur ce téléviseur, avec lecture, pause et pistes suivante/précédente.</string>
     <string name="widget_title_sunmoon">Soleil et Lune</string>
@@ -947,6 +951,8 @@
     <string name="glance_label_network">Réseau</string>
     <string name="glance_label_storage">Stockage</string>
     <string name="glance_label_memory">Mémoire</string>
+
+    <string name="glance_free">%1$s libres</string>
     <string name="glance_free_of">%1$s libres sur %2$s</string>
     <string name="glance_detail">%1$s. Stockage %2$s. Mémoire %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, %1$d barres sur 4</string>
@@ -1180,4 +1186,8 @@
     <string name="status_no_network">Aucun réseau</string>
     <string name="status_vpn_on">VPN actif</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">Petit</string>
+    <string name="widget_size_wide">Large</string>
+    <string name="widget_size_large">Grand</string>
+    <string name="content_heading_more_apps">Vos applis · %1$d de plus dans toutes les applis</string>
 </resources>

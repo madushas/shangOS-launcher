@@ -138,7 +138,7 @@ final class AppGrid implements GrabController.Grid {
         rows.setOrientation(LinearLayout.VERTICAL);
         rows.setClipChildren(false);
         rows.setClipToPadding(false);
-        rows.setPadding(ui.px(Metrics.INSET), ui.px(spec.padTop), ui.px(Metrics.INSET), ui.px(30));
+        rows.setPadding(ui.px(spec.inset), ui.px(spec.padTop), ui.px(spec.inset), ui.px(30));
         scroll.addView(rows, new ScrollView.LayoutParams(-1, -2));
         tiles =
                 new TileGrid(

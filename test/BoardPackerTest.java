@@ -8,6 +8,35 @@ import java.util.List;
 import org.junit.Test;
 
 public class BoardPackerTest {
+    @org.junit.Before
+    public void baseLayout() {
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @org.junit.After
+    public void restoreLayout() {
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
+    @Test
+    public void layoutSizesResizeTheWidgetGrid() {
+        Metrics.apply(Metrics.COMPACT);
+        assertEquals(210f, BoardPacker.cellW(), 0f);
+        assertEquals(160f, BoardPacker.cellH(), 0f);
+        assertEquals(8f, BoardPacker.gap(), 0f);
+        assertEquals(864f, BoardPacker.gridWidth(), .01f);
+        assertEquals(328f, BoardPacker.gridHeight(), 0f);
+        Metrics.apply(Metrics.COMFORTABLE);
+        assertEquals(204f, BoardPacker.cellW(), 0f);
+        assertEquals(328f, BoardPacker.gridHeight(), 0f);
+        Metrics.apply(Metrics.COZY);
+        assertEquals(192f, BoardPacker.cellW(), 0f);
+        assertEquals(144f, BoardPacker.cellH(), 0f);
+        assertEquals(32f, BoardPacker.gap(), 0f);
+        assertEquals(864f, BoardPacker.gridWidth(), .01f);
+        assertEquals(320f, BoardPacker.gridHeight(), 0f);
+    }
+
     private static BoardPacker.Item item(String id, BoardPacker.Size size) {
         return new BoardPacker.Item(id, size);
     }
@@ -125,5 +154,41 @@ public class BoardPackerTest {
                 BoardPacker.pack(Arrays.asList(null, item("s", BoardPacker.Size.S)));
         assertEquals(1, page.size());
         assertEquals("s", page.get(0).id);
+    }
+
+    private static BoardPacker.Item flex(
+            String id, BoardPacker.Size size, BoardPacker.Size min, BoardPacker.Size max) {
+        return new BoardPacker.Item(id, size, min, max);
+    }
+
+    private static int cells(java.util.List<BoardPacker.Slot> page) {
+        int n = 0;
+        for (BoardPacker.Slot slot : page) n += slot.size.cols * slot.size.rows;
+        return n;
+    }
+
+    /** Default order with Weather on: page one has no hole. */
+    @org.junit.Test
+    public void aCardShrinksToFillTheLastCell() {
+        BoardPacker.Size s = BoardPacker.Size.S, w = BoardPacker.Size.W, l = BoardPacker.Size.L;
+        java.util.ArrayList<java.util.ArrayList<BoardPacker.Slot>> pages =
+                BoardPacker.pages(
+                        java.util.Arrays.asList(
+                                flex("upnext", l, l, l),
+                                flex("clock", w, s, w),
+                                flex("weather", s, s, w),
+                                flex("inputs", w, w, w),
+                                flex("control", w, s, w),
+                                flex("music", w, s, l)));
+        org.junit.Assert.assertEquals(8, cells(pages.get(0)));
+        org.junit.Assert.assertEquals("inputs", pages.get(1).get(0).id);
+    }
+
+    @org.junit.Test
+    public void aCardGrowsIntoAHoleUpToItsLargestSize() {
+        BoardPacker.Size s = BoardPacker.Size.S, w = BoardPacker.Size.W;
+        BoardPacker.Slot slot =
+                BoardPacker.pages(java.util.Arrays.asList(flex("weather", s, s, w))).get(0).get(0);
+        org.junit.Assert.assertEquals(w, slot.size);
     }
 }

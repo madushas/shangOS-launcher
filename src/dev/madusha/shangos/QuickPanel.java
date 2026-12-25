@@ -73,33 +73,33 @@ final class QuickPanel {
                         host.movieNightActive());
         active = true;
         inputs = discovered;
-        FrameLayout o = overlays.open(Theme.fullPanel(ui.oled()));
+        // A sheet on the end side: Home stays in view, dimmed.
+        FrameLayout o = overlays.open(Theme.black(0x66));
         overlays.announce(ui.stringName(QuickActions.TITLE));
         overlay = o;
         overlays.onCancel(this::cancel);
-
+        FrameLayout sheet = new FrameLayout(activity);
+        sheet.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
+        sheet.setClipChildren(false);
+        o.addView(sheet, ui.pos(368, 516, 572, 12));
         TextView title =
-                ui.text(ui.stringName(QuickActions.TITLE), 34, Theme.WHITE, "sans-serif-medium");
-        title.setLetterSpacing(-.02f);
-        o.addView(title, ui.pos(500, 44, 48, 32));
-        o.addView(
-                ui.line(ui.stringName(QuickActions.SUBTITLE), 13, Theme.textWhite(0xC7), "sans-serif"),
-                ui.pos(820, 20, 49, 80));
-
+                ui.line(ui.stringName(QuickActions.TITLE), Metrics.TITLE, Theme.WHITE, "sans-serif-medium");
+        sheet.addView(title, ui.pos(320, 30, 28, 22));
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setClipChildren(false);
-        o.addView(list, ui.pos(500, 370, 40, 116));
-        FrameLayout card = new FrameLayout(activity);
-        card.setBackground(ui.shape(Theme.white(0x1A), Metrics.CARD));
-        o.addView(card, ui.pos(352, 360, 560, 122));
-        infoTitle = ui.text("", 19, Theme.WHITE, "sans-serif-medium");
-        card.addView(infoTitle, ui.pos(316, 26, 18, 18));
-        infoBody = ui.text("", 13, Theme.textWhite(0xC7), "sans-serif");
-        infoBody.setLineSpacing(ui.px(4), 1);
-        infoBody.setSingleLine(false);
-        card.addView(infoBody, ui.pos(316, 300, 18, 56));
-
+        list.setTag(Overlays.STACKED);
+        sheet.addView(list, ui.pos(336, 324, 16, 66));
+        infoTitle = ui.line("", Metrics.BODY, Theme.WHITE, "sans-serif-medium");
+        sheet.addView(infoTitle, ui.pos(312, 22, 28, 398));
+        infoBody = ui.text("", Metrics.CAPTION, Theme.textWhite(0xC7), "sans-serif");
+        infoBody.setMaxLines(3);
+        infoBody.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sheet.addView(infoBody, ui.pos(312, 56, 28, 424));
+        if (feedbackMotion()) {
+            sheet.setTranslationX(ui.px(ui.rtl() ? -48 : 48));
+            sheet.animate().translationX(0).setDuration(260).setInterpolator(Motion.EASE).start();
+        }
         View first = null;
         for (QuickActions.Action action : actions) {
             final String label = ui.stringName(action.labelKey);
@@ -116,9 +116,9 @@ final class QuickPanel {
         if (!actions.isEmpty()) {
             info(ui.stringName(actions.get(0).labelKey), ui.stringName(actions.get(0).detailKey));
         }
-        o.addView(
-                ui.text(R.string.common_back_to_close, 12, Theme.textWhite(0x80), "sans-serif"),
-                ui.pos(300, 16, 49, 500));
+        sheet.addView(
+                ui.text(R.string.common_back_to_close, Metrics.CAPTION, Theme.textWhite(0x80), "sans-serif"),
+                ui.pos(312, 18, 28, 488));
         final View target = first;
         final FrameLayout opened = o;
         overlays.post(
@@ -129,6 +129,10 @@ final class QuickPanel {
                             && target != null
                             && target.isAttachedToWindow()) target.requestFocus();
                 });
+    }
+
+    private boolean feedbackMotion() {
+        return android.animation.ValueAnimator.areAnimatorsEnabled();
     }
 
     private String actionValue(QuickActions.Action action) {

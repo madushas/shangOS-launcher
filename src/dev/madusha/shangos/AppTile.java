@@ -143,7 +143,7 @@ final class AppTile extends FrameLayout {
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         ui.shadow(label, 6, host.light());
-        addView(label, ui.pos(spec.tileW + 28, 22, -14, spec.tileH + 12));
+        addView(label, ui.pos(spec.tileW + 28, spec.labelH, -14, spec.labelTop));
         // The tile is one labelled control: its picture, folder preview, shine and name are not
         // separate stops for TalkBack (the name is already in the tile's description).
         A11y.hideSubtree(face);

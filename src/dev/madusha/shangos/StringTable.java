@@ -1216,6 +1216,10 @@ final class StringTable {
                 return R.string.widget_title_upnext;
             case "widget_about_upnext":
                 return R.string.widget_about_upnext;
+            case "widget_title_clock":
+                return R.string.widget_title_clock;
+            case "widget_about_clock":
+                return R.string.widget_about_clock;
             case "widget_title_weather":
                 return R.string.widget_title_weather;
             case "widget_about_weather":
@@ -1642,6 +1646,8 @@ final class StringTable {
                 return R.string.glance_label_storage;
             case "glance_label_memory":
                 return R.string.glance_label_memory;
+            case "glance_free":
+                return R.string.glance_free;
             case "glance_free_of":
                 return R.string.glance_free_of;
             case "glance_detail":
@@ -1992,6 +1998,14 @@ final class StringTable {
                 return R.string.status_vpn_on;
             case "inputs_port_hdmi":
                 return R.string.inputs_port_hdmi;
+            case "widget_size_small":
+                return R.string.widget_size_small;
+            case "widget_size_wide":
+                return R.string.widget_size_wide;
+            case "widget_size_large":
+                return R.string.widget_size_large;
+            case "content_heading_more_apps":
+                return R.string.content_heading_more_apps;
             default:
                 return 0;
         }

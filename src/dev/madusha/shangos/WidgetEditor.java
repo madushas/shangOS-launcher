@@ -127,7 +127,10 @@ final class WidgetEditor {
         Glyph glyph = new Glyph(activity).kind(WidgetBoard.glyph(id));
         row.addView(glyph, ui.pos(18, 18, 19, 18));
         TextView name = ui.text(WidgetBoard.title(ui, id), 15, Color.WHITE, "sans-serif-medium");
-        row.addView(name, ui.pos(280, 19, 56, 9));
+        row.addView(name, ui.pos(224, 19, 56, 9));
+        final TextView size = ui.line("", Metrics.CAPTION, Theme.textWhite(0xB3), "sans-serif-medium");
+        size.setGravity(Gravity.END);
+        row.addView(size, ui.pos(68, 19, 288, 9));
         TextView about =
                 ui.text(
                         available(id) ? WidgetBoard.about(ui, id) : unavailable(id),
@@ -158,13 +161,16 @@ final class WidgetEditor {
                     sw.setAlpha(m ? 0 : 1);
                     grip.setAlpha(m ? 1 : 0);
                     row.setAlpha(available(id) ? 1 : .5f);
+                    size.setTextColor(lit ? Theme.DETAIL_ON_FOCUS : Theme.textWhite(0xB3));
+                    size.setText(on ? sizeName(current(id)) : "");
                     // The row is one stop: what the widget is and whether it is shown.
                     row.setContentDescription(
                             ui.string(
                                     R.string.widget_editor_row_description,
                                     WidgetBoard.title(ui, id),
                                     available(id) ? WidgetBoard.about(ui, id) : unavailable(id),
-                                    ui.string(on ? R.string.common_on : R.string.common_off)));
+                                    ui.string(on ? R.string.common_on : R.string.common_off)
+                                            + (on ? ", " + sizeName(current(id)) : "")));
                 };
         paints.put(id, paint);
         paint.run();
@@ -210,8 +216,15 @@ final class WidgetEditor {
             return true;
         });
         row.setOnKeyListener((v, key, e) -> {
-            if (!id.equals(moving)) return false;
             boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+            if (!id.equals(moving)) {
+                if (moving != null
+                        || key != KeyEvent.KEYCODE_DPAD_LEFT && key != KeyEvent.KEYCODE_DPAD_RIGHT)
+                    return false;
+                int step = key == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1;
+                if (down) resize(id, ui.rtl() ? -step : step);
+                return true;
+            }
             if (key == KeyEvent.KEYCODE_DPAD_CENTER
                     || key == KeyEvent.KEYCODE_ENTER
                     || key == KeyEvent.KEYCODE_BACK) {
@@ -229,6 +242,33 @@ final class WidgetEditor {
         });
         A11y.decorateChildren(row); // the row's description is the widget name
         return row;
+    }
+
+    BoardPacker.Size current(String id) {
+        BoardPacker.Size picked = WidgetCatalog.chosen(prefs.widgetSizes(), id);
+        return picked != null ? picked : WidgetCatalog.size(id);
+    }
+
+    String sizeName(BoardPacker.Size size) {
+        return ui.string(
+                size == BoardPacker.Size.S
+                        ? R.string.widget_size_small
+                        : size == BoardPacker.Size.W
+                                ? R.string.widget_size_wide
+                                : R.string.widget_size_large);
+    }
+
+    /** Left and Right step through the sizes a card supports. */
+    void resize(String id, int step) {
+        if (off.contains(id) || !available(id)) return;
+        BoardPacker.Size[] all = WidgetCatalog.sizes(id);
+        int at = java.util.Arrays.asList(all).indexOf(current(id));
+        int next = Math.max(0, Math.min(all.length - 1, at + step));
+        if (next == at) return;
+        host.click();
+        prefs.setWidgetSizes(WidgetCatalog.withSize(prefs.widgetSizes(), id, all[next]));
+        paints.get(id).run();
+        drawPages();
     }
 
     void lift(View row, boolean f) {
@@ -308,7 +348,7 @@ final class WidgetEditor {
             pages.addView(t, ui.pos(250, 18, 2, 30));
             return;
         }
-        float mw = 122, mh = 69, k = (mw - 16) / WidgetBoard.ROW_W;
+        float mw = 122, mh = 69, k = (mw - 16) / BoardPacker.gridWidth();
         for (int p = 0; p < Math.min(6, layout.size()); p++) {
             float x = (p % 2) * (mw + 14), y = 28 + (p / 2) * (mh + 30);
             FrameLayout mini = new FrameLayout(activity);
@@ -323,22 +363,22 @@ final class WidgetEditor {
             g2.setBackground(ui.shape(Theme.white(0x33), 1.5f));
             mini.addView(g2, ui.pos(20, 2.5f, 8, 14));
             ArrayList<BoardPacker.Slot> ids = layout.get(p);
-            float bx = 8;
+            // The cards where the board really puts them, scaled into the miniature.
+            float kv = 36 / BoardPacker.gridHeight();
             for (BoardPacker.Slot slot : ids) {
-                String id = slot.id;
-                float bw = WidgetBoard.width(id) * k;
+                float bx = 8 + slot.x() * k, by = 19 + slot.y() * kv;
+                float bw = slot.width() * k, bh = slot.height() * kv;
                 View b = new View(activity);
                 b.setBackground(ui.shape(Theme.white(0x33), 3));
-                mini.addView(b, ui.pos(bw, 24, bx, 24));
-                Glyph g = new Glyph(activity).kind(WidgetBoard.glyph(id)).color(Theme.textWhite(0xD9));
-                mini.addView(g, ui.pos(12, 12, bx + bw / 2 - 6, 30));
-                bx += bw + WidgetBoard.GAP * k;
+                mini.addView(b, ui.pos(bw, bh, bx, by));
+                Glyph g = new Glyph(activity).kind(WidgetBoard.glyph(slot.id)).color(Theme.textWhite(0xD9));
+                mini.addView(g, ui.pos(12, 12, bx + bw / 2 - 6, by + bh / 2 - 6));
             }
             float aw = (mw - 16 - 5 * 3) / 6f;
             for (int a = 0; a < 6; a++) {
                 View app = new View(activity);
                 app.setBackground(ui.shape(Theme.white(0x26), 2));
-                mini.addView(app, ui.pos(aw, 9, 8 + a * (aw + 3), mh - 15));
+                mini.addView(app, ui.pos(aw, 7, 8 + a * (aw + 3), mh - 11));
             }
             ArrayList<String> names = new ArrayList<>();
             for (BoardPacker.Slot slot : ids) names.add(WidgetBoard.title(ui, slot.id));

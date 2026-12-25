@@ -143,24 +143,28 @@ public class ContentLayoutTest {
             assertEquals(ContentLayout.cardW() * 9 / 16f, ContentLayout.cardH(), .5f);
         }
         Metrics.apply(Metrics.COZY);
+        assertTrue(ContentLayout.cardW() < ContentLayout.CARD_MAX_W);
+        assertTrue(ContentLayout.cardGap() > ContentLayout.CARD_GAP);
+        Metrics.apply(Metrics.COMPACT);
+        assertEquals(160, ContentLayout.cardW(), 0);
+        assertEquals(10, ContentLayout.cardGap(), 0);
+        Metrics.apply(Metrics.COMFORTABLE);
         assertEquals(ContentLayout.CARD_MAX_W, ContentLayout.cardW(), 0);
     }
 
     @Test
-    public void onlyTheTallestTilesLoseTheDescription() {
-        Metrics.apply(Metrics.COMPACT);
-        assertTrue(ContentLayout.description());
+    public void smallerTilesLeaveRoomForTheDescriptionAtNormalText() {
+        for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+            Metrics.apply(size);
+            assertTrue(size, ContentLayout.description());
+        }
         Metrics.apply(Metrics.COMFORTABLE);
-        assertTrue(ContentLayout.description());
-        Metrics.apply(Metrics.COZY);
-        assertFalse(ContentLayout.description());
-        assertTrue(ContentLayout.heroH() < 130);
     }
 
     @Test
     public void theRowOfCardsScrollsOnlyAsFarAsItNeedsTo() {
         Metrics.apply(Metrics.COMFORTABLE);
-        float step = ContentLayout.cardW() + ContentLayout.CARD_GAP;
+        float step = ContentLayout.cardW() + ContentLayout.cardGap();
         // The first cards fit: nothing scrolls.
         assertEquals(0, ContentLayout.scrollFor(0, 10, 0), 0);
         assertEquals(0, ContentLayout.scrollFor(3, 10, 0), 0);
@@ -217,10 +221,11 @@ public class ContentLayoutTest {
     public void theNearestCardFollowsTheTileCentre() {
         // A card sits under the tile centre used for Down, not merely card index == column.
         assertEquals(0, ContentLayout.nearestCard(ContentLayout.appCentre(0), 6));
-        assertEquals(1, ContentLayout.nearestCard(ContentLayout.appCentre(1), 6));
+        // Two app tiles sit over each 204-wide card.
+        assertEquals(0, ContentLayout.nearestCard(ContentLayout.appCentre(1), 6));
         int target = ContentLayout.nearestCard(ContentLayout.appCentre(5), 6);
         assertTrue(target > 0 && target < 6);
-        assertEquals(4, ContentLayout.nearestCard(ContentLayout.appCentre(6), 6));
+        assertEquals(3, ContentLayout.nearestCard(ContentLayout.appCentre(6), 6));
         assertEquals(0, ContentLayout.nearestCard(0, 0));
     }
 
@@ -327,7 +332,8 @@ public class ContentLayoutTest {
                 Metrics.apply(size);
                 String at = size + " below=" + below;
                 assertEquals(at, ContentLayout.compactHeroH(), ContentLayout.heroH(false), 0f);
-                assertTrue(at, ContentLayout.heroH(false) < ContentLayout.heroH(true));
+                // Equal when there is no description: the button stays in both states.
+                assertTrue(at, ContentLayout.heroH(false) <= ContentLayout.heroH(true));
                 assertEquals(
                         at,
                         ContentLayout.heroY(below, true),
@@ -345,9 +351,9 @@ public class ContentLayoutTest {
                         ContentLayout.appsLabelY(below, false),
                         .05f);
                 assertTrue(
-                        at, ContentLayout.appsY(below, false) < ContentLayout.appsY(below, true));
+                        at, ContentLayout.appsY(below, false) <= ContentLayout.appsY(below, true));
                 assertTrue(
-                        at, ContentLayout.cardsY(below, false) < ContentLayout.cardsY(below, true));
+                        at, ContentLayout.cardsY(below, false) <= ContentLayout.cardsY(below, true));
                 assertTrue(
                         at,
                         ContentLayout.heroY(below, false) + ContentLayout.compactHeroH()
@@ -357,13 +363,13 @@ public class ContentLayoutTest {
     }
 
     @Test
-    public void defaultExpandedGeometryIsUnchanged() {
+    public void defaultExpandedGeometry() {
         Metrics.apply(Metrics.COMFORTABLE);
         assertEquals(143f, ContentLayout.heroH(true), .01f);
-        assertEquals(86.6f, ContentLayout.heroY(false, true), .01f);
-        assertEquals(249.6f, ContentLayout.appsLabelY(false, true), .01f);
-        assertEquals(271.75f, ContentLayout.appsY(false, true), .01f);
-        assertEquals(386.75f, ContentLayout.cardsLabelY(false, true), .01f);
-        assertEquals(418f, ContentLayout.cardsY(false, true), .01f);
+        assertEquals(81.6f, ContentLayout.heroY(false, true), .01f);
+        assertEquals(236.6f, ContentLayout.appsLabelY(false, true), .01f);
+        assertEquals(258.75f, ContentLayout.appsY(false, true), .01f);
+        assertEquals(365.75f, ContentLayout.cardsLabelY(false, true), .01f);
+        assertEquals(398f, ContentLayout.cardsY(false, true), .01f);
     }
 }

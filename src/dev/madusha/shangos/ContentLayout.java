@@ -22,7 +22,7 @@ final class ContentLayout {
     /**
      * Widest a Continue watching card gets, the gap between cards, and the height of a row title.
      */
-    static final float CARD_MAX_W = 168, CARD_GAP = 12, LABEL_H = 18;
+    static final float CARD_MAX_W = 204, CARD_GAP = 12, LABEL_H = 18;
 
     /** A row heading's height at the screen's text scale (the base is 18). */
     static float labelH() {
@@ -44,16 +44,16 @@ final class ContentLayout {
     }
 
     /** Space above Home's tiles inside their window, and between the two rows. */
-    static final float APPS_PAD = 8, ROW_GAP = 8;
+    static final float APPS_PAD = 8, ROW_GAP = 6;
 
     /** Clear space under a title before its row; the focused scale/lift already sits in it. */
-    static final float SECTION_GAP = 6, HERO_GAP = 20;
+    static final float SECTION_GAP = 6, HERO_GAP = 12;
 
     /** How much of the all apps handle's strip Content first leaves clear above it. */
     static final float HANDLE_CLEAR = 12;
 
     /** The hero must stay below the chrome, whose bottom is {@link ChromeLayout#bottom()}. */
-    static final float HERO_TOP_MIN = 76;
+    static final float HERO_TOP_MIN = 70;
 
     /** Inside the hero: where each line starts, and the size of the text block. */
     static final float SOURCE_Y = 0, SOURCE_H = 18, SOURCE_ICON_W = 32, SOURCE_ICON_H = 18;
@@ -75,8 +75,26 @@ final class ContentLayout {
         return Metrics.textH(SOURCE_H);
     }
 
+    /** The tightest room above the rows: with the all-apps panel below. */
+    private static float heroRoom() {
+        return appsLabelY(true) - HERO_GAP - HERO_TOP_MIN;
+    }
+
+    private static float titleAndButtonH() {
+        return titleH() + 6 + buttonH();
+    }
+
+    /** At large text the source line, then the meta line, make way for the title and button. */
+    static boolean showSource() {
+        return sourceH() + 1 + Metrics.textH(META_H) + titleAndButtonH() <= heroRoom();
+    }
+
+    static boolean showMeta() {
+        return showSource() || 1 + Metrics.textH(META_H) + titleAndButtonH() <= heroRoom();
+    }
+
     static float titleY() {
-        return sourceH();
+        return showSource() ? sourceH() : 0;
     }
 
     static float titleH() {
@@ -84,11 +102,11 @@ final class ContentLayout {
     }
 
     static float metaY() {
-        return titleY() + titleH() + 1;
+        return titleY() + titleH() + (showMeta() ? 1 : 0);
     }
 
     static float metaH() {
-        return Metrics.textH(META_H);
+        return showMeta() ? Metrics.textH(META_H) : 0;
     }
 
     static float descY() {
@@ -110,15 +128,13 @@ final class ContentLayout {
     /**
      * Content first's app tiles: a little smaller and tighter than the other Home's, so the row
      * reads as a shelf of apps beside the larger Continue watching cards, as in the prototype.
-     * Follows the layout size (compact, comfortable, cozy), derived from the tile width of that
-     * setting; comfortable is 112 x 63 with 12-unit gaps and seven columns.
+     * Compact is 96 x 54 with eight columns, Comfortable 112 x 63 with seven, and Cozy keeps five
+     * smaller 96 x 54 tiles with roughly 95 units of negative space between them.
      */
-    private static float appScale() {
-        return Metrics.tileW / 140f;
-    }
-
     static float appTileW() {
-        return Math.round(112 * appScale());
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 96;
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 96;
+        return 112;
     }
 
     static float appTileH() {
@@ -126,7 +142,9 @@ final class ContentLayout {
     }
 
     static float appGap() {
-        return Math.round(12 * appScale());
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return (860 - 5 * appTileW()) / 4f;
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 10;
+        return 12;
     }
 
     static int appColumns() {
@@ -135,7 +153,7 @@ final class ContentLayout {
     }
 
     static float appLabelSize() {
-        return Math.max(11f, Math.min(14f, 12f * appScale()));
+        return Metrics.COMPACT.equals(Metrics.layoutSize()) ? 11f : 12f;
     }
 
     /** Centre of app tile {@code column} in the one-row shelf, in design units. */
@@ -155,7 +173,16 @@ final class ContentLayout {
 
     /** A card is a little wider than an app tile, at most {@link #CARD_MAX_W}, and 16:9. */
     static float cardW() {
-        return Math.min(CARD_MAX_W, Math.round(Metrics.tileW * 1.2f));
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 160;
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 176;
+        return CARD_MAX_W;
+    }
+
+    /** Gap between cards: tighter at Compact, wider at Cozy, as with the app rows. */
+    static float cardGap() {
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 10;
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 28;
+        return CARD_GAP;
     }
 
     static float cardH() {
@@ -180,7 +207,9 @@ final class ContentLayout {
      * leaves it out: with it the action row would climb into the chrome.
      */
     static boolean description() {
-        return Metrics.tileH < 90 && Metrics.screenTextScale() <= 1.0001f;
+        return Metrics.tileH < 90
+                && Metrics.screenTextScale() <= 1.0001f
+                && descY() + descH() + 4 + buttonH() <= heroRoom();
     }
 
     /** Where the action row starts when there is a description line; compact when there is not. */
@@ -194,11 +223,9 @@ final class ContentLayout {
         return actionsY(true);
     }
 
-    /**
-     * Height of the title band alone: source row, title and meta, with no actions or description.
-     */
+    /** The title band and the button: what the hero shows while a card has focus. */
     static float compactHeroH() {
-        return metaY() + metaH();
+        return actionsY(false) + buttonH();
     }
 
     /** The hero keeps its full height in every state, so the rows never move. */
@@ -262,7 +289,7 @@ final class ContentLayout {
 
     /** Height of the window of Home's one row of apps: the tile, its name and the space above. */
     static float appsH() {
-        return appTileH() + 36 + APPS_PAD;
+        return appTileH() + 30 + APPS_PAD;
     }
 
     static float appsY(boolean allBelow, boolean expanded) {
@@ -306,7 +333,7 @@ final class ContentLayout {
 
     /** The width of a row of {@code cards} cards with the gaps between them. */
     static float railWidth(int cards) {
-        return cards <= 0 ? 0 : cards * cardW() + (cards - 1) * CARD_GAP;
+        return cards <= 0 ? 0 : cards * cardW() + (cards - 1) * cardGap();
     }
 
     /** The card nearest to a focus x (card centres in the layout) among {@code cards}. */
@@ -315,7 +342,7 @@ final class ContentLayout {
         int best = 0;
         float distance = Float.MAX_VALUE;
         for (int i = 0; i < cards; i++) {
-            float centre = Metrics.INSET + i * (cardW() + CARD_GAP) + cardW() / 2f;
+            float centre = Metrics.INSET + i * (cardW() + cardGap()) + cardW() / 2f;
             float d = Math.abs(centre - x);
             if (d < distance) {
                 distance = d;
@@ -330,7 +357,7 @@ final class ContentLayout {
      * fully on screen between the side margins. {@code current} is how far it is scrolled now.
      */
     static float scrollFor(int index, int cards, float current) {
-        float left = Metrics.INSET + index * (cardW() + CARD_GAP);
+        float left = Metrics.INSET + index * (cardW() + cardGap());
         float right = left + cardW();
         float off = current;
         if (right - off > 960 - Metrics.INSET) off = right - (960 - Metrics.INSET);

@@ -273,7 +273,7 @@ final class WatchRail {
         heading.setText(title);
         heading.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
         empty.setVisibility(list.isEmpty() && continueRow ? View.VISIBLE : View.GONE);
-        float step = ContentLayout.cardW() + ContentLayout.CARD_GAP;
+        float step = ContentLayout.cardW() + ContentLayout.cardGap();
         for (int i = 0; i < list.size(); i++) {
             View cell = card(list.get(i), i);
             cells.add(cell);

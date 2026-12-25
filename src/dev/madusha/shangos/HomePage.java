@@ -96,29 +96,33 @@ final class HomePage implements AppGrid.Page, HomePageView {
             page = stage.attach(content);
         }
         // Without widgets (or with two rows of apps, which have no room for them), the greeting
-        // moves down to sit just above the favourites and the wallpaper stays open above it.
+        // moves down to sit just above the favourites and the wallpaper stays open above it. With
+        // widgets the board is the screen: no greeting and no backdrop, just the 4 x 2 grid and
+        // the app dock under it (the widget-first spec).
         ArrayList<ArrayList<BoardPacker.Slot>> layout =
                 rows == 1
                         ? WidgetBoard.slotPages(prefs, !InputsWidget.list(activity).isEmpty())
                         : new ArrayList<>();
         boolean widgets = !layout.isEmpty();
-        float heroH = Metrics.homeHeroH(widgets);
-        // With widgets and a large text size the date line makes the greeting reach the widget
-        // row; the title alone stays clear of it.
-        heroView = hero.build(true, heroH >= Metrics.heroSlotH() - .01f);
-        if (!ui.oled() && hero.backdrop() != null)
-            page.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
-        page.addView(heroView, ui.pos(864, heroH, 48, Metrics.homeHeroY(rows, widgets, heroH)));
-        if (!layout.isEmpty()) {
+        if (widgets) {
+            heroView = null;
+        } else {
+            float heroH = Metrics.homeHeroH(false);
+            heroView = hero.build(true, heroH >= Metrics.heroSlotH() - .01f);
+            if (!ui.oled() && hero.backdrop() != null)
+                page.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
+            page.addView(heroView, ui.pos(864, heroH, 48, Metrics.homeHeroY(rows, false, heroH)));
+            if (below && Metrics.homeRowPad(1) >= 12)
+                page.addView(
+                        AllApps.shelf(ui, host.light()),
+                        ui.pos(300, 16, Metrics.INSET + 4, Metrics.HOME_TILES_Y - 8));
+        }
+        if (widgets) {
             board = new WidgetBoard(activity, boardHost, layout, widgetPage);
             widgetPage = board.index;
             page.addView(board, ui.pos(WidgetBoard.W, WidgetBoard.H, 0, 0));
             board.setActive(host.started());
         }
-        if (below && Metrics.homeRowPad(1) >= 12)
-            page.addView(
-                    AllApps.shelf(ui, host.light()),
-                    ui.pos(300, 16, Metrics.INSET + 4, Metrics.HOME_TILES_Y - 8));
         grid =
                 new AppGrid(
                         activity,
@@ -128,7 +132,7 @@ final class HomePage implements AppGrid.Page, HomePageView {
                         feedback,
                         host,
                         selection,
-                        GridSpec.home(rows),
+                        GridSpec.home(rows, widgets),
                         new HomeGridSource(prefs, repo, ui),
                         this);
         grid.build(page);

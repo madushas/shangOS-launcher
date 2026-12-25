@@ -232,8 +232,8 @@
     <string name="settings_privacy_about">[Whát %1$s çáñ réáçh, whîçh pérmîssîöñs ît hás, áñd thé swîtçh thát türñs thé ñétwörk öff.]</string>
     <string name="settings_setup_about">[Prîváçý çhöîçés, öptîöñál pérmîssîöñs áñd thé hömé sçrééñ, öñé stép át á tîmé.]</string>
     <string name="settings_screen_saver_about">[sháñgÖS Ámbîéñt: ýöür wállpápér, dîmméd áñd drîftîñg slöwlý, wîth á lárgé çlöçk thát çháñgés çörñér évérý féw mîñütés. Ñö ñétwörk, ñöthîñg tö állöw.]</string>
-    <string name="settings_screen_saver_details_about">[Shöw thé dáté üñdér thé çlöçk öñ thé sçrééñ sávér. Öff, ît îs jüst thé tîmé. Thé çlöçk stîll drîfts á lîttlé évérý mîñüté áñd swáps sîdés évérý hálf höür sö ñöthîñg bürñs îñ.]</string>
-    <string name="settings_site_screensaver_details_text">[Shöw détáîls: dáté áñd détáîls üñdér thé sçrééñ sávér çlöçk (öff bý défáült).]</string>
+    <string name="settings_screen_saver_details_about">[Shöw thé wéáthér áñd thé sçrééñ sávér’s ñámé üñdér thé dáté. Öff, ît îs thé tîmé áñd dáté. Thé çlöçk stîll drîfts áñd swáps sîdés sö ñöthîñg bürñs îñ.]</string>
+    <string name="settings_site_screensaver_details_text">[Shöw détáîls: wéáthér áñd thé sçrééñ sávér’s ñámé üñdér thé dáté (öff bý défáült).]</string>
     <string name="settings_backup_about">[Sávé ýöür séttîñgs, phötö áñd tîlé pîçtürés tö á löçál fîlé, ör réstöré thém. Ñö áççöüñt ör ñétwörk.]</string>
     <string name="settings_device_about">[Ñétwörk, pîçtüré, söüñd áñd áççöüñts.]</string>
     <string name="settings_about_preview_title">[Áböüt %1$s]</string>
@@ -263,7 +263,7 @@
     <string name="setup_step_style_title">[Höw shöüld Hömé löök?]</string>
     <string name="setup_step_style_body">[%1$s Ýöü çáñ swîtçh áñý tîmé îñ Séttîñgs, Áppéáráñçé, Hömé stýlé.]</string>
     <string name="setup_step_layout_title">[Höw bîg shöüld thé tîlés bé?]</string>
-    <string name="setup_step_layout_body">[Çömpáçt fîts 6 ápps îñ á röw, Çömförtáblé 5, Çözý 4 (lárgér áñd möré spáçéd öüt, för bîg sçrééñs ör sîttîñg fár áwáý). Hömé stárts ágáîñ wîth thé ñéw sîzé whéñ thîs güîdé çlösés.]</string>
+    <string name="setup_step_layout_body">[Çömpáçt fîts 6 ápps îñ á röw, Çömförtáblé 5, Çözý 4 (smállér tîlés wîth géñéröüs spáçé, för bîg sçrééñs ör sîttîñg fár áwáý). Hömé stárts ágáîñ wîth thé ñéw sîzé whéñ thîs güîdé çlösés.]</string>
     <string name="setup_step_names_title">[Ñámés, áñd whéré ýöür ápps lîvé]</string>
     <string name="setup_step_names_body">[Ñámés üñdér thé tîlés shöw öñ thé séléçtéd ápp, ör öñ évérý ápp. Áll ápps çáñ sît bélöw Hömé (préss Döwñ öñ thé lást röw) ör öñ á táb öf théîr öwñ; çháñgîñg thát stárts Hömé ágáîñ whéñ thîs güîdé çlösés.]</string>
     <string name="setup_step_home_row_title">[Whîçh ápps bélöñg öñ Hömé?]</string>
@@ -556,7 +556,7 @@
     <string name="tile_shape_soft">[Söft]</string>
     <string name="tile_shape_standard">[Stáñdárd]</string>
     <string name="tile_shape_squircle">[Sqüîrçlé]</string>
-    <string name="display_size_about">[Höw máñý ápps sháré á röw: Çömpáçt 6, Çömförtáblé 5, Çözý 4, lárgér áñd möré spáçéd öüt, för bîg sçrééñs ör sîttîñg fár áwáý.]</string>
+    <string name="display_size_about">[Höw máñý ápps sháré á röw: Çömpáçt 6, Çömförtáblé 5, Çözý 4, wîth smállér tîlés áñd möré spáçé, för bîg sçrééñs ör sîttîñg fár áwáý.]</string>
     <string name="display_status_about">[Thé îçöñs bésîdé thé çlöçk: ñétwörk, VPÑ áñd söüñd mütéd. Öñlý pröbléms shöws thém whéñ söméthîñg îs wröñg (ñö ñétwörk, á VPÑ öñ, söüñd mütéd).]</string>
     <string name="display_all_about">[Whéré évérý ápp lîvés. Bélöw Hömé (thé défáült) püts thém üñdér Hömé: préss Döwñ öñ thé lást röw tö slîdé döwñ tö thém, Üp ör Báçk tö rétürñ, áñd thé Ápps táb îs göñé. Ápps táb kééps thém öñ á págé öf théîr öwñ.]</string>
     <string name="display_home_about">[Whát Hömé shöws üñdér thé gréétîñg: ýöür wîdgéts wîth öñé röw öf ápps (thé üsüál Hömé), ör twö röws öf ápps áñd ñö wîdgéts. Évérý ápp îs öñ thé Ápps táb (ör bélöw Hömé) éîthér wáý. Ñöt üséd whîlé Áll ápps îs bélöw Hömé.]</string>
@@ -584,7 +584,7 @@
     <string name="widget_editor_unavailable_offline">[Öfflîñé mödé îs öñ.]</string>
     <string name="widget_editor_unavailable_offline_build">[Ñöt îñ thé öfflîñé büîld.]</string>
     <string name="widget_editor_hint_moving">[Üp áñd Döwñ mövé ît. ÖK püts ît döwñ.]</string>
-    <string name="widget_editor_hint_idle">[ÖK türñs á wîdgét öñ ör öff. Höld ÖK tö mövé ît.]</string>
+    <string name="widget_editor_hint_idle">[ÖK türñs á wîdgét öñ ör öff. Höld ÖK tö mövé ît. Léft áñd Rîght çháñgé îts sîzé.]</string>
     <string name="widget_editor_toast_weather_on">[Wéáthér ñöw ásks öpéñ-météö.çöm för thé föréçást.]</string>
     <string name="widget_editor_preview_title">[Ýöür Hömé]</string>
     <string name="widget_editor_preview_empty">[Öñlý thé gréétîñg áñd ýöür ápps.]</string>
@@ -708,12 +708,16 @@
     <string name="performance_label_auto">[%1$s (%2$s)]</string>
     <string name="widget_title_upnext">[Üp Ñéxt]</string>
     <string name="widget_about_upnext">[Pîçk üp shöws áñd vîdéös whéré ýöü léft öff, áñd ýöür réçéñt ápps.]</string>
+
+    <string name="widget_title_clock">[Çlöçk]</string>
+
+    <string name="widget_about_clock">[Tîmé, dáté áñd wéáthér.]</string>
     <string name="widget_title_weather">[Wéáthér]</string>
     <string name="widget_about_weather">[Öff üñtîl ýöü türñ ît öñ. Çöñtáçts öpéñ-météö.çöm whéñ öñ.]</string>
     <string name="widget_title_inputs">[Îñpüts]</string>
     <string name="widget_about_inputs">[Ýöür HDMÎ dévîçés áñd lîvé TV: swîtçh tö á çöñsölé ör á sét-töp böx îñ öñé préss.]</string>
     <string name="widget_title_control">[Çöñtröl]</string>
-    <string name="widget_about_control">[Wî-Fî, pîçtüré áñd söüñd, áççéssörîés áñd séttîñgs îñ öñé pláçé.]</string>
+    <string name="widget_about_control">[Wî-Fî, störágé, mémörý áñd thé TV\'s ñétwörk séttîñgs.]</string>
     <string name="widget_title_music">[Ñöw Pláýîñg]</string>
     <string name="widget_about_music">[Whát\'s pláýîñg öñ thîs TV, wîth pláý, páüsé áñd skîp.]</string>
     <string name="widget_title_sunmoon">[Süñ áñd Mööñ]</string>
@@ -953,6 +957,8 @@
     <string name="glance_label_network">[Ñétwörk]</string>
     <string name="glance_label_storage">[Störágé]</string>
     <string name="glance_label_memory">[Mémörý]</string>
+
+    <string name="glance_free">[%1$s fréé]</string>
     <string name="glance_free_of">[%1$s fréé öf %2$s]</string>
     <string name="glance_detail">[%1$s. Störágé %2$s. Mémörý %3$s.]</string>
     <string name="glance_wifi_bars">[Wî-Fî, %1$d öf 4 bárs]</string>
@@ -1186,4 +1192,8 @@
     <string name="status_no_network">[Ñö ñétwörk]</string>
     <string name="status_vpn_on">[VPÑ öñ]</string>
     <string name="inputs_port_hdmi">[HDMÎ %1$s]</string>
+    <string name="widget_size_small">[Smáll]</string>
+    <string name="widget_size_wide">[Wîdé]</string>
+    <string name="widget_size_large">[Lárgé]</string>
+    <string name="content_heading_more_apps">[Ýöür ápps · %1$d möré îñ áll ápps]</string>
 </resources>

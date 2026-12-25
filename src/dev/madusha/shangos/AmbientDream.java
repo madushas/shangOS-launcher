@@ -33,7 +33,7 @@ public class AmbientDream extends DreamService {
 
     /** Small offsets, in design units, that the column cycles through every minute. */
     private static final float[][] DRIFT = {
-        {0, 0}, {5, 3}, {-5, 3}, {5, -3}, {-5, -3}, {-2, 4}, {2, -4}
+        {0, 0}, {22, 14}, {-22, 14}, {22, -14}, {-22, -14}, {-10, 24}, {10, -24}
     };
 
     /** Over-scan so the drift never shows an edge; the picture only ever pans within it. */
@@ -46,7 +46,9 @@ public class AmbientDream extends DreamService {
     private FrameLayout root;
     private ImageView background;
     private LinearLayout block;
-    private TextView time, date, brand;
+    private TextView time, date, weather, brand;
+    private Prefs prefs;
+    private Ui words;
     private Bitmap picture;
     private boolean animate, drifting, forward = true, details;
     private int placement = -1, minutes, driftIndex;
@@ -150,6 +152,8 @@ public class AmbientDream extends DreamService {
         block.setOrientation(LinearLayout.VERTICAL);
         block.setClipChildren(false);
         details = prefs.flag(Prefs.SCREENSAVER_DETAILS, false);
+        this.prefs = prefs;
+        words = ui;
         date = ui.text("", 26, Theme.textWhite(0xCC), "sans-serif-medium");
         time = ui.text("", 144, Theme.white(0xF5), "sans-serif");
         time.setIncludeFontPadding(false);
@@ -162,8 +166,11 @@ public class AmbientDream extends DreamService {
         brand.setShadowLayer(shadow, 0, ui.px(1), Theme.black(0x66));
         block.addView(time, new LinearLayout.LayoutParams(-2, -2));
         block.addView(date, new LinearLayout.LayoutParams(-2, -2));
+        weather = ui.text("", Metrics.HEADING, Theme.textWhite(0xB3), "sans-serif");
+        weather.setShadowLayer(shadow, 0, ui.px(1), Theme.black(0x66));
+        weather.setVisibility(View.GONE);
+        block.addView(weather, new LinearLayout.LayoutParams(-2, -2));
         block.addView(brand, new LinearLayout.LayoutParams(-2, -2));
-        date.setVisibility(details ? View.VISIBLE : View.GONE);
         brand.setVisibility(details ? View.VISIBLE : View.GONE);
         block.setAlpha(0f);
         root.addView(block, cornerParams(gravityFor(0), ui));
@@ -240,6 +247,13 @@ public class AmbientDream extends DreamService {
         long now = System.currentTimeMillis();
         time.setText(Formats.time(this, now));
         date.setText(Formats.date(now));
+        // Only a forecast fetched in the last three hours: the screen saver never fetches one.
+        String forecast =
+                details && now - prefs.weatherAt() < 3 * 3_600_000L
+                        ? ClockWidget.weatherNow(prefs, words)
+                        : "";
+        weather.setText(forecast);
+        weather.setVisibility(forecast.isEmpty() ? View.GONE : View.VISIBLE);
         if (placement < 0) {
             placement = 0;
             place(true);
@@ -265,6 +279,7 @@ public class AmbientDream extends DreamService {
                     time.setGravity(block.getGravity());
                     date.setGravity(block.getGravity());
                     brand.setGravity(block.getGravity());
+                    weather.setGravity(block.getGravity());
                     block.setTranslationX(0);
                     block.setTranslationY(0);
                     if (animate)
@@ -292,9 +307,13 @@ public class AmbientDream extends DreamService {
      * moves the column.
      */
     private void nudge() {
-        if (!animate) return;
         driftIndex = (driftIndex + 1) % DRIFT.length;
         float[] offset = DRIFT[driftIndex];
+        if (!animate) { // reduced motion: move without the glide, the panel still needs it
+            block.setTranslationX(ui.px(offset[0]));
+            block.setTranslationY(ui.px(offset[1]));
+            return;
+        }
         block.animate()
                 .translationX(ui.px(offset[0]))
                 .translationY(ui.px(offset[1]))

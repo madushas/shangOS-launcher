@@ -175,7 +175,7 @@ public class MetricsTest {
         Metrics.apply(Metrics.COMPACT);
         assertEquals(11.5f, Metrics.labelSize(), 0f);
         Metrics.apply(Metrics.COZY);
-        assertEquals(15f, Metrics.labelSize(), 0f);
+        assertEquals(11.5f, Metrics.labelSize(), 0f);
         Metrics.apply(Metrics.COMFORTABLE);
     }
 
@@ -189,13 +189,13 @@ public class MetricsTest {
 
     @Test
     public void tilesAndTheirNamesStayOutOfTheBottomSafeMargin() {
-        for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE}) {
+        for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
             Metrics.apply(size);
             float labelBottom = Metrics.HOME_TILES_Y + Metrics.homeRowPad() + Metrics.tileH + 34;
             assertTrue(size, labelBottom <= Metrics.SCREEN_H - Metrics.SAFE);
         }
-        Metrics.apply(Metrics.COZY); // taller tiles: as clear as the 4-unit minimum allows
-        assertEquals(4f, Metrics.homeRowPad(), 0f);
+        Metrics.apply(Metrics.COZY);
+        assertTrue("Cozy keeps normal breathing room above the tiles", Metrics.homeRowPad() >= 12f);
         Metrics.apply(Metrics.COMFORTABLE);
         assertEquals(12f, Metrics.homeRowPad(), 0f);
         assertEquals(313f, Metrics.appsViewportH(), 0f);
@@ -223,4 +223,30 @@ public class MetricsTest {
         assertEquals(2, Metrics.homeRows(2));
         assertEquals(2, Metrics.homeRows(9));
     }
+    @Test
+    public void dockSpacingGrowsFromCompactToCozyAndNeverTouchesOnFocus() {
+        float previous = -1;
+        for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
+            Metrics.apply(size);
+            float focusGrowth = Metrics.dockTileW * .10f;
+            float clear = Metrics.dockGap - focusGrowth;
+            assertTrue(size + " leaves room between focused tiles: " + clear, clear >= 8f);
+            assertTrue(size + " is roomier than the size below it", clear > previous);
+            if (Metrics.COZY.equals(size)) {
+                assertTrue("Cozy is genuinely airy: " + clear, clear >= 60f);
+                assertTrue("Cozy tiles stay readable", Metrics.dockTileW >= 90f);
+                assertTrue("Cozy tiles are smaller than comfortable",
+                        Metrics.dockTileW < 122f && Metrics.tileW < 140f);
+            }
+            assertEquals(
+                    size + " fills the dock width",
+                    Metrics.DOCK_W,
+                    Metrics.dockColumns * Metrics.dockTileW
+                            + (Metrics.dockColumns - 1) * Metrics.dockGap,
+                    .05f);
+            previous = clear;
+        }
+        Metrics.apply(Metrics.COMFORTABLE);
+    }
+
 }

@@ -204,7 +204,7 @@
     <string name="settings_site_locked_apps_text">Pilih aplikasi yang meminta PIN profil saat ini sebelum dibuka; jika belum ada PIN, shangOS menunjukkan tempat mengaturnya lebih dulu. Kunci hanya berlaku untuk profil dewasa; anak dibatasi ke aplikasi yang diizinkan. Ini kemudahan di tingkat peluncur, bukan batas keamanan sistem: Android, peluncur lain, setelan TV, atau ADB dapat melewatinya (sejak 0.9).</string>
     <string name="settings_site_kids_limits_text">Jatah waktu harian, waktu tidur, dan hari kerja per anak. Saat waktu anak habis, peluncur menampilkan layar kunci, dan orang tua dapat membukanya dengan PIN dewasa untuk beberapa menit lagi. Memerlukan akses penggunaan opsional untuk menghitung waktu layar; ini berlaku di tingkat peluncur, jadi tidak dapat menutup aplikasi yang sudah terbuka.</string>
     <string name="settings_site_backup_text">Simpan setelan, profil, foto, dan gambar ubin khusus profil aktif Anda ke satu file ZIP lokal yang Anda pilih melalui pemilih file sistem, atau pulihkan dari cadangan. Tanpa izin penyimpanan dan tanpa jaringan. PIN, aplikasi terbaru, cache cuaca, catatan crash, pemberian izin, pembukuan Yang baru, dan catatan aktivitas jaringan dikecualikan; file tidak dienkripsi, jadi simpanlah secara privat. Pemulihan meminta konfirmasi dulu dan mengganti setelan serta gambar secara atomik; format v1 dibekukan untuk 1.0 (sejak 0.9).</string>
-    <string name="settings_site_screensaver_details_text">Tampilkan detail: tanggal dan detail di bawah jam penghemat layar (mati secara default).</string>
+    <string name="settings_site_screensaver_details_text">Tampilkan detail: cuaca dan nama screen saver di bawah tanggal (nonaktif secara default).</string>
     <string name="settings_site_update_check_text">Nonaktif secara bawaan; memilih Periksa sekarang meminta api.github.com di satu jalur rilis terbaru tetap untuk tag rilis saja, membandingkan versinya dengan build ini, dan memberi tahu apakah ada rilis yang lebih baru. Tidak pernah mengunduh, memasang, atau membuka browser; Nonaktifkan menghentikannya lagi. Tidak tersedia di build Offline, dalam Mode offline, atau saat jaringan tidak dapat dijangkau (sejak 0.9.3).</string>
 
     <!-- Settings row previews and help. -->
@@ -232,7 +232,7 @@
     <string name="settings_privacy_about">Apa yang dapat diakses %1$s, izin apa yang dimilikinya, dan sakelar yang mematikan jaringan.</string>
     <string name="settings_setup_about">Pilihan privasi, izin opsional, dan layar beranda, satu langkah demi satu langkah.</string>
     <string name="settings_screen_saver_about">shangOS Suasana: wallpaper Anda, diredupkan dan bergerak perlahan, dengan jam besar yang berpindah sudut setiap beberapa menit. Tanpa jaringan, tidak ada yang perlu diizinkan.</string>
-    <string name="settings_screen_saver_details_about">Menampilkan tanggal di bawah jam pada penghemat layar. Jika dimatikan, hanya jam yang terlihat. Jam tetap bergeser sedikit setiap menit dan berpindah sisi setiap setengah jam agar tidak ada yang membekas.</string>
+    <string name="settings_screen_saver_details_about">Menampilkan cuaca dan nama screen saver di bawah tanggal. Jika nonaktif, hanya jam dan tanggal. Jam tetap bergeser agar layar tidak membekas.</string>
     <string name="settings_backup_about">Simpan setelan, foto, dan gambar ubin Anda ke file lokal, atau pulihkan. Tanpa akun atau jaringan.</string>
     <string name="settings_device_about">Jaringan, gambar, suara, dan akun.</string>
     <string name="settings_about_preview_title">Tentang %1$s</string>
@@ -262,7 +262,7 @@
     <string name="setup_step_style_title">Bagaimana Beranda sebaiknya tampil?</string>
     <string name="setup_step_style_body">%1$s Anda dapat berganti kapan saja di Setelan, Tampilan, Gaya Beranda.</string>
     <string name="setup_step_layout_title">Seberapa besar ubinnya?</string>
-    <string name="setup_step_layout_body">Ringkas memuat 6 aplikasi per baris, Nyaman 5, Lapang 4 (lebih besar dan lebih berjarak, untuk layar besar atau duduk jauh). Beranda dimulai ulang dengan ukuran baru saat panduan ini ditutup.</string>
+    <string name="setup_step_layout_body">Ringkas memuat 6 aplikasi per baris, Nyaman 5, Lapang 4 (ubin lebih kecil dengan ruang lebih lega, untuk layar besar atau duduk jauh). Beranda dimulai ulang dengan ukuran baru saat panduan ini ditutup.</string>
     <string name="setup_step_names_title">Nama, dan tempat aplikasi Anda</string>
     <string name="setup_step_names_body">Nama di bawah ubin tampil pada aplikasi yang dipilih, atau pada setiap aplikasi. Semua aplikasi dapat berada di bawah Beranda (tekan Bawah di baris terakhir) atau di tab tersendiri; mengubahnya akan memulai ulang Beranda saat panduan ini ditutup.</string>
     <string name="setup_step_home_row_title">Aplikasi mana yang ada di Beranda?</string>
@@ -555,7 +555,7 @@
     <string name="tile_shape_soft">Lembut</string>
     <string name="tile_shape_standard">Standar</string>
     <string name="tile_shape_squircle">Kotak bulat</string>
-    <string name="display_size_about">Berapa banyak aplikasi berbagi satu baris: Ringkas 6, Nyaman 5, Lapang 4, lebih besar dan lebih berjarak, untuk layar besar atau duduk jauh.</string>
+    <string name="display_size_about">Berapa banyak aplikasi berbagi satu baris: Ringkas 6, Nyaman 5, Lapang 4, dengan ubin lebih kecil dan lebih banyak ruang, untuk layar besar atau duduk jauh.</string>
     <string name="display_status_about">Ikon di samping jam: jaringan, VPN, dan suara senyap. Hanya masalah menampilkannya saat ada yang salah (tidak ada jaringan, VPN aktif, suara senyap).</string>
     <string name="display_all_about">Tempat semua aplikasi berada. Di bawah Beranda (bawaan) menempatkannya di bawah Beranda: tekan Bawah di baris terakhir untuk meluncur ke sana, Atas atau Kembali untuk kembali, dan tab Aplikasi hilang. Tab Aplikasi menyimpannya di halaman tersendiri.</string>
     <string name="display_home_about">Apa yang ditampilkan Beranda di bawah sapaan: widget Anda dengan satu baris aplikasi (Beranda biasa), atau dua baris aplikasi tanpa widget. Setiap aplikasi tetap ada di tab Aplikasi (atau di bawah Beranda). Tidak digunakan saat Semua aplikasi ada di bawah Beranda.</string>
@@ -583,7 +583,7 @@
     <string name="widget_editor_unavailable_offline">Mode offline aktif.</string>
     <string name="widget_editor_unavailable_offline_build">Tidak ada di build offline.</string>
     <string name="widget_editor_hint_moving">Atas dan Bawah memindahkannya. OK meletakkannya.</string>
-    <string name="widget_editor_hint_idle">OK menyalakan atau mematikan widget. Tahan OK untuk memindahkannya.</string>
+    <string name="widget_editor_hint_idle">OK menyalakan atau mematikan widget. Tahan OK untuk memindahkan. Kiri dan kanan mengubah ukurannya.</string>
     <string name="widget_editor_toast_weather_on">Cuaca kini meminta prakiraan dari open-meteo.com.</string>
     <string name="widget_editor_preview_title">Beranda Anda</string>
     <string name="widget_editor_preview_empty">Hanya sapaan dan aplikasi Anda.</string>
@@ -707,12 +707,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">Berikutnya</string>
     <string name="widget_about_upnext">Lanjutkan acara dan video dari tempat Anda berhenti, serta aplikasi terbaru Anda.</string>
+
+    <string name="widget_title_clock">Jam</string>
+
+    <string name="widget_about_clock">Waktu, tanggal, dan cuaca.</string>
     <string name="widget_title_weather">Cuaca</string>
     <string name="widget_about_weather">Nonaktif sampai Anda menyalakannya. Menghubungi open-meteo.com saat aktif.</string>
     <string name="widget_title_inputs">Input</string>
     <string name="widget_about_inputs">Perangkat HDMI dan TV Langsung Anda: beralih ke konsol atau kotak set-top dengan satu tekan.</string>
     <string name="widget_title_control">Kontrol</string>
-    <string name="widget_about_control">Wi-Fi, gambar dan suara, aksesori, dan setelan di satu tempat.</string>
+    <string name="widget_about_control">Wi-Fi, penyimpanan, memori, dan setelan jaringan TV.</string>
     <string name="widget_title_music">Sedang Diputar</string>
     <string name="widget_about_music">Yang diputar di TV ini, dengan putar, jeda, dan lewati.</string>
     <string name="widget_title_sunmoon">Matahari dan Bulan</string>
@@ -952,6 +956,8 @@
     <string name="glance_label_network">Jaringan</string>
     <string name="glance_label_storage">Penyimpanan</string>
     <string name="glance_label_memory">Memori</string>
+
+    <string name="glance_free">%1$s bebas</string>
     <string name="glance_free_of">%1$s bebas dari %2$s</string>
     <string name="glance_detail">%1$s. Penyimpanan %2$s. Memori %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, %1$d dari 4 bar</string>
@@ -1185,4 +1191,8 @@
     <string name="status_no_network">Tanpa jaringan</string>
     <string name="status_vpn_on">VPN aktif</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">Kecil</string>
+    <string name="widget_size_wide">Lebar</string>
+    <string name="widget_size_large">Besar</string>
+    <string name="content_heading_more_apps">Aplikasi Anda · %1$d lagi di semua aplikasi</string>
 </resources>

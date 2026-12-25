@@ -197,7 +197,7 @@
     <string name="settings_site_locked_apps_text">Escolha os apps que pedem o PIN do perfil atual antes de abrir; se nenhum PIN estiver definido, o shangOS mostra onde definir um primeiro. Os bloqueios valem apenas para perfis de adultos; crianças ficam limitadas aos apps permitidos. Esta é uma conveniência do launcher, não uma barreira de segurança do sistema: o Android, outros launchers, as configurações da TV ou ADB podem contorná-la (a partir da 0.9).</string>
     <string name="settings_site_kids_limits_text">Limites diários de tempo por criança, hora de dormir e dias úteis. Quando o tempo da criança acaba, o launcher mostra uma tela de bloqueio e um responsável pode desbloqueá-la com um PIN de adulto por mais alguns minutos. Precisa do acesso de uso opcional para contar o tempo de tela; vale apenas no launcher e não pode fechar um app que já esteja aberto.</string>
     <string name="settings_site_backup_text">Salve suas configurações, perfis, foto e as imagens personalizadas de blocos do perfil ativo em um único arquivo ZIP local escolhido pelo seletor de arquivos do sistema, ou restaure a partir de um backup. Sem permissão de armazenamento e sem rede. PINs, apps recentes, caches de clima, registros de falhas, permissões concedidas, controle de Novidades e o registro de atividade de rede são excluídos; o arquivo não é criptografado, então mantenha-o em privado. Restaurar pede confirmação e substitui configurações e imagens de forma atômica; o formato v1 está congelado para a 1.0 (a partir da 0.9).</string>
-    <string name="settings_site_screensaver_details_text">Mostrar detalhes: data e detalhes sob o relógio do protetor de tela (desligado por padrão).</string>
+    <string name="settings_site_screensaver_details_text">Mostrar detalhes: clima e nome do protetor de tela abaixo da data (desativado por padrão).</string>
     <string name="settings_site_update_check_text">Desativado por padrão; escolher Verificar agora consulta api.github.com em um único endereço fixo de versão mais recente apenas para ler a tag da versão, compara com esta build e informa se existe uma versão mais nova. Nunca baixa, instala ou abre o navegador; Desativar interrompe novamente. Indisponível na build Offline, no Modo offline ou quando a rede não estiver acessível (a partir da 0.9.3).</string>
 
     <!-- Prévias e ajuda das linhas de configurações. -->
@@ -225,7 +225,7 @@
     <string name="settings_privacy_about">O que o %1$s pode acessar, quais permissões possui e a opção que desativa a rede.</string>
     <string name="settings_setup_about">Escolhas de privacidade, permissões opcionais e a tela inicial, um passo de cada vez.</string>
     <string name="settings_screen_saver_about">shangOS Ambient: seu papel de parede escurecido e deslizando lentamente, com um relógio grande que muda de canto a cada poucos minutos. Sem rede, nada para permitir.</string>
-    <string name="settings_screen_saver_details_about">Mostra a data sob o relógio do protetor de tela. Desligado, fica só a hora. O relógio ainda se desloca um pouco a cada minuto e troca de lado a cada meia hora para nada ficar marcado.</string>
+    <string name="settings_screen_saver_details_about">Mostra o clima e o nome do protetor de tela abaixo da data. Desativado, só a hora e a data. O relógio continua se movendo para evitar marcas na tela.</string>
     <string name="settings_backup_about">Salve suas configurações, foto e imagens de blocos em um arquivo local ou restaure-as. Sem conta nem rede.</string>
     <string name="settings_device_about">Rede, imagem, som e contas.</string>
     <string name="settings_about_preview_title">Sobre o %1$s</string>
@@ -255,7 +255,7 @@
     <string name="setup_step_style_title">Como a tela inicial deve ficar?</string>
     <string name="setup_step_style_body">%1$s Você pode alternar quando quiser em Configurações, Aparência, Estilo da tela inicial.</string>
     <string name="setup_step_layout_title">Qual deve ser o tamanho dos blocos?</string>
-    <string name="setup_step_layout_body">Compacto exibe 6 apps por fileira, Confortável 5 e Aconchegante 4 (maiores e mais espaçados, para telas grandes ou sofás distantes). A tela inicial reinicia com o novo tamanho quando este guia fechar.</string>
+    <string name="setup_step_layout_body">Compacto exibe 6 apps por fileira, Confortável 5 e Aconchegante 4 (blocos menores com mais espaço, para telas grandes ou sofás distantes). A tela inicial reinicia com o novo tamanho quando este guia fechar.</string>
     <string name="setup_step_names_title">Nomes e onde ficam seus apps</string>
     <string name="setup_step_names_body">Os nomes sob os blocos aparecem no app selecionado ou em todos os apps. Todos os apps podem ficar abaixo da tela inicial (pressione Para baixo na última fileira) ou em uma aba própria; alterar isso reinicia a tela inicial quando este guia fechar.</string>
     <string name="setup_step_home_row_title">Quais apps vão na tela inicial?</string>
@@ -548,7 +548,7 @@
     <string name="tile_shape_soft">Suave</string>
     <string name="tile_shape_standard">Padrão</string>
     <string name="tile_shape_squircle">Squircle</string>
-    <string name="display_size_about">Quantos apps dividem uma fileira: Compacto 6, Confortável 5, Aconchegante 4, maiores e mais espaçados, para telas grandes ou quem senta longe.</string>
+    <string name="display_size_about">Quantos apps dividem uma fileira: Compacto 6, Confortável 5, Aconchegante 4, com blocos menores e mais espaço, para telas grandes ou quem senta longe.</string>
     <string name="display_status_about">Os ícones ao lado do relógio: rede, VPN e som mudo. Somente problemas mostra apenas quando algo está errado (sem rede, VPN ativa, som mudo).</string>
     <string name="display_all_about">Onde ficam todos os apps. Abaixo do Início (o padrão) coloca-os sob a tela inicial: pressione Para baixo na última fileira para descer até eles, Para cima ou Voltar para retornar, e a aba Apps some. Aba Apps mantém todos em uma página própria.</string>
     <string name="display_home_about">O que a tela inicial mostra sob a saudação: seus widgets com uma fileira de apps (o padrão) ou duas fileiras de apps sem widgets. Todos os apps ficam na aba Apps (ou abaixo do Início) de qualquer forma. Não usado enquanto Todos os apps estiver abaixo do Início.</string>
@@ -576,7 +576,7 @@
     <string name="widget_editor_unavailable_offline">O Modo offline está ativado.</string>
     <string name="widget_editor_unavailable_offline_build">Indisponível na build offline.</string>
     <string name="widget_editor_hint_moving">Para cima e Para baixo movem. OK solta.</string>
-    <string name="widget_editor_hint_idle">OK ativa ou desativa um widget. Segure OK para movê-lo.</string>
+    <string name="widget_editor_hint_idle">OK ativa ou desativa um widget. Segure OK para mover. Esquerda e direita mudam o tamanho.</string>
     <string name="widget_editor_toast_weather_on">O Clima agora consulta open-meteo.com para obter a previsão.</string>
     <string name="widget_editor_preview_title">Sua tela inicial</string>
     <string name="widget_editor_preview_empty">Apenas a saudação e seus apps.</string>
@@ -700,12 +700,16 @@
     <string name="performance_label_auto">%1$s (%2$s)</string>
     <string name="widget_title_upnext">A seguir</string>
     <string name="widget_about_upnext">Continue séries e vídeos de onde parou e acesse seus apps recentes.</string>
+
+    <string name="widget_title_clock">Relógio</string>
+
+    <string name="widget_about_clock">Hora, data e tempo.</string>
     <string name="widget_title_weather">Clima</string>
     <string name="widget_about_weather">Desativado até você ativar. Consulta open-meteo.com quando ativado.</string>
     <string name="widget_title_inputs">Entradas</string>
     <string name="widget_about_inputs">Seus dispositivos HDMI e TV ao vivo: mude para um console ou decodificador com um toque.</string>
     <string name="widget_title_control">Controle</string>
-    <string name="widget_about_control">Wi-Fi, imagem e som, acessórios e configurações em um só lugar.</string>
+    <string name="widget_about_control">Wi-Fi, armazenamento, memória e as configurações de rede da TV.</string>
     <string name="widget_title_music">Tocando agora</string>
     <string name="widget_about_music">O que está tocando nesta TV, com reproduzir, pausar e pular.</string>
     <string name="widget_title_sunmoon">Sol e Lua</string>
@@ -945,6 +949,8 @@
     <string name="glance_label_network">Rede</string>
     <string name="glance_label_storage">Armazenamento</string>
     <string name="glance_label_memory">Memória</string>
+
+    <string name="glance_free">%1$s livres</string>
     <string name="glance_free_of">%1$s livres de %2$s</string>
     <string name="glance_detail">%1$s. Armazenamento: %2$s. Memória: %3$s.</string>
     <string name="glance_wifi_bars">Wi-Fi, %1$d de 4 barras</string>
@@ -1178,4 +1184,8 @@
     <string name="status_no_network">Sem rede</string>
     <string name="status_vpn_on">VPN ativa</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_size_small">Pequeno</string>
+    <string name="widget_size_wide">Largo</string>
+    <string name="widget_size_large">Grande</string>
+    <string name="content_heading_more_apps">Seus apps · mais %1$d em todos os apps</string>
 </resources>

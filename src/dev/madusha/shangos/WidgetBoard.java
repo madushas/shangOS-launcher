@@ -16,13 +16,13 @@ import java.util.concurrent.*;
  */
 final class WidgetBoard extends FrameLayout {
     static final float W = 960,
-            H = 392,
+            H = 420,
             X = 48,
             ROW_Y = Metrics.WIDGET_ROW_Y,
             ROW_H = 186,
             ROW_W = 864,
             GAP = 16,
-            DOTS_Y = 380;
+            DOTS_Y = 408;
 
     /** Every widget, in the default order (the catalogue is {@link WidgetCatalog}). */
     static final String[] IDS = WidgetCatalog.IDS;
@@ -189,23 +189,22 @@ final class WidgetBoard extends FrameLayout {
         ArrayList<ArrayList<BoardPacker.Slot>> pages = new ArrayList<>();
         boolean network = Net.enabled(prefs);
         boolean kid = !KidPolicy.isAdult(prefs.currentProfile());
-        // Read per-widget sizes from prefs (format: "upnext:L,weather:S,...").
-        HashMap<String, BoardPacker.Size> chosen = new HashMap<>();
-        for (String part : prefs.widgetSizes().split(",")) {
-            String[] kv = part.split(":");
-            if (kv.length == 2) {
-                try { chosen.put(kv[0], BoardPacker.Size.valueOf(kv[1])); }
-                catch (IllegalArgumentException ignored) {}
-            }
-        }
         ArrayList<BoardPacker.Item> items = new ArrayList<>();
         for (String id : order(prefs)) {
             if (!on(prefs, id)) continue;
             if (kid && (id.equals("control") || id.equals("inputs"))) continue;
             if (!WidgetCatalog.available(id, inputs, network)) continue;
-            BoardPacker.Size sz = chosen.get(id);
-            if (sz == null) sz = WidgetCatalog.size(id);
-            items.add(new BoardPacker.Item(id, sz));
+            BoardPacker.Size picked = WidgetCatalog.chosen(prefs.widgetSizes(), id);
+            BoardPacker.Size sz = picked != null ? picked : WidgetCatalog.size(id);
+            // A picked size is kept exactly. Otherwise a card may shrink to fit or grow into a
+            // hole, except Up Next and Inputs, which do not work smaller.
+            BoardPacker.Size min = sz, max = sz;
+            if (picked == null) {
+                if (!id.equals("upnext") && !id.equals("inputs")) min = BoardPacker.Size.S;
+                BoardPacker.Size[] all = WidgetCatalog.sizes(id);
+                max = all[all.length - 1];
+            }
+            items.add(new BoardPacker.Item(id, sz, min, max));
         }
         return BoardPacker.pages(items);
     }
@@ -232,9 +231,10 @@ final class WidgetBoard extends FrameLayout {
             page.setClipToPadding(false);
             ArrayList<Widget> list = new ArrayList<>();
             for (BoardPacker.Slot slot : layout.get(p)) {
-                Widget w = create(slot.id, slot.width());
+                Widget w = create(slot.id, slot.width(), slot.height());
                 if (w == null) continue;
-                page.addView(w, lp(slot.width(), slot.height(), X + slot.x(), ROW_Y + slot.y()));
+                page.addView(
+                        w, lp(slot.width(), slot.height(), X + slot.x(), BoardPacker.topY() + slot.y()));
                 list.add(w);
             }
             page.setVisibility(p == index ? VISIBLE : INVISIBLE);
@@ -245,44 +245,41 @@ final class WidgetBoard extends FrameLayout {
         // The page dock: a quiet glass pill under the cards, one dot per page, the current
         // page a wide pill. It mirrors with the layout so page one is on the right in RTL.
         FrameLayout dockView = new FrameLayout(context);
-        dockView.setBackground(host.ui().glass(dockView, host.light(), 10));
-        LayoutParams dp = new LayoutParams(px(200), px(20));
-        dp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        dp.topMargin = px(DOTS_Y - 10);
+        LayoutParams dp = new LayoutParams(-1, px(10));
+        dp.gravity = Gravity.TOP;
+        dp.topMargin = px(DOTS_Y - 4);
         addView(dockView, dp);
         dock = dockView;
         dots = new LinearLayout(context);
-        dots.setGravity(Gravity.CENTER);
+        dots.setGravity(Gravity.CENTER_VERTICAL);
         dots.setLayoutDirection(
                 host.ui().rtl() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        dockView.addView(dots, new FrameLayout.LayoutParams(-1, -1));
+        dockView.addView(dots, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
         for (int p = 0; p < layout.size(); p++) {
             View dot = new View(context);
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(6), px(6));
-            l.leftMargin = l.rightMargin = px(3);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(PageDock.DOT), px(PageDock.DOT));
+            l.leftMargin = l.rightMargin = px(PageDock.GAP / 2f);
             dots.addView(dot, l);
         }
         dockView.setVisibility(layout.size() > 1 ? VISIBLE : GONE);
         paintDots(false);
     }
 
-    private Widget create(String id, float width) {
+    private Widget create(String id, float width, float height) {
         Context c = getContext();
         switch (id) {
             case "upnext":
-                return new UpNextWidget(c, host);
+                return new UpNextWidget(c, host, width, height);
+            case "clock":
+                return new ClockWidget(c, host, width, height);
             case "weather":
-                return new WeatherWidget(c, host);
+                return new WeatherWidget(c, host, width, height);
             case "music":
-                return new NowPlayingWidget(c, host, host.session());
+                return new NowPlayingWidget(c, host, host.session(), width, height);
             case "control":
-                return new ControlWidget(c, host);
+                return new ControlWidget(c, host, width, height);
             case "inputs":
-                return new InputsWidget(c, host);
-            case "sunmoon":
-                return new SunMoonWidget(c, host, width);
-            case "glance":
-                return new GlanceWidget(c, host, width);
+                return new InputsWidget(c, host, width, height);
             default:
                 return null;
         }
@@ -333,7 +330,7 @@ final class WidgetBoard extends FrameLayout {
         for (int i = 0; i < dots.getChildCount(); i++) {
             View dot = dots.getChildAt(i);
             GradientDrawable d = new GradientDrawable();
-            d.setCornerRadius(px(3));
+            d.setCornerRadius(px(PageDock.DOT / 2f));
             d.setColor(i == index ? on : off);
             dot.setBackground(d);
             LinearLayout.LayoutParams l = (LinearLayout.LayoutParams) dot.getLayoutParams();

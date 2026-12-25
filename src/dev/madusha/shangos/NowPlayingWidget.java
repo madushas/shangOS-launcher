@@ -30,7 +30,8 @@ final class NowPlayingWidget extends Widget {
         "ru.yandex.music",
         "com.google.android.youtube.tv"
     };
-    static final float PAD = 18, ART = 104, TX = 136, CTRL_Y = 130;
+    final float PAD = 16, ART, TX, CTRL_Y;
+    final boolean compact;
     final Handler handler = new Handler(Looper.getMainLooper());
     final NowPlayingSession session;
     private final NowPlayingSession.Listener listener = this::render;
@@ -52,9 +53,19 @@ final class NowPlayingWidget extends Widget {
                 }
             };
 
-    NowPlayingWidget(Context context, WidgetBoard.Host host, NowPlayingSession session) {
-        super(context, host, WidgetBoard.width("music"));
+    NowPlayingWidget(
+            Context context,
+            WidgetBoard.Host host,
+            NowPlayingSession session,
+            float width,
+            float height) {
+        super(context, host, width, height);
         this.session = session;
+        boolean tall = h >= 250;
+        compact = !tall && w < 280;
+        ART = tall ? 148 : (compact ? 48 : 96);
+        TX = PAD + ART + (compact ? 10 : 16);
+        CTRL_Y = tall ? h - PAD - 52 : (compact ? h - PAD - 34 : 102);
         art = new FrameLayout(context);
         art.setClipToOutline(true);
         art.setBackground(round(light() ? Theme.black(0x14) : Theme.white(0x1A), 14));
@@ -65,32 +76,62 @@ final class NowPlayingWidget extends Widget {
         artImage = new ImageView(context);
         artImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.addView(artImage, new LayoutParams(-1, -1));
-        float tw = w - TX - PAD;
-        source = text("", 10.5f, textInk(0x8C), "sans-serif-medium");
+        float tw = w - TX - (compact ? 12 : PAD);
+        float tb = textBox(Metrics.CAPTION), th = textBox(Metrics.HEADING);
+        float top = tall ? 20 : 14;
+        source = text("", Metrics.CAPTION, textInk(0x8C), "sans-serif-medium");
         source.setLetterSpacing(.08f);
-        addView(source, pos(tw, 14, TX, 22));
-        title = text("", 17, textInk(0xFF), "sans-serif-medium");
-        addView(title, pos(tw, 22, TX, 40));
-        artist = text("", 13, textInk(0xB3), "sans-serif");
-        addView(artist, pos(tw, 17, TX, 66));
+        source.setSingleLine(true);
+        source.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        addView(source, pos(tw, tb, TX, top));
+        if (compact) source.setVisibility(GONE);
+        float titleSize = compact ? Metrics.BODY : Metrics.HEADING;
+        float titleH = compact ? textBox(Metrics.BODY) : th;
+        title = text("", titleSize, textInk(0xFF), "sans-serif-medium");
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        float titleY = compact ? top : top + tb + 2;
+        addView(title, pos(tw, titleH, TX, titleY));
+        artist = text("", Metrics.CAPTION, textInk(0xB3), "sans-serif");
+        if (compact) {
+            artist.setSingleLine(false);
+            artist.setMaxLines(2);
+        } else {
+            artist.setSingleLine(true);
+        }
+        artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        float artistY = compact ? titleY + titleH + 2 : top + tb + th + 4;
+        addView(artist, pos(tw, compact ? tb * 2 : tb, TX, artistY));
+        float trackY = tall ? 112 : (compact ? 72 : 78);
         track = new View(context);
         track.setBackground(round(ink(0x26), 1.5f));
-        addView(track, pos(tw, 3, TX, 96));
+        addView(track, pos(tw, 3, TX, trackY));
         fill = new View(context);
         fill.setBackground(round(ink(0xD9), 1.5f));
         fill.setPivotX(0);
-        addView(fill, pos(tw, 3, TX, 96));
-        elapsed = text("", 10.5f, textInk(0x80), "sans-serif");
-        addView(elapsed, pos(60, 13, TX, 104));
-        remaining = text("", 10.5f, textInk(0x80), "sans-serif");
+        addView(fill, pos(tw, 3, TX, trackY));
+        elapsed = text("", Metrics.CAPTION, textInk(0x80), "sans-serif");
+        addView(elapsed, pos(60, tb, TX, trackY + 4));
+        remaining = text("", Metrics.CAPTION, textInk(0x80), "sans-serif");
         remaining.setGravity(Gravity.END);
-        addView(remaining, pos(60, 13, w - PAD - 60, 104));
+        addView(remaining, pos(60, tb, w - PAD - 60, trackY + 4));
+        if (compact) {
+            elapsed.setVisibility(GONE);
+            remaining.setVisibility(GONE);
+        }
+        float prevS = tall ? 42 : (compact ? 26 : 34);
+        float playS = tall ? 52 : (compact ? 34 : 42);
+        float nextS = prevS;
+        float gap = compact ? 3 : (tall ? 8 : 6);
+        float prevX = compact ? TX : TX - 4;
+        float playX = compact ? prevX + prevS + gap : (tall ? TX + 46 : TX + 38);
+        float nextX = compact ? playX + playS + gap : (tall ? playX + playS + gap : TX + 88);
         prev =
                 button(
                         "previous",
-                        34,
-                        TX - 4,
-                        CTRL_Y + 4,
+                        prevS,
+                        prevX,
+                        CTRL_Y + (playS - prevS) / 2,
                         0,
                         () -> {
                             session.previous();
@@ -98,8 +139,8 @@ final class NowPlayingWidget extends Widget {
         play =
                 button(
                         "play",
-                        42,
-                        TX + 38,
+                        playS,
+                        playX,
                         CTRL_Y,
                         1,
                         () -> {
@@ -113,9 +154,9 @@ final class NowPlayingWidget extends Widget {
         next =
                 button(
                         "next",
-                        34,
-                        TX + 88,
-                        CTRL_Y + 4,
+                        nextS,
+                        nextX,
+                        CTRL_Y + (playS - nextS) / 2,
                         2,
                         () -> {
                             session.next();
@@ -189,7 +230,7 @@ final class NowPlayingWidget extends Widget {
 
     /** A rounded text button; hero overrides the Home title while it is focused (app shortcuts). */
     private TextView pill(String label, int index, String[] hero, Runnable action) {
-        TextView p = text(label, 12.5f, textInk(0xF2), "sans-serif-medium");
+        TextView p = text(label, Metrics.CAPTION, textInk(0xF2), "sans-serif-medium");
         p.setContentDescription(label);
         p.setGravity(Gravity.CENTER);
         p.setPadding(px(16), 0, px(16), 0);
@@ -248,6 +289,7 @@ final class NowPlayingWidget extends Widget {
         int media = has ? VISIBLE : GONE;
         for (View v : new View[] {prev, play, next, track, fill, elapsed, remaining, openPill})
             v.setVisibility(media);
+        if (compact) openPill.setVisibility(GONE);
         shortcuts.setVisibility(has ? GONE : VISIBLE);
         if (has) {
             String pkg = session.appPackage();
@@ -289,6 +331,7 @@ final class NowPlayingWidget extends Widget {
     private void promo() {
         for (View v : new View[] {prev, play, next, track, fill, elapsed, remaining, openPill})
             v.setVisibility(VISIBLE);
+        if (compact) openPill.setVisibility(GONE);
         shortcuts.setVisibility(GONE);
         prev.setAlpha(1);
         next.setAlpha(1);

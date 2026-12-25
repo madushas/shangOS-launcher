@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -219,12 +220,12 @@ final class SetupGuide {
         // The choices sit on a card of their own, so they read as one group.
         View card = new View(activity);
         card.setBackground(ui.shape(Theme.surface(ui.oled()), Metrics.CARD));
-        o.addView(card, ui.pos(40, 202, 584, 258));
+        o.addView(card, ui.pos(584, 258, 40, 202));
         LinearLayout list = column();
         o.addView(list, ui.pos(560, 240, 52, 212));
         switch (step) {
             case LOOK:
-                lookRows(list, again);
+                lookRows(list, rows, again);
                 break;
             case STYLE:
                 choices.style(list, rows, again);
@@ -284,42 +285,121 @@ final class SetupGuide {
     }
 
     // ---- The steps ----
-    private void lookRows(LinearLayout list, Runnable again) {
-        rows.add(
-                overlays.valueRow(
-                        list,
-                        ui.string(R.string.settings_row_wallpaper_title),
-                        () -> Wallpaper.name(ui, Wallpaper.choice(prefs)),
-                        () ->
-                                overlays.menu(
-                                        ui.string(R.string.settings_row_wallpaper_title),
-                                        Wallpaper.names(ui, prefs),
-                                        Wallpaper.choice(prefs),
-                                        choice -> {
-                                            prefs.setWallpaper(choice);
-                                            host.lookChanged();
-                                            host.post(again);
-                                        }),
-                        null));
+
+    /** The wallpapers as a grid of thumbnails: seeing the pictures beats reading names. */
+    private void lookRows(LinearLayout list, ArrayList<View> rows, Runnable again) {
+        final int count = Wallpaper.count(prefs);
+        final int chosen = Wallpaper.choice(prefs);
+        final int cols = 6, gap = 7;
+        final float cellW = (560 - gap * (cols - 1)) / (float) cols, thumbH = 48, cellH = 68;
+        ArrayList<FrameLayout> cells = new ArrayList<>();
+        ArrayList<TextView> labels = new ArrayList<>();
+        ArrayList<View> rings = new ArrayList<>();
+        for (int start = 0; start < count; start += cols) {
+            LinearLayout line = new LinearLayout(activity);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setClipChildren(false);
+            line.setClipToPadding(false);
+            for (int i = start; i < Math.min(count, start + cols); i++) {
+                final int index = i;
+                FrameLayout cell = new FrameLayout(activity);
+                ui.focus(cell);
+                cell.setContentDescription(Wallpaper.name(ui, index));
+                ImageView img = new ImageView(activity);
+                img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                img.setBackground(ui.shape(Theme.white(0x1F), Metrics.CONTROL));
+                img.setClipToOutline(true);
+                if (Wallpaper.THUMBS[index] == Wallpaper.PHOTO_THUMB)
+                    img.setImageBitmap(PhotoStore.thumbnail(activity));
+                else img.setImageResource(Wallpaper.THUMBS[index]);
+                cell.addView(img, ui.pos(cellW, thumbH, 0, 0));
+                View ring = new View(activity);
+                ring.setBackground(ui.shape(Color.TRANSPARENT, Metrics.CONTROL));
+                cell.addView(ring, ui.pos(cellW, thumbH, 0, 0));
+                TextView label =
+                        ui.text(
+                                Wallpaper.name(ui, index),
+                                Metrics.MICRO,
+                                Theme.textWhite(index == chosen ? 0xFF : 0x99),
+                                "sans-serif-medium");
+                label.setGravity(Gravity.CENTER);
+                label.setSingleLine(true);
+                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                cell.addView(label, ui.pos(cellW, 18, 0, thumbH + 4));
+                cell.setOnFocusChangeListener(
+                        (v, focused) -> paintLook(cells, labels, rings, index, focused));
+                cell.setOnClickListener(
+                        v -> {
+                            prefs.setWallpaper(index);
+                            host.lookChanged();
+                            for (int j = 0; j < cells.size(); j++)
+                                paintLook(cells, labels, rings, j, cells.get(j).hasFocus());
+                        });
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(ui.px(cellW), ui.px(cellH));
+                if (i > start) lp.setMarginStart(ui.px(gap));
+                line.addView(cell, lp);
+                cells.add(cell);
+                labels.add(label);
+                rings.add(ring);
+                if (i == chosen) rows.add(cell);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(cellH));
+            if (start > 0) lp.topMargin = ui.px(5);
+            list.addView(line, lp);
+        }
+        for (int i = 0; i < count; i++) paintLook(cells, labels, rings, i, i == chosen);
+        for (View c : cells) {
+            if (!rows.contains(c)) rows.add(c);
+        }
+    }
+
+    private void paintLook(
+            ArrayList<FrameLayout> cells,
+            ArrayList<TextView> labels,
+            ArrayList<View> rings,
+            int index,
+            boolean focused) {
+        boolean selected = prefs.wallpaper() == index || Wallpaper.choice(prefs) == index;
+        GradientDrawable ring = ui.shape(Color.TRANSPARENT, Metrics.CONTROL);
+        ring.setStroke(
+                ui.px(focused ? 2.4f : selected ? 1.6f : 1f),
+                focused ? Theme.WHITE : selected ? Theme.white(0xE6) : Theme.white(0x33));
+        rings.get(index).setBackground(ring);
+        labels.get(index).setTextColor(Theme.textWhite(focused || selected ? 0xFF : 0x99));
+        cells.get(index).setElevation(ui.px(focused ? 6 : 0));
     }
 
     private void performanceRows(LinearLayout list, Runnable again) {
-        rows.add(
-                overlays.valueRow(
-                        list,
-                        ui.string(R.string.settings_row_performance_title),
-                        host::performanceLabel,
-                        () ->
-                                overlays.menu(
-                                        ui.string(R.string.settings_row_performance_title),
-                                        Prefs.perfNames(ui),
-                                        prefs.perf(),
-                                        choice -> {
-                                            prefs.setPerf(choice);
-                                            host.performanceChanged();
-                                            host.post(again);
-                                        }),
-                        null));
+        String[] labels = Prefs.perfNames(ui);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        int selected = Math.max(0, Math.min(labels.length - 1, prefs.perf()));
+        for (int i = 0; i < labels.length; i++) {
+            final int choice = i;
+            View card =
+                    SetupVisuals.option(
+                            activity,
+                            ui,
+                            180,
+                            190,
+                            labels[i],
+                            i == selected,
+                            SetupVisuals.speed(activity, ui, 160, 142, i),
+                            () -> {
+                                prefs.setPerf(choice);
+                                host.performanceChanged();
+                                host.post(again);
+                            });
+            LinearLayout.LayoutParams lp =
+                    new LinearLayout.LayoutParams(ui.px(180), ui.px(190));
+            if (i > 0) lp.setMarginStart(ui.px(10));
+            row.addView(card, lp);
+            if (i == selected) rows.add(card);
+        }
+        list.addView(row, new LinearLayout.LayoutParams(-1, ui.px(190)));
     }
 
     private void placeRows(LinearLayout list, Runnable again) {

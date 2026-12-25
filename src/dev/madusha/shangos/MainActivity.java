@@ -160,7 +160,7 @@ public final class MainActivity extends Activity {
                         privacy,
                         cityPicker,
                         new SetupChoices(
-                                this, prefs, repo, overlays, screenSaver, root::post),
+                                this, ui, prefs, repo, overlays, screenSaver, root::post),
                         new SetupLink(this, root, prefs, performance, privacy, daylightSync, navigator));
         WeatherSettings weather =
                 new WeatherSettings(this, prefs, overlays, cityPicker, navigator::reload);

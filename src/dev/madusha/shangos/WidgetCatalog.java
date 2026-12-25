@@ -44,7 +44,7 @@ final class WidgetCatalog {
 
     /** The widget ids, in default order. */
     static final String[] IDS = {
-        "upnext", "weather", "inputs", "control", "music", "sunmoon", "glance"
+        "upnext", "music", "clock", "control", "weather", "inputs"
     };
 
     private static final Spec[] ALL = {
@@ -58,6 +58,16 @@ final class WidgetCatalog {
                 false,
                 false,
                 Size.L),
+        new Spec(
+                "clock",
+                "widget_title_clock",
+                "sun",
+                "widget_about_clock",
+                424,
+                false,
+                false,
+                false,
+                Size.S),
         new Spec(
                 "weather",
                 "widget_title_weather",
@@ -77,7 +87,7 @@ final class WidgetCatalog {
                 false,
                 true,
                 false,
-                Size.S),
+                Size.W),
         new Spec(
                 "control",
                 "widget_title_control",
@@ -97,27 +107,7 @@ final class WidgetCatalog {
                 false,
                 false,
                 false,
-                Size.S),
-        new Spec(
-                "sunmoon",
-                "widget_title_sunmoon",
-                "partly",
-                "widget_about_sunmoon",
-                300,
-                true,
-                false,
-                false,
-                Size.S),
-        new Spec(
-                "glance",
-                "widget_title_glance",
-                "gear",
-                "widget_about_glance",
-                300,
-                true,
-                false,
-                false,
-                Size.S),
+                Size.W),
     };
 
     static Spec of(String id) {
@@ -149,6 +139,32 @@ final class WidgetCatalog {
     static boolean growable(String id) {
         Spec s = of(id);
         return s != null && s.growable;
+    }
+
+    /** The sizes a person can pick. Up Next and Inputs have one that works. */
+    static Size[] sizes(String id) {
+        if ("upnext".equals(id)) return new Size[] {Size.L};
+        if ("inputs".equals(id)) return new Size[] {Size.W};
+        if ("music".equals(id)) return new Size[] {Size.S, Size.W, Size.L};
+        return new Size[] {Size.S, Size.W};
+    }
+
+    /** The stored size of {@code id} in "id:S,id:W", or null when none is valid. */
+    static Size chosen(String stored, String id) {
+        for (String part : stored.split(",")) {
+            String[] kv = part.split(":");
+            if (kv.length != 2 || !kv[0].equals(id)) continue;
+            for (Size size : sizes(id)) if (size.name().equals(kv[1])) return size;
+        }
+        return null;
+    }
+
+    /** {@code stored} with {@code id} set to {@code size}. */
+    static String withSize(String stored, String id, Size size) {
+        StringBuilder out = new StringBuilder();
+        for (String part : stored.split(","))
+            if (!part.isEmpty() && !part.startsWith(id + ":")) out.append(part).append(',');
+        return out.append(id).append(':').append(size.name()).toString();
     }
 
     static Size size(String id) {

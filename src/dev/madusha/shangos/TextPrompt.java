@@ -50,7 +50,8 @@ final class TextPrompt {
             String saveLabel,
             Validator validator,
             Consumer<String> onSave) {
-        open(title, message, hint, initial, maxCodePoints, saveLabel, validator, onSave, false);
+        // Every prompt opens the keyboard, so every prompt sits above it.
+        showTop(title, message, hint, initial, maxCodePoints, saveLabel, validator, onSave);
     }
 
     /**
@@ -66,7 +67,7 @@ final class TextPrompt {
             String saveLabel,
             Validator validator,
             Consumer<String> onSave) {
-        open(title, message, hint, initial, maxCodePoints, saveLabel, validator, onSave, true);
+        open(title, message, hint, initial, maxCodePoints, saveLabel, validator, onSave);
     }
 
     private void open(
@@ -77,15 +78,14 @@ final class TextPrompt {
             int maxCodePoints,
             String saveLabel,
             Validator validator,
-            Consumer<String> onSave,
-            boolean top) {
+            Consumer<String> onSave) {
         FrameLayout o = overlays.open(Theme.SCRIM);
         FrameLayout panel = new FrameLayout(activity);
         panel.setBackground(ui.shape(Theme.panel(ui.oled()), Metrics.CARD));
         panel.setElevation(ui.px(24));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.px(440), ui.px(252));
-        lp.gravity = top ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER;
-        if (top) lp.topMargin = ui.px(28);
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = ui.px(28);
         o.addView(panel, lp);
         panel.addView(
                 ui.text(title, Metrics.TITLE, Theme.WHITE, "sans-serif-medium"),

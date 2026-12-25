@@ -128,7 +128,7 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
         page.addView(
                 appsHeading,
                 ui.pos(
-                        300,
+                        520,
                         ContentLayout.labelH(),
                         Metrics.INSET,
                         ContentLayout.appsLabelY(below, true)));
@@ -249,8 +249,20 @@ final class ContentHomePage implements HomePageView, AppGrid.Page, ContentRails.
 
     @Override
     public void refreshHero() {
+        countApps();
         App app = grid == null ? null : grid.selectedApp();
         if (app != null && !railFocused) showApp(app);
+    }
+
+    /** The row holds one line of favourites: say how many more there are. */
+    private void countApps() {
+        if (!(appsHeading instanceof TextView) || !repo.loaded()) return;
+        int more = HomeData.shelf(prefs, repo).size() - ContentLayout.appColumns();
+        ((TextView) appsHeading)
+                .setText(
+                        more > 0
+                                ? ui.string(R.string.content_heading_more_apps, more)
+                                : ui.string(R.string.content_heading_your_apps));
     }
 
     @Override

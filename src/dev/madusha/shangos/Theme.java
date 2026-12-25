@@ -90,8 +90,9 @@ final class Theme {
     /** {@code oled}: the dim near-black glass of the OLED / Midnight look. */
     static int glass(boolean light, boolean oled) {
         if (highContrast) return light ? 0xF7FFFFFF : oled ? 0xF2000000 : 0xF21C1C1E;
-        if (oled) return 0x12FFFFFF;
-        return light ? 0x8CFFFFFF : 0x1FFFFFFF;
+        if (oled) return 0x0CFFFFFF;
+        // Smoked glass on a dark wallpaper: a deep charcoal tint, not a milky white veil.
+        return light ? 0x8CFFFFFF : 0x9916171C;
     }
 
     static int veil(boolean light) {
@@ -100,8 +101,8 @@ final class Theme {
 
     static int veil(boolean light, boolean oled) {
         if (highContrast) return light ? 0x1AFFFFFF : 0x0AFFFFFF;
-        if (oled) return 0x1AFFFFFF;
-        return light ? 0x70FFFFFF : 0x30FFFFFF;
+        if (oled) return 0x0AFFFFFF;
+        return light ? 0x70FFFFFF : 0xB0101217;
     }
 
     /** The hairline at the edge of glass: one even line. */
@@ -112,7 +113,7 @@ final class Theme {
     static int line(boolean light, boolean oled) {
         if (highContrast) return light ? 0x59000000 : 0x66FFFFFF;
         if (oled) return 0x14FFFFFF;
-        return light ? 0x14000000 : 0x1FFFFFFF;
+        return light ? 0x14000000 : 0x33FFFFFF;
     }
 
     /** A focused control: a white pill with dark text, dark with white text on a pale wallpaper. */
@@ -127,7 +128,7 @@ final class Theme {
     /** A control at rest on glass. */
     static int restFill(boolean light) {
         if (highContrast) return light ? 0xFFFFFFFF : 0x3DFFFFFF;
-        return light ? 0xE6FFFFFF : 0x24FFFFFF;
+        return light ? 0xE6FFFFFF : 0x2EFFFFFF;
     }
 
     /**
@@ -205,8 +206,8 @@ final class Theme {
 
     static int widgetFill(boolean light, boolean oled) {
         if (highContrast) return light ? 0xFFFFFFFF : oled ? 0xF2000000 : 0xF21C1C1E;
-        if (oled) return 0x1FFFFFFF;
-        return light ? 0xF2FFFFFF : 0x38FFFFFF;
+        if (oled) return 0x0CFFFFFF;
+        return light ? 0xF2FFFFFF : 0xB81A1C21;
     }
 
     static int widgetLine(boolean light) {
@@ -216,7 +217,7 @@ final class Theme {
     static int widgetLine(boolean light, boolean oled) {
         if (highContrast) return light ? 0x66000000 : 0xE6FFFFFF;
         if (oled) return 0x99FFFFFF;
-        return light ? 0x33000000 : 0xB3FFFFFF;
+        return light ? 0x33000000 : 0x80FFFFFF;
     }
 
     /** A tile stack's back disc; the amber status warning; the sun and moon illustrations. */

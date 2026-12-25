@@ -252,15 +252,21 @@ final class SettingsScreen {
         previewImage.setClipToOutline(true);
         previewImage.setVisibility(View.GONE);
         A11y.decorative(previewImage); // the preview text describes it
-        right.addView(previewImage, ui.pos(PREVIEW_W, PREVIEW_IMAGE_H, 0, 0));
+        // A column, so a two-line heading pushes the sentence down instead of being clipped.
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        right.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        column.addView(previewImage, new LinearLayout.LayoutParams(-1, ui.px(PREVIEW_IMAGE_H)));
         previewTitle = ui.text("", Metrics.TITLE, Theme.text(host.light(), 0xFF), "sans-serif-medium");
         previewTitle.setMaxLines(2);
         previewTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        right.addView(previewTitle, ui.pos(PREVIEW_W, Metrics.rowHeight(30), 0, 0));
+        column.addView(previewTitle, new LinearLayout.LayoutParams(-1, -2));
         previewBody = ui.text("", Metrics.BODY, Theme.text(host.light(), 0xB3), "sans-serif");
         previewBody.setMaxLines(6);
         previewBody.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        right.addView(previewBody, ui.pos(PREVIEW_W, Metrics.rowHeight(120), 0, 0));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = ui.px(8);
+        column.addView(previewBody, bp);
 
         build();
         if (restoreRow != null) screens.post(this::focusRestore);
@@ -306,16 +312,9 @@ final class SettingsScreen {
         } else previewImage.setVisibility(View.GONE);
         previewTitle.setText(heading);
         previewBody.setText(body);
-        int top = thumb != 0 ? PREVIEW_IMAGE_H + 16 : 0;
-        moveTo(previewTitle, top);
-        moveTo(previewBody, top + (int) Metrics.rowHeight(34));
-    }
-
-    /** Moves a preview line to {@code y}, keeping the column's start edge. */
-    private void moveTo(View view, int y) {
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
-        lp.topMargin = ui.px(y);
-        view.setLayoutParams(lp);
+        LinearLayout.LayoutParams tp = (LinearLayout.LayoutParams) previewTitle.getLayoutParams();
+        tp.topMargin = thumb != 0 ? ui.px(16) : 0;
+        previewTitle.setLayoutParams(tp);
     }
 
     /** Shows another section's rows at once, with a short fade. */
@@ -452,7 +451,9 @@ final class SettingsScreen {
         FrameLayout row = new FrameLayout(activity);
         ui.focus(row);
         TextView name = ui.line(label, Metrics.HEADING, Color.WHITE, "sans-serif-medium");
-        row.addView(name, ui.pos(300, ui.rowHeight(24), 24, 14));
+        // The name stops short of the value (at 300) or the switch (at 436).
+        float nameW = value != null ? 264 : toggle != null ? 400 : 456;
+        row.addView(name, ui.pos(nameW, ui.rowHeight(24), 24, 14));
         TextView detail = null;
         if (value != null) {
             String text = value.get();

@@ -326,7 +326,7 @@
     <string
         name="settings_site_backup_text"
     >Speichere Einstellungen, Profile, Foto und die eigenen Kachelbilder des aktiven Profils in einer lokalen ZIP-Datei über die System-Dateiauswahl oder stelle sie aus einer Sicherung wieder her. Keine Speicherberechtigung und kein Netzwerk. PINs, zuletzt genutzte Apps, Wetter-Caches, Absturzberichte, erteilte Berechtigungen, „Neuigkeiten“-Daten und das Netzwerkprotokoll sind ausgeschlossen; die Datei ist nicht verschlüsselt, bewahre sie also privat auf. Vor dem Wiederherstellen wird gefragt, und Einstellungen sowie Bilder werden atomar ersetzt; Format v1 ist für 1.0 eingefroren (ab 0.9).</string>
-    <string name="settings_site_screensaver_details_text">Details anzeigen: Datum und Details unter der Uhr des Bildschirmschoners (standardmäßig aus).</string>
+    <string name="settings_site_screensaver_details_text">Details anzeigen: Wetter und Name des Bildschirmschoners unter dem Datum (standardmäßig aus).</string>
     <string
         name="settings_site_update_check_text"
     >Standardmäßig aus; „Jetzt prüfen“ fragt api.github.com unter einem festen Pfad nur nach dem Tag der neuesten Version, vergleicht sie mit diesem Build und meldet, ob eine neuere Version verfügbar ist. Es wird niemals etwas heruntergeladen, installiert oder im Browser geöffnet; „Ausschalten“ beendet die Funktion wieder. Nicht verfügbar im Offline-Build, im Offlinemodus oder ohne Netzwerkverbindung (ab 0.9.3).</string>
@@ -394,7 +394,7 @@
     <string
         name="settings_screen_saver_about"
     >shangOS Ambient: dein Hintergrundbild, abgedunkelt und langsam driftend, mit einer großen Uhr, die alle paar Minuten die Ecke wechselt. Kein Netzwerk, keine Berechtigungen nötig.</string>
-    <string name="settings_screen_saver_details_about">Zeigt das Datum unter der Uhr im Bildschirmschoner. Aus bleibt nur die Uhrzeit. Die Uhr verschiebt sich trotzdem jede Minute ein wenig und wechselt jede halbe Stunde die Seite, damit sich nichts einbrennt.</string>
+    <string name="settings_screen_saver_details_about">Zeigt Wetter und Name des Bildschirmschoners unter dem Datum. Aus: nur Uhrzeit und Datum. Die Uhr wandert weiterhin, damit nichts einbrennt.</string>
     <string
         name="settings_backup_about"
     >Speichere Einstellungen, Foto und Kachelbilder in einer lokalen Datei oder stelle sie wieder her. Kein Konto, kein Netzwerk.</string>
@@ -458,7 +458,7 @@
     >Wie groß sollen die Kacheln sein?</string>
     <string
         name="setup_step_layout_body"
-    >Kompakt zeigt 6 Apps pro Zeile, Komfortabel 5, Gemütlich 4 (größer und mit mehr Abstand, ideal für große Bildschirme oder größeren Sitzabstand). Die Startseite startet mit der neuen Größe neu, sobald dieser Assistent geschlossen wird.</string>
+    >Kompakt zeigt 6 Apps pro Zeile, Komfortabel 5, Gemütlich 4 (kleinere Kacheln mit mehr Abstand, ideal für große Bildschirme oder größeren Sitzabstand). Die Startseite startet mit der neuen Größe neu, sobald dieser Assistent geschlossen wird.</string>
     <string
         name="setup_step_names_title"
     >Namen und wo deine Apps liegen</string>
@@ -1047,7 +1047,7 @@
     <string name="tile_shape_squircle">Squircle</string>
     <string
         name="display_size_about"
-    >Wie viele Apps in eine Zeile passen: Kompakt 6, Komfortabel 5, Gemütlich 4 – größer und mit mehr Abstand, ideal für große Bildschirme oder größeren Sitzabstand.</string>
+    >Wie viele Apps in eine Zeile passen: Kompakt 6, Komfortabel 5, Gemütlich 4 – mit kleineren Kacheln und mehr Abstand, ideal für große Bildschirme oder größeren Sitzabstand.</string>
     <string
         name="display_status_about"
     >Die Symbole neben der Uhr: Netzwerk, VPN und stummgeschalteter Ton. „Nur Probleme“ zeigt sie nur, wenn etwas auffällt (kein Netzwerk, VPN aktiv, Ton stumm).</string>
@@ -1109,9 +1109,6 @@
     <string
         name="widget_editor_hint_moving"
     >Hoch und Runter verschieben. OK legt ab.</string>
-    <string
-        name="widget_editor_hint_idle"
-    >OK schaltet ein Widget ein oder aus. OK gedrückt halten zum Verschieben.</string>
     <string
         name="widget_editor_toast_weather_on"
     >Wetter fragt die Vorhersage jetzt bei open-meteo.com ab.</string>
@@ -1275,6 +1272,10 @@
     <string
         name="widget_about_upnext"
     >Serien und Videos dort fortsetzen, wo du aufgehört hast, plus deine letzten Apps.</string>
+
+    <string name="widget_title_clock">Uhr</string>
+
+    <string name="widget_about_clock">Uhrzeit, Datum und Wetter.</string>
     <string name="widget_title_weather">Wetter</string>
     <string
         name="widget_about_weather"
@@ -1284,9 +1285,7 @@
         name="widget_about_inputs"
     >Deine HDMI-Geräte und Live-TV: Mit einem Druck zur Konsole oder Set-Top-Box wechseln.</string>
     <string name="widget_title_control">Steuerung</string>
-    <string
-        name="widget_about_control"
-    >WLAN, Bild und Ton, Zubehör und Einstellungen an einem Ort.</string>
+    <string name="widget_about_control">WLAN, Speicher, Arbeitsspeicher und die Netzwerkeinstellungen des Fernsehers.</string>
     <string name="widget_title_music">Aktuelle Wiedergabe</string>
     <string
         name="widget_about_music"
@@ -1644,6 +1643,8 @@
     <string name="glance_label_network">Netzwerk</string>
     <string name="glance_label_storage">Speicher</string>
     <string name="glance_label_memory">Arbeitsspeicher</string>
+
+    <string name="glance_free">%1$s frei</string>
     <string name="glance_free_of">%1$s frei von %2$s</string>
     <string
         name="glance_detail"
@@ -1961,4 +1962,9 @@
     <string name="status_no_network">Kein Netzwerk</string>
     <string name="status_vpn_on">VPN aktiv</string>
     <string name="inputs_port_hdmi">HDMI %1$s</string>
+    <string name="widget_editor_hint_idle">OK schaltet ein Widget ein oder aus. OK halten zum Verschieben. Links und rechts ändern die Größe.</string>
+    <string name="widget_size_small">Klein</string>
+    <string name="widget_size_wide">Breit</string>
+    <string name="widget_size_large">Groß</string>
+    <string name="content_heading_more_apps">Deine Apps · %1$d weitere unter „Alle Apps“</string>
 </resources>

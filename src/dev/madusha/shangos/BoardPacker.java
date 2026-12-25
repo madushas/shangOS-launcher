@@ -17,6 +17,38 @@ final class BoardPacker {
     static final int COLS = 4, ROWS = 2;
     static final float CELL_W = 204, CELL_H = 156, GAP = 16;
 
+    /** The grid follows the layout size: Compact packs tighter and larger, Cozy smaller and airier. */
+    static float cellW() {
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 210;
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 192;
+        return CELL_W;
+    }
+
+    static float cellH() {
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 160;
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 144;
+        return CELL_H;
+    }
+
+    static float gap() {
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 8;
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 32;
+        return GAP;
+    }
+
+    /** Top edge of the widget grid: Cozy holds it a little lower for extra air above. */
+    static float topY() {
+        return Metrics.COZY.equals(Metrics.layoutSize()) ? 84 : 76;
+    }
+
+    static float gridWidth() {
+        return COLS * cellW() + (COLS - 1) * gap();
+    }
+
+    static float gridHeight() {
+        return ROWS * cellH() + (ROWS - 1) * gap();
+    }
+
     /** How many cells a widget takes. */
     enum Size {
         S(1, 1),
@@ -34,11 +66,18 @@ final class BoardPacker {
     /** A widget waiting to be placed: its id and its size. */
     static final class Item {
         final String id;
-        final Size size;
+        final Size size, min, max;
 
         Item(String id, Size size) {
+            this(id, size, size, size);
+        }
+
+        /** {@code min} to fit a small space, {@code max} to fill a hole. */
+        Item(String id, Size size, Size min, Size max) {
             this.id = id;
             this.size = size;
+            this.min = min;
+            this.max = max;
         }
     }
 
@@ -57,20 +96,20 @@ final class BoardPacker {
 
         /** Left edge in design units from the page's start. */
         float x() {
-            return col * (CELL_W + GAP);
+            return col * (cellW() + gap());
         }
 
         /** Top edge in design units from the page's top. */
         float y() {
-            return row * (CELL_H + GAP);
+            return row * (cellH() + gap());
         }
 
         float width() {
-            return size.cols * CELL_W + (size.cols - 1) * GAP;
+            return size.cols * cellW() + (size.cols - 1) * gap();
         }
 
         float height() {
-            return size.rows * CELL_H + (size.rows - 1) * GAP;
+            return size.rows * cellH() + (size.rows - 1) * gap();
         }
     }
 
@@ -100,17 +139,39 @@ final class BoardPacker {
     private static Page packPage(List<Item> items) {
         Page page = new Page();
         boolean[][] used = new boolean[ROWS][COLS];
+        List<Item> placed = new ArrayList<>();
         for (Item item : items) {
             if (item == null || item.size == null) continue;
-            int[] at = find(used, item.size);
+            Size size = item.size;
+            int[] at = find(used, size);
+            while (at == null && size.ordinal() > item.min.ordinal()) {
+                size = Size.values()[size.ordinal() - 1];
+                at = find(used, size);
+            }
             if (at == null) {
                 page.rest.add(item);
                 continue;
             }
-            fill(used, at[0], at[1], item.size);
-            page.slots.add(new Slot(item.id, item.size, at[1], at[0]));
+            fill(used, at[0], at[1], size);
+            page.slots.add(new Slot(item.id, size, at[1], at[0]));
+            placed.add(item);
         }
+        grow(used, page.slots, placed);
         return page;
+    }
+
+    /** Gives each card the next larger size, up to its maximum, where the added cells are free. */
+    private static void grow(boolean[][] used, List<Slot> slots, List<Item> items) {
+        for (int i = 0; i < slots.size(); i++) {
+            Slot slot = slots.get(i);
+            if (slot.size.ordinal() >= items.get(i).max.ordinal()) continue;
+            Size next = Size.values()[slot.size.ordinal() + 1];
+            if (slot.row + next.rows > ROWS || slot.col + next.cols > COLS) continue;
+            mark(used, slot.row, slot.col, slot.size, false);
+            boolean fits = free(used, slot.row, slot.col, next);
+            fill(used, slot.row, slot.col, fits ? next : slot.size);
+            if (fits) slots.set(i, new Slot(slot.id, next, slot.col, slot.row));
+        }
     }
 
     /** The first (row, col) region that fits, scanning row-major; null when the page is full. */
@@ -128,7 +189,11 @@ final class BoardPacker {
     }
 
     private static void fill(boolean[][] used, int row, int col, Size size) {
+        mark(used, row, col, size, true);
+    }
+
+    private static void mark(boolean[][] used, int row, int col, Size size, boolean value) {
         for (int r = row; r < row + size.rows; r++)
-            for (int c = col; c < col + size.cols; c++) used[r][c] = true;
+            for (int c = col; c < col + size.cols; c++) used[r][c] = value;
     }
 }

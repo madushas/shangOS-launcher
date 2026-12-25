@@ -94,16 +94,50 @@ final class Metrics {
 
     static float tileW = 140, tileH = 79, gap = 40;
 
+    /** The size {@link #apply} last chose; screens that need their own scales follow it. */
+    private static String layout = COMFORTABLE;
+
+    static String layoutSize() {
+        return layout;
+    }
+
+    /** The dock of apps under the widget board: 48..912, 6 tiles at comfortable, bottom 495. */
+    static final float DOCK_X = 48, DOCK_W = 864, DOCK_BOTTOM = 495;
+
+    static int dockColumns = 6;
+    static float dockTileW = 134, dockTileH = 75.375f, dockGap = 12;
+
     /** Height of a tile row: the tile and the name under it. */
     static float rowH() {
         return tileH + 36;
     }
 
-    /** Applies a layout size: compact is 6 tiles a row, comfortable 5, cozy 4. */
+    /**
+     * Applies a layout size: Compact is the densest (6 tiles a row, 7 in the dock);
+     * Comfortable is the balanced default (5 and 6); Cozy keeps fewer, smaller tiles (4 and
+     * 5) surrounded by generous negative space, for big screens or sitting far away.
+     */
     static void apply(String size) {
-        if (COMPACT.equals(size)) set(6, 120, 28);
-        else if (COZY.equals(size)) set(4, 176, 52);
-        else set(5, 140, 40);
+        if (COMPACT.equals(size)) {
+            layout = COMPACT;
+            set(6, 120, 28);
+            setDock(7, 104);
+        } else if (COZY.equals(size)) {
+            layout = COZY;
+            set(4, 120, (860 - 4 * 120) / 3f);
+            setDock(5, 96);
+        } else {
+            layout = COMFORTABLE;
+            set(5, 140, 40);
+            setDock(6, 122);
+        }
+    }
+
+    private static void setDock(int columns, float tile) {
+        dockColumns = columns;
+        dockTileW = tile;
+        dockTileH = tile * 9f / 16f;
+        dockGap = (DOCK_W - columns * tile) / (columns - 1);
     }
 
     /**

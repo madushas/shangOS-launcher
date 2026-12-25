@@ -1,5 +1,4 @@
 package dev.madusha.shangos;
-
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -129,6 +128,8 @@ final class ContentHero {
                             0,
                             ContentLayout.descY()));
         }
+        source.setVisibility(ContentLayout.showSource() ? View.VISIBLE : View.GONE);
+        meta.setVisibility(ContentLayout.showMeta() ? View.VISIBLE : View.GONE);
         view.addView(texts, ui.pos(ContentLayout.HERO_W, ContentLayout.actionsY(), 0, 0));
         button = ui.line("", Metrics.CAPTION, Theme.primaryInk(light), "sans-serif-medium");
         button.setGravity(Gravity.CENTER);

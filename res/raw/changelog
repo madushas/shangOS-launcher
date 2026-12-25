@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.2: Softer spacing and a visual setup guide
+- **Cozy is now the airy size it promises.** Fewer, smaller tiles with generous negative space: 4 app
+  tiles a row (3-unit gaps) on Home and 5 smaller dock tiles with roughly 96-unit gaps, while
+  Compact stays the densest (6 a row, 7 in the dock) and Comfortable stays balanced (5 and 6).
+  Content first's shelf follows: 96 x 54 tiles with fast 10-unit gaps at Compact, 112 x 63 with
+  12-unit gaps at Comfortable, and 96 x 54 with wide 95-unit gaps at Cozy; smaller tiles now leave
+  room for the description at every size.
+- **Widgets first, tidied.** Up Next shows four tall cards in a 2 x 2 grid; Clock now carries
+  weather, sun arc and moon at once, and Control carries Wi-Fi/Ethernet with storage and memory,
+  replacing the separate System and Sun and Moon cards. The widget board packs widgets into its
+  4 x 2 pages with per-widget Small/Wide/Large sizes, the now-playing card is compact when idle,
+  page dots are centred with clear spacing, and FitText grows text boxes so labels do not clip at
+  large text sizes.
+- **The first-run guide shows instead of telling.** Wallpapers are a thumbnail grid you can see,
+  Home style is two miniature Home previews, Layout size is three visual tile rows with real
+  spacing, Names and All apps are preview cards, Home's apps are an icon grid with check marks,
+  Widgets are visual cards with their glyph and size, and Performance is three bar cards. The
+  guide's card behind the choices now draws behind the choices at its intended width.
+- **Widget board follows the layout size.** Compact packs 210 x 160 widget cells with 8-unit
+  gaps, Comfortable keeps 204 x 156 with 16-unit gaps, and Cozy uses smaller 192 x 144 cards with
+  generous 32-unit gaps and a lower starting edge, matching the airy dock; widget previews in the
+  editor and setup guide use the same geometry.
+- **Content first polish.** Cards keep the wider 204-unit art at Comfortable, use 160-unit cards
+  at Compact and smaller 176-unit cards with a wider 28-unit gap at Cozy; the action button stays
+  visible when the hero compacts, and backdrop bitmaps stay capped at 1920 px.
+- **Documentation and site** regenerated; the version is 1.0.2 (38).
+
 ## 1.0.1: BoardPacker and performance
 - **Widget first Home now uses the 4 x 2 BoardPacker grid.** Widgets pack into 204 x 156 cells
   with 16-unit gaps, filling holes instead of centring, so the first launch no longer shows a

@@ -26,6 +26,9 @@ final class GridSpec {
     final int columns;
     final float tileW, tileH, gap, radius, labelSize;
 
+    /** Left/right inset of the rows, and where the name sits under the tile. */
+    final float inset, labelTop, labelH;
+
     private GridSpec(
             boolean all,
             int maxRows,
@@ -49,7 +52,10 @@ final class GridSpec {
                 TileShape.current()
                         .radius(Metrics.RADIUS, Math.min(Metrics.tileW, Metrics.tileH)),
                 Metrics.labelSize(),
-                false);
+                false,
+                Metrics.INSET,
+                Metrics.tileH + 12,
+                22);
     }
 
     private GridSpec(
@@ -66,7 +72,10 @@ final class GridSpec {
             float gap,
             float radius,
             float labelSize,
-            boolean content) {
+            boolean content,
+            float inset,
+            float labelTop,
+            float labelH) {
         this.all = all;
         this.maxRows = maxRows;
         this.y = y;
@@ -81,10 +90,35 @@ final class GridSpec {
         this.radius = radius;
         this.labelSize = labelSize;
         this.content = content;
+        this.inset = inset;
+        this.labelTop = labelTop;
+        this.labelH = labelH;
     }
 
-    /** Home's row, or its {@code rows} rows when the panel below is switched off. */
-    static GridSpec home(int rows) {
+    /** Home's row (or {@code rows} rows), or the compact app dock under the widget board. */
+    static GridSpec home(int rows, boolean widgets) {
+        if (widgets) {
+            float y = Metrics.DOCK_BOTTOM - Metrics.dockTileH;
+            float labelH = Math.max(16f, Metrics.textH(Metrics.CAPTION) + 2f);
+            return new GridSpec(
+                    false,
+                    1,
+                    y,
+                    Metrics.SCREEN_H - y,
+                    0,
+                    false,
+                    false,
+                    Metrics.dockColumns,
+                    Metrics.dockTileW,
+                    Metrics.dockTileH,
+                    Metrics.dockGap,
+                    Metrics.CONTROL,
+                    Metrics.CAPTION,
+                    false,
+                    Metrics.DOCK_X,
+                    Metrics.SCREEN_H - Metrics.SAFE - y - labelH,
+                    labelH);
+        }
         return new GridSpec(
                 false,
                 rows,
@@ -114,7 +148,10 @@ final class GridSpec {
                                 Metrics.CONTENT_RADIUS,
                                 Math.min(ContentLayout.appTileW(), ContentLayout.appTileH())),
                 ContentLayout.appLabelSize(),
-                true);
+                true,
+                Metrics.INSET,
+                ContentLayout.appTileH() + 8,
+                Math.max(16f, Metrics.textH(14) + 2));
     }
 
     /** The Apps tab. */

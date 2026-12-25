@@ -356,6 +356,9 @@ final class Overlays {
      * The value is read again on every repaint: call {@link #repaint} after something outside
      * changed it.
      */
+    /** Tag for a narrow list: the value sits under the name instead of beside it. */
+    static final String STACKED = "stacked";
+
     View valueRow(
             LinearLayout list,
             String title,
@@ -365,10 +368,11 @@ final class Overlays {
         FrameLayout row = new FrameLayout(list.getContext());
         ui.focus(row);
         TextView name = ui.line(title, Metrics.BODY, Color.WHITE, "sans-serif-medium");
-        row.addView(name, ui.pos(240, 20, 18, 12));
+        boolean stacked = STACKED.equals(list.getTag());
+        row.addView(name, stacked ? ui.pos(300, 20, 14, 8) : ui.pos(240, 20, 18, 12));
         TextView detail = ui.line(value.get(), 14, Theme.detail(false, false), "sans-serif");
-        detail.setGravity(Gravity.END);
-        row.addView(detail, ui.pos(210, 20, 268, 12));
+        detail.setGravity(stacked ? Gravity.START : Gravity.END);
+        row.addView(detail, stacked ? ui.pos(300, 20, 14, 30) : ui.pos(210, 20, 268, 12));
         Runnable paint =
                 () -> {
                     boolean focused = row.hasFocus();
@@ -398,7 +402,7 @@ final class Overlays {
                     action.run();
                     paint.run();
                 });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(VALUE_H));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(stacked ? 56 : VALUE_H));
         lp.bottomMargin = ui.px(VALUE_GAP);
         list.addView(row, lp);
         A11y.decorateChildren(row); // one stop: title and value are in the description
