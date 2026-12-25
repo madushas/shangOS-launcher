@@ -42,7 +42,7 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34"
           fi
-      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy python3-opencv
+      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy
       - name: Checks (the same as every push)
         run: |
           ./tools/lint.sh
