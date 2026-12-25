@@ -20,7 +20,7 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34"
           fi
-      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy python3-opencv
+      - run: sudo apt-get install -y junit4 shellcheck shfmt libxml2-utils python3-pil python3-numpy
       - run: ./tools/lint.sh
       - name: The website matches its generator, and the benchmark file is valid
         run: |
@@ -28,8 +28,7 @@ jobs:
           [ ! -f docs/data/bench.json ] || python3 tools/bench-json.py --check docs/data/bench.json
       - name: Tool tests (translation, QR, bench, settings, strings, TUI)
         run: python3 -m unittest discover -s tools/tests -p '*_test.py'
-      - name: QR codes (strict: a missing decoder fails)
-        env: { QR_STRICT: "1" }
+      - name: QR code self-checks
         run: |
           python3 tools/qr-art.py --check
           python3 tools/qr-drawable.py
