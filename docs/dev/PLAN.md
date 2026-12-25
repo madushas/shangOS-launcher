@@ -1,5 +1,7 @@
 # Project plan: 0.5 and beyond
 
+> **Historical planning document.** It captures the reasoning up to the 1.0 effort; the shipped state is `CHANGELOG.md` and the current reference is `docs/dev/ARCHITECTURE.md` plus `docs/dev/TV-CHECKS-1.0.3.md`.
+
 Where we stand: 0.4.x is done and has run a week on a real stick with no issues. The refactor, the "feel" features, the city picker and
 the 0.5 polish are in. This file is the plan; `CHANGELOG.md` says what shipped; `TESTING.md` says how to check it on a TV.
 

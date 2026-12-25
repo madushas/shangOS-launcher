@@ -1,10 +1,12 @@
-# Security and privacy threat model (0.9.x)
+# Security and privacy threat model (1.0)
 
 This document describes what shangOS stores, the trust boundaries it crosses and the controls that
 exist in the code today. It is written from the source, tests and tools in this repository, and is
 checked where practical by `tools/verify-claims.sh`, `tools/audit.sh`, `tools/privacy-scan.sh` and
-the unit tests. It covers 0.9.4 hardening, the 1.0 Kids time-limit enforcement and per-profile tile
-art; later 1.0 changes (translations) must update this file in the same change.
+the unit tests. It covers the 1.0 release line through 1.0.3: 0.9.4 hardening, Kids time-limit enforcement,
+per-profile tile art, per-profile icon packs, translations and the visual setup guide. Any later
+change to permissions, storage, assets or network behaviour must update this file in the same
+change.
 
 ## Assets and privacy-sensitive data
 
@@ -16,7 +18,7 @@ art; later 1.0 changes (translations) must update this file in the same change.
 | Custom tile art | Private `filesDir/tile_art/<profileId>/<sha256(package)>.img` (plus same-directory `.tmp`); 4 MB import cap, `TileArtFiles.MAX_SIDE` 32,768, `MAX_PIXELS` 16,000,000, sampled decode cap 4,000,000 px, re-encoded JPEG at most 640 px wide, 16:9; 16 MB bitmap LRU cache keyed by profile and package. | Profile id validation (`Profiles.validId`) plus package validation and `getCanonicalPath` containment checks (`TileArtFiles`); atomic temp write and move; stale/superseded imports cannot overwrite a newer state; a profile switch drops the whole cache and bumps every in-flight generation; pruning removes uninstalled apps in every profile directory; no provider/network/storage permission. 0.9.x shared files migrate once into an adult profile (the active profile when it is an adult, else the default/first adult; atomic move, a profile's existing file wins, a failed move leaves the legacy file). Backup v1 stays flat: export carries the active profile's art and restore applies it to the backup's active profile while merging every other live profile's art into the staged tree (directories of deleted profiles are dropped). Deleting a profile also removes its art directory, so a reused id starts clean. |
 | Local backups | One SAF `ACTION_CREATE_DOCUMENT` ZIP chosen by the user; v1 caps are 10 MB archive, 50 entries, 64 KB settings, 16 KB manifest, 24 MB photo cap (bounded by 10 MB archive), 4 MB tile-art entry. | Explicit whitelist in `BackupFormat`; excludes PIN hashes (`pin_hash`, `p.*.pin*`), `restore_txn`, network receipt (`net_receipt`), recent apps, weather/pinned-city caches, crash records, `asked_listings`/permission grants, `last_seen_version`, `fresh_install`, schema/legacy keys and unknown/malformed profile keys. `RestoreSettings` rejects crafted/mistyped/mixed/non-canonical settings before any edit. Archive parser rejects traversal, backslashes, absolute/directory entries, duplicates, symlinks/non-regular modes, encrypted/zip64/multi-disk archives, manifest/asset/photo mismatches and streamed-size overruns (declared sizes are not trusted); restore is staged and atomic (`RestoreTxn` marker/rollback/recovery, `AssetGate`). **The backup file is not encrypted**; the UI tells the user to keep it private. No storage permission. |
 | Network activity receipt | Global `net_receipt` string in private prefs: at most 30 newest entries + 64 aggregate counters, host-only max 80 chars, kind `IMAGE`/`JSON`/`OTHER`, outcome `ALLOWED`/`BLOCKED`/`SUCCESS`/`FAILURE`, clamped time; canonical codec capped at 16 KB; malformed stored input falls back to empty. | Recorded by `Net`'s injectable recorder and persisted by `Lifecycle` (`Prefs.recordNetReceipt`); hosts are extracted host-only (no path/query/body/token/credentials), stored and shown locally only, never uploaded, excluded from backups, cleared by Clear in Privacy → Network activity or `clearNetReceipt`. A broken recorder never breaks a request. |
-| Recent/usage data | `RecentApps` reads optional `PACKAGE_USAGE_STATS` (user-granted via system settings) for the last 14 days of aggregate usage stats, plus shangOS's own `recent` pref. `UsageAccess` uses the same optional grant only to sum foreground time in the bounded window from local midnight to now for Kid time limits; it keeps no per-app list, starts no service and does not poll, and when the grant is absent the limits are off. `WatchNext` reads TV listings via `READ_TV_LISTINGS`/`READ_EPG_DATA`; `NowPlayingSession` uses media sessions through the notification-listener service. | All reads are local, off the main thread, and not uploaded. **0.9 limit:** recent apps are one TV-wide list filtered only for visibility per profile (kid-opened apps can appear in adult recents); they are not isolated per profile. `MediaListener` overrides nothing and never reads notifications. `WatchNext` is read-only; system grants cannot be restored from a backup. |
+| Recent/usage data | `RecentApps` reads optional `PACKAGE_USAGE_STATS` (user-granted via system settings) for the last 14 days of aggregate usage stats, plus shangOS's own `recent` pref. `UsageAccess` uses the same optional grant only to sum foreground time in the bounded window from local midnight to now for Kid time limits; it keeps no per-app list, starts no service and does not poll, and when the grant is absent the limits are off. `WatchNext` reads TV listings via `READ_TV_LISTINGS`/`READ_EPG_DATA`; `NowPlayingSession` uses media sessions through the notification-listener service. | All reads are local, off the main thread, and not uploaded. **Known 1.0 limit:** recent apps are one TV-wide list filtered only for visibility per profile (kid-opened apps can appear in adult recents); they are not isolated per profile. `MediaListener` overrides nothing and never reads notifications. `WatchNext` is read-only; system grants cannot be restored from a backup. |
 | Debug logs | `Dbg.d` compiles to nothing in release/offline builds (`Flavor.DEBUG=false`); debug logs avoid titles/URLs/names/personal data. | No analytics, crash reporting, accounts or third-party trackers; `tools/privacy-scan.sh` scans tracked files for private addresses, MAC/e-mail values, keys/tokens and secret-like files before commit. |
 
 ## Trust boundaries and mitigations
@@ -206,7 +208,8 @@ TV input services, Home/launcher intents and the theme intents installed icon pa
    (other profiles are preserved). Back up each profile separately for all of them; legacy shared
    files are attributed to an adult profile on migration. Backup v1 compatibility is unchanged.
 2. **Recent apps are global, visibility-filtered only**; kid-opened apps can appear in adult
-   recents. Per-profile recents are planned for 1.0.
+   recents. This is a known 1.0 limit: per-profile recents are not implemented, and the
+   documentation states the global, visibility-filtered behaviour.
 3. **PIN/Kids are launcher-level conveniences only**, not a system security boundary; ADB, another
    launcher or TV settings can bypass them, and the throttle is process-memory only (reset by
    force-stop). Kids time limits are launcher-level and depend on the optional usage-access grant;
@@ -226,8 +229,8 @@ TV input services, Home/launcher intents and the theme intents installed icon pa
    code loading or file writes. Installed theme packages are discovered through package queries;
    a pack that lies about its theme intent simply yields no usable icons. Device behaviour of real
    packs (and of an uninstall while selected) is covered by TV checks, not by unit tests.
-8. **Release/offline TV checks** and the 1.0 two-week/multi-TV matrix remain release tasks; code
-   tests cannot prove TV firmware behavior.
+8. **TV verification** is recorded per release in `docs/dev/TV-CHECKS-*.md` (1.0.3 in
+   `TV-CHECKS-1.0.3.md`); code tests still cannot prove every TV brand's firmware behavior.
 
 ## Where these controls are tested and checked
 

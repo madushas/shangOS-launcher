@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Status (1.0.3):** this is a historical planning document kept for the rationale behind 0.x decisions. The released feature set and every user-facing change are in `CHANGELOG.md`; current developer documentation is in `docs/dev/ARCHITECTURE.md`, `DESIGN.md`, `SECURITY.md` and `TV-CHECKS-1.0.3.md`. Items below written as future plans (0.6–1.0) have largely shipped or been superseded.
+
 The working plan, with research, rules and every phase, is in [`PLAN.md`](PLAN.md). In short:
 
 - **0.4 (done)**: Home made shangOS (adaptive tiles, honest hero, Ambient screen saver), the `MainActivity` split, return-to-place,
