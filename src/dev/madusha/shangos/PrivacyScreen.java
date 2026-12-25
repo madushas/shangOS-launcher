@@ -97,7 +97,6 @@ final class PrivacyScreen {
         return activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    @SuppressWarnings("deprecation")
     boolean usageAccess() {
         try {
             AppOpsManager ops = (AppOpsManager) activity.getSystemService(Activity.APP_OPS_SERVICE);
