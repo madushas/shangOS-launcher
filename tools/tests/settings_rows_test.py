@@ -115,7 +115,7 @@ class SettingsRowsTest(unittest.TestCase):
 
     def test_site_table_has_the_same_rows(self):
         names = dict(settings_rows.site_rows())
-        self.assertEqual(len(names), 35)
+        self.assertEqual(len(names), 36)
         # aapt escapes are decoded for the website, like the app's own text
         self.assertIn("pack's", names["Appearance: Icon pack"])
         self.assertNotIn("\\", names["Appearance: Icon pack"])
