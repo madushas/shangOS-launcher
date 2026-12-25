@@ -1196,4 +1196,17 @@
     <string name="widget_size_wide">[Wîdé]</string>
     <string name="widget_size_large">[Lárgé]</string>
     <string name="content_heading_more_apps">[Ýöür ápps · %1$d möré îñ áll ápps]</string>
+    <string name="setup_step_language_title">[Çhöösé ýöür láñgüágé]</string>
+    <string name="setup_step_language_body">[Évérýthîñg îñ sháñgÖS wîll üsé ît. Ýöü çáñ çháñgé ît látér îñ Séttîñgs.]</string>
+    <string name="demo_app_music">[Müsîç]</string>
+    <string name="demo_app_movies">[Mövîés]</string>
+    <string name="demo_app_live">[Lîvé TV]</string>
+    <string name="demo_app_games">[Gámés]</string>
+    <string name="demo_app_photos">[Phötös]</string>
+    <string name="demo_app_news">[Ñéws]</string>
+    <string name="demo_app_podcasts">[Pödçásts]</string>
+    <string name="demo_app_fitness">[Fîtñéss]</string>
+    <string name="promo_video_4_title">[Qüîét Shörés]</string>
+    <string name="promo_video_4_line">[9 mîñ léft · ÝöüTübé]</string>
+    <string name="promo_video_4_detail">[Á slöw wálk bý thé séá · 9 mîñ léft îñ ÝöüTübé]</string>
 </resources>

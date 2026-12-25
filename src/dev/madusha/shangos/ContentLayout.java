@@ -142,14 +142,16 @@ final class ContentLayout {
     }
 
     static float appGap() {
-        if (Metrics.COZY.equals(Metrics.layoutSize())) return (860 - 5 * appTileW()) / 4f;
-        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 10;
-        return 12;
+        int columns = appColumns();
+        return columns <= 1
+                ? 0
+                : (960 - 2 * Metrics.INSET - columns * appTileW()) / (columns - 1);
     }
 
     static int appColumns() {
-        float usable = 960 - 2 * Metrics.INSET;
-        return Math.max(1, (int) Math.floor((usable + appGap()) / (appTileW() + appGap())));
+        return Metrics.COMPACT.equals(Metrics.layoutSize())
+                ? 8
+                : Metrics.COZY.equals(Metrics.layoutSize()) ? 5 : 7;
     }
 
     static float appLabelSize() {

@@ -1195,4 +1195,17 @@
     <string name="widget_size_wide">அகலமானது</string>
     <string name="widget_size_large">பெரியது</string>
     <string name="content_heading_more_apps">உங்கள் ஆப்ஸ் · எல்லா ஆப்ஸிலும் மேலும் %1$d</string>
+    <string name="setup_step_language_title">உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="setup_step_language_body">shangOS முழுவதும் இம்மொழியே பயன்படும். பின்னர் அமைப்புகளில் மாற்றலாம்.</string>
+    <string name="demo_app_music">இசை</string>
+    <string name="demo_app_movies">திரைப்படங்கள்</string>
+    <string name="demo_app_live">நேரடி தொலைக்காட்சி</string>
+    <string name="demo_app_games">விளையாட்டுகள்</string>
+    <string name="demo_app_photos">புகைப்படங்கள்</string>
+    <string name="demo_app_news">செய்திகள்</string>
+    <string name="demo_app_podcasts">பாட்காஸ்ட்கள்</string>
+    <string name="demo_app_fitness">உடற்தகுதி</string>
+    <string name="promo_video_4_title">அமைதியான கடற்கரை</string>
+    <string name="promo_video_4_line">9 நிமிடம் மீதம் · YouTube</string>
+    <string name="promo_video_4_detail">கடலோரமாக மெதுவாக நடப்பது · YouTube-ல் 9 நிமிடம் மீதம்</string>
 </resources>

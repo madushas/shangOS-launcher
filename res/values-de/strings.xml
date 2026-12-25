@@ -1967,4 +1967,17 @@
     <string name="widget_size_wide">Breit</string>
     <string name="widget_size_large">Groß</string>
     <string name="content_heading_more_apps">Deine Apps · %1$d weitere unter „Alle Apps“</string>
+    <string name="setup_step_language_title">Sprache wählen</string>
+    <string name="setup_step_language_body">shangOS verwendet sie überall. Du kannst sie später in den Einstellungen ändern.</string>
+    <string name="demo_app_music">Musik</string>
+    <string name="demo_app_movies">Filme</string>
+    <string name="demo_app_live">Live-TV</string>
+    <string name="demo_app_games">Spiele</string>
+    <string name="demo_app_photos">Fotos</string>
+    <string name="demo_app_news">Nachrichten</string>
+    <string name="demo_app_podcasts">Podcasts</string>
+    <string name="demo_app_fitness">Fitness</string>
+    <string name="promo_video_4_title">Stille Ufer</string>
+    <string name="promo_video_4_line">Noch 9 Min. · YouTube</string>
+    <string name="promo_video_4_detail">Ein langsamer Spaziergang am Meer · Noch 9 Min. in YouTube</string>
 </resources>

@@ -22,11 +22,12 @@ final class SetupPlan {
             NAMES = 8,
             HOME_ROW = 9,
             EXTRAS = 10,
-            STYLE = 11;
+            STYLE = 11,
+            LANGUAGE = 12;
 
     /** Every step, in the order they are shown. */
     static final int[] ORDER = {
-        WELCOME, LOOK, STYLE, LAYOUT, NAMES, HOME_ROW, EXTRAS, PERFORMANCE, PRIVACY, PLACE,
+        LANGUAGE, WELCOME, LOOK, STYLE, LAYOUT, NAMES, HOME_ROW, EXTRAS, PERFORMANCE, PRIVACY, PLACE,
         PERMISSIONS, HOME
     };
 

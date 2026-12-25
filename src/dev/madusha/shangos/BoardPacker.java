@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Packs Home widgets into 4 x 2 pages of 204 x 156 cells with 16-unit gaps (four cells and three
- * gaps are exactly the 864-unit row). A widget is small (one cell), wide (two cells across) or
+ * Packs Home widgets into 4 x 2 pages of cells that follow the layout size (Compact 214 x 170,
+ * Comfortable 204 x 156, Cozy 190 x 152; gaps 8, 16 and 24; the row spans the width between the
+ * side margins). A widget is small (one cell), wide (two cells across) or
  * large (two by two). Items keep their order and take the first free region that fits, scanning
  * top-left to bottom-right, so a later small card fills a hole left by a large one instead of
  * starting a new row; a group is never centred, it always starts at the page's first column.
@@ -19,25 +20,22 @@ final class BoardPacker {
 
     /** The grid follows the layout size: Compact packs tighter and larger, Cozy smaller and airier. */
     static float cellW() {
-        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 210;
-        if (Metrics.COZY.equals(Metrics.layoutSize())) return 192;
-        return CELL_W;
+        return (960 - 2 * Metrics.side() - (COLS - 1) * gap()) / COLS;
     }
 
     static float cellH() {
-        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 160;
-        if (Metrics.COZY.equals(Metrics.layoutSize())) return 144;
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 170;
+        if (Metrics.COZY.equals(Metrics.layoutSize())) return 152;
         return CELL_H;
     }
 
     static float gap() {
-        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 8;
-        if (Metrics.COZY.equals(Metrics.layoutSize())) return 32;
-        return GAP;
+        return Metrics.space();
     }
 
     /** Top edge of the widget grid: Cozy holds it a little lower for extra air above. */
     static float topY() {
+        if (Metrics.COMPACT.equals(Metrics.layoutSize())) return 72;
         return Metrics.COZY.equals(Metrics.layoutSize()) ? 84 : 76;
     }
 

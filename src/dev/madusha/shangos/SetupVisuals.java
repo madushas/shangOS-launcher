@@ -95,16 +95,17 @@ final class SetupVisuals {
 
     /** The tile row alone, used by the wide layout option: real counts and spacing at a larger scale. */
     private static void tileRow(FrameLayout root, Ui ui, float x0, float h, float rowW, String layout) {
-        int n = Metrics.COMPACT.equals(layout) ? 6 : Metrics.COMFORTABLE.equals(layout) ? 5 : 4;
-        float gap = Metrics.COMPACT.equals(layout) ? rowW * (28f / 860f)
-                : Metrics.COZY.equals(layout) ? rowW * (126.67f / 860f)
-                        : rowW * (40f / 860f);
-        float tw = (rowW - (n - 1) * gap) / n;
+        boolean compact = Metrics.COMPACT.equals(layout), cozy = Metrics.COZY.equals(layout);
+        int n = compact ? 6 : cozy ? 4 : 5;
+        float side = compact ? 42 : cozy ? 66 : 50;
+        float tile = compact || cozy ? 120 : 140;
+        float gap = (960 - 2 * side - n * tile) / (n - 1);
+        float k = (rowW + 2 * x0) / 960f; // the preview stands for the whole screen width
+        float tw = tile * k;
         float th = Math.min(tw * 9f / 16f, h * .58f);
-        if (th > tw * 9f / 16f) th = tw * 9f / 16f;
-        float y = (h - th) / 2f - 2;
+        float y = (h - th) / 2f;
         for (int i = 0; i < n; i++) {
-            float x = x0 + i * (tw + gap);
+            float x = side * k + i * (tile + gap) * k;
             block(root, ui, x, y, tw, th, Theme.white(i == 0 ? 0x38 : 0x22), 4);
             block(root, ui, x + tw * .22f, y + th * .27f, tw * .56f, th * .46f, Theme.white(0x44), 3);
         }

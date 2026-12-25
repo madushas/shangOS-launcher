@@ -22,7 +22,7 @@ import java.util.*;
  */
 final class WeatherWidget extends Widget {
     static final long FRESH = 30 * 60000L;
-    static final float PAD = 16;
+    final float PAD = Metrics.pad();
     final TextView city, temp, condition, range, error;
     final Glyph glyph;
     final LinearLayout slots;

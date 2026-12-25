@@ -2006,6 +2006,32 @@ final class StringTable {
                 return R.string.widget_size_large;
             case "content_heading_more_apps":
                 return R.string.content_heading_more_apps;
+            case "setup_step_language_title":
+                return R.string.setup_step_language_title;
+            case "setup_step_language_body":
+                return R.string.setup_step_language_body;
+            case "demo_app_music":
+                return R.string.demo_app_music;
+            case "demo_app_movies":
+                return R.string.demo_app_movies;
+            case "demo_app_live":
+                return R.string.demo_app_live;
+            case "demo_app_games":
+                return R.string.demo_app_games;
+            case "demo_app_photos":
+                return R.string.demo_app_photos;
+            case "demo_app_news":
+                return R.string.demo_app_news;
+            case "demo_app_podcasts":
+                return R.string.demo_app_podcasts;
+            case "demo_app_fitness":
+                return R.string.demo_app_fitness;
+            case "promo_video_4_title":
+                return R.string.promo_video_4_title;
+            case "promo_video_4_line":
+                return R.string.promo_video_4_line;
+            case "promo_video_4_detail":
+                return R.string.promo_video_4_detail;
             default:
                 return 0;
         }

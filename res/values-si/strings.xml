@@ -1186,4 +1186,17 @@
     <string name="widget_size_wide">පළල්</string>
     <string name="widget_size_large">විශාල</string>
     <string name="content_heading_more_apps">ඔබේ යෙදුම් · සියලු යෙදුම් තුළ තවත් %1$d</string>
+    <string name="setup_step_language_title">ඔබේ භාෂාව තෝරන්න</string>
+    <string name="setup_step_language_body">shangOS හි සියල්ල එම භාෂාවෙන් පෙන්වයි. පසුව සැකසුම් තුළ වෙනස් කළ හැක.</string>
+    <string name="demo_app_music">සංගීතය</string>
+    <string name="demo_app_movies">චිත්‍රපට</string>
+    <string name="demo_app_live">සජීවී රූපවාහිනිය</string>
+    <string name="demo_app_games">ක්‍රීඩා</string>
+    <string name="demo_app_photos">ඡායාරූප</string>
+    <string name="demo_app_news">පුවත්</string>
+    <string name="demo_app_podcasts">පොඩ්කාස්ට්</string>
+    <string name="demo_app_fitness">ශාරීරික යෝග්‍යතාව</string>
+    <string name="promo_video_4_title">නිහඬ වෙරළ</string>
+    <string name="promo_video_4_line">මිනි. 9 ඉතිරියි · YouTube</string>
+    <string name="promo_video_4_detail">මුහුද අද්දර සෙමින් ඇවිදීම · YouTube තුළ මිනි. 9 ඉතිරියි</string>
 </resources>

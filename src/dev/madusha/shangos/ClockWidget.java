@@ -19,7 +19,7 @@ import org.json.JSONObject;
  * fetch) and no permission.
  */
 final class ClockWidget extends Widget {
-    private static final int PAD = 16;
+    private final float PAD = Metrics.pad();
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final boolean wide;

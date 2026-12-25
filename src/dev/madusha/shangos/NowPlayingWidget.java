@@ -30,7 +30,7 @@ final class NowPlayingWidget extends Widget {
         "ru.yandex.music",
         "com.google.android.youtube.tv"
     };
-    final float PAD = 16, ART, TX, CTRL_Y;
+    final float PAD = Metrics.pad(), ART, TX, CTRL_Y;
     final boolean compact;
     final Handler handler = new Handler(Looper.getMainLooper());
     final NowPlayingSession session;

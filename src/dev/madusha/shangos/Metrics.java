@@ -101,15 +101,31 @@ final class Metrics {
         return layout;
     }
 
-    /** The dock of apps under the widget board: 48..912, 6 tiles at comfortable, bottom 495. */
-    static final float DOCK_X = 48, DOCK_W = 864, DOCK_BOTTOM = 495;
+    /** The dock of apps under the widget board: side..side+width, 6 tiles at comfortable, bottom 495. */
+    static float DOCK_X = 48, DOCK_W = 864;
+    static final float DOCK_BOTTOM = 495;
+
+    // How much air the layout size leaves: the screen margin, the gap between things and the
+    // padding inside a card. Compact is packed, Cozy is roomy.
+    static float side() {
+        return COMPACT.equals(layout) ? 40 : COZY.equals(layout) ? 64 : 48;
+    }
+
+    static float space() {
+        return COMPACT.equals(layout) ? 8 : COZY.equals(layout) ? 24 : 16;
+    }
+
+    static float pad() {
+        return COMPACT.equals(layout) ? 12 : COZY.equals(layout) ? 20 : 16;
+    }
 
     static int dockColumns = 6;
     static float dockTileW = 134, dockTileH = 75.375f, dockGap = 12;
 
     /** Height of a tile row: the tile and the name under it. */
     static float rowH() {
-        return tileH + 36;
+        // The space under a row is what makes the Apps grid feel packed or airy.
+        return tileH + (COMPACT.equals(layout) ? 30 : COZY.equals(layout) ? 52 : 36);
     }
 
     /**
@@ -118,19 +134,22 @@ final class Metrics {
      * 5) surrounded by generous negative space, for big screens or sitting far away.
      */
     static void apply(String size) {
-        if (COMPACT.equals(size)) {
-            layout = COMPACT;
-            set(6, 120, 28);
+        layout = COMPACT.equals(size) ? COMPACT : COZY.equals(size) ? COZY : COMFORTABLE;
+        INSET = side() + 2;
+        DOCK_X = side();
+        DOCK_W = 960 - 2 * side();
+        if (COMPACT.equals(layout)) {
+            set(6, 120, 0);
             setDock(7, 104);
-        } else if (COZY.equals(size)) {
-            layout = COZY;
-            set(4, 120, (860 - 4 * 120) / 3f);
+        } else if (COZY.equals(layout)) {
+            set(4, 120, 0);
             setDock(5, 96);
         } else {
-            layout = COMFORTABLE;
             set(5, 140, 40);
-            setDock(6, 122);
+            setDock(6, 118);
         }
+        // The row always spans exactly the width between the side margins.
+        gap = (960 - 2 * INSET - columns * tileW) / (columns - 1);
     }
 
     private static void setDock(int columns, float tile) {
@@ -174,7 +193,8 @@ final class Metrics {
     static final float SCREEN_H = 540, SAFE = 27;
 
     /** Side margin of every shelf and row, and the height of the All apps header. */
-    static final float INSET = 50, PEEK_H = 22;
+    static float INSET = 50;
+    static final float PEEK_H = 22;
 
     /** Where the all apps handle's header sits at the bottom of Home (AllApps.PEEK_Y). */
     static final float ALL_APPS_PEEK_Y = 516;

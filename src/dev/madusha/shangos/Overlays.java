@@ -47,7 +47,11 @@ final class Overlays {
     static final float CHOICE_H = 42, CHOICE_GAP = 4, CHOICE_STRIDE = CHOICE_H + CHOICE_GAP;
 
     /** A value row (Settings, Privacy, Setup lists). */
-    static final float VALUE_H = 44, VALUE_GAP = 6;
+    static final float VALUE_H = 44;
+
+    static float valueGap() {
+        return 2 + Metrics.space() / 4;
+    }
 
     /** A pill button: width and height in design units. */
     static final float BUTTON_W = 150, BUTTON_H = 44;
@@ -403,7 +407,7 @@ final class Overlays {
                     paint.run();
                 });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.px(stacked ? 56 : VALUE_H));
-        lp.bottomMargin = ui.px(VALUE_GAP);
+        lp.bottomMargin = ui.px(valueGap());
         list.addView(row, lp);
         A11y.decorateChildren(row); // one stop: title and value are in the description
         return row;

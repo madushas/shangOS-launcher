@@ -129,7 +129,8 @@ final class AllApps {
     void finish(AppGrid homeRow, String selected) {
         row = homeRow;
         selectedKey = selected;
-        java.util.List<App> all = AppOrder.visible(repo, prefs, true);
+        java.util.List<App> all =
+                Promo.on ? Promo.apps(ui) : AppOrder.visible(repo, prefs, true);
         label =
                 ui.text(
                         ui.string(R.string.all_apps_label, all.size()),

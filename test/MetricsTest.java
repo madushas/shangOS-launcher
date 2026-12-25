@@ -14,7 +14,9 @@ public class MetricsTest {
     public void everyLayoutSizeFitsTheRowInsideTheMargins() {
         for (String size : new String[] {Metrics.COMPACT, Metrics.COMFORTABLE, Metrics.COZY}) {
             Metrics.apply(size);
-            assertTrue(size + " too wide: " + rowWidth(), rowWidth() <= 860.5f);
+            assertTrue(
+                    size + " too wide: " + rowWidth(),
+                    rowWidth() <= 960 - 2 * Metrics.INSET + .5f);
         }
     }
 

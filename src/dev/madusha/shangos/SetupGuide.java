@@ -23,7 +23,7 @@ import java.util.ArrayList;
  * granted silently), and check whether this is the home screen. Every step can be skipped and
  * nothing here is required for the launcher to work.
  */
-final class SetupGuide {
+final class SetupGuide implements SetupLanguage.Host {
     /** What the guide needs from the launcher. */
     interface Host {
         void post(Runnable action);
@@ -64,7 +64,11 @@ final class SetupGuide {
             NAMES = SetupPlan.NAMES,
             HOME_ROW = SetupPlan.HOME_ROW,
             EXTRAS = SetupPlan.EXTRAS,
-            STYLE = SetupPlan.STYLE;
+            STYLE = SetupPlan.STYLE,
+            LANGUAGE = SetupPlan.LANGUAGE;
+
+    /** Intent extra: show the guide again after the activity is rebuilt. */
+    static final String REOPEN = "reopen_setup";
 
     /**
      * The website page that shows how to make shangOS the Home screen; the QR code on the last step
@@ -136,12 +140,14 @@ final class SetupGuide {
 
     /** The position to open: where an unfinished guide was left, else the first. */
     int resumeStep() {
-        return prefs.setupDone() ? 0 : SetupPlan.resume(plan(), prefs.setupStep());
+        return prefs.setupDone() || !prefs.setupStarted()
+                ? 0
+                : SetupPlan.resume(plan(), prefs.setupStep());
     }
 
     /** True when the guide was started and left before the end. */
     boolean inProgress() {
-        return !prefs.setupDone() && prefs.setupStep() > 0;
+        return !prefs.setupDone() && prefs.setupStarted() && resumeStep() > 0;
     }
 
     /** "Step 3 of 4" for Settings while the guide is unfinished, otherwise empty. */
@@ -224,6 +230,9 @@ final class SetupGuide {
         LinearLayout list = column();
         o.addView(list, ui.pos(560, 240, 52, 212));
         switch (step) {
+            case LANGUAGE:
+                SetupLanguage.rows(activity, ui, prefs, list, rows, this);
+                break;
             case LOOK:
                 lookRows(list, rows, again);
                 break;
@@ -279,12 +288,28 @@ final class SetupGuide {
         final View focus = primary;
         host.post(
                 () -> {
-                    if (!rows.isEmpty() && current != WELCOME) rows.get(0).requestFocus();
+                    if (!rows.isEmpty()) rows.get(0).requestFocus();
                     else focus.requestFocus();
                 });
     }
 
     // ---- The steps ----
+
+    @Override
+    public void languageNext() {
+        go(LANGUAGE, 1);
+    }
+
+    @Override
+    public void languageChosen(LocaleChoice choice) {
+        // The activity is rebuilt in the new language; it reopens the guide at the next step.
+        prefs.setSetupStep(WELCOME);
+        prefs.setLanguage(choice.tag);
+        AppLocale.apply(activity, prefs);
+        overlays.cancelFallback(null);
+        activity.getIntent().putExtra(REOPEN, true);
+        activity.recreate();
+    }
 
     /** The wallpapers as a grid of thumbnails: seeing the pictures beats reading names. */
     private void lookRows(LinearLayout list, ArrayList<View> rows, Runnable again) {
@@ -551,6 +576,8 @@ final class SetupGuide {
 
     private String title(int step) {
         switch (step) {
+            case LANGUAGE:
+                return ui.string(R.string.setup_step_language_title);
             case WELCOME:
                 return ui.string(R.string.setup_step_welcome_title, ui.string(R.string.app_name));
             case LOOK:
@@ -583,6 +610,8 @@ final class SetupGuide {
 
     private String body(int step) {
         switch (step) {
+            case LANGUAGE:
+                return ui.string(R.string.setup_step_language_body);
             case WELCOME:
                 return ui.string(R.string.setup_step_welcome_body);
             case LOOK:

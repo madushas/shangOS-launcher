@@ -18,7 +18,8 @@ import java.util.function.Consumer;
  * is plugged into one), so there the widget is not offered.
  */
 final class InputsWidget extends Widget {
-    static final float PAD = 16, GAP = 12;
+    final float PAD = Metrics.pad();
+    static final float GAP = 12;
 
     static final class Input {
         String id, name, glyph, vendor, port = "";

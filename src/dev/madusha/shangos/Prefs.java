@@ -436,6 +436,9 @@ final class Prefs {
         sp.edit().putBoolean("setup_done", true).remove("setup_step").apply();
     }
 
+    /** False on a fresh install: a stored 0 means Welcome, past the language step. */
+    boolean setupStarted() { return sp.contains("setup_step"); }
+
     int setupStep() {
         return Math.max(0, sp.getInt("setup_step", 0));
     }

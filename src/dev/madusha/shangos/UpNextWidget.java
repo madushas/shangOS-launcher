@@ -19,7 +19,8 @@ import java.util.*;
  */
 final class UpNextWidget extends Widget {
     static final int SLOTS = 3, TALL_SLOTS = 4;
-    static final float PAD = 16, GAP_X = 12, CARD_Y = 36, ROW_GAP = 10;
+    final float PAD = Metrics.pad();
+    static final float GAP_X = 12, CARD_Y = 36, ROW_GAP = 10;
 
     static final class Item {
         String key, title, line, detail, pkg, art;
@@ -265,7 +266,12 @@ final class UpNextWidget extends Widget {
             shade.setBackground(
                     new GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0x99)}));
+                            new int[] {
+                                Theme.black(0x00),
+                                Theme.black(0x00),
+                                Theme.black(0x8C),
+                                Theme.black(0xE6)
+                            }));
             face.addView(shade, new LayoutParams(-1, -1));
             if (item.progress > 0) {
                 View track = new View(c);
@@ -384,7 +390,12 @@ final class UpNextWidget extends Widget {
             shade.setBackground(
                     new GradientDrawable(
                             GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[] {Theme.black(0x00), Theme.black(0x00), Theme.black(0x8C)}));
+                            new int[] {
+                                Theme.black(0x00),
+                                Theme.black(0x00),
+                                Theme.black(0x80),
+                                Theme.black(0xD9)
+                            }));
             face.addView(shade, new LayoutParams(-1, -1));
             if (item.progress > 0) {
                 View track = new View(c);

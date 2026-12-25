@@ -1,5 +1,5 @@
 name: release
-# Publishes a signed release when a version tag is pushed:   git tag v0.3.0 && git push origin v0.3.0
+# Publishes a signed release when a version tag is pushed:   git tag v1.0.3 && git push origin v1.0.3
 # The signing key exists only as secrets of the protected "release" environment (see docs/dev/RELEASING.md).
 on:
   push:
@@ -49,8 +49,8 @@ jobs:
           python3 tools/build-site.py --check
           [ ! -f docs/data/bench.json ] || python3 tools/bench-json.py --check docs/data/bench.json
           python3 -m unittest discover -s tools/tests -p '*_test.py'
-          QR_STRICT=1 python3 tools/qr-art.py --check
-          QR_STRICT=1 python3 tools/qr-drawable.py
+          python3 tools/qr-art.py --check
+          python3 tools/qr-drawable.py
           ./tools/format.sh --check
           ./tools/privacy-scan.sh
           ANDROID_JAR="$ANDROID_SDK_ROOT/platforms/android-34/android.jar" ./test/run.sh

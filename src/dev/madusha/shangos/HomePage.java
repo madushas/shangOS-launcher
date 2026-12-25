@@ -111,7 +111,13 @@ final class HomePage implements AppGrid.Page, HomePageView {
             heroView = hero.build(true, heroH >= Metrics.heroSlotH() - .01f);
             if (!ui.oled() && hero.backdrop() != null)
                 page.addView(hero.backdrop(), ui.pos(960, 220, 0, 72));
-            page.addView(heroView, ui.pos(864, heroH, 48, Metrics.homeHeroY(rows, false, heroH)));
+            page.addView(
+                    heroView,
+                    ui.pos(
+                            960 - 2 * Metrics.side(),
+                            heroH,
+                            Metrics.side(),
+                            Metrics.homeHeroY(rows, false, heroH)));
             if (below && Metrics.homeRowPad(1) >= 12)
                 page.addView(
                         AllApps.shelf(ui, host.light()),

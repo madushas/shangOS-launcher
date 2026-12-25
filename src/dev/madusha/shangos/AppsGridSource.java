@@ -19,6 +19,10 @@ final class AppsGridSource implements GridSource {
     @Override
     public ArrayList<GridItem> items() {
         ArrayList<GridItem> out = new ArrayList<>();
+        if (Promo.on) {
+            for (App app : Promo.apps(words)) out.add(GridItem.app(app, app.label));
+            return out;
+        }
         for (App app : AppOrder.visible(repo, prefs, all))
             out.add(GridItem.app(app, AppOrder.label(prefs, app)));
         return out;

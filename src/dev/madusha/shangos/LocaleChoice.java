@@ -123,6 +123,32 @@ final class LocaleChoice {
         return fallback != null ? fallback : Locale.ROOT;
     }
 
+    /** The language's own name, readable before the UI is in it; null for system and test tags. */
+    String nativeName() {
+        switch (tag) {
+            case ENGLISH:
+                return "English";
+            case SINHALA:
+                return "\u0DC3\u0DD2\u0D82\u0DC4\u0DBD";
+            case TAMIL:
+                return "\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD";
+            case SPANISH:
+                return "Espa\u00F1ol";
+            case GERMAN:
+                return "Deutsch";
+            case FRENCH:
+                return "Fran\u00E7ais";
+            case PORTUGUESE_BR:
+                return "Portugu\u00EAs (Brasil)";
+            case INDONESIAN:
+                return "Bahasa Indonesia";
+            case ITALIAN:
+                return "Italiano";
+            default:
+                return null;
+        }
+    }
+
     /** The {@code R.string} resource name of this choice's picker label. */
     String labelKey() {
         if (isPseudo()) return "language_pseudo";

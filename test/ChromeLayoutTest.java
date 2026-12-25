@@ -64,6 +64,7 @@ public class ChromeLayoutTest {
     @Test
     public void theChipRoomIsTheSameInBaseCoordinatesOnAWideStage() {
         float barWidth = 250, capsuleFixed = 450;
+        Metrics.apply(Metrics.COMFORTABLE); // the margin follows the layout size
         // 16:9: stage and base are the same.
         float sixteen =
                 ChromeLayout.chipMaxWidth(

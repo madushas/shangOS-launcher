@@ -21,7 +21,7 @@ import java.util.Locale;
  * on the widgets' thread every 15 seconds while Home is shown.
  */
 final class ControlWidget extends Widget {
-    static final float PAD = 16;
+    final float PAD = Metrics.pad();
     private static final long EVERY = 15_000L;
     private static final double FULL = .9;
 

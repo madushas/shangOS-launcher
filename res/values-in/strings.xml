@@ -1195,4 +1195,17 @@
     <string name="widget_size_wide">Lebar</string>
     <string name="widget_size_large">Besar</string>
     <string name="content_heading_more_apps">Aplikasi Anda · %1$d lagi di semua aplikasi</string>
+    <string name="setup_step_language_title">Pilih bahasa Anda</string>
+    <string name="setup_step_language_body">shangOS akan memakainya di semua bagian. Anda bisa mengubahnya nanti di Setelan.</string>
+    <string name="demo_app_music">Musik</string>
+    <string name="demo_app_movies">Film</string>
+    <string name="demo_app_live">TV Langsung</string>
+    <string name="demo_app_games">Game</string>
+    <string name="demo_app_photos">Foto</string>
+    <string name="demo_app_news">Berita</string>
+    <string name="demo_app_podcasts">Podcast</string>
+    <string name="demo_app_fitness">Kebugaran</string>
+    <string name="promo_video_4_title">Pantai Tenang</string>
+    <string name="promo_video_4_line">9 menit tersisa · YouTube</string>
+    <string name="promo_video_4_detail">Langkah pelan di tepi laut · 9 menit tersisa di YouTube</string>
 </resources>

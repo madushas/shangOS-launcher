@@ -63,7 +63,11 @@ final class SettingsScreen {
     // Layout, in the launcher's 960 x 540 units.
     private static final int PILL_X = 48, PILL_Y = 84, PILL_H = 40, PILL_GAP = 8;
     private static final int BODY_X = 48, BODY_BOTTOM = 504;
-    private static final int GAP = 24, ROW_H = 56, ROW_GAP = 8;
+    private static final int GAP = 24;
+    // Rows are tighter in Compact and further apart in Cozy.
+    private final int ROW_H = Metrics.COMPACT.equals(Metrics.layoutSize()) ? 50
+            : Metrics.COZY.equals(Metrics.layoutSize()) ? 62 : 56;
+    private final int ROW_GAP = (int) Metrics.space() / 2;
     private static final int LIST_WEIGHT = 3, PREVIEW_WEIGHT = 2;
     // The preview column's width follows from the weights: (864 - 24) * 2 / 5.
     private static final int BODY_W = 864;

@@ -1,6 +1,10 @@
 package dev.madusha.shangos;
 
+import android.content.ComponentName;
+import android.content.Context;
 import android.graphics.*;
+import android.view.View;
+import java.util.ArrayList;
 
 /**
  * QA and promo films: am start -n dev.madusha.shangos/.MainActivity --es shangos.demo promo|off
@@ -25,7 +29,7 @@ final class Promo {
      * Widget order for the film: Up Next and Weather, then Inputs with Now Playing, then Control.
      * Smart Home is left out: on a real TV it would show the owner's own home.
      */
-    static final String[] ORDER = {"upnext", "weather", "inputs", "music", "control"};
+    static final String[] ORDER = {"upnext", "weather", "clock", "music", "inputs", "control"};
 
     static final double[] MIAMI = {25.77, -80.19};
 
@@ -52,7 +56,80 @@ final class Promo {
             R.drawable.wp_horizon,
             .86f
         },
+        {
+            "promo_video_4_title",
+            "promo_video_4_line",
+            "promo_video_4_detail",
+            R.drawable.wp_calm_dusk,
+            .35f
+        },
     };
+
+    /** Sample apps shown only by the debug demo; clearly generic labels and drawn icons. */
+    static final Object[][] APPS = {
+        {"demo.music", "demo_app_music", "note", 0xFFE858A8},
+        {"demo.movies", "demo_app_movies", "play", 0xFF7B5CE6},
+        {"demo.live", "demo_app_live", "tv", 0xFFD9573F},
+        {"demo.games", "demo_app_games", "gamepad", 0xFF2FA36B},
+        {"demo.photos", "demo_app_photos", "sun", 0xFF3B8FD1},
+        {"demo.news", "demo_app_news", "box", 0xFFB8722C},
+        {"demo.podcasts", "demo_app_podcasts", "speaker", 0xFF8A62D6},
+        {"demo.fitness", "demo_app_fitness", "quick", 0xFF3FA6A0},
+    };
+
+    static boolean isDemo(String pkg) {
+        if (!on || pkg == null) return false;
+        for (Object[] row : APPS) if (pkg.equals(row[0])) return true;
+        return false;
+    }
+
+    /** The demo apps, labelled in the current language. */
+    static ArrayList<App> apps(Words words) {
+        ArrayList<App> out = new ArrayList<>();
+        for (Object[] row : APPS) {
+            String pkg = (String) row[0];
+            out.add(
+                    new App(
+                            pkg,
+                            words.stringName((String) row[1]),
+                            new ComponentName(pkg, pkg + ".Main")));
+        }
+        return out;
+    }
+
+    /** One demo app by package, or null if it is not one of the demo set. */
+    static App app(Words words, String pkg) {
+        if (!on || pkg == null) return null;
+        for (Object[] row : APPS)
+            if (pkg.equals(row[0]))
+                return new App(
+                        pkg,
+                        words.stringName((String) row[1]),
+                        new ComponentName(pkg, pkg + ".Main"));
+        return null;
+    }
+
+    /** A drawn, fictional app icon for the demo: a coloured rounded square with a white glyph. */
+    static Bitmap appIcon(Context context, String pkg, int size) {
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Object[] row = null;
+        for (Object[] r : APPS) if (pkg.equals(r[0])) row = r;
+        int color = row == null ? Tint.NEUTRAL : (Integer) row[3];
+        p.setColor(color);
+        float r = size * .24f;
+        c.drawRoundRect(0, 0, size, size, r, r, p);
+        if (row != null) {
+            Glyph g = new Glyph(context).kind((String) row[2]).color(0xFFFFFFFF);
+            g.measure(
+                    View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY));
+            g.layout(0, 0, size, size);
+            g.draw(c);
+        }
+        return b;
+    }
 
     static final String SONG = "promo_song", ARTIST = "promo_artist", SOURCE = "promo_source";
     static final long SONG_LENGTH = 412000, SONG_START = 38000;

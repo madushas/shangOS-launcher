@@ -21,20 +21,20 @@ public class BoardPackerTest {
     @Test
     public void layoutSizesResizeTheWidgetGrid() {
         Metrics.apply(Metrics.COMPACT);
-        assertEquals(210f, BoardPacker.cellW(), 0f);
-        assertEquals(160f, BoardPacker.cellH(), 0f);
+        assertEquals(214f, BoardPacker.cellW(), 0f);
+        assertEquals(170f, BoardPacker.cellH(), 0f);
         assertEquals(8f, BoardPacker.gap(), 0f);
-        assertEquals(864f, BoardPacker.gridWidth(), .01f);
-        assertEquals(328f, BoardPacker.gridHeight(), 0f);
+        assertEquals(880f, BoardPacker.gridWidth(), .01f);
+        assertEquals(348f, BoardPacker.gridHeight(), 0f);
         Metrics.apply(Metrics.COMFORTABLE);
         assertEquals(204f, BoardPacker.cellW(), 0f);
         assertEquals(328f, BoardPacker.gridHeight(), 0f);
         Metrics.apply(Metrics.COZY);
-        assertEquals(192f, BoardPacker.cellW(), 0f);
-        assertEquals(144f, BoardPacker.cellH(), 0f);
-        assertEquals(32f, BoardPacker.gap(), 0f);
-        assertEquals(864f, BoardPacker.gridWidth(), .01f);
-        assertEquals(320f, BoardPacker.gridHeight(), 0f);
+        assertEquals(190f, BoardPacker.cellW(), 0f);
+        assertEquals(152f, BoardPacker.cellH(), 0f);
+        assertEquals(24f, BoardPacker.gap(), 0f);
+        assertEquals(832f, BoardPacker.gridWidth(), .01f);
+        assertEquals(328f, BoardPacker.gridHeight(), 0f);
     }
 
     private static BoardPacker.Item item(String id, BoardPacker.Size size) {

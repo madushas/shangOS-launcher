@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.0.3: Distinct layout sizes, a language-first guide and neutral screenshots
+- **Layout sizes are truly distinct.** Compact stays densest (6 app tiles of 120 units a row and
+  7 dock tiles); Comfortable balances (5 app tiles of 140, 6 dock tiles of 118); Cozy now uses
+  smaller 4 x 120 app tiles and 5 x 96 dock tiles with wide gaps (116 units between app tiles,
+  88 between dock tiles) and more space under each row, so it reads as airy instead of packed.
+  Side margins, gaps and padding follow the size (40 / 48 / 64; 8 / 16 / 24; 12 / 16 / 20), and
+  the widget board uses the same layout: Compact 214 x 170 cells with 8-unit gaps, Comfortable
+  204 x 156 with 16-unit gaps, and Cozy 190 x 152 with 24-unit gaps and a lower top edge.
+  Content first's shelf (8 / 7 / 5 columns of 96 / 112 / 96 tiles) and card widths follow the
+  same preset.
+- **The first-run guide starts with language and shows choices visually.** Language comes first
+  in a grid of every language in its own name; after choosing, the guide continues at Welcome in
+  the chosen language. The remaining steps use visual cards: wallpaper thumbnails, Home style
+  miniatures, layout-size tile rows at the real column counts and spacing (6, 5 and 4), names and
+  All apps previews, an icon grid for Home's apps, widget cards with glyphs and On/Off state, and
+  performance cards.
+- **Neutral demo screenshots.** The debug build's `--demo` mode now supplies fictional sample
+  apps with locally drawn icons, four sample Up Next cards, a sample Now Playing track and a
+  sample city, replacing the personal Home image that had reached the README, website hero and
+  Open Graph card. The new Home screenshot was captured at 1920 x 1080 from `--demo` mode.
+- **Readability.** Up Next cards use a stronger bottom scrim under the title and caption so text
+  stays legible over bright artwork. New strings are translated in all eight catalogs.
+- **Benchmark on the onn TV (1280x720, release 1.0.3):** launch median 559 ms, fully drawn 802 ms,
+  idle PSS 44.7 MB, return to Home 102 ms, PSS after ten returns 53.0 MB, idle CPU 0.3 %, APK
+  6.7 MB. The same matrix measured Google TV Home 1.0.1041211748 (launch 1,067 ms, idle PSS
+  138.2 MB, return 131 ms) and Luma TV 2.8.1 (launch 642 ms, idle PSS 64.2 MB, return 89 ms).
+  Differences from 1.0.2 are within run-to-run noise; see `docs/data/bench.json`.
+
 ## 1.0.2: Softer spacing and a visual setup guide
 - **Cozy is now the airy size it promises.** Fewer, smaller tiles with generous negative space: 4 app
   tiles a row (3-unit gaps) on Home and 5 smaller dock tiles with roughly 96-unit gaps, while

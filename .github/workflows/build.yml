@@ -52,10 +52,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Every script parses with bash 3.2 and has no GNU-only idiom
+      - name: Every tracked script parses with bash 3.2 and has no GNU-only idiom
         run: |
-          for f in build.sh shangos.sh test/run.sh docs/setup.sh tools/*.sh; do bash -n "$f"; done
-          if grep -nE '^[^#]*(mapfile|readarray|find .*-printf|sort -V|sed -i[^.]|readlink -f|xargs -r|stat -c|date -d)' build.sh shangos.sh test/run.sh docs/setup.sh tools/*.sh; then
+          files=()
+          while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh')
+          [ "${#files[@]}" -gt 0 ] || { echo "no shell scripts found"; exit 1; }
+          for f in "${files[@]}"; do bash -n "$f"; done
+          if grep -nE '^[^#]*(mapfile|readarray|find .*-printf|sort -V|sed -i[^.]|readlink -f|xargs -r|stat -c|date -d)' "${files[@]}"; then
             echo "GNU-only idiom found: use a portable form (see tools/format.sh)"; exit 1
           fi
-          echo "portable shell syntax: ok"
+          echo "portable shell syntax: ok on ${#files[@]} tracked scripts"

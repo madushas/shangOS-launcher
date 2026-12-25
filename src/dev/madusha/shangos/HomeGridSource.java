@@ -16,6 +16,11 @@ final class HomeGridSource implements GridSource {
 
     @Override
     public ArrayList<GridItem> items() {
+        if (Promo.on) {
+            ArrayList<GridItem> out = new ArrayList<>();
+            for (App app : Promo.apps(words)) out.add(GridItem.app(app, app.label));
+            return out;
+        }
         return HomeData.shelf(prefs, repo);
     }
 

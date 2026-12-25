@@ -125,6 +125,7 @@ final class AppRepo {
 
     /** Looks an app up by package from any thread; null when it is not installed. */
     App app(String pkg) {
+        if (Promo.on) return Promo.app(Ui.words(context), pkg);
         return index.get(pkg);
     }
 
@@ -376,13 +377,19 @@ final class AppRepo {
     }
 
     boolean hasBanner(App app) {
-        return !noBanner.contains(app.pkg);
+        return !Promo.isDemo(app.pkg) && !noBanner.contains(app.pkg);
     }
 
     private Bitmap picture(
             App app, LruCache<String, Bitmap> cache, boolean banner, Runnable onLoaded) {
         Bitmap hit = cache.get(app.pkg);
         if (hit != null) return hit;
+        if (Promo.isDemo(app.pkg)) {
+            Bitmap drawn = Promo.appIcon(context, app.pkg, banner ? BANNER_W : ICON_PX);
+            cache.put(app.pkg, drawn);
+            if (!banner) accents.put(app.pkg, accentOf(drawn));
+            return drawn;
+        }
         String key = (banner ? "b:" : "i:") + app.pkg;
         synchronized (waiting) {
             List<Runnable> list = waiting.get(key);

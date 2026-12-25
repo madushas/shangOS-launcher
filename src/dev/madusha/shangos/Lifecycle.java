@@ -134,11 +134,16 @@ final class Lifecycle {
                         activity.reportFullyDrawn();
                     } catch (RuntimeException ignored) {
                     }
+                    // Asked for after a language change, even when the guide was finished before.
+                    boolean reopen =
+                            activity.getIntent().getBooleanExtra(SetupGuide.REOPEN, false);
+                    activity.getIntent().removeExtra(SetupGuide.REOPEN);
                     boolean setupShowing =
                             navigator.page().equals("home")
-                                    && setup.shouldAutoShow()
+                                    && (reopen || setup.shouldAutoShow())
                                     && KidPolicy.isAdult(prefs.currentProfile());
-                    if (setupShowing) setup.show(setup.resumeStep());
+                    // After a language change the guide continues at its second step, Welcome.
+                    if (setupShowing) setup.show(reopen ? 1 : setup.resumeStep());
                     String current = AboutScreen.version(activity);
                     if (current.isEmpty()) return;
                     boolean onHome = navigator.page().equals("home");

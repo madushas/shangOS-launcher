@@ -142,6 +142,7 @@ final class WidgetBoard extends FrameLayout {
      * listed in widget_off.
      */
     static boolean on(Prefs prefs, String id) {
+        if (Promo.on) return Arrays.asList(Promo.ORDER).contains(id);
         if (id.equals("weather")) return prefs.weather();
         return !Arrays.asList(prefs.widgetOff().split(",")).contains(id);
     }
@@ -234,7 +235,12 @@ final class WidgetBoard extends FrameLayout {
                 Widget w = create(slot.id, slot.width(), slot.height());
                 if (w == null) continue;
                 page.addView(
-                        w, lp(slot.width(), slot.height(), X + slot.x(), BoardPacker.topY() + slot.y()));
+                        w,
+                        lp(
+                                slot.width(),
+                                slot.height(),
+                                Metrics.side() + slot.x(),
+                                BoardPacker.topY() + slot.y()));
                 list.add(w);
             }
             page.setVisibility(p == index ? VISIBLE : INVISIBLE);
@@ -247,7 +253,10 @@ final class WidgetBoard extends FrameLayout {
         FrameLayout dockView = new FrameLayout(context);
         LayoutParams dp = new LayoutParams(-1, px(10));
         dp.gravity = Gravity.TOP;
-        dp.topMargin = px(DOTS_Y - 4);
+        // Midway between the last card and the dock, whatever the layout size leaves there.
+        float below = BoardPacker.topY() + BoardPacker.gridHeight();
+        float dockTop = Metrics.DOCK_BOTTOM - Metrics.dockTileH;
+        dp.topMargin = px((below + dockTop) / 2 - 5);
         addView(dockView, dp);
         dock = dockView;
         dots = new LinearLayout(context);
