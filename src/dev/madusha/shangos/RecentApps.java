@@ -29,6 +29,7 @@ final class RecentApps {
     }
 
     /** Recently used apps, newest first. Blocking: never on the main thread. */
+    @SuppressWarnings("deprecation")
     static ArrayList<Entry> list(Context context, Prefs prefs) {
         ArrayList<Entry> out = new ArrayList<>();
         long now = System.currentTimeMillis();

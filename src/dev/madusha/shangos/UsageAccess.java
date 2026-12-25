@@ -38,6 +38,7 @@ final class UsageAccess {
     }
 
     /** True when the user granted usage access (Settings → Special app access → Usage access). */
+    @SuppressWarnings("deprecation")
     static boolean granted(Context context) {
         if (context == null) return false;
         try {
