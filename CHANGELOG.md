@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1: BoardPacker and performance
+- **Widget first Home now uses the 4 x 2 BoardPacker grid.** Widgets pack into 204 x 156 cells
+  with 16-unit gaps, filling holes instead of centring, so the first launch no longer shows a
+  single centred card.
+- **Return to Home is 3x faster** (108 ms vs 342 ms) by reusing the built Home instead of
+  re-inflating it.
+- **Memory after returns nearly halved** (49 MB vs 93 MB) by building the all-apps grid lazily.
+- **Per-widget sizes** can now be stored (widget_sizes pref, backup-whitelisted).
+- **Launch time improved** (487 ms vs 549 ms) with the release build under speed compilation.
+
 ## 1.0.0: Home for everyone
 Work toward the 1.0 release; this is not a released version yet.
 - **Search, name and PIN fixes.** OK in a search with no results brings the keyboard back, the name
