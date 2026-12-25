@@ -25,6 +25,9 @@
 - **Content first polish.** Cards keep the wider 204-unit art at Comfortable, use 160-unit cards
   at Compact and smaller 176-unit cards with a wider 28-unit gap at Cozy; the action button stays
   visible when the hero compacts, and backdrop bitmaps stay capped at 1920 px.
+- **Benchmark on the onn TV (1280x720, release 1.0.2):** launch median 550 ms, fully drawn 711 ms,
+  idle PSS 45.4 MB, return to Home 97 ms, PSS after ten returns 48.0 MB, idle CPU 0.3 %. The same
+  matrix measured Google TV Home 1.0.1041211748 and Luma TV 2.8.1 (`docs/data/bench.json`).
 - **Documentation and site** regenerated; the version is 1.0.2 (38).
 
 ## 1.0.1: BoardPacker and performance

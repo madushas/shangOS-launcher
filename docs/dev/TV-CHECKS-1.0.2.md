@@ -19,6 +19,10 @@ Build checked: 1.0.2 (38), release and debug.
   icon grid with check marks, scroll and Done; Widgets shows glyph cards with On/Off rings; the
   Performance step shows Auto, Quality and Light bar cards.
 - [x] On a version bump, the What's new overlay shows the 1.0.2 notes and Back closes it.
+- [x] Full benchmark matrix at 1280x720 with the release APK installed: `tools/bench.sh -s
+  onntv.lan:5555 --out docs/data/bench.json` measured Google TV Home 1.0.1041211748,
+  shangOS 1.0.2 (launch 550 ms, fully drawn 711 ms, idle PSS 45.4 MB, return 97 ms, after ten
+  returns 48.0 MB, idle CPU 0.3 %) and Luma TV 2.8.1; the script restored the Home activity.
 - [x] TV restored to the previous prefs (setup done, Cozy, Widgets first) with the release APK
   installed. Debug APK was used only to inject prefs for the pass.
 
