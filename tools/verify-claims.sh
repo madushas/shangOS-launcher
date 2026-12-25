@@ -26,8 +26,9 @@ fail() {
 }
 
 py_status=0
-report="$(
-    python3 - <<'PY'
+report_file="$(mktemp "${TMPDIR:-/tmp}/shangos-verify.XXXXXX")"
+trap 'rm -f "$report_file"' EXIT
+python3 - >"$report_file" <<'PY'
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -476,7 +477,8 @@ markers(
 for status, desc, detail in results:
     print("%s\t%s\t%s" % (status, desc, detail))
 PY
-)" || py_status=$?
+py_status=$?
+report="$(cat "$report_file")"
 if [ "$py_status" -ne 0 ] || [ -z "$report" ]; then
     fail "claim checks in Python" "python3 check failed (exit $py_status)"
 else
